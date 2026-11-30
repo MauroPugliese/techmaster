@@ -18,6 +18,7 @@ import {
 import { WikiArticle, WikiCategory } from '../../core/models/interfaces';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
+import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { WikiSidebarComponent } from './components/wiki-sidebar/wiki-sidebar.component';
 import { WikiArticleViewerComponent } from './components/wiki-article-viewer/wiki-article-viewer.component';
 import { WikiEditorComponent } from './components/wiki-editor/wiki-editor.component';
@@ -287,6 +288,7 @@ export class WikiComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    if (hasBlockingTopOverlay()) return;
     if (this.showTagPicker) {
       this.showTagPicker = false;
       this.cdr.markForCheck();

@@ -263,7 +263,11 @@ router.get('/', parseDateFilter, async (req, res, next) => {
     }
 
     if (user_id) {
-      where.user_id = Number(user_id);
+      const parsedUserId = Number(user_id);
+      if (!Number.isInteger(parsedUserId) || parsedUserId <= 0) {
+        return res.status(400).json({ success: false, message: 'Invalid user_id filter' });
+      }
+      where.user_id = parsedUserId;
     } else if (user_ids) {
       const parsedIds = String(user_ids)
         .split(',')
@@ -274,7 +278,13 @@ router.get('/', parseDateFilter, async (req, res, next) => {
       }
     }
 
-    if (shift_type_id) where.shift_type_id = Number(shift_type_id);
+    if (shift_type_id) {
+      const parsedTypeId = Number(shift_type_id);
+      if (!Number.isInteger(parsedTypeId) || parsedTypeId <= 0) {
+        return res.status(400).json({ success: false, message: 'Invalid shift_type_id filter' });
+      }
+      where.shift_type_id = parsedTypeId;
+    }
     if (status && VALID_STATUSES.includes(String(status).toUpperCase())) {
       where.status = String(status).toUpperCase();
     }
@@ -306,6 +316,7 @@ router.post('/', authorize('admin', 'manager'), async (req, res, next) => {
       return res.status(result.statusCode || 400).json({ success: false, message: result.message });
     }
 
+    emitDomainUpdate({ domain: 'shifts', action: 'created', id: result.shift?.id || null, actorId: req.user?.id || null });
     res.status(201).json({ success: true, data: result.shift });
   } catch (err) { next(err); }
 });
@@ -354,6 +365,7 @@ router.post('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
       });
     }
 
+    emitDomainUpdate({ domain: 'shifts', action: 'bulk-updated', actorId: req.user?.id || null });
     res.status(201).json({
       success: true,
       data: {
@@ -453,6 +465,7 @@ router.post('/copy-week', authorize('admin', 'manager'), async (req, res, next) 
       else skipped.push({ date: targetDate, user_id: src.user_id, reason: result.message });
     }
 
+    emitDomainUpdate({ domain: 'shifts', action: 'copy-week', actorId: req.user?.id || null });
     res.json({
       success: true,
       data: {
@@ -561,6 +574,7 @@ router.post('/handovers', authorize('admin', 'manager', 'tech'), async (req, res
       safety_loto_notes: String(req.body?.safety_loto_notes || '').trim() || null
     });
 
+    emitDomainUpdate({ domain: 'shifts', action: 'handover-created', id: created.id, actorId: req.user?.id || null });
     const full = await ShiftHandover.findByPk(created.id, { include: HANDOVER_INCLUDE });
     res.status(201).json({ success: true, data: full || created });
   } catch (err) { next(err); }
@@ -570,7 +584,14 @@ router.patch('/handovers/:id/acknowledge', authorize('admin', 'manager', 'tech')
   try {
     const row = await ShiftHandover.findByPk(req.params.id);
     if (!row) return res.status(404).json({ success: false, message: 'Handover entry not found' });
+    if (Number(row.authored_by) === Number(req.user.id)) {
+      return res.status(400).json({ success: false, message: 'You cannot acknowledge your own handover.' });
+    }
+    if (row.acknowledged_at) {
+      return res.status(409).json({ success: false, message: 'This handover has already been acknowledged.' });
+    }
     await row.update({ acknowledged_by: req.user.id, acknowledged_at: new Date() });
+    emitDomainUpdate({ domain: 'shifts', action: 'handover-acknowledged', id: row.id, actorId: req.user?.id || null });
     const full = await ShiftHandover.findByPk(row.id, { include: HANDOVER_INCLUDE });
     res.json({ success: true, data: full || row });
   } catch (err) { next(err); }
@@ -619,7 +640,7 @@ router.put('/:id', authorize('admin', 'manager'), validateIdParam, async (req, r
       await clearSoftDeletedTombstone(data.user_id, data.date, transaction);
     }
 
-    const lawCheck = await validateLaborLawForUser(data.user_id, shiftType, data.date, data, shift.id);
+    const lawCheck = await validateLaborLawForUser(data.user_id, shiftType, data.date, data, shift.id, transaction);
     if (!lawCheck.valid) {
       await transaction.rollback();
       return res.status(400).json({ success: false, message: lawCheck.message });
@@ -627,6 +648,7 @@ router.put('/:id', authorize('admin', 'manager'), validateIdParam, async (req, r
 
     await shift.update(data, { transaction });
     await transaction.commit();
+    emitDomainUpdate({ domain: 'shifts', action: 'updated', id: shift.id, actorId: req.user?.id || null });
     res.json({ success: true, data: await hydrateShift(shift.id) });
   } catch (err) {
     await transaction.rollback().catch(() => {});
@@ -639,6 +661,7 @@ router.delete('/:id', authorize('admin', 'manager'), validateIdParam, async (req
     const shift = await Shift.findByPk(req.params.id);
     if (!shift) return res.status(404).json({ success: false, message: 'Not found' });
     await shift.destroy();
+    emitDomainUpdate({ domain: 'shifts', action: 'deleted', id: shift.id, actorId: req.user?.id || null });
     res.json({ success: true, message: 'Shift deleted' });
   } catch (err) { next(err); }
 });
@@ -656,6 +679,7 @@ router.post('/:id/checkin', authorize('admin', 'manager', 'tech'), validateIdPar
       return res.status(400).json({ success: false, message: 'Cannot check in to a leave entry' });
     }
     await shift.update({ check_in: new Date(), status: 'IN_PROGRESS' });
+    emitDomainUpdate({ domain: 'shifts', action: 'checked-in', id: shift.id, actorId: req.user?.id || null });
     res.json({ success: true, data: await hydrateShift(shift.id) });
   } catch (err) { next(err); }
 });
@@ -673,6 +697,7 @@ router.post('/:id/checkout', authorize('admin', 'manager', 'tech'), validateIdPa
       return res.status(400).json({ success: false, message: 'Cannot check out of a leave entry' });
     }
     await shift.update({ check_out: new Date(), status: 'COMPLETED' });
+    emitDomainUpdate({ domain: 'shifts', action: 'checked-out', id: shift.id, actorId: req.user?.id || null });
     res.json({ success: true, data: await hydrateShift(shift.id) });
   } catch (err) { next(err); }
 });

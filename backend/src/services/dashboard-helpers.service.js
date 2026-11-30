@@ -201,7 +201,7 @@ function parseTimeMinutes(timeStr) {
  * Determine whether a scheduled shift is currently live at `now`.
  * Handles overnight shifts (where end_time < start_time) and excludes leave/closed shifts.
  */
-function isShiftActiveNow(shift, now = new Date()) {
+function isShiftActiveNow(shift, now = new Date(), { useUtc = false } = {}) {
   if (!shift) return false;
   if (shift.entry_kind === 'LEAVE') return false;
   if (['ABSENT', 'ON_LEAVE', 'COMPLETED'].includes(shift.status)) return false;
@@ -215,7 +215,9 @@ function isShiftActiveNow(shift, now = new Date()) {
     return shift.status === 'IN_PROGRESS';
   }
 
-  const nowMin = now.getHours() * 60 + now.getMinutes();
+  const nowMin = useUtc
+    ? now.getUTCHours() * 60 + now.getUTCMinutes()
+    : now.getHours() * 60 + now.getMinutes();
 
   if (endMin > startMin) {
     return nowMin >= startMin && nowMin < endMin;
@@ -240,6 +242,8 @@ function summarizeWarehouseHealth(items = [], movements7d = 0) {
     totalSkus += 1;
     const qty = Number(raw?.quantity) || 0;
     const reorderPoint = Math.max(0, Number(raw?.reorder_point) || 0);
+    const minStock = Math.max(0, Number(raw?.min_stock) || 0);
+    const threshold = Math.max(reorderPoint, minStock);
     const unitCost = Number(raw?.unit_cost) || 0;
 
     if (qty > 0 && unitCost > 0) {
@@ -250,11 +254,11 @@ function summarizeWarehouseHealth(items = [], movements7d = 0) {
       outOfStockCount += 1;
     }
 
-    if (qty <= reorderPoint) {
+    if (qty <= threshold) {
       lowStockCount += 1;
-      const deficit = Math.max(0, reorderPoint - qty);
-      const stockRatioPct = reorderPoint > 0
-        ? Math.max(0, Math.min(100, Math.round((qty / reorderPoint) * 100)))
+      const deficit = Math.max(0, threshold - qty);
+      const stockRatioPct = threshold > 0
+        ? Math.max(0, Math.min(100, Math.round((qty / threshold) * 100)))
         : (qty <= 0 ? 0 : 100);
 
       criticalCandidates.push({
@@ -264,7 +268,7 @@ function summarizeWarehouseHealth(items = [], movements7d = 0) {
         unit: raw.unit || 'pcs',
         quantity: qty,
         reorder_point: reorderPoint,
-        min_stock: Number(raw.min_stock) || 0,
+        min_stock: minStock,
         unit_cost: unitCost,
         supplier: raw.supplier || null,
         location: raw.location ? { id: raw.location.id, code: raw.location.code, name: raw.location.name } : null,

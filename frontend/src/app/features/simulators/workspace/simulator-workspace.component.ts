@@ -175,10 +175,12 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
     this.destroy$.complete();
   }
 
-  loadDossier(id: number): void {
+  loadDossier(id: number, silent = false): void {
     const seq = ++this.dossierReqSeq;
-    this.loading = true;
-    this.cdr.markForCheck();
+    if (!silent || !this.dossier || this.dossier.id !== id) {
+      this.loading = true;
+      this.cdr.markForCheck();
+    }
 
     this.api.get<any>(`/simulators/${id}`).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {

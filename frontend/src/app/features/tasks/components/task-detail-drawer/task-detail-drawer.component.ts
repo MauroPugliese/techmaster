@@ -15,6 +15,7 @@ import {
 } from '../../../../core/models/interfaces';
 import { DateTimePickerComponent } from '../../../../shared/components/datetime-picker/datetime-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
+import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
 import {
   CommentSegment,
   HoursProgress,
@@ -105,7 +106,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   @HostListener('document:keydown.escape', ['$event'])
   onEsc(event: KeyboardEvent): void {
     if (!this.open) return;
-    if (typeof document !== 'undefined' && document.querySelector('.confirm-overlay, .cdk-overlay-pane')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     if (this.mentionCandidates.length) {

@@ -16,6 +16,7 @@ const {
   formatDbTableRow,
 } = require('../services/admin-helpers.service');
 const { sanitizeShiftTypePayload } = require('../services/shift-schedule.service');
+const { sanitizeCategoryPayload, slugify } = require('../services/wiki-payload.service');
 const { disconnectUserSockets } = require('../config/socket');
 
 const CUSTOMIZABLE_TABLES = new Set([
@@ -36,18 +37,23 @@ const CUSTOMIZABLE_TABLES = new Set([
 const SYSTEM_COLUMN_DENYLIST = new Set(['id', 'created_at', 'updated_at', 'deleted_at']);
 const SAFE_IDENTIFIER = /^[a-zA-Z_][a-zA-Z0-9_]*$/;
 
+let customizationPrefsInitPromise = null;
+let sectionPrefsInitPromise = null;
+let sectionRolePrefsInitPromise = null;
+let sectionAccessInitPromise = null;
+
 const UI_SECTION_CATALOG = {
   simulators: {
-    table: ['code', 'name', 'bay_code', 'aircraft_type', 'qualification_level', 'certificate_expiry', 'status'],
-    form: ['code', 'name', 'bay_code', 'platform_category', 'aircraft_type', 'manufacturer', 'authority', 'qualification_level', 'certificate_code', 'certificate_expiry', 'visual_system', 'motion_system', 'airac_cycle', 'status', 'limitations_mel']
+    table: ['code', 'name', 'bay_code', 'station_kind', 'scheduling_mode', 'aircraft_type', 'qualification_level', 'certificate_expiry', 'status'],
+    form: ['code', 'name', 'bay_code', 'station_kind', 'scheduling_mode', 'schedule_config', 'daily_available_hours', 'platform_category', 'aircraft_type', 'manufacturer', 'authority', 'qualification_level', 'certificate_code', 'certificate_expiry', 'visual_system', 'motion_system', 'airac_cycle', 'status', 'limitations_mel']
   },
   operations: {
-    table: ['id', 'title', 'type', 'status', 'priority', 'location', 'start_date', 'creator'],
-    form: ['title', 'type_id', 'priority', 'status', 'location', 'start_date', 'end_date', 'description', 'notes']
+    table: ['sortie_code', 'title', 'mission_name', 'simulator', 'instructor_name', 'pilot_name', 'customer_operator', 'type', 'status', 'priority', 'start_date', 'creator'],
+    form: ['title', 'sortie_code', 'mission_name', 'simulator_id', 'type_id', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'scenario_code', 'weather_profile', 'motion_required', 'priority', 'status', 'location', 'start_date', 'end_date', 'scheduled_hours', 'actual_flight_hours', 'lost_training_minutes', 'outcome', 'description', 'notes']
   },
   maintenance: {
-    table: ['title', 'asset', 'type', 'status', 'priority', 'scheduled_date', 'technician', 'cost'],
-    form: ['title', 'asset_id', 'type', 'priority', 'status', 'scheduled_date', 'downtime_hours', 'cost', 'next_scheduled', 'parts_used', 'description', 'findings']
+    table: ['title', 'simulator', 'asset', 'part_number', 'broken_serial_number', 'new_serial_number', 'type', 'status', 'priority', 'scheduled_date', 'technician', 'cost'],
+    form: ['title', 'simulator_id', 'subsystem_code', 'severity', 'asset_id', 'part_number', 'broken_serial_number', 'new_serial_number', 'type', 'priority', 'status', 'scheduled_date', 'downtime_hours', 'labor_cost', 'cost', 'next_scheduled', 'parts_used', 'description', 'findings']
   },
   warehouse: {
     table: ['sku', 'part_number', 'name', 'category', 'location', 'quantity', 'stock_status', 'reorder_point', 'unit_cost', 'supplier'],
@@ -251,70 +257,94 @@ function pickUserPayload(body = {}, { isCreate = false } = {}) {
 }
 
 async function ensureCustomizationPrefsTable() {
-  await sequelize.query(`
-    CREATE TABLE IF NOT EXISTS ui_table_column_preferences (
-      id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-      table_name VARCHAR(100) NOT NULL,
-      column_name VARCHAR(100) NOT NULL,
-      label VARCHAR(150) NULL,
-      is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-      display_order INT NOT NULL DEFAULT 0,
-      width VARCHAR(20) NULL,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      UNIQUE KEY uniq_table_column_pref (table_name, column_name)
-    ) ENGINE=InnoDB;
-  `);
+  if (!customizationPrefsInitPromise) {
+    customizationPrefsInitPromise = sequelize.query(`
+      CREATE TABLE IF NOT EXISTS ui_table_column_preferences (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        table_name VARCHAR(100) NOT NULL,
+        column_name VARCHAR(100) NOT NULL,
+        label VARCHAR(150) NULL,
+        is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+        display_order INT NOT NULL DEFAULT 0,
+        width VARCHAR(20) NULL,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_table_column_pref (table_name, column_name)
+      ) ENGINE=InnoDB;
+    `).catch((err) => {
+      customizationPrefsInitPromise = null;
+      throw err;
+    });
+  }
+  await customizationPrefsInitPromise;
 }
 
 async function ensureSectionPrefsTable() {
-  await sequelize.query(`
-    CREATE TABLE IF NOT EXISTS ui_section_field_preferences (
-      id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-      section_key VARCHAR(60) NOT NULL,
-      scope ENUM('table', 'form') NOT NULL,
-      field_key VARCHAR(100) NOT NULL,
-      label VARCHAR(150) NULL,
-      is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-      display_order INT NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      UNIQUE KEY uniq_section_scope_field (section_key, scope, field_key)
-    ) ENGINE=InnoDB;
-  `);
+  if (!sectionPrefsInitPromise) {
+    sectionPrefsInitPromise = sequelize.query(`
+      CREATE TABLE IF NOT EXISTS ui_section_field_preferences (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        section_key VARCHAR(60) NOT NULL,
+        scope ENUM('table', 'form') NOT NULL,
+        field_key VARCHAR(100) NOT NULL,
+        label VARCHAR(150) NULL,
+        is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+        display_order INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_section_scope_field (section_key, scope, field_key)
+      ) ENGINE=InnoDB;
+    `).catch((err) => {
+      sectionPrefsInitPromise = null;
+      throw err;
+    });
+  }
+  await sectionPrefsInitPromise;
 }
 
 async function ensureSectionRolePrefsTable() {
-  await sequelize.query(`
-    CREATE TABLE IF NOT EXISTS ui_section_field_role_preferences (
-      id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-      section_key VARCHAR(60) NOT NULL,
-      scope ENUM('table', 'form') NOT NULL,
-      role_name VARCHAR(60) NOT NULL,
-      field_key VARCHAR(100) NOT NULL,
-      label VARCHAR(150) NULL,
-      is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-      display_order INT NOT NULL DEFAULT 0,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      UNIQUE KEY uniq_section_scope_role_field (section_key, scope, role_name, field_key)
-    ) ENGINE=InnoDB;
-  `);
+  if (!sectionRolePrefsInitPromise) {
+    sectionRolePrefsInitPromise = sequelize.query(`
+      CREATE TABLE IF NOT EXISTS ui_section_field_role_preferences (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        section_key VARCHAR(60) NOT NULL,
+        scope ENUM('table', 'form') NOT NULL,
+        role_name VARCHAR(60) NOT NULL,
+        field_key VARCHAR(100) NOT NULL,
+        label VARCHAR(150) NULL,
+        is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+        display_order INT NOT NULL DEFAULT 0,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_section_scope_role_field (section_key, scope, role_name, field_key)
+      ) ENGINE=InnoDB;
+    `).catch((err) => {
+      sectionRolePrefsInitPromise = null;
+      throw err;
+    });
+  }
+  await sectionRolePrefsInitPromise;
 }
 
 async function ensureSectionAccessPrefsTable() {
-  await sequelize.query(`
-    CREATE TABLE IF NOT EXISTS ui_section_access_preferences (
-      id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
-      section_key VARCHAR(60) NOT NULL,
-      subject_type ENUM('global', 'role', 'user') NOT NULL DEFAULT 'global',
-      subject_key VARCHAR(120) NOT NULL,
-      is_visible BOOLEAN NOT NULL DEFAULT TRUE,
-      created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-      updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-      UNIQUE KEY uniq_section_subject_pref (section_key, subject_type, subject_key)
-    ) ENGINE=InnoDB;
-  `);
+  if (!sectionAccessInitPromise) {
+    sectionAccessInitPromise = sequelize.query(`
+      CREATE TABLE IF NOT EXISTS ui_section_access_preferences (
+        id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+        section_key VARCHAR(60) NOT NULL,
+        subject_type ENUM('global', 'role', 'user') NOT NULL DEFAULT 'global',
+        subject_key VARCHAR(120) NOT NULL,
+        is_visible BOOLEAN NOT NULL DEFAULT TRUE,
+        created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+        UNIQUE KEY uniq_section_subject_pref (section_key, subject_type, subject_key)
+      ) ENGINE=InnoDB;
+    `).catch((err) => {
+      sectionAccessInitPromise = null;
+      throw err;
+    });
+  }
+  await sectionAccessInitPromise;
 }
 
 function normalizeScope(scope) {
@@ -1262,7 +1292,7 @@ router.put('/shift-types/:id', async (req, res, next) => {
 
 router.delete('/shift-types/:id', async (req, res, next) => {
   try {
-    const used = await sequelize.models.Shift.count({ where: { shift_type_id: req.params.id } });
+    const used = await sequelize.models.Shift.count({ where: { shift_type_id: req.params.id }, paranoid: false });
     if (used > 0) {
       return res.status(409).json({ success: false, message: 'Cannot delete: used by ' + used + ' shifts' });
     }
@@ -1344,10 +1374,13 @@ router.get('/item-categories', async (req, res, next) => {
 
 router.post('/item-categories', async (req, res, next) => {
   try {
-    const { name, description } = req.body;
+    const name = String(req.body?.name || '').trim().slice(0, 100);
+    if (!name) return res.status(400).json({ success: false, message: 'Item category name is required.' });
+    const description = req.body?.description ? String(req.body.description).trim().slice(0, 500) : null;
+    const color = /^#[0-9A-Fa-f]{6}$/.test(String(req.body?.color || '')) ? String(req.body.color).trim() : '#1565C0';
     const [result] = await sequelize.query(
-      'INSERT INTO item_categories (name, description) VALUES (?, ?)',
-      { replacements: [name, description || null] }
+      'INSERT INTO item_categories (name, description, color) VALUES (?, ?, ?)',
+      { replacements: [name, description, color] }
     );
     const [rows] = await sequelize.query(
       'SELECT * FROM item_categories WHERE id = ?',
@@ -1359,10 +1392,25 @@ router.post('/item-categories', async (req, res, next) => {
 
 router.put('/item-categories/:id', async (req, res, next) => {
   try {
-    const { name, description } = req.body;
+    const [existingRows] = await sequelize.query(
+      'SELECT * FROM item_categories WHERE id = ?',
+      { replacements: [req.params.id] }
+    );
+    if (!existingRows.length) {
+      return res.status(404).json({ success: false, message: 'Item category not found' });
+    }
+    const current = existingRows[0];
+    const name = req.body?.name !== undefined ? String(req.body.name || '').trim().slice(0, 100) : current.name;
+    if (!name) return res.status(400).json({ success: false, message: 'Item category name is required.' });
+    const description = req.body?.description !== undefined
+      ? (req.body.description ? String(req.body.description).trim().slice(0, 500) : null)
+      : current.description;
+    const color = req.body?.color !== undefined && /^#[0-9A-Fa-f]{6}$/.test(String(req.body.color))
+      ? String(req.body.color).trim()
+      : (current.color || '#1565C0');
     await sequelize.query(
-      'UPDATE item_categories SET name = ?, description = ? WHERE id = ?',
-      { replacements: [name, description || null, req.params.id] }
+      'UPDATE item_categories SET name = ?, description = ?, color = ? WHERE id = ?',
+      { replacements: [name, description, color, req.params.id] }
     );
     const [rows] = await sequelize.query(
       'SELECT * FROM item_categories WHERE id = ?',
@@ -1375,7 +1423,7 @@ router.put('/item-categories/:id', async (req, res, next) => {
 router.delete('/item-categories/:id', async (req, res, next) => {
   try {
     const [used] = await sequelize.query(
-      'SELECT COUNT(*) as c FROM inventory_items WHERE category_id = ? AND deleted_at IS NULL',
+      'SELECT COUNT(*) as c FROM inventory_items WHERE category_id = ?',
       { replacements: [req.params.id] }
     );
     if (used[0].c > 0) {
@@ -1407,8 +1455,15 @@ router.get('/wiki-categories', async (req, res, next) => {
 
 router.post('/wiki-categories', async (req, res, next) => {
   try {
-    const slug = req.body.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-    const c = await WikiCategory.create(Object.assign({}, req.body, { slug }));
+    const { error, data } = sanitizeCategoryPayload(req.body, { isCreate: true });
+    if (error) return res.status(400).json({ success: false, message: error });
+    const baseSlug = slugify(data.name) || 'category';
+    let slug = baseSlug;
+    let suffix = 1;
+    while (await WikiCategory.findOne({ where: { slug } })) {
+      slug = `${baseSlug.slice(0, 140)}-${suffix++}`;
+    }
+    const c = await WikiCategory.create({ ...data, slug });
     res.status(201).json({ success: true, data: c });
   } catch (err) { next(err); }
 });
@@ -1417,9 +1472,17 @@ router.put('/wiki-categories/:id', async (req, res, next) => {
   try {
     const c = await WikiCategory.findByPk(req.params.id);
     if (!c) return res.status(404).json({ success: false, message: 'Not found' });
-    const updates = Object.assign({}, req.body);
+    const { error, data } = sanitizeCategoryPayload(req.body, { isCreate: false, categoryId: c.id });
+    if (error) return res.status(400).json({ success: false, message: error });
+    const updates = { ...data };
     if (updates.name) {
-      updates.slug = updates.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+      const baseSlug = slugify(updates.name) || 'category';
+      let slug = baseSlug;
+      let suffix = 1;
+      while (await WikiCategory.findOne({ where: { slug, id: { [Op.ne]: c.id } } })) {
+        slug = `${baseSlug.slice(0, 140)}-${suffix++}`;
+      }
+      updates.slug = slug;
     }
     await c.update(updates);
     res.json({ success: true, data: c });
@@ -1428,9 +1491,15 @@ router.put('/wiki-categories/:id', async (req, res, next) => {
 
 router.delete('/wiki-categories/:id', async (req, res, next) => {
   try {
-    const used = await sequelize.models.WikiArticle.count({ where: { category_id: req.params.id } });
-    if (used > 0) {
-      return res.status(409).json({ success: false, message: 'Cannot delete: used by ' + used + ' articles' });
+    const [usedArticles, childCategories] = await Promise.all([
+      sequelize.models.WikiArticle.count({ where: { category_id: req.params.id } }),
+      WikiCategory.count({ where: { parent_id: req.params.id } })
+    ]);
+    if (usedArticles > 0) {
+      return res.status(409).json({ success: false, message: 'Cannot delete: used by ' + usedArticles + ' articles' });
+    }
+    if (childCategories > 0) {
+      return res.status(409).json({ success: false, message: 'Cannot delete: has ' + childCategories + ' subcategories' });
     }
     await WikiCategory.destroy({ where: { id: req.params.id } });
     res.json({ success: true });
@@ -1455,10 +1524,15 @@ router.get('/warehouse-locations', async (req, res, next) => {
 
 router.post('/warehouse-locations', async (req, res, next) => {
   try {
-    const { name, code, description } = req.body;
+    const name = String(req.body?.name || '').trim().slice(0, 100);
+    const code = String(req.body?.code || '').trim().toUpperCase().slice(0, 30);
+    if (!name || !code) {
+      return res.status(400).json({ success: false, message: 'Location name and code are required.' });
+    }
+    const description = req.body?.description ? String(req.body.description).trim().slice(0, 500) : null;
     const [result] = await sequelize.query(
       'INSERT INTO warehouse_locations (name, code, description, is_active) VALUES (?, ?, ?, 1)',
-      { replacements: [name, code, description || null] }
+      { replacements: [name, code, description] }
     );
     const [rows] = await sequelize.query(
       'SELECT * FROM warehouse_locations WHERE id = ?',
@@ -1470,10 +1544,26 @@ router.post('/warehouse-locations', async (req, res, next) => {
 
 router.put('/warehouse-locations/:id', async (req, res, next) => {
   try {
-    const { name, code, description, is_active } = req.body;
+    const [existingRows] = await sequelize.query(
+      'SELECT * FROM warehouse_locations WHERE id = ?',
+      { replacements: [req.params.id] }
+    );
+    if (!existingRows.length) {
+      return res.status(404).json({ success: false, message: 'Location not found' });
+    }
+    const current = existingRows[0];
+    const name = req.body?.name !== undefined ? String(req.body.name || '').trim().slice(0, 100) : current.name;
+    const code = req.body?.code !== undefined ? String(req.body.code || '').trim().toUpperCase().slice(0, 30) : current.code;
+    if (!name || !code) {
+      return res.status(400).json({ success: false, message: 'Location name and code are required.' });
+    }
+    const description = req.body?.description !== undefined
+      ? (req.body.description ? String(req.body.description).trim().slice(0, 500) : null)
+      : current.description;
+    const isActive = req.body?.is_active !== undefined ? (req.body.is_active ? 1 : 0) : current.is_active;
     await sequelize.query(
       'UPDATE warehouse_locations SET name=?, code=?, description=?, is_active=? WHERE id=?',
-      { replacements: [name, code, description || null, is_active !== undefined ? is_active : 1, req.params.id] }
+      { replacements: [name, code, description, isActive, req.params.id] }
     );
     const [rows] = await sequelize.query(
       'SELECT * FROM warehouse_locations WHERE id = ?',
@@ -1504,7 +1594,7 @@ router.patch('/warehouse-locations/:id/toggle', async (req, res, next) => {
 router.delete('/warehouse-locations/:id', async (req, res, next) => {
   try {
     const [used] = await sequelize.query(
-      'SELECT COUNT(*) as c FROM inventory_items WHERE location_id = ? AND deleted_at IS NULL',
+      'SELECT COUNT(*) as c FROM inventory_items WHERE location_id = ?',
       { replacements: [req.params.id] }
     );
     if (used[0].c > 0) {

@@ -10,7 +10,7 @@ const PDFDocument = require('pdfkit');
 const { COMPANY, COLORS, toneStyle, getLogoBuffer } = require('../core/branding');
 const { registerPdfFonts } = require('../core/fonts');
 const { resolveTheme } = require('../core/themes');
-const { str, formatCell, computeColumnTotals, resolveBadgeTone, FORMAT_META } = require('../core/helpers');
+const { str, formatCell, computeColumnTotals, resolveBadgeTone, isHighPriorityTable, FORMAT_META } = require('../core/helpers');
 const { drawChartsGrid, drawChartCard, drawChartPair } = require('./pdf-charts');
 const {
   MARGIN,
@@ -523,7 +523,7 @@ function buildPdfBuffer(spec) {
         y = drawDocumentBlocks(doc, spec, spec.documentBlocks, y, F, theme);
       }
 
-      const tables = [...(spec.tables || [])].sort((a, b) => (a.priority === 'high' ? 0 : 1) - (b.priority === 'high' ? 0 : 1));
+      const tables = [...(spec.tables || [])].sort((a, b) => (isHighPriorityTable(a) ? 0 : 1) - (isHighPriorityTable(b) ? 0 : 1));
       tables.forEach((table, tIdx) => {
         if (hasExec || (spec.charts && spec.charts.length) || tIdx > 0) {
           doc.addPage();

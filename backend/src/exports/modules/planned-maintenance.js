@@ -6,7 +6,7 @@
 //   -> P4+ Master Preventive Schedule -> P5+ Calendar Exceptions & Overrides
 // =============================================================================
 const { Op } = require('sequelize');
-const { PlannedMaintenanceTask, PlannedMaintenanceTaskInstance, User } = require('../../models');
+const { PlannedMaintenanceTask, PlannedMaintenanceTaskInstance, Simulator, User } = require('../../models');
 const { expandOccurrencesInRange } = require('../../services/planned-recurrence.service');
 const {
   fmtDateTime, fmtDate, fmtNumber, fmtPercent, fullName, dash,
@@ -25,12 +25,13 @@ module.exports = {
 
   async build(req) {
     const range = parseRange(req.query);
-    const { status, repeat_task_type, system, search } = req.query;
+    const { status, repeat_task_type, system, simulator_id, search } = req.query;
 
     const where = {};
     if (status) where.status = status;
     if (repeat_task_type) where.repeat_task_type = repeat_task_type;
     if (system && String(system).trim()) where.system = String(system).trim();
+    if (simulator_id && Number(simulator_id) > 0) where.simulator_id = Number(simulator_id);
     if (search && String(search).trim()) {
       const q = `%${String(search).trim()}%`;
       where[Op.or] = [
@@ -43,28 +44,36 @@ module.exports = {
 
     const tasks = await PlannedMaintenanceTask.findAll({
       where,
-      include: [{ model: User, as: 'creator', attributes: ['first_name', 'last_name'] }],
-      order: [['operation_date_start', 'ASC']]
+      include: [
+        { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'name'], required: false },
+        { model: User, as: 'creator', attributes: ['first_name', 'last_name'] }
+      ],
+      order: [['operation_date_start', 'ASC']],
+      limit: 2000
     });
 
+    const fromYmd = range.from ? (range.fromYmd || range.from.toISOString().slice(0, 10)) : null;
+    const toYmd = range.to ? (range.toYmd || range.to.toISOString().slice(0, 10)) : null;
+
     const instanceWhere = {};
-    if (range.from || range.to) {
+    if (fromYmd || toYmd) {
       instanceWhere.occurrence_date = {};
-      if (range.from) instanceWhere.occurrence_date[Op.gte] = range.from.toISOString().slice(0, 10);
-      if (range.to) instanceWhere.occurrence_date[Op.lte] = range.to.toISOString().slice(0, 10);
+      if (fromYmd) instanceWhere.occurrence_date[Op.gte] = fromYmd;
+      if (toYmd) instanceWhere.occurrence_date[Op.lte] = toYmd;
     }
 
     const occurrences = await PlannedMaintenanceTaskInstance.findAll({
       where: instanceWhere,
       include: [{ model: PlannedMaintenanceTask, as: 'master', attributes: ['system', 'subsystem'] }],
-      order: [['occurrence_date', 'ASC']]
+      order: [['occurrence_date', 'ASC']],
+      limit: 2000
     });
 
     let expandedInPeriod = [];
-    if (range.from && range.to) {
+    if (fromYmd && toYmd) {
       expandedInPeriod = await expandOccurrencesInRange(
-        range.from.toISOString().slice(0, 10),
-        range.to.toISOString().slice(0, 10),
+        fromYmd,
+        toYmd,
         366,
         where
       );
@@ -145,9 +154,10 @@ module.exports = {
       name: 'Master Preventive Schedule',
       note: 'Recurring preventive templates (full reference and timestamps available in Excel).',
       columns: [
-        { header: 'System', key: 'system', width: 17 },
-        { header: 'Subsystem', key: 'subsystem', width: 17 },
-        { header: 'Task', key: 'task', width: 32 },
+        { header: 'Bay / Sim', key: 'simulator', width: 13, type: 'mono' },
+        { header: 'System', key: 'system', width: 16 },
+        { header: 'Subsystem', key: 'subsystem', width: 14 },
+        { header: 'Task', key: 'task', width: 26 },
         { header: 'Ref', key: 'reference', width: 13, printHidden: true },
         { header: 'Start', key: 'start', width: 15 },
         { header: 'End', key: 'end', width: 15, printHidden: true },
@@ -157,6 +167,7 @@ module.exports = {
         { header: 'Created by', key: 'creator', width: 16, printHidden: true }
       ],
       rows: tasks.map((t) => ({
+        simulator: t.simulator ? t.simulator.bay_code : 'Facility',
         system: t.system,
         subsystem: t.subsystem,
         task: cleanText(t.task),
@@ -280,6 +291,7 @@ module.exports = {
       ],
       filters: [
         { label: 'Period', value: rangeLabel(range) },
+        ...(simulator_id && Number(simulator_id) > 0 ? [{ label: 'Simulator ID', value: String(simulator_id) }] : []),
         ...(system ? [{ label: 'System', value: system }] : []),
         { label: 'Status', value: status || 'All' },
         ...(repeat_task_type ? [{ label: 'Recurrence', value: repeat_task_type }] : []),

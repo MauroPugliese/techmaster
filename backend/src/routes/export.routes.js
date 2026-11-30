@@ -10,7 +10,6 @@
 // =============================================================================
 
 const router = require('express').Router();
-const { authenticate } = require('../middleware/auth.middleware');
 const { isSectionHiddenForUser, getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
 const { render } = require('../exports/core/export.service');
 const { streamDailyTemplateExport } = require('../exports/core/planned-daily-template.service');
@@ -101,7 +100,7 @@ const composeAndRender = async (mod, built, req, res) => {
 };
 
 // ── Single wiki article (full Markdown content) ──────────────────────────────
-router.get('/wiki/:id', authenticate, async (req, res, next) => {
+router.get('/wiki/:id', async (req, res, next) => {
   try {
     if (!(await ensureExportAuthorized(wiki, req, res))) return undefined;
     const built = await wiki.buildArticle(req);
@@ -110,7 +109,7 @@ router.get('/wiki/:id', authenticate, async (req, res, next) => {
 });
 
 // ── Single Simulator / Test Place / IOS Station Dossier & Annual MNT Records ─
-router.get('/simulators/:id', authenticate, async (req, res, next) => {
+router.get('/simulators/:id', async (req, res, next) => {
   try {
     if (!(await ensureExportAuthorized(simulators, req, res))) return undefined;
     const built = await simulators.buildSingleStation(req);
@@ -119,7 +118,7 @@ router.get('/simulators/:id', authenticate, async (req, res, next) => {
 });
 
 // ── Backward-compatible aliases ──────────────────────────────────────────────
-router.get('/shift-report', authenticate, async (req, res, next) => {
+router.get('/shift-report', async (req, res, next) => {
   try {
     const mod = MODULES.shifts;
     if (!(await ensureExportAuthorized(mod, req, res))) return undefined;
@@ -127,7 +126,7 @@ router.get('/shift-report', authenticate, async (req, res, next) => {
   } catch (err) { return next(err); }
 });
 
-router.get('/planned-maintenance-report', authenticate, async (req, res, next) => {
+router.get('/planned-maintenance-report', async (req, res, next) => {
   try {
     const mod = MODULES['planned-maintenance'];
     if (!(await ensureExportAuthorized(mod, req, res))) return undefined;
@@ -136,7 +135,7 @@ router.get('/planned-maintenance-report', authenticate, async (req, res, next) =
 });
 
 // ── Planned maintenance daily templates (checklist/report) ─────────────────
-router.get('/planned-maintenance-daily/:date/:template', authenticate, async (req, res, next) => {
+router.get('/planned-maintenance-daily/:date/:template', async (req, res, next) => {
   try {
     const mod = MODULES['planned-maintenance'];
     if (!(await ensureExportAuthorized(mod, req, res))) return undefined;
@@ -145,7 +144,7 @@ router.get('/planned-maintenance-daily/:date/:template', authenticate, async (re
 });
 
 // ── Discovery: list of available export modules ──────────────────────────────
-router.get('/', authenticate, async (req, res, next) => {
+router.get('/', async (req, res, next) => {
   try {
     const roleName = req.user?.role?.name;
     const hiddenSections = await getHiddenSectionKeysForUser(req.user);
@@ -170,7 +169,7 @@ router.get('/', authenticate, async (req, res, next) => {
 });
 
 // ── Generic module export ────────────────────────────────────────────────────
-router.get('/:module', authenticate, async (req, res, next) => {
+router.get('/:module', async (req, res, next) => {
   try {
     const mod = MODULES[req.params.module];
     if (!mod) {

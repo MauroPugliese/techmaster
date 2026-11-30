@@ -24,6 +24,7 @@ const {
   User
 } = require('../models');
 const { Op, fn, col, literal } = require('sequelize');
+const { getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
 const { expandOccurrencesInRange, formatDateOnly } = require('../services/planned-recurrence.service');
 const { computeSimulatorTelemetry, computeTestingDurationMinutes } = require('../services/simulator-helpers.service');
 const {
@@ -109,6 +110,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const trendDays = parseTrendDays(req.query.days);
     const window = resolveTrendWindow(req.dateRange, trendDays, now);
     const { from, to } = req.dateRange || {};
+    const hiddenSections = await getHiddenSectionKeysForUser(req.user);
+    const canSee = (key) => !hiddenSections.has(key);
 
     const opsDateWhere = {};
     const maintDateWhere = {};
@@ -133,6 +136,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
     const todayEnd = new Date(`${todayStr}T23:59:59.999Z`);
     const sevenDaysAgo = new Date(now.getTime() - 7 * DAY_MS);
+    const ninetyDaysAgo = new Date(now.getTime() - 90 * DAY_MS);
 
     const [
       totalOps,
@@ -177,92 +181,92 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       simSubsystems,
       todayStationLogs
     ] = await Promise.all([
-      Operation.count({ where: opsDateWhere }),
-      Operation.count({ where: { status: 'IN_PROGRESS' } }),
-      Operation.count({
+      canSee('operations') ? Operation.count({ where: opsDateWhere }) : Promise.resolve(0),
+      canSee('operations') ? Operation.count({ where: { status: 'IN_PROGRESS' } }) : Promise.resolve(0),
+      canSee('operations') ? Operation.count({
         where: {
           status: { [Op.in]: ['PLANNED', 'IN_PROGRESS', 'ON_HOLD'] },
           end_date: { [Op.lt]: now }
         }
-      }),
-      countGrouped(Operation, 'status', opsDateWhere),
+      }) : Promise.resolve(0),
+      canSee('operations') ? countGrouped(Operation, 'status', opsDateWhere) : Promise.resolve([]),
 
-      MaintenanceRecord.count({
+      canSee('maintenance') ? MaintenanceRecord.count({
         where: { ...maintDateWhere, status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } }
-      }),
-      MaintenanceRecord.count({
+      }) : Promise.resolve(0),
+      canSee('maintenance') ? MaintenanceRecord.count({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'FAILED'] },
           priority: { [Op.in]: ['HIGH', 'CRITICAL'] }
         }
-      }),
-      MaintenanceRecord.count({
+      }) : Promise.resolve(0),
+      canSee('maintenance') ? MaintenanceRecord.count({
         where: {
           status: 'SCHEDULED',
           scheduled_date: { [Op.lt]: now }
         }
-      }),
-      countGrouped(MaintenanceRecord, 'status', maintDateWhere),
+      }) : Promise.resolve(0),
+      canSee('maintenance') ? countGrouped(MaintenanceRecord, 'status', maintDateWhere) : Promise.resolve([]),
 
-      Asset.count({ where: { status: { [Op.ne]: 'RETIRED' } } }),
-      Asset.count({ where: { status: 'ACTIVE' } }),
-      Asset.count({ where: { status: 'UNDER_MAINTENANCE' } }),
-      Asset.findAll({
+      canSee('maintenance') ? Asset.count({ where: { status: { [Op.ne]: 'RETIRED' } } }) : Promise.resolve(0),
+      canSee('maintenance') ? Asset.count({ where: { status: 'ACTIVE' } }) : Promise.resolve(0),
+      canSee('maintenance') ? Asset.count({ where: { status: 'UNDER_MAINTENANCE' } }) : Promise.resolve(0),
+      canSee('maintenance') ? Asset.findAll({
         where: { status: 'UNDER_MAINTENANCE' },
         limit: 5,
         order: [['updated_at', 'DESC']],
         attributes: ['id', 'name', 'serial_number', 'location', 'status'],
         include: [{ model: AssetCategory, as: 'category', attributes: ['id', 'name', 'type'] }]
-      }),
+      }) : Promise.resolve([]),
 
-      Task.count({ where: { ...taskDateWhere, status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW'] } } }),
-      Task.count({ where: { ...taskDateWhere, status: 'DONE' } }),
-      Task.count({
+      canSee('tasks') ? Task.count({ where: { ...taskDateWhere, status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW'] } } }) : Promise.resolve(0),
+      canSee('tasks') ? Task.count({ where: { ...taskDateWhere, status: 'DONE' } }) : Promise.resolve(0),
+      canSee('tasks') ? Task.count({
         where: {
           status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
           due_date: { [Op.lt]: now }
         }
-      }),
-      countGrouped(Task, 'interval_type', taskDateWhere),
-      countGrouped(Task, 'status', taskDateWhere),
+      }) : Promise.resolve(0),
+      canSee('tasks') ? countGrouped(Task, 'interval_type', taskDateWhere) : Promise.resolve([]),
+      canSee('tasks') ? countGrouped(Task, 'status', taskDateWhere) : Promise.resolve([]),
 
-      InventoryItem.findAll({
+      canSee('warehouse') ? InventoryItem.findAll({
         where: { is_active: true },
         attributes: ['id', 'sku', 'name', 'unit', 'quantity', 'min_stock', 'reorder_point', 'unit_cost', 'supplier', 'aog_critical', 'on_order_qty', 'lru_status'],
         include: [
           { model: WarehouseLocation, as: 'location', attributes: ['id', 'code', 'name'] },
           { model: ItemCategory, as: 'category', attributes: ['id', 'name', 'color'] }
         ]
-      }),
-      StockMovement.count({ where: { movement_date: { [Op.gte]: sevenDaysAgo } } }),
+      }) : Promise.resolve([]),
+      canSee('warehouse') ? StockMovement.count({ where: { movement_date: { [Op.gte]: sevenDaysAgo } } }) : Promise.resolve(0),
       User.count({ where: { is_active: true } }),
 
-      sequelize.query(
+      canSee('operations') ? sequelize.query(
         `SELECT DATE(start_date) AS date, COUNT(*) AS count
          FROM operations
          WHERE start_date BETWEEN :start AND :end
          GROUP BY DATE(start_date)
          ORDER BY date ASC`,
         { replacements: { start: window.startDate, end: window.endDate } }
-      ),
-      sequelize.query(
+      ) : Promise.resolve([[]]),
+      canSee('maintenance') ? sequelize.query(
         `SELECT DATE(scheduled_date) AS date, COUNT(*) AS count
          FROM maintenance_records
          WHERE deleted_at IS NULL AND scheduled_date BETWEEN :start AND :end
          GROUP BY DATE(scheduled_date)
          ORDER BY date ASC`,
         { replacements: { start: window.startDate, end: window.endDate } }
-      ),
-      sequelize.query(
+      ) : Promise.resolve([[]]),
+      canSee('tasks') ? sequelize.query(
         `SELECT DATE(created_at) AS date, COUNT(*) AS count
          FROM tasks
          WHERE created_at BETWEEN :start AND :end
          GROUP BY DATE(created_at)
          ORDER BY date ASC`,
         { replacements: { start: window.startDate, end: window.endDate } }
-      ),
+      ) : Promise.resolve([[]]),
 
-      Operation.findAll({
+      canSee('operations') ? Operation.findAll({
         where: {
           status: { [Op.in]: ['PLANNED', 'IN_PROGRESS', 'ON_HOLD'] },
           end_date: { [Op.lt]: now }
@@ -270,8 +274,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         limit: 6,
         order: [['end_date', 'ASC']],
         include: [{ model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] }]
-      }),
-      MaintenanceRecord.findAll({
+      }) : Promise.resolve([]),
+      canSee('maintenance') ? MaintenanceRecord.findAll({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'FAILED'] },
           [Op.or]: [
@@ -286,8 +290,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           { model: Asset, as: 'asset', attributes: ['id', 'name', 'serial_number'] },
           { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'name', 'code', 'station_kind'] }
         ]
-      }),
-      Task.findAll({
+      }) : Promise.resolve([]),
+      canSee('tasks') ? Task.findAll({
         where: {
           status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
           [Op.or]: [
@@ -298,15 +302,15 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         limit: 6,
         order: [['due_date', 'ASC']],
         include: [{ model: User, as: 'assignee', attributes: ['id', 'first_name', 'last_name'] }]
-      }),
-      InventoryItem.findAll({
+      }) : Promise.resolve([]),
+      canSee('warehouse') ? InventoryItem.findAll({
         where: { is_active: true, quantity: { [Op.lte]: 0 } },
         limit: 6,
         order: [['quantity', 'ASC']],
         include: [{ model: WarehouseLocation, as: 'location', attributes: ['id', 'code', 'name'] }]
-      }),
+      }) : Promise.resolve([]),
 
-      Operation.findAll({
+      canSee('operations') ? Operation.findAll({
         where: {
           [Op.or]: [
             { status: 'IN_PROGRESS' },
@@ -320,6 +324,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         order: [['start_date', 'ASC']],
         include: [
           { model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] },
+          { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'code', 'name'], required: false },
           {
             model: OperationMember,
             as: 'members',
@@ -327,8 +332,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
             include: [{ model: User, as: 'user', attributes: ['id', 'first_name', 'last_name'] }]
           }
         ]
-      }),
-      MaintenanceRecord.findAll({
+      }) : Promise.resolve([]),
+      canSee('maintenance') ? MaintenanceRecord.findAll({
         where: { status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } },
         limit: 8,
         order: [['scheduled_date', 'ASC']],
@@ -337,23 +342,23 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'name', 'code', 'station_kind'] },
           { model: User, as: 'technician', attributes: ['id', 'first_name', 'last_name'] }
         ]
-      }),
-      loadPlannedDueSummary(now),
-      Shift.findAll({
+      }) : Promise.resolve([]),
+      canSee('maintenance') ? loadPlannedDueSummary(now) : Promise.resolve({ todayTotal: 0, todayDone: 0, pendingNext7d: 0, items: [] }),
+      canSee('shifts') ? Shift.findAll({
         where: { date: todayStr },
         order: [['id', 'ASC']],
         include: [
           { model: ShiftType, as: 'shiftType' },
           { model: User, as: 'employee', attributes: ['id', 'first_name', 'last_name', 'job_title', 'department'] }
         ]
-      }),
+      }) : Promise.resolve([]),
 
-      Operation.findAll({
+      canSee('operations') ? Operation.findAll({
         limit: 8,
         order: [['created_at', 'DESC']],
         include: [{ model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] }]
-      }),
-      MaintenanceRecord.findAll({
+      }) : Promise.resolve([]),
+      canSee('maintenance') ? MaintenanceRecord.findAll({
         limit: 8,
         order: [['created_at', 'DESC']],
         include: [
@@ -361,39 +366,52 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'name', 'code', 'station_kind'] },
           { model: User, as: 'technician', attributes: ['id', 'first_name', 'last_name'] }
         ]
-      }),
-      Task.findAll({
+      }) : Promise.resolve([]),
+      canSee('tasks') ? Task.findAll({
         limit: 8,
         order: [['updated_at', 'DESC']],
         include: [{ model: User, as: 'assignee', attributes: ['id', 'first_name', 'last_name', 'avatar_url'] }]
-      }),
-      StockMovement.findAll({
+      }) : Promise.resolve([]),
+      canSee('warehouse') ? StockMovement.findAll({
         limit: 8,
         order: [['movement_date', 'DESC']],
         include: [
           { model: InventoryItem, as: 'item', attributes: ['id', 'name', 'sku', 'unit'] },
           { model: User, as: 'user', attributes: ['id', 'first_name', 'last_name'] }
         ]
-      }),
-      Simulator.findAll({ order: [['bay_code', 'ASC'], ['code', 'ASC']] }),
-      Operation.findAll({
-        where: { simulator_id: { [Op.ne]: null }, status: { [Op.ne]: 'CANCELLED' } },
-        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
-      }),
-      MaintenanceRecord.findAll({
-        where: { simulator_id: { [Op.ne]: null } },
+      }) : Promise.resolve([]),
+      canSee('simulators') ? Simulator.findAll({ order: [['bay_code', 'ASC'], ['code', 'ASC']] }) : Promise.resolve([]),
+      canSee('simulators') ? Operation.findAll({
+        where: {
+          simulator_id: { [Op.ne]: null },
+          status: { [Op.ne]: 'CANCELLED' },
+          [Op.or]: [
+            { status: 'IN_PROGRESS' },
+            { start_date: { [Op.gte]: ninetyDaysAgo } }
+          ]
+        },
+        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
+      }) : Promise.resolve([]),
+      canSee('simulators') ? MaintenanceRecord.findAll({
+        where: {
+          simulator_id: { [Op.ne]: null },
+          [Op.or]: [
+            { status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'] } },
+            { scheduled_date: { [Op.gte]: ninetyDaysAgo } }
+          ]
+        },
         attributes: ['id', 'simulator_id', 'status', 'severity', 'is_snag', 'mel_category', 'mel_expiry_date']
-      }),
-      SimulatorQtgRecord.findAll({ attributes: ['id', 'simulator_id', 'status'] }),
-      SimulatorSubsystem.findAll({ attributes: ['id', 'simulator_id', 'subsystem_code', 'status'] }),
-      SimulatorDailyLog.findAll({
+      }) : Promise.resolve([]),
+      canSee('simulators') ? SimulatorQtgRecord.findAll({ attributes: ['id', 'simulator_id', 'status'] }) : Promise.resolve([]),
+      canSee('simulators') ? SimulatorSubsystem.findAll({ attributes: ['id', 'simulator_id', 'subsystem_code', 'status'] }) : Promise.resolve([]),
+      canSee('simulators') ? SimulatorDailyLog.findAll({
         where: { log_date: todayStr },
         include: [{
           model: SimulatorDailyShift,
           as: 'shifts',
           include: [{ model: SimulatorShiftEntry, as: 'entries' }]
         }]
-      })
+      }) : Promise.resolve([])
     ]);
 
     const fleet = {
@@ -431,7 +449,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       const plain = s.toJSON();
       return {
         ...plain,
-        is_live: isShiftActiveNow(plain, now)
+        is_live: isShiftActiveNow(plain, now, { useUtc: true })
       };
     });
 
@@ -513,7 +531,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       : 100;
 
     const buildStationLiveSummary = (kind) => {
-      const subset = simulators.filter(s => s.station_kind === kind);
+      const subset = simulators.filter(s => s.station_kind === kind && (kind !== 'FFS_BAY' || s.scheduling_mode === 'SHIFTS'));
       const log = todayStationLogs.find(l => l.station_kind === kind);
       let inUse = 0;
       let ready = 0;
@@ -524,7 +542,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         const effectiveBySim = new Map(subset.map(st => [Number(st.id), 'READY']));
         sortedShifts.forEach((sh) => {
           for (const e of (sh.entries || [])) {
-            totalMin += computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end);
+            totalMin += computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: e.usage_status });
             const sid = Number(e.simulator_id);
             if (!effectiveBySim.has(sid)) continue;
             if (e.usage_status === 'NA' || e.usage_status === 'IN_USE') {
@@ -557,6 +575,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
 
     const testPlacesLive = buildStationLiveSummary('TEST_PLACE');
     const iosConsolesLive = buildStationLiveSummary('IOS_CONSOLE');
+    const ffsShiftsLive = buildStationLiveSummary('FFS_BAY');
 
     const soonMs = now.getTime() + 7 * DAY_MS;
     let melActiveCount = 0;
@@ -572,7 +591,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     }
 
     const aogSparesLowCount = activeInventoryItems.filter(
-      (i) => Boolean(i.aog_critical) && (Number(i.quantity) || 0) <= (Number(i.reorder_point) || 0)
+      (i) => Boolean(i.aog_critical) && (Number(i.quantity) || 0) <= Math.max(Number(i.reorder_point) || 0, Number(i.min_stock) || 0)
     ).length;
 
     const simulatorSummary = {
@@ -583,7 +602,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       degradedBays,
       aogBays,
       todayFlightHours: simTodayHours,
-      todayStationHours: Number((testPlacesLive.todayShiftHours + iosConsolesLive.todayShiftHours).toFixed(1)),
+      todayStationHours: Number((testPlacesLive.todayShiftHours + iosConsolesLive.todayShiftHours + ffsShiftsLive.todayShiftHours).toFixed(1)),
       dispatchReliabilityPct: simDispatchRel,
       openSnagsCount,
       qtgCompliancePct,
@@ -665,6 +684,8 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
   try {
     const now = new Date();
     const { from, to } = req.dateRange || {};
+    const hiddenSections = await getHiddenSectionKeysForUser(req.user);
+    const canSee = (key) => !hiddenSections.has(key);
     const where = {};
     if (from || to) {
       where.created_at = {};
@@ -677,52 +698,52 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
       totalAssets, activeAssets, maintenanceAssets, overdueTasks, criticalMaint,
       [opsTrend], [taskTrend], [maintenanceTrend], taskByInterval
     ] = await Promise.all([
-      Operation.count({ where }),
-      Operation.count({ where: { ...where, status: 'IN_PROGRESS' } }),
-      MaintenanceRecord.count({ where: { ...where, status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } } }),
-      InventoryItem.count({
+      canSee('operations') ? Operation.count({ where }) : Promise.resolve(0),
+      canSee('operations') ? Operation.count({ where: { ...where, status: 'IN_PROGRESS' } }) : Promise.resolve(0),
+      canSee('maintenance') ? MaintenanceRecord.count({ where: { ...where, status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } } }) : Promise.resolve(0),
+      canSee('warehouse') ? InventoryItem.count({
         where: {
           is_active: true,
-          [Op.and]: literal('quantity <= reorder_point')
+          [Op.and]: literal('quantity <= GREATEST(COALESCE(reorder_point, 0), COALESCE(min_stock, 0))')
         }
-      }),
-      InventoryItem.count({ where: { is_active: true } }),
-      Task.count({ where: { ...where, status: { [Op.in]: ['TODO', 'IN_PROGRESS'] } } }),
+      }) : Promise.resolve(0),
+      canSee('warehouse') ? InventoryItem.count({ where: { is_active: true } }) : Promise.resolve(0),
+      canSee('tasks') ? Task.count({ where: { ...where, status: { [Op.in]: ['TODO', 'IN_PROGRESS'] } } }) : Promise.resolve(0),
       User.count({ where: { is_active: true } }),
-      Asset.count({ where: { status: { [Op.ne]: 'RETIRED' } } }),
-      Asset.count({ where: { status: 'ACTIVE' } }),
-      Asset.count({ where: { status: 'UNDER_MAINTENANCE' } }),
-      Task.count({
+      canSee('maintenance') ? Asset.count({ where: { status: { [Op.ne]: 'RETIRED' } } }) : Promise.resolve(0),
+      canSee('maintenance') ? Asset.count({ where: { status: 'ACTIVE' } }) : Promise.resolve(0),
+      canSee('maintenance') ? Asset.count({ where: { status: 'UNDER_MAINTENANCE' } }) : Promise.resolve(0),
+      canSee('tasks') ? Task.count({
         where: {
           status: { [Op.in]: ['TODO', 'IN_PROGRESS'] },
           due_date: { [Op.lt]: now }
         }
-      }),
-      MaintenanceRecord.count({
+      }) : Promise.resolve(0),
+      canSee('maintenance') ? MaintenanceRecord.count({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] },
           priority: { [Op.in]: ['HIGH', 'CRITICAL'] }
         }
-      }),
-      sequelize.query(`
+      }) : Promise.resolve(0),
+      canSee('operations') ? sequelize.query(`
         SELECT DATE(start_date) as date, COUNT(*) as count, status
         FROM operations
         WHERE start_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
         GROUP BY DATE(start_date), status
-        ORDER BY date`),
-      sequelize.query(`
+        ORDER BY date`) : Promise.resolve([[]]),
+      canSee('tasks') ? sequelize.query(`
         SELECT DATE(due_date) as date, interval_type, COUNT(*) as count, status
         FROM tasks
         WHERE due_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
         GROUP BY DATE(due_date), interval_type, status
-        ORDER BY date`),
-      sequelize.query(`
+        ORDER BY date`) : Promise.resolve([[]]),
+      canSee('maintenance') ? sequelize.query(`
         SELECT DATE(scheduled_date) as date, COUNT(*) as count, status
         FROM maintenance_records
         WHERE deleted_at IS NULL AND scheduled_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
         GROUP BY DATE(scheduled_date), status
-        ORDER BY date`),
-      countGrouped(Task, 'interval_type', where)
+        ORDER BY date`) : Promise.resolve([[]]),
+      canSee('tasks') ? countGrouped(Task, 'interval_type', where) : Promise.resolve([])
     ]);
 
     res.json({
@@ -753,13 +774,15 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
 
 router.get('/recent-activity', async (req, res, next) => {
   try {
+    const hiddenSections = await getHiddenSectionKeysForUser(req.user);
+    const canSee = (key) => !hiddenSections.has(key);
     const [ops, maint, tasks, movements] = await Promise.all([
-      Operation.findAll({
+      canSee('operations') ? Operation.findAll({
         limit: 8,
         order: [['created_at', 'DESC']],
         include: [{ model: OperationType, as: 'type' }]
-      }),
-      MaintenanceRecord.findAll({
+      }) : Promise.resolve([]),
+      canSee('maintenance') ? MaintenanceRecord.findAll({
         limit: 8,
         order: [['created_at', 'DESC']],
         include: [
@@ -767,22 +790,22 @@ router.get('/recent-activity', async (req, res, next) => {
           { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'name', 'code', 'station_kind'] },
           { model: User, as: 'technician', attributes: ['id', 'first_name', 'last_name'] }
         ]
-      }),
-      Task.findAll({
+      }) : Promise.resolve([]),
+      canSee('tasks') ? Task.findAll({
         limit: 8,
         order: [['updated_at', 'DESC']],
         include: [
           { model: User, as: 'assignee', attributes: ['id', 'first_name', 'last_name', 'avatar_url'] }
         ]
-      }),
-      StockMovement.findAll({
+      }) : Promise.resolve([]),
+      canSee('warehouse') ? StockMovement.findAll({
         limit: 8,
         order: [['movement_date', 'DESC']],
         include: [
           { model: InventoryItem, as: 'item', attributes: ['id', 'name', 'sku', 'unit'] },
           { model: User, as: 'user', attributes: ['id', 'first_name', 'last_name'] }
         ]
-      })
+      }) : Promise.resolve([])
     ]);
 
     res.json({
@@ -800,8 +823,10 @@ router.get('/recent-activity', async (req, res, next) => {
 router.get('/urgent-alerts', async (req, res, next) => {
   try {
     const now = new Date();
+    const hiddenSections = await getHiddenSectionKeysForUser(req.user);
+    const canSee = (key) => !hiddenSections.has(key);
     const [overdueOperations, overdueTasks, criticalMaint, outOfStock] = await Promise.all([
-      Operation.findAll({
+      canSee('operations') ? Operation.findAll({
         where: {
           status: { [Op.in]: ['PLANNED', 'IN_PROGRESS', 'ON_HOLD'] },
           end_date: { [Op.lt]: now }
@@ -809,8 +834,8 @@ router.get('/urgent-alerts', async (req, res, next) => {
         limit: 5,
         order: [['end_date', 'ASC']],
         include: [{ model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] }]
-      }),
-      Task.findAll({
+      }) : Promise.resolve([]),
+      canSee('tasks') ? Task.findAll({
         where: {
           status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
           [Op.or]: [
@@ -821,8 +846,8 @@ router.get('/urgent-alerts', async (req, res, next) => {
         limit: 5,
         order: [['due_date', 'ASC']],
         include: [{ model: User, as: 'assignee', attributes: ['id', 'first_name', 'last_name'] }]
-      }),
-      MaintenanceRecord.findAll({
+      }) : Promise.resolve([]),
+      canSee('maintenance') ? MaintenanceRecord.findAll({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] },
           priority: { [Op.in]: ['HIGH', 'CRITICAL'] }
@@ -830,15 +855,15 @@ router.get('/urgent-alerts', async (req, res, next) => {
         limit: 5,
         order: [['scheduled_date', 'ASC']],
         include: [{ model: Asset, as: 'asset', attributes: ['id', 'name', 'serial_number'] }]
-      }),
-      InventoryItem.findAll({
+      }) : Promise.resolve([]),
+      canSee('warehouse') ? InventoryItem.findAll({
         where: {
           is_active: true,
           quantity: { [Op.lte]: 0 }
         },
         limit: 5,
         order: [['quantity', 'ASC']]
-      })
+      }) : Promise.resolve([])
     ]);
 
     res.json({

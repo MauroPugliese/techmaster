@@ -75,7 +75,7 @@ const getAll = async (req, res, next) => {
   try {
     const { PlannedMaintenanceTask } = require('../models');
     const {
-      system, subsystem, status, repeat_task_type,
+      system, subsystem, status, repeat_task_type, simulator_id,
       search, page = 1, limit = 200,
       sort_by = 'operation_date_start', sort_dir = 'ASC'
     } = req.query;
@@ -86,6 +86,12 @@ const getAll = async (req, res, next) => {
     if (subsystem) where.subsystem = subsystem;
     if (status) where.status = status;
     if (repeat_task_type) where.repeat_task_type = repeat_task_type;
+    if (simulator_id !== undefined && simulator_id !== '') {
+      const parsedSimId = Number(simulator_id);
+      if (Number.isInteger(parsedSimId) && parsedSimId > 0) {
+        where.simulator_id = parsedSimId;
+      }
+    }
 
     if (search) {
       where[Op.or] = [
@@ -98,11 +104,13 @@ const getAll = async (req, res, next) => {
 
     const safeSortBy = ALLOWED_SORT_COLUMNS.has(sort_by) ? sort_by : 'operation_date_start';
     const safeSortDir = String(sort_dir).toUpperCase() === 'DESC' ? 'DESC' : 'ASC';
+    const parsedPage = Math.max(1, parseInt(page, 10) || 1);
+    const parsedLimit = Math.min(200, Math.max(1, parseInt(limit, 10) || 200));
 
     const { count, rows } = await PlannedMaintenanceTask.findAndCountAll({
       where,
-      limit: +limit,
-      offset: (+page - 1) * +limit,
+      limit: parsedLimit,
+      offset: (parsedPage - 1) * parsedLimit,
       order: [[safeSortBy, safeSortDir]]
     });
 
@@ -111,8 +119,8 @@ const getAll = async (req, res, next) => {
       data: {
         items: rows,
         total: count,
-        page: +page,
-        limit: +limit
+        page: parsedPage,
+        limit: parsedLimit
       }
     });
   } catch (err) { next(err); }
@@ -304,6 +312,15 @@ const updateOccurrence = async (req, res, next) => {
     const occurrenceEnd = payload.operation_date_end
       ? new Date(payload.operation_date_end)
       : buildOccurrenceDateTime(date, currentEnd);
+
+    if (
+      (occurrenceStart && Number.isNaN(occurrenceStart.getTime())) ||
+      (occurrenceEnd && Number.isNaN(occurrenceEnd.getTime())) ||
+      (occurrenceStart && occurrenceEnd && occurrenceEnd < occurrenceStart)
+    ) {
+      await transaction.rollback();
+      return res.status(400).json({ success: false, message: 'End date must be on or after start date.' });
+    }
 
     const instancePayload = {
       planned_task_id: master.id,

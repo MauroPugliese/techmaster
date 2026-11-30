@@ -9,9 +9,10 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { debounceTime, filter, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../core/services/api.service';
 import { AuthService } from '../../core/services/auth.service';
+import { SocketService } from '../../core/services/socket.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../core/services/ui-customization.service';
 import {
   InventoryItem,
@@ -68,6 +69,7 @@ export class WarehouseComponent implements OnInit, OnDestroy {
   constructor(
     public auth: AuthService,
     private api: ApiService,
+    private socketService: SocketService,
     private uiCustomization: UiCustomizationService,
     private route: ActivatedRoute,
     private router: Router,
@@ -132,6 +134,18 @@ export class WarehouseComponent implements OnInit, OnDestroy {
 
       this.cdr.markForCheck();
     });
+
+    this.socketService.domainUpdates$
+      .pipe(
+        filter(evt => evt?.domain === 'warehouse' && evt?.actorId !== this.auth.currentUser?.id),
+        debounceTime(400),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.refreshTick += 1;
+        this.loadSummary();
+        this.cdr.markForCheck();
+      });
 
     this.loadReferenceData();
     this.loadSummary();

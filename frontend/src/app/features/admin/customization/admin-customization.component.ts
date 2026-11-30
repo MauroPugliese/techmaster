@@ -12,6 +12,7 @@ import { ApiService } from '../../../core/services/services';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 
 @Component({
   selector: 'app-admin-customization',
@@ -79,6 +80,7 @@ export class AdminCustomizationComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    if (hasBlockingTopOverlay()) return;
     if (this.showColumnModal && !this.actionLoading) {
       this.showColumnModal = false;
       this.cdr.markForCheck();
@@ -145,7 +147,9 @@ export class AdminCustomizationComponent implements OnInit, OnDestroy {
     if (!this.isDirty) return true;
     return this.confirm.confirm(
       'You have unsaved visibility/order changes. Discard them and continue?',
-      'Unsaved Changes'
+      'Unsaved Changes',
+      false,
+      { confirmLabel: 'Discard', confirmIcon: 'undo' }
     );
   }
 
@@ -470,7 +474,10 @@ export class AdminCustomizationComponent implements OnInit, OnDestroy {
     const msg = this.selectedUiRole === 'ALL'
       ? 'Reset this scope to defaults for all roles?'
       : `Reset this scope for role "${this.selectedUiRole}" only?`;
-    const ok = await this.confirm.confirm(msg, 'Reset to Default');
+    const ok = await this.confirm.confirm(msg, 'Reset to Default', true, {
+      confirmLabel: 'Reset to Default',
+      confirmIcon: 'restart_alt',
+    });
     if (!ok) return;
 
     this.actionLoading = true;

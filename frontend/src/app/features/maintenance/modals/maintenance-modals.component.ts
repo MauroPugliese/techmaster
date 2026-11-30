@@ -5,16 +5,20 @@ import {
   EventEmitter,
   HostListener,
   Input,
+  OnDestroy,
   Output
 } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../../core/services/ui-customization.service';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   Asset,
   AssetCategory,
@@ -55,7 +59,9 @@ import {
   styleUrls: ['./maintenance-modals.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class MaintenanceModalsComponent {
+export class MaintenanceModalsComponent implements OnDestroy {
+  private readonly destroy$ = new Subject<void>();
+
   @Input() simulators: Simulator[] = [];
   @Input() assets: Asset[] = [];
   @Input() assetCategories: AssetCategory[] = [];
@@ -110,9 +116,14 @@ export class MaintenanceModalsComponent {
     private cdr: ChangeDetectorRef
   ) {}
 
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   @HostListener('document:keydown.escape')
   onEsc(): void {
-    if (typeof document !== 'undefined' && document.querySelector('.confirm-overlay, .cdk-overlay-pane')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     if (this.showAssetModal) {
@@ -168,7 +179,7 @@ export class MaintenanceModalsComponent {
   private ensureWikiLoaded(): void {
     if (this.wikiLoaded) return;
     this.wikiLoaded = true;
-    this.api.get<any>('/wiki/articles', { status: 'PUBLISHED', limit: 100 }).subscribe({
+    this.api.get<any>('/wiki/articles', { status: 'PUBLISHED', limit: 100 }).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         const list = res?.data?.items || res?.data || [];
         this.wikiArticles = Array.isArray(list) ? list : [];
@@ -438,7 +449,7 @@ export class MaintenanceModalsComponent {
       bay_code: cleanCode.slice(0, 12),
       station_kind: 'FFS_BAY',
       status: 'READY'
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created: Simulator = res?.data;
         if (created) {
@@ -458,7 +469,7 @@ export class MaintenanceModalsComponent {
     if (!name) return;
     const fallbackCatId = this.assetCategories[0]?.id;
     const proceed = (catId: number) => {
-      this.api.post<any>('/maintenance/assets', { name, category_id: catId, status: 'ACTIVE' }).subscribe({
+      this.api.post<any>('/maintenance/assets', { name, category_id: catId, status: 'ACTIVE' }).pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
           const created: Asset = res?.data;
           if (created) {
@@ -476,7 +487,7 @@ export class MaintenanceModalsComponent {
     if (fallbackCatId) {
       proceed(fallbackCatId);
     } else {
-      this.api.post<any>('/maintenance/asset-categories', { name: 'General', type: 'HARDWARE' }).subscribe({
+      this.api.post<any>('/maintenance/asset-categories', { name: 'General', type: 'HARDWARE' }).pipe(takeUntil(this.destroy$)).subscribe({
         next: r => {
           const cat: AssetCategory = r?.data;
           if (cat) {
@@ -492,7 +503,7 @@ export class MaintenanceModalsComponent {
   quickCreateAssetCategory(rawName: string): void {
     const name = rawName.trim();
     if (!name) return;
-    this.api.post<any>('/maintenance/asset-categories', { name, type: 'HARDWARE' }).subscribe({
+    this.api.post<any>('/maintenance/asset-categories', { name, type: 'HARDWARE' }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created: AssetCategory = res?.data;
         if (created) {
@@ -516,7 +527,7 @@ export class MaintenanceModalsComponent {
       title,
       content: `# ${title}\n\nStandard operating procedure created from Maintenance Work Order.`,
       status: 'PUBLISHED'
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created = res?.data;
         if (created) {
@@ -549,7 +560,7 @@ export class MaintenanceModalsComponent {
         unit: 'pcs',
         min_stock: 0,
         reorder_point: 0
-      }).subscribe({
+      }).pipe(takeUntil(this.destroy$)).subscribe({
         next: res => {
           const created: InventoryItem = res?.data;
           if (created) {
@@ -565,13 +576,13 @@ export class MaintenanceModalsComponent {
       });
     };
 
-    this.api.get<any>('/warehouse/categories').subscribe({
+    this.api.get<any>('/warehouse/categories').pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         const cats = r?.data || [];
         if (cats.length > 0) {
           createPart(cats[0].id);
         } else {
-          this.api.post<any>('/warehouse/categories', { name: 'General Spares' }).subscribe({
+          this.api.post<any>('/warehouse/categories', { name: 'General Spares' }).pipe(takeUntil(this.destroy$)).subscribe({
             next: cRes => cRes?.data?.id && createPart(cRes.data.id),
             error: () => this.toast.error('Unable to resolve warehouse category.')
           });
@@ -641,7 +652,7 @@ export class MaintenanceModalsComponent {
       ? this.api.put<any>(`/maintenance/${this.editingRecord!.id}`, payload)
       : this.api.post<any>('/maintenance', payload);
 
-    req$.subscribe({
+    req$.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.savingRecord = false;
         this.showRecordModal = false;
@@ -682,7 +693,7 @@ export class MaintenanceModalsComponent {
     const body: Record<string, any> = { status };
     if (status === 'COMPLETED') body['completed_date'] = new Date().toISOString();
 
-    this.api.put<any>(`/maintenance/${record.id}`, body).subscribe({
+    this.api.put<any>(`/maintenance/${record.id}`, body).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         if (this.detailRecord?.id === record.id) this.detailRecord = null;
         this.toast.success(`Status updated to ${formatEnumLabel(status)}.`);
@@ -702,7 +713,7 @@ export class MaintenanceModalsComponent {
     );
     if (!ok) return;
 
-    this.api.delete<any>(`/maintenance/${record.id}`).subscribe({
+    this.api.delete<any>(`/maintenance/${record.id}`).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         if (this.detailRecord?.id === record.id) this.detailRecord = null;
         this.toast.success('Work order deleted.');
@@ -790,7 +801,7 @@ export class MaintenanceModalsComponent {
       ? this.api.put<any>(`/maintenance/assets/${this.editingAsset!.id}`, payload)
       : this.api.post<any>('/maintenance/assets', payload);
 
-    req$.subscribe({
+    req$.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.savingAsset = false;
         this.showAssetModal = false;

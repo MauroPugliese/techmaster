@@ -38,6 +38,7 @@ export interface AccessSummaryItem {
 export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private prefReqSeq = 0;
+  private savedSnapshot = '';
 
   @Input() roles: any[] = [];
   @Input() initialTarget: AccessTarget | null = null;
@@ -142,6 +143,28 @@ export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestr
     });
   }
 
+  private serializeSections(rows: NavSectionRow[]): string {
+    return JSON.stringify((rows || []).map(s => ({
+      k: s.section_key,
+      v: s.is_visible,
+      src: s.source
+    })));
+  }
+
+  get isDirty(): boolean {
+    return this.sections.length > 0 && this.serializeSections(this.sections) !== this.savedSnapshot;
+  }
+
+  private async confirmDiscardIfDirty(): Promise<boolean> {
+    if (!this.isDirty) return true;
+    return this.confirm.confirm(
+      'You have unsaved section access changes. Discard them and continue?',
+      'Unsaved Changes',
+      false,
+      { confirmLabel: 'Discard', confirmIcon: 'undo' }
+    );
+  }
+
   loadPreferences(): void {
     const seq = ++this.prefReqSeq;
     if (!Object.keys(this.catalog).length) {
@@ -152,6 +175,7 @@ export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestr
 
     if (this.target === 'user' && !this.selectedUserId) {
       this.sections = [];
+      this.savedSnapshot = '';
       this.loading = false;
       this.cdr.markForCheck();
       return;
@@ -176,6 +200,7 @@ export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestr
           source: String(item.source || 'default')
         }));
 
+        this.savedSnapshot = this.serializeSections(this.sections);
         this.loading = false;
         this.cdr.markForCheck();
       },
@@ -189,8 +214,9 @@ export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestr
   }
 
   // ── Target Handlers ────────────────────────────────────────────────────────
-  setTarget(target: AccessTarget): void {
+  async setTarget(target: AccessTarget): Promise<void> {
     if (this.target === target) return;
+    if (!(await this.confirmDiscardIfDirty())) return;
     this.target = target;
     if (target === 'role' && !this.selectedRole && this.roles.length) {
       this.selectedRole = this.roles[0].name;
@@ -198,12 +224,23 @@ export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestr
     this.loadPreferences();
   }
 
-  onRoleChange(roleName: string): void {
+  async onRoleChange(roleName: string): Promise<void> {
+    if (this.selectedRole === roleName) return;
+    if (!(await this.confirmDiscardIfDirty())) return;
     this.selectedRole = roleName;
     this.loadPreferences();
   }
 
-  selectUser(userId: number): void {
+  async selectUser(userId: number): Promise<void> {
+    if (this.selectedUserId === userId) return;
+    if (!(await this.confirmDiscardIfDirty())) {
+      const prev = this.selectedUserId;
+      this.selectedUserId = null;
+      this.cdr.detectChanges();
+      this.selectedUserId = prev;
+      this.cdr.markForCheck();
+      return;
+    }
     this.selectedUserId = userId;
     this.loadPreferences();
   }
@@ -364,7 +401,10 @@ export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestr
       message = `Remove all individual overrides for ${userName} and revert to role/global settings?`;
     }
 
-    const confirmed = await this.confirm.confirm(message, title);
+    const confirmed = await this.confirm.confirm(message, title, true, {
+      confirmLabel: 'Reset to Defaults',
+      confirmIcon: 'restart_alt',
+    });
     if (!confirmed) return;
 
     this.saving = true;

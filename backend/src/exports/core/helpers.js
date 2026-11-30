@@ -154,6 +154,9 @@ const resolveBadgeTone = (row, col) => {
   return 'neutral';
 };
 
+/** Check whether a ReportSpec table requests high-priority ordering (`'high'` or `true`). */
+const isHighPriorityTable = (table) => Boolean(table && (table.priority === 'high' || table.priority === true));
+
 /** Normalize module filters from either `[{ label, value }]` or `{ Label: Value }` object. */
 const normalizeFilters = (raw) => {
   if (!raw) return [];
@@ -406,6 +409,7 @@ module.exports = {
   computeColumnTotals,
   buildFilename,
   resolveBadgeTone,
+  isHighPriorityTable,
   normalizeFilters,
   resolveReportPeriod,
   parseRange,

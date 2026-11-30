@@ -187,7 +187,9 @@ module.exports = {
 
     const hotspotsTable = {
       name: 'Operator Activity & Anomaly Hotspots',
-      note: 'Actors ranked by rejected events (4xx/5xx) and request volume, with originating IP telemetry.',
+      note: total > sampleSize
+        ? `Actors ranked by rejected events (4xx/5xx) and request volume, with originating IP telemetry (computed from latest ${fmtNumber(sampleSize)} of ${fmtNumber(total)} events).`
+        : 'Actors ranked by rejected events (4xx/5xx) and request volume, with originating IP telemetry.',
       columns: [
         { header: 'Operator / Username', key: 'actor', width: 130, type: 'mono' },
         { header: 'Events', key: 'count', width: 65, type: 'number', align: 'right', total: 'sum' },
@@ -255,7 +257,9 @@ module.exports = {
             right: {
               type: 'lollipop',
               title: 'Top Audited Event Types',
-              subtitle: 'Most frequent platform actions',
+              subtitle: total > sampleSize
+                ? `Most frequent actions across latest ${fmtNumber(sampleSize)} events`
+                : 'Most frequent platform actions',
               valueFormat: 'number',
               labels: topActions.map(([k]) => cleanText(k, 17)),
               values: topActions.map(([, v]) => v)
@@ -270,7 +274,9 @@ module.exports = {
           {
             type: 'brief',
             title: 'Forensic Telemetry Summary',
-            text: `Across ${fmtNumber(total)} inspected API operations, ${fmtNumber(actorRows.length)} distinct operators originated traffic from ${fmtNumber(uniqueIpCount)} source IP(s). `
+            text: (total > sampleSize
+              ? `Across the latest ${fmtNumber(sampleSize)} of ${fmtNumber(total)} audited API operations (${fmtNumber(uniqueIpCount)} total unique IPs across full range), ${fmtNumber(actorRows.length)} distinct operators appeared in the sampled window. `
+              : `Across ${fmtNumber(total)} inspected API operations, ${fmtNumber(actorRows.length)} distinct operators originated traffic from ${fmtNumber(uniqueIpCount)} source IP(s). `)
               + `The dominant HTTP verb is ${dominantMethod ? `${dominantMethod[0]} (${fmtNumber(dominantMethod[1])} req)` : 'N/A'}, and the highest-volume actor is `
               + `${topActor ? `'${topActor.actor}' (${fmtNumber(topActor.count)} events, ${fmtNumber(topActor.failures)} faults)` : 'N/A'}.`
           },

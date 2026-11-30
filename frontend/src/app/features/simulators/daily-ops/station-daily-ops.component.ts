@@ -26,6 +26,7 @@ import {
   SimulatorStationKind
 } from '../../../core/models/interfaces';
 import { ApiService, AuthService, ConfirmService, SocketService, ToastService } from '../../../core/services/services';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   formatMinutesHhMm,
   SHIFT_USAGE_STATUS_META
@@ -193,7 +194,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
-    if (typeof document !== 'undefined' && document.querySelector('.confirm-overlay, .cdk-overlay-pane')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     let changed = false;

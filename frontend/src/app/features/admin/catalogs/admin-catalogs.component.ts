@@ -14,6 +14,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   AdminTab,
   COLOR_SWATCHES,
@@ -163,6 +164,7 @@ export class AdminCatalogsComponent implements OnChanges, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    if (hasBlockingTopOverlay()) return;
     if (this.showModal && !this.saving) {
       this.showModal = false;
       this.cdr.markForCheck();

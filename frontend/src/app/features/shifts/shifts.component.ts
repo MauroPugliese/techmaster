@@ -22,6 +22,7 @@ import { AuthService } from '../../core/services/auth.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../core/services/ui-customization.service';
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
+import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import {
   Shift,
   ShiftEmployee,
@@ -284,7 +285,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEsc(): void {
-    if (typeof document !== 'undefined' && document.querySelector('.confirm-overlay, .cdk-overlay-pane')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     if (this.showMoreMenu) {

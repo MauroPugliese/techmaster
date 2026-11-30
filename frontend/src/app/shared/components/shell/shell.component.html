@@ -111,11 +111,16 @@
         </span>
       </a>
 
-      <div class="nav-section-label" *ngIf="showAnyNavSection(['analytics','wiki','admin'])">Workspace</div>
+      <div class="nav-section-label" *ngIf="showAnyNavSection(['analytics','operations_analytics','wiki','admin'])">Workspace</div>
 
-      <a class="nav-item" routerLink="/analytics" routerLinkActive="active" *ngIf="showNavSection('analytics')">
+      <a class="nav-item" routerLink="/analytics" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" *ngIf="showNavSection('analytics')">
         <span class="nav-icon">insights</span>
         <span class="nav-label">Analytics &amp; Reports</span>
+      </a>
+
+      <a class="nav-item" routerLink="/analytics/operations" routerLinkActive="active" *ngIf="showNavSection('operations_analytics')">
+        <span class="nav-icon">analytics</span>
+        <span class="nav-label">Sorties Analytics</span>
       </a>
 
       <a class="nav-item" routerLink="/wiki" routerLinkActive="active" *ngIf="showNavSection('wiki')">
@@ -130,7 +135,7 @@
 
     </nav>
 
-    <div class="sidebar-user" routerLink="/profile" routerLinkActive="active" title="My Profile &amp; Security">
+    <a class="sidebar-user" routerLink="/profile" routerLinkActive="active" title="My Profile &amp; Security">
       <div class="user-avatar">
         <img *ngIf="currentUser?.avatar_url" [src]="currentUser!.avatar_url" [alt]="fullName">
         <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
@@ -139,7 +144,7 @@
         <div class="user-name">{{ fullName }}</div>
         <div class="user-role">{{ currentUser?.role?.name | titlecase }}</div>
       </div>
-    </div>
+    </a>
 
   </aside>
 
@@ -193,7 +198,12 @@
 
       <!-- Notifications -->
       <div class="notif-anchor">
-        <button type="button" class="btn btn-ghost btn-icon-only notif-btn" (click)="toggleNotifications($event)" title="Notifications">
+        <button type="button"
+                class="btn btn-ghost btn-icon-only notif-btn"
+                (click)="toggleNotifications($event)"
+                title="Notifications"
+                aria-label="Notifications"
+                [attr.aria-expanded]="showNotifications">
           <span class="btn-icon">notifications</span>
           <span class="notif-dot" *ngIf="unreadNotifications > 0"></span>
         </button>
@@ -226,15 +236,16 @@
 
             <div class="notif-item"
                  *ngFor="let n of filteredNotifications; trackBy: trackByNotificationId"
-                 [class.unread]="!n.is_read"
-                 (click)="openNotification(n, $event)">
-              <span class="notif-indicator" [class.unread]="!n.is_read"></span>
-              <div class="notif-body-col">
-                <div class="notif-item-title">{{ n.title }}</div>
-                <div class="notif-item-text" *ngIf="n.body">{{ n.body }}</div>
-                <div class="notif-item-time">{{ n.created_at | date:'short' }}</div>
-              </div>
-              <button *ngIf="!n.is_read" type="button" class="btn btn-ghost btn-icon-only notif-read-btn" (click)="markAsRead(n, $event)" title="Mark as read">
+                 [class.unread]="!n.is_read">
+              <button type="button" class="notif-item-main" (click)="openNotification(n, $event)">
+                <span class="notif-indicator" [class.unread]="!n.is_read"></span>
+                <div class="notif-body-col">
+                  <div class="notif-item-title">{{ n.title }}</div>
+                  <div class="notif-item-text" *ngIf="n.body">{{ n.body }}</div>
+                  <div class="notif-item-time">{{ n.created_at | date:'short' }}</div>
+                </div>
+              </button>
+              <button *ngIf="!n.is_read" type="button" class="btn btn-ghost btn-icon-only notif-read-btn" (click)="markAsRead(n, $event)" title="Mark as read" aria-label="Mark notification as read">
                 <span class="btn-icon">done</span>
               </button>
             </div>
@@ -243,7 +254,7 @@
       </div>
 
       <!-- Logout -->
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="logout()" title="Sign out">
+      <button type="button" class="btn btn-ghost btn-icon-only" (click)="logout()" title="Sign out" aria-label="Sign out">
         <span class="btn-icon">logout</span>
       </button>
 

@@ -17,6 +17,7 @@ import {
 } from '../../../core/services/export.service';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { formatLocalYmd, MONTH_SHORT } from '../datetime-picker/datetime-picker.utils';
+import { hasBlockingTopOverlay } from '../../utils/overlay-stack.util';
 
 export type ReportPeriodMode = 'active' | 'weekly' | 'monthly' | 'custom';
 
@@ -645,7 +646,7 @@ export class ExportMenuComponent {
   @HostListener('document:keydown.escape')
   onEscape(): void {
     if (!this.open) return;
-    if (document.querySelector('.cdk-overlay-container .dtp-panel')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     this.open = false;

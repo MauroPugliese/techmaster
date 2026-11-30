@@ -4,16 +4,20 @@ import {
   Component,
   EventEmitter,
   HostListener,
+  OnDestroy,
   Output
 } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { ApiService, AuthService, ToastService } from '../../../core/services/services';
 import { SimulatorMntRecord, SimulatorMntRecordsResponse } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 
 @Component({
   selector: 'app-station-mnt-records-modal',
@@ -300,7 +304,10 @@ import { ExportMenuComponent } from '../../../shared/components/export-menu/expo
     .mr-row-findings { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
   `]
 })
-export class StationMntRecordsModalComponent {
+export class StationMntRecordsModalComponent implements OnDestroy {
+  private readonly destroy$ = new Subject<void>();
+  private loadSeq = 0;
+
   @Output() mutated = new EventEmitter<void>();
 
   visible = false;
@@ -323,9 +330,14 @@ export class StationMntRecordsModalComponent {
     private cdr: ChangeDetectorRef
   ) {}
 
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   @HostListener('document:keydown.escape')
   onEsc(): void {
-    if (typeof document !== 'undefined' && document.querySelector('.confirm-overlay, .cdk-overlay-pane')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     if (this.visible) this.close();
@@ -381,6 +393,7 @@ export class StationMntRecordsModalComponent {
 
   loadRecords(): void {
     if (!this.simulatorId) return;
+    const seq = ++this.loadSeq;
     this.loading = true;
     this.cdr.markForCheck();
 
@@ -389,8 +402,9 @@ export class StationMntRecordsModalComponent {
       params['year'] = this.selectedYear;
     }
 
-    this.api.get<any>(`/simulators/${this.simulatorId}/mnt-records`, params).subscribe({
+    this.api.get<any>(`/simulators/${this.simulatorId}/mnt-records`, params).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
+        if (seq !== this.loadSeq) return;
         const d: SimulatorMntRecordsResponse | null = res?.data || null;
         this.data = d;
         this.records = d?.records || [];
@@ -404,6 +418,7 @@ export class StationMntRecordsModalComponent {
         this.cdr.markForCheck();
       },
       error: () => {
+        if (seq !== this.loadSeq) return;
         this.loading = false;
         this.toast.error('Failed to load maintenance history.');
         this.cdr.markForCheck();
@@ -430,7 +445,7 @@ export class StationMntRecordsModalComponent {
       downtime_hours: Number(this.quickForm.downtime_hours || 0)
     };
 
-    this.api.post<any>('/maintenance', payload).subscribe({
+    this.api.post<any>('/maintenance', payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.savingQuick = false;
         this.showQuickForm = false;

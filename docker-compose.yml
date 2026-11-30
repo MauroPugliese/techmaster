@@ -16,8 +16,6 @@
 #   mysql-data   → persistent DB data survives container restarts
 #   mysql-logs   → MySQL slow/error logs on the host
 
-version: "3.9"
-
 # =============================================================================
 services:
 
@@ -34,8 +32,7 @@ services:
         max-size: "10m"
         max-file: "3"
 
-    # ── Secrets & config via .env ──────────────────────────────────────────
-    env_file: .env
+    # ── Secrets & config (interpolated from .env — no unrelated secrets leaked) ─
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
       MYSQL_DATABASE:      ${MYSQL_DATABASE}
@@ -138,26 +135,29 @@ services:
       db:
         condition: service_healthy
 
-    # ── Runtime environment ───────────────────────────────────────────────
-    env_file: .env
+    # ── Runtime environment (explicitly mapped from .env; zero cross-service secret leaks) ─
     environment:
-      NODE_ENV:     ${NODE_ENV:-production}
-      PORT:         3000
+      NODE_ENV:         ${NODE_ENV:-production}
+      PORT:             3000
+      HOME:             /tmp
 
       # DB connection — "db" resolves to the MySQL container via Docker DNS
-      DB_HOST:      db
-      DB_PORT:      3306
-      DB_NAME:      ${MYSQL_DATABASE}
-      DB_USER:      ${MYSQL_USER}
-      DB_PASSWORD:  ${MYSQL_PASSWORD}
+      DB_HOST:          db
+      DB_PORT:          3306
+      DB_NAME:          ${MYSQL_DATABASE}
+      DB_USER:          ${MYSQL_USER}
+      DB_PASSWORD:      ${MYSQL_PASSWORD}
 
       # JWT (read from .env — never hard-coded here)
       JWT_SECRET:          ${JWT_SECRET}
       JWT_REFRESH_SECRET:  ${JWT_REFRESH_SECRET}
       JWT_EXPIRES_IN:      ${JWT_EXPIRES_IN:-15m}
 
-      # CORS — accept requests from the frontend container
-      FRONTEND_URL: ${FRONTEND_ORIGIN:-http://localhost:4200}
+      # CORS & Proxy — accept single origin or comma-separated multi-origin list
+      FRONTEND_URL:     ${FRONTEND_ORIGIN:-http://localhost:4200}
+      CORS_ORIGINS:     ${CORS_ORIGINS:-}
+      TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
+      ENABLE_HSTS:      ${ENABLE_HSTS:-false}
 
       LOG_LEVEL: ${LOG_LEVEL:-info}
 
@@ -172,10 +172,11 @@ services:
     #   - ./backend/src:/app/src:ro
     volumes:
       - ./docs:/app/docs:ro
+      - backend-logs:/app/logs
 
     # ── Backend healthcheck ───────────────────────────────────────────────
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost:3000/api/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
       interval: 20s
       timeout:  5s
       retries:  5
@@ -211,13 +212,13 @@ services:
         condition: service_healthy
 
     # ── Port mapping ──────────────────────────────────────────────────────
-    # Host port 4200 → container port 80 (Nginx)
+    # Host port 4200 → container unprivileged port 8080 (Nginx)
     ports:
-      - "${FRONTEND_PORT:-4200}:80"
+      - "${FRONTEND_PORT:-4200}:8080"
 
     # ── Frontend healthcheck ──────────────────────────────────────────────
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://localhost/health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/health"]
       interval: 30s
       timeout:  5s
       retries:  3
@@ -249,3 +250,7 @@ volumes:
   # MySQL log files accessible from the host for debugging
   mysql-logs:
     name: smart_mysql_logs
+
+  # Backend logs directory — persisted outside container RAM/layer
+  backend-logs:
+    name: smart_backend_logs

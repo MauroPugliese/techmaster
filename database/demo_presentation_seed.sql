@@ -646,7 +646,7 @@ VALUES
 -- 11. MAIN SIMULATOR MAINTENANCE — WORK ORDERS, SNAGS (DR), MEL & S/N SWAPS (18 records)
 -- =============================================================================
 INSERT INTO maintenance_records
-  (id, asset_id, simulator_id, sortie_id, subsystem_code, severity, lost_training_hours, is_snag, performed_by, type, title, description, status, priority, scheduled_date, completed_date, downtime_hours, cost, parts_cost, labor_cost, parts_used, part_number, broken_serial_number, new_serial_number, mel_category, mel_expiry_date, wiki_article_id, findings, next_scheduled)
+  (id, asset_id, simulator_id, sortie_id, subsystem_code, severity, lost_training_hours, is_snag, performed_by, type, title, description, status, priority, scheduled_date, completed_date, downtime_hours, cost, parts_cost, labor_cost, parts_used, stock_deducted_snapshot, part_number, broken_serial_number, new_serial_number, mel_category, mel_expiry_date, wiki_article_id, findings, next_scheduled)
 VALUES
 -- ── ACTIVE / OPEN SIMULATOR WORK ORDERS & MEL SNAGS ─────────────────────────
 (1,  NULL, 6, 10, 'MOTION',       'AOG',      4.50, TRUE,  5, 'CORRECTIVE',
@@ -655,6 +655,7 @@ VALUES
  'IN_PROGRESS', 'CRITICAL', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '17:00:00'), NULL,
  5.50, 14850.00, 14200.00, 650.00,
  '[{"item_id":2,"sku":"MOT-SRV-650","name":"6-DOF Electric Actuator Servo Drive","quantity":1}]',
+ '[{"item_id":2,"quantity":1}]',
  'MOT-E650-DRV', 'SN-DRV-2023-0918', 'SN-SRV-2025-119',
  'NONE', NULL, 1,
  'Faulty drive S/N SN-DRV-2023-0918 tagged for RMA-MOT-4102. New drive S/N SN-SRV-2025-119 installed; running final QTG-3.A.2 latency check.',
@@ -665,6 +666,7 @@ VALUES
  'Right peripheral laser channel dimmed to 88% output during Meridian Global ETOPS LOFT. MEL Cat B applied; LVP Cat III training restricted until inbound OptiDome laser module arrives.',
  'DEFERRED', 'HIGH', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 1 DAY), '18:00:00'), NULL,
  1.00, 320.00, 0.00, 320.00,
+ '[]',
  '[]',
  'OPT-710-4420-01', 'SN-LSR-2024-019', NULL,
  'CAT_B', DATE_ADD(CURDATE(), INTERVAL 3 DAY), 2,
@@ -677,6 +679,7 @@ VALUES
  'SCHEDULED', 'MEDIUM', TIMESTAMP(CURDATE(), '14:00:00'), NULL,
  1.00, 2350.00, 2150.00, 200.00,
  '[{"item_id":6,"sku":"IOS-AUD-MTX","name":"IOS Digital Intercom & Audio Matrix Card","quantity":1}]',
+ '[]',
  'FLX-SND-MTX8', 'SN-AUD-2024-031', 'SN-AUD-2025-074',
  'CAT_C', DATE_ADD(CURDATE(), INTERVAL 8 DAY), 5,
  'Spare audio matrix card staged at BAY-STK; scheduled 14:00 window.',
@@ -688,6 +691,7 @@ VALUES
  'IN_PROGRESS', 'HIGH', TIMESTAMP(CURDATE(), '07:15:00'), NULL,
  3.00, 7120.00, 6800.00, 320.00,
  '[{"item_id":3,"sku":"IG-GPU-6000A","name":"Visual IG Workstation GPU RTX 6000 Ada","quantity":1}]',
+ '[{"item_id":3,"quantity":1}]',
  'NV-RTX6000-ADA', 'SN-GPU-2024-112', 'SN-GPU-2026-308',
  'NONE', NULL, 4,
  'Thermal throttling detected on original GPU card; swapping from BAY-STK.',
@@ -700,6 +704,7 @@ VALUES
  'SCHEDULED', 'HIGH', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 2 DAY), '09:00:00'), NULL,
  2.00, 480.00, 0.00, 480.00,
  '[]',
+ '[]',
  NULL, NULL, NULL,
  'NONE', NULL, 1,
  'Delayed due to BAY-06 AOG priority; rescheduled to tonight maintenance window.',
@@ -711,6 +716,7 @@ VALUES
  'SCHEDULED', 'HIGH', TIMESTAMP(DATE_ADD(CURDATE(), INTERVAL 2 DAY), '22:00:00'), NULL,
  2.50, 585.00, 185.00, 400.00,
  '[{"item_id":9,"sku":"CON-FLT-VIS","name":"OptiDome Projector HEPA Intake Filter Pack","quantity":1}]',
+ '[]',
  'OPT-FLT-6000-PK', NULL, NULL,
  'NONE', NULL, 2,
  'Konica CS-150 photometer reserved in CAL-LAB.',
@@ -723,6 +729,7 @@ VALUES
  'COMPLETED', 'LOW', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '22:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 6 DAY), '23:45:00'),
  1.75, 505.00, 185.00, 320.00,
  '[{"item_id":9,"sku":"CON-FLT-VIS","name":"OptiDome Projector HEPA Intake Filter Pack","quantity":1}]',
+ '[{"item_id":9,"quantity":1}]',
  'OPT-FLT-6000-PK', NULL, NULL,
  'NONE', NULL, 2,
  'All 3 channels balanced at 14.2 fL; QTG-4.D.1 signed off.',
@@ -734,6 +741,7 @@ VALUES
  'COMPLETED', 'HIGH', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 14 DAY), '06:40:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 14 DAY), '08:15:00'),
  1.50, 3770.00, 3450.00, 320.00,
  '[{"item_id":5,"sku":"AV-ARINC-429","name":"ARINC 429 16-Channel PCIe Interface Card","quantity":1}]',
+ '[{"item_id":5,"quantity":1}]',
  'AVB-APX429-16', 'SN-A429-2023-204', 'SN-A429-2025-512',
  'NONE', NULL, 3,
  'Swapped ARINC 429 interface board from BAY-STK; 100% clean bus soak test.',
@@ -744,6 +752,7 @@ VALUES
  'Preventive quarterly control loading force curve verification.',
  'COMPLETED', 'MEDIUM', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 15 DAY), '22:30:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 15 DAY), '23:50:00'),
  1.30, 260.00, 0.00, 260.00,
+ '[]',
  '[]',
  NULL, NULL, NULL,
  'NONE', NULL, 3,
@@ -756,6 +765,7 @@ VALUES
  'COMPLETED', 'HIGH', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 19 DAY), '06:30:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 19 DAY), '08:45:00'),
  2.25, 1740.00, 1290.00, 450.00,
  '[{"item_id":8,"sku":"MOT-ENC-ABS","name":"Electric Motion Absolute Rotary Encoder","quantity":1}]',
+ '[{"item_id":8,"quantity":1}]',
  'HEID-EQN1325', 'SN-ENC-2023-189', 'SN-ENC-2025-601',
  'NONE', NULL, 1,
  'Replaced Heidenhain encoder; recalibrated stroke zero point and passed QTG-3.H.1.',
@@ -766,6 +776,7 @@ VALUES
  'Scheduled software load upgrade and LVC multi-ship threat library sync.',
  'COMPLETED', 'MEDIUM', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 12 DAY), '21:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 12 DAY), '23:30:00'),
  2.50, 400.00, 0.00, 400.00,
+ '[]',
  '[]',
  NULL, NULL, NULL,
  'NONE', NULL, 3,
@@ -778,6 +789,7 @@ VALUES
  'COMPLETED', 'MEDIUM', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 12 DAY), '12:15:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 12 DAY), '13:00:00'),
  0.75, 160.00, 0.00, 160.00,
  '[]',
+ '[]',
  NULL, NULL, NULL,
  'NONE', NULL, 2,
  'Recalibrated ambient light sensor firmware; verified across day/dusk/night scenes.',
@@ -789,14 +801,14 @@ VALUES
  'Preventive calibration of dual instructor touchscreens and nav database checksum verification.',
  'COMPLETED', 'LOW', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 18 DAY), '17:15:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 18 DAY), '18:00:00'),
  0.75, 120.00, 0.00, 120.00,
- '[]', NULL, NULL, NULL, 'NONE', NULL, 4, 'Calibration delta < 1px. AIRAC 2611 verified.', NULL),
+ '[]', '[]', NULL, NULL, NULL, 'NONE', NULL, 4, 'Calibration delta < 1px. AIRAC 2611 verified.', NULL),
 
 (14, NULL, 10, NULL, 'CONTROL_LOADING','MINOR',0.00, FALSE, 5, 'PREVENTIVE',
  'TP-04 Rudder Pedals Lubrication & Trim Linkage Inspection',
  'Scheduled mechanical preventive lubrication and friction hysteresis verification.',
  'COMPLETED', 'LOW', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 42 DAY), '17:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 42 DAY), '18:00:00'),
  1.00, 150.00, 0.00, 150.00,
- '[]', NULL, NULL, NULL, 'NONE', NULL, 4, 'All pedal travel and centering springs nominal.', NULL),
+ '[]', '[]', NULL, NULL, NULL, 'NONE', NULL, 4, 'All pedal travel and centering springs nominal.', NULL),
 
 (15, NULL, 10, NULL, 'HVAC_POWER','AOG',      2.50, TRUE,  3, 'CORRECTIVE',
  'TP-04 Not Starting — New 28V DC Power Supply Unit Installed',
@@ -804,6 +816,7 @@ VALUES
  'COMPLETED', 'CRITICAL', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 26 DAY), '06:35:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 26 DAY), '09:05:00'),
  2.50, 2080.00, 1680.00, 400.00,
  '[{"item_id":7,"sku":"PWR-PSU-28V","name":"28V DC Flight Deck Avionics Power Supply","quantity":1}]',
+ '[{"item_id":7,"quantity":1}]',
  'TDK-GEN28-1500', 'SN-PSU-2023-441', 'SN-PSU-2026-019',
  'NONE', NULL, 5, 'Installed new TDK-Lambda 28V PSU from WH-MAIN; 4h burn-in clean.', NULL),
 
@@ -813,6 +826,7 @@ VALUES
  'COMPLETED', 'LOW', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 9 DAY), '17:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 9 DAY), '17:30:00'),
  0.50, 157.00, 77.00, 80.00,
  '[{"item_id":11,"sku":"CON-HD-CUSH","name":"Aviation Headset Ear Cushions & Mic Muffs","quantity":2}]',
+ '[{"item_id":11,"quantity":2}]',
  'TELEX-AIR-CUSH', NULL, NULL,
  'NONE', NULL, 4, 'Acoustic clarity nominal on both pilot & instructor positions.', NULL),
 
@@ -823,6 +837,7 @@ VALUES
  'COMPLETED', 'LOW', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 16 DAY), '06:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 16 DAY), '07:30:00'),
  1.50, 385.00, 145.00, 240.00,
  '[{"item_id":10,"sku":"CON-GLY-20L","name":"Inhibited Chiller Glycol Fluid (20L Drum)","quantity":1}]',
+ '[{"item_id":10,"quantity":1}]',
  'CARR-GLY-30-20L', NULL, NULL,
  'NONE', NULL, NULL, 'Supply/return delta-T stabilized at 5.2C across Bays 1-3.', NULL),
 
@@ -831,7 +846,7 @@ VALUES
  'Verified IEEE 1588 PTP grandmaster synchronization and redundant uplink failover.',
  'COMPLETED', 'LOW', TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 22 DAY), '23:00:00'), TIMESTAMP(DATE_SUB(CURDATE(), INTERVAL 22 DAY), '23:45:00'),
  0.75, 140.00, 0.00, 140.00,
- '[]', NULL, NULL, NULL, 'NONE', NULL, NULL, 'PTP jitter < 12 microseconds across all 6 FFS host racks.', NULL);
+ '[]', '[]', NULL, NULL, NULL, 'NONE', NULL, NULL, 'PTP jitter < 12 microseconds across all 6 FFS host racks.', NULL);
 
 -- =============================================================================
 -- 12. STOCK MOVEMENTS LEDGER (18 movements with Bay & Work Order traceability)

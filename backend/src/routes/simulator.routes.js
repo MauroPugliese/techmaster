@@ -15,6 +15,8 @@ const {
   Operation,
   OperationType,
   MaintenanceRecord,
+  PlannedMaintenanceTask,
+  Task,
   InventoryItem,
   StockMovement,
   WikiArticle,
@@ -338,7 +340,7 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
       .filter(e => stationIds.includes(Number(e.simulator_id)))
       .map(plain => {
         const station = stationMap.get(Number(plain.simulator_id)) || null;
-        const durMin = computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end);
+        const durMin = computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status });
         totalSessionMinutes += durMin;
         return {
           ...plain,
@@ -690,7 +692,7 @@ router.post('/daily-sheet/quick-entry', authorize('admin', 'manager', 'tech'), a
       data: {
         ...plain,
         shift_name: targetShift.shift_name,
-        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end)
+        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status })
       }
     });
   } catch (err) { next(err); }
@@ -728,6 +730,7 @@ router.put('/daily-sheet', authorize('admin', 'manager', 'tech'), async (req, re
     }
 
     await dailyLog.update(updates);
+    emitDomainUpdate({ domain: 'daily-ops', action: 'log-updated', date: dateStr, stationKind, actorId: req.user?.id || null });
     res.json({ success: true, data: dailyLog });
   } catch (err) { next(err); }
 });
@@ -769,6 +772,7 @@ router.post('/daily-sheet/shifts', authorize('admin', 'manager', 'tech'), async 
     }
 
     const updated = await ensureDailySheetData(dateStr, stationKind, req.user?.id || null);
+    emitDomainUpdate({ domain: 'daily-ops', action: 'shift-added', date: dateStr, stationKind, shiftId: createdShift.id, actorId: req.user?.id || null });
     res.status(201).json({ success: true, data: updated, createdShiftId: createdShift.id });
   } catch (err) { next(err); }
 });
@@ -910,6 +914,7 @@ router.post('/daily-sheet/copy-previous', authorize('admin', 'manager', 'tech'),
 
     await transaction.commit();
     const updatedSheet = await ensureDailySheetData(dateStr, stationKind, req.user?.id || null);
+    emitDomainUpdate({ domain: 'daily-ops', action: 'copy-previous', date: dateStr, stationKind, actorId: req.user?.id || null });
     res.json({
       success: true,
       data: updatedSheet,
@@ -956,6 +961,7 @@ router.put('/daily-sheet/shifts/:shiftId', authorize('admin', 'manager', 'tech')
     }
 
     await shift.update(updates);
+    emitDomainUpdate({ domain: 'daily-ops', action: 'shift-updated', shiftId: shift.id, actorId: req.user?.id || null });
     const full = await SimulatorDailyShift.findByPk(shift.id, {
       include: [
         { model: User, as: 'lead', attributes: ['id', 'first_name', 'last_name', 'username'], required: false },
@@ -1205,7 +1211,7 @@ router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tec
       success: true,
       data: {
         ...plain,
-        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end)
+        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status })
       }
     });
   } catch (err) { next(err); }
@@ -1218,13 +1224,22 @@ router.get('/summary', async (req, res, next) => {
       ? String(req.query.station_kind).trim().toUpperCase()
       : null;
     const simWhere = requestedKind ? { station_kind: requestedKind } : {};
-    const todayStr = new Date().toISOString().slice(0, 10);
+    const now = new Date();
+    const todayStr = now.toISOString().slice(0, 10);
+    const ninetyDaysAgo = new Date(now.getTime() - 90 * 86400000);
 
     const [sims, sorties, maint, qtg, subs, todayLogs] = await Promise.all([
       Simulator.findAll({ where: simWhere, order: [['sort_order', 'ASC'], ['bay_code', 'ASC']] }),
       Operation.findAll({
-        where: { simulator_id: { [Op.ne]: null }, status: { [Op.ne]: 'CANCELLED' } },
-        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
+        where: {
+          simulator_id: { [Op.ne]: null },
+          status: { [Op.ne]: 'CANCELLED' },
+          [Op.or]: [
+            { status: 'IN_PROGRESS' },
+            { start_date: { [Op.gte]: ninetyDaysAgo } }
+          ]
+        },
+        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
       }),
       MaintenanceRecord.findAll({
         where: { simulator_id: { [Op.ne]: null }, status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'] } },
@@ -1246,7 +1261,6 @@ router.get('/summary', async (req, res, next) => {
       })
     ]);
 
-    const now = new Date();
     const soonMs = now.getTime() + 7 * 86400000;
     const ffsList = requestedKind ? sims : sims.filter(s => (s.station_kind || 'FFS_BAY') === 'FFS_BAY');
     const metricBase = ffsList.length > 0 ? ffsList : sims;
@@ -1298,7 +1312,7 @@ router.get('/summary', async (req, res, next) => {
     }
 
     const summarizeKindLive = (kind) => {
-      const kindSims = sims.filter(s => s.station_kind === kind);
+      const kindSims = sims.filter(s => s.station_kind === kind && (kind !== 'FFS_BAY' || s.scheduling_mode === 'SHIFTS'));
       const kindSimIds = kindSims.map(s => Number(s.id));
       const log = todayLogs.find(l => l.station_kind === kind);
       let inUse = 0;
@@ -1310,7 +1324,7 @@ router.get('/summary', async (req, res, next) => {
         const sortedShifts = [...log.shifts].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
         sortedShifts.forEach((sh) => {
           for (const e of (sh.entries || [])) {
-            totalMin += computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end);
+            totalMin += computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: e.usage_status });
           }
         });
         const eff = summarizeEffectiveStationStatuses(sortedShifts, kindSimIds);
@@ -1336,6 +1350,7 @@ router.get('/summary', async (req, res, next) => {
 
     const testPlacesLive = summarizeKindLive('TEST_PLACE');
     const iosConsolesLive = summarizeKindLive('IOS_CONSOLE');
+    const ffsShiftsLive = summarizeKindLive('FFS_BAY');
 
     let melActiveCount = 0;
     let melExpiringCount = 0;
@@ -1352,7 +1367,7 @@ router.get('/summary', async (req, res, next) => {
     const baseCount = metricBase.length;
     const avgDispatchRel = baseCount > 0 ? Math.round((reliabilitySum / baseCount) * 10) / 10 : 100;
     const qtgPct = qtgTotal > 0 ? Math.round((qtgPassed / qtgTotal) * 100) : 100;
-    const todayStationHours = Number((testPlacesLive.today_shift_hours + iosConsolesLive.today_shift_hours).toFixed(1));
+    const todayStationHours = Number((testPlacesLive.today_shift_hours + iosConsolesLive.today_shift_hours + ffsShiftsLive.today_shift_hours).toFixed(1));
 
     res.json({
       success: true,
@@ -1440,14 +1455,29 @@ router.get('/', async (req, res, next) => {
       ];
     }
 
+    const now = new Date();
+    const ninetyDaysAgo = new Date(now.getTime() - 90 * 86400000);
     const [sims, sorties, maint, qtg, subs] = await Promise.all([
       Simulator.findAll({ where, order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']] }),
       Operation.findAll({
-        where: { simulator_id: { [Op.ne]: null }, status: { [Op.ne]: 'CANCELLED' } },
-        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
+        where: {
+          simulator_id: { [Op.ne]: null },
+          status: { [Op.ne]: 'CANCELLED' },
+          [Op.or]: [
+            { status: 'IN_PROGRESS' },
+            { start_date: { [Op.gte]: ninetyDaysAgo } }
+          ]
+        },
+        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
       }),
       MaintenanceRecord.findAll({
-        where: { simulator_id: { [Op.ne]: null } },
+        where: {
+          simulator_id: { [Op.ne]: null },
+          [Op.or]: [
+            { status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'] } },
+            { scheduled_date: { [Op.gte]: ninetyDaysAgo } }
+          ]
+        },
         attributes: ['id', 'simulator_id', 'status', 'severity', 'is_snag']
       }),
       SimulatorQtgRecord.findAll({
@@ -1458,7 +1488,6 @@ router.get('/', async (req, res, next) => {
       })
     ]);
 
-    const now = new Date();
     const sortiesBySim = groupBySimulatorId(sorties);
     const maintBySim = groupBySimulatorId(maint);
     const qtgBySim = groupBySimulatorId(qtg);
@@ -1696,6 +1725,7 @@ router.post('/', authorize('admin', 'manager'), async (req, res, next) => {
     }
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'simulators', action: 'created', id: created.id, actorId: req.user?.id || null });
     res.status(201).json({ success: true, data: created });
   } catch (err) {
     await transaction.rollback();
@@ -1718,6 +1748,7 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
     }
 
     await sim.update(data);
+    emitDomainUpdate({ domain: 'simulators', action: 'updated', id: sim.id, actorId: req.user?.id || null });
     res.json({ success: true, data: sim });
   } catch (err) { next(err); }
 });
@@ -1740,6 +1771,7 @@ router.patch('/:id/status', authorize('admin', 'manager', 'tech'), validateIdPar
     }
 
     await sim.update(updates);
+    emitDomainUpdate({ domain: 'simulators', action: 'status-changed', id: sim.id, status, actorId: req.user?.id || null });
 
     if (status !== prevStatus && (status === 'AOG' || status === 'DEGRADED')) {
       await broadcastOperationalAlert({
@@ -1758,12 +1790,34 @@ router.patch('/:id/status', authorize('admin', 'manager', 'tech'), validateIdPar
 
 // DELETE /simulators/:id
 router.delete('/:id', authorize('admin', 'manager'), validateIdParam, async (req, res, next) => {
+  const transaction = await sequelize.transaction();
   try {
-    const sim = await Simulator.findByPk(req.params.id);
-    if (!sim) return res.status(404).json({ success: false, message: 'Simulator not found' });
-    await sim.destroy();
+    const sim = await Simulator.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
+    if (!sim) {
+      await transaction.rollback();
+      return res.status(404).json({ success: false, message: 'Simulator not found' });
+    }
+
+    await Operation.update({ simulator_id: null }, { where: { simulator_id: sim.id }, transaction });
+    await MaintenanceRecord.update({ simulator_id: null }, { where: { simulator_id: sim.id }, paranoid: false, transaction });
+    await PlannedMaintenanceTask.update({ simulator_id: null }, { where: { simulator_id: sim.id }, paranoid: false, transaction });
+    await Task.update({ simulator_id: null }, { where: { simulator_id: sim.id }, transaction });
+    await StockMovement.update({ simulator_id: null }, { where: { simulator_id: sim.id }, transaction });
+    await InventoryItem.update({ installed_simulator_id: null }, { where: { installed_simulator_id: sim.id }, paranoid: false, transaction });
+
+    await SimulatorShiftEntry.destroy({ where: { simulator_id: sim.id }, transaction });
+    await SimulatorSubsystem.destroy({ where: { simulator_id: sim.id }, transaction });
+    await SimulatorQtgRecord.destroy({ where: { simulator_id: sim.id }, transaction });
+
+    await sim.destroy({ transaction });
+    await transaction.commit();
+
+    emitDomainUpdate({ domain: 'simulators', action: 'deleted', id: sim.id, actorId: req.user?.id || null });
     res.json({ success: true, message: 'Simulator deleted' });
-  } catch (err) { next(err); }
+  } catch (err) {
+    await transaction.rollback().catch(() => {});
+    next(err);
+  }
 });
 
 // ── Simulator Subsystems Sub-section CRUD ────────────────────────────────────
@@ -1792,6 +1846,7 @@ router.post('/:id/subsystems', authorize('admin', 'manager', 'tech'), validateId
       last_checked_at: new Date(),
       updated_by: req.user?.id || null
     });
+    emitDomainUpdate({ domain: 'simulators', action: 'subsystem-created', simulatorId: sim.id, subsystemId: created.id, actorId: req.user?.id || null });
     res.status(201).json({ success: true, data: created });
   } catch (err) { next(err); }
 });
@@ -1813,6 +1868,7 @@ router.put('/:id/subsystems/:subId', authorize('admin', 'manager', 'tech'), vali
       last_checked_at: new Date(),
       updated_by: req.user?.id || null
     });
+    emitDomainUpdate({ domain: 'simulators', action: 'subsystem-updated', simulatorId: sub.simulator_id, subsystemId: sub.id, actorId: req.user?.id || null });
 
     if (data.status && data.status !== prevStatus && data.status === 'FAULT') {
       const sim = await Simulator.findByPk(sub.simulator_id, { attributes: ['id', 'code', 'bay_code', 'name'] });
@@ -1837,6 +1893,7 @@ router.delete('/:id/subsystems/:subId', authorize('admin', 'manager'), validateI
 
     const deleted = await SimulatorSubsystem.destroy({ where: { id: subId, simulator_id: req.params.id } });
     if (!deleted) return res.status(404).json({ success: false, message: 'Subsystem not found' });
+    emitDomainUpdate({ domain: 'simulators', action: 'subsystem-deleted', simulatorId: Number(req.params.id), subsystemId: subId, actorId: req.user?.id || null });
     res.json({ success: true });
   } catch (err) { next(err); }
 });
@@ -1867,6 +1924,7 @@ router.post('/:id/qtg', authorize('admin', 'manager', 'tech'), validateIdParam, 
       simulator_id: sim.id,
       executed_by: data.executed_at ? req.user.id : null
     });
+    emitDomainUpdate({ domain: 'simulators', action: 'qtg-created', simulatorId: sim.id, qtgId: created.id, actorId: req.user?.id || null });
     const full = await SimulatorQtgRecord.findByPk(created.id, {
       include: [{ model: User, as: 'executor', attributes: ['id', 'first_name', 'last_name', 'username'] }]
     });
@@ -1891,6 +1949,7 @@ router.put('/:id/qtg/:qtgId', authorize('admin', 'manager', 'tech'), validateIdP
     }
 
     await record.update(data);
+    emitDomainUpdate({ domain: 'simulators', action: 'qtg-updated', simulatorId: record.simulator_id, qtgId: record.id, actorId: req.user?.id || null });
 
     if (data.status && data.status !== prevStatus && data.status === 'FAILED') {
       const sim = await Simulator.findByPk(record.simulator_id, { attributes: ['id', 'code', 'bay_code', 'name'] });
@@ -1978,6 +2037,7 @@ router.post('/:id/qtg/clone-year', authorize('admin', 'manager', 'tech'), valida
 
     if (toInsert.length > 0) {
       await SimulatorQtgRecord.bulkCreate(toInsert);
+      emitDomainUpdate({ domain: 'simulators', action: 'qtg-cloned', simulatorId: sim.id, targetYear, actorId: req.user?.id || null });
     }
 
     res.status(201).json({
@@ -1999,6 +2059,7 @@ router.delete('/:id/qtg/:qtgId', authorize('admin', 'manager'), validateIdParam,
 
     const deleted = await SimulatorQtgRecord.destroy({ where: { id: qtgId, simulator_id: req.params.id } });
     if (!deleted) return res.status(404).json({ success: false, message: 'QTG record not found' });
+    emitDomainUpdate({ domain: 'simulators', action: 'qtg-deleted', simulatorId: Number(req.params.id), qtgId, actorId: req.user?.id || null });
     res.json({ success: true });
   } catch (err) { next(err); }
 });

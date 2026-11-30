@@ -512,7 +512,9 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
     if (current) {
       const ok = await this.confirm.confirm(
         `Replace current content with the "${tpl.name}" template?`,
-        'Apply Template'
+        'Apply Template',
+        false,
+        { confirmLabel: 'Apply Template', confirmIcon: 'description' }
       );
       if (!ok) return;
     }
@@ -553,7 +555,12 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
   async requestClose(): Promise<void> {
     const md = this.currentMarkdown();
     if (this.buildSnapshot(md) !== this.initialSnapshot) {
-      const discard = await this.confirm.confirm('Discard unsaved document changes?', 'Unsaved Changes');
+      const discard = await this.confirm.confirm(
+        'Discard unsaved document changes?',
+        'Unsaved Changes',
+        false,
+        { confirmLabel: 'Discard', confirmIcon: 'undo' }
+      );
       if (!discard) return;
     }
     this.close.emit();

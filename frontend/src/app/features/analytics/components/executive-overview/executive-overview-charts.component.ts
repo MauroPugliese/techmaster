@@ -1,6 +1,7 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   Input,
@@ -60,17 +61,44 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   private opsTypeChart: Chart | null = null;
   private statusChart: Chart | null = null;
 
+  constructor(private cdr: ChangeDetectorRef) {}
+
   ngAfterViewInit(): void {
     this.viewReady = true;
+    this.computeStatusLegend();
     this.initCharts();
     this.renderAll();
+    this.cdr.markForCheck();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
+    if (changes['opsByStatus']) {
+      this.computeStatusLegend();
+    }
     if (!this.viewReady) return;
     if (changes['activityTrend']) this.renderVelocity();
     if (changes['opsByType']) this.renderOpsByType();
     if (changes['opsByStatus']) this.renderStatusDonut();
+  }
+
+  private computeStatusLegend(): void {
+    const statusColorMap: Record<string, string> = {
+      COMPLETED: '#10B981',
+      IN_PROGRESS: '#0288D1',
+      PLANNED: '#5C6BC0',
+      ON_HOLD: '#D97706',
+      CANCELLED: '#DC2626'
+    };
+
+    const rows = (this.opsByStatus || []).filter(r => Number(r.count) > 0);
+    const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
+    this.statusTotal = total;
+    this.statusLegend = rows.map(r => ({
+      label: formatEnumLabel(r.status),
+      count: Number(r.count) || 0,
+      pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
+      color: statusColorMap[r.status] || '#94A3B8'
+    }));
   }
 
   ngOnDestroy(): void {
@@ -233,23 +261,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
 
   private renderStatusDonut(): void {
     if (!this.statusChart) return;
-    const statusColorMap: Record<string, string> = {
-      COMPLETED: '#10B981',
-      IN_PROGRESS: '#0288D1',
-      PLANNED: '#5C6BC0',
-      ON_HOLD: '#D97706',
-      CANCELLED: '#DC2626'
-    };
-
-    const rows = (this.opsByStatus || []).filter(r => Number(r.count) > 0);
-    const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
-    this.statusTotal = total;
-    this.statusLegend = rows.map(r => ({
-      label: formatEnumLabel(r.status),
-      count: Number(r.count) || 0,
-      pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
-      color: statusColorMap[r.status] || '#94A3B8'
-    }));
+    const total = this.statusTotal;
 
     this.statusChart.data.labels = total > 0 ? this.statusLegend.map(i => i.label) : ['No data'];
     this.statusChart.data.datasets[0].data = total > 0 ? this.statusLegend.map(i => i.count) : [1];

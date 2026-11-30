@@ -13,13 +13,14 @@ import { Router, RouterModule, NavigationEnd } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, interval } from 'rxjs';
-import { takeUntil, filter } from 'rxjs/operators';
+import { takeUntil, filter, debounceTime } from 'rxjs/operators';
 import { AuthService, ApiService, DateFilterService, SocketService, SectionAccessService, NavSectionAccess, ToastService } from '../../../core/services/services';
 import { User, Notification, ApiResponse } from '../../../core/models/interfaces';
 import { ToastComponent } from '../toast/toast.component';
 import { ConfirmComponent } from '../confirm/confirm.component';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
+import { hasBlockingTopOverlay } from '../../utils/overlay-stack.util';
 
 interface NavPage {
   path: string;
@@ -166,6 +167,14 @@ export class ShellComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     });
 
+    this.socketService.domainUpdates$
+      .pipe(debounceTime(500), takeUntil(this.destroy$))
+      .subscribe(() => {
+        if (this.currentUser) {
+          this.loadNavBadges();
+        }
+      });
+
     this.updateAviationClocks();
     interval(15_000).pipe(takeUntil(this.destroy$)).subscribe(() => {
       this.updateAviationClocks();
@@ -215,6 +224,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
 
     if (event.key === 'Escape') {
+      if (hasBlockingTopOverlay()) return;
       let changed = false;
       if (this.showDatePicker) {
         this.showDatePicker = false;

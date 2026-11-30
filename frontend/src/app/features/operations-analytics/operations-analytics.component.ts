@@ -12,8 +12,9 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { DateFilterService } from '../../core/services/date-filter.service';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
 import { OperationsDeepDiveComponent } from '../analytics/components/operations-deep-dive/operations-deep-dive.component';
-import { AnalyticsPeriod } from '../analytics/analytics-helpers';
+import { AnalyticsPeriod, OperationsMetricsPayload } from '../analytics/analytics-helpers';
 
 @Component({
   selector: 'app-operations-analytics',
@@ -30,6 +31,7 @@ export class OperationsAnalyticsComponent implements OnInit, OnDestroy {
 
   period: AnalyticsPeriod = 'all';
   dateLabel = 'All time';
+  loadedPayload: OperationsMetricsPayload | null = null;
 
   readonly periodOptions: Array<{ value: AnalyticsPeriod; label: string }> = [
     { value: '7d', label: '7D' },
@@ -89,8 +91,13 @@ export class OperationsAnalyticsComponent implements OnInit, OnDestroy {
     return { period: this.period };
   }
 
+  onPayloadLoaded(payload: OperationsMetricsPayload | null): void {
+    this.loadedPayload = payload;
+    this.cdr.markForCheck();
+  }
+
   exportJson(): void {
-    const payload = this.deepDive?.payload;
+    const payload = this.loadedPayload || this.deepDive?.payload;
     if (!payload) return;
     const report = {
       generated: new Date().toISOString(),
@@ -101,9 +108,9 @@ export class OperationsAnalyticsComponent implements OnInit, OnDestroy {
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), {
       href: url,
-      download: `operations-analytics-${new Date().toISOString().slice(0, 10)}.json`
+      download: `operations-analytics-${formatLocalYmd(new Date())}.json`
     });
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

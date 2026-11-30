@@ -15,7 +15,7 @@ const {
 } = require('../core/branding');
 const { resolveTheme } = require('../core/themes');
 const { collectSpecData } = require('../core/spec-collector');
-const { str, cleanText, toNumber, FORMAT_META } = require('../core/helpers');
+const { str, cleanText, toNumber, isHighPriorityTable, FORMAT_META } = require('../core/helpers');
 const {
   GEOM,
   estimateWrappedLines,
@@ -770,7 +770,7 @@ function renderBoundedTablePages(pptx, spec, table, theme, contentSlides) {
 
 function buildTableSlides(pptx, spec, tablesList, theme, contentSlides) {
   const tables = [...tablesList].sort(
-    (a, b) => (a.priority === 'high' ? 0 : 1) - (b.priority === 'high' ? 0 : 1)
+    (a, b) => (isHighPriorityTable(a) ? 0 : 1) - (isHighPriorityTable(b) ? 0 : 1)
   );
   tables.forEach((table) => renderBoundedTablePages(pptx, spec, table, theme, contentSlides));
 }

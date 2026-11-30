@@ -71,6 +71,7 @@ USER node
 # ── Environment defaults (secrets MUST be injected at runtime via .env / orchestrator) ──
 ENV NODE_ENV=production \
     PORT=3000 \
+    HOME=/tmp \
     DB_HOST=db \
     DB_PORT=3306 \
     DB_NAME=smart \
@@ -86,7 +87,7 @@ EXPOSE 3000
 # Docker checks this every 30 s; after 3 failures the container is "unhealthy".
 # wget ships with Alpine and is lighter than curl.
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
-    CMD wget -qO- http://localhost:3000/api/health || exit 1
+    CMD wget -qO- http://127.0.0.1:3000/api/health || exit 1
 
 # ── Start command ─────────────────────────────────────────────────────────────
 # dumb-init ensures signals are properly forwarded so Node can shut down cleanly.

@@ -19,7 +19,7 @@ COPY package.json package-lock.json* ./
 
 # ci is faster and stricter than install; --legacy-peer-deps handles Angular
 # Material peer-dep quirks in some setups.
-RUN npm install --legacy-peer-deps
+RUN if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps; fi
 
 # ── Copy source ───────────────────────────────────────────────────────────────
 COPY . .
@@ -36,22 +36,28 @@ RUN npx ng build --configuration production --output-path=/app/dist/smart
 # =============================================================================
 # Stage 2 — SERVE
 # Discard the 1 GB+ Node image completely; copy only the compiled static files
-# into a 5 MB Nginx Alpine image.
+# into a non-root Nginx Alpine image.
 # =============================================================================
-FROM nginx:1.27-alpine AS production
+FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
 
-# Remove the default Nginx welcome page
+USER root
+# Remove default Nginx welcome files cleanly, then restore non-root ownership
 RUN rm -rf /usr/share/nginx/html/*
 
 # Copy the compiled Angular app from the builder stage
-COPY --from=builder /app/dist/smart /usr/share/nginx/html
+COPY --from=builder --chown=101:101 /app/dist/smart /usr/share/nginx/html
 
 # Bring in our custom Nginx config (handles SPA deep-linking, gzip, security)
-COPY nginx.conf /etc/nginx/conf.d/default.conf
+COPY --chown=101:101 nginx.conf /etc/nginx/conf.d/default.conf
 
-# Nginx listens on 80 inside the container.
-# docker-compose.yml maps this to host port 4200 (or 80 in prod).
-EXPOSE 80
+USER 101
+
+# Unprivileged Nginx listens on 8080 inside the container.
+# docker-compose.yml maps host port 4200 (or 80 in prod) -> 8080.
+EXPOSE 8080
+
+HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+    CMD wget -qO- http://127.0.0.1:8080/health || exit 1
 
 # Run Nginx in the foreground so Docker can manage the process.
 CMD ["nginx", "-g", "daemon off;"]

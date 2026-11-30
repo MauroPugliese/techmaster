@@ -90,7 +90,13 @@ module.exports = {
       where[Op.or] = [
         { title: { [Op.like]: q } },
         { sortie_code: { [Op.like]: q } },
+        { mission_name: { [Op.like]: q } },
+        { instructor_name: { [Op.like]: q } },
+        { pilot_name: { [Op.like]: q } },
+        { copilot_name: { [Op.like]: q } },
         { customer_operator: { [Op.like]: q } },
+        { scenario_code: { [Op.like]: q } },
+        { weather_profile: { [Op.like]: q } },
         { description: { [Op.like]: q } },
         { location: { [Op.like]: q } }
       ];
@@ -99,8 +105,8 @@ module.exports = {
     const logWhere = {};
     if (range.from || range.to) {
       logWhere.log_date = {};
-      if (range.from) logWhere.log_date[Op.gte] = new Date(range.from).toISOString().slice(0, 10);
-      if (range.to) logWhere.log_date[Op.lte] = new Date(range.to).toISOString().slice(0, 10);
+      if (range.from) logWhere.log_date[Op.gte] = range.fromYmd || new Date(range.from).toISOString().slice(0, 10);
+      if (range.to) logWhere.log_date[Op.lte] = range.toYmd || new Date(range.to).toISOString().slice(0, 10);
     }
 
     const [ops, dailyLogs] = await Promise.all([
@@ -111,7 +117,8 @@ module.exports = {
           { model: Simulator, as: 'simulator', attributes: ['id', 'code', 'bay_code', 'name', 'aircraft_type', 'station_kind'], required: false },
           { model: User, as: 'creator', attributes: ['first_name', 'last_name'] }
         ],
-        order: [['start_date', 'DESC']]
+        order: [['start_date', 'DESC']],
+        limit: 2000
       }),
       SimulatorDailyLog.findAll({
         where: logWhere,
@@ -119,7 +126,8 @@ module.exports = {
           model: SimulatorDailyShift,
           as: 'shifts',
           include: [{ model: SimulatorShiftEntry, as: 'entries' }]
-        }]
+        }],
+        limit: 500
       })
     ]);
 
@@ -253,7 +261,13 @@ module.exports = {
         badgeTone: OUTCOME_TONE[o.outcome] || STATUS_TONE[o.status] || 'neutral',
         title: `${o.sortie_code ? `[${o.sortie_code}] ` : ''}${cleanText(o.title)}`,
         metric: lostM > 0 ? `-${lostM} min lost` : (durationMin !== null ? fmtDurationMin(durationMin) : 'Ongoing'),
-        meta: `${bayLabel} · ${customer} · Lead: ${fullName(o.creator)}`,
+        meta: [
+          bayLabel,
+          customer,
+          o.mission_name ? cleanText(o.mission_name, 36) : null,
+          o.instructor_name ? `Instr: ${cleanText(o.instructor_name, 26)}` : null,
+          `Lead: ${fullName(o.creator)}`
+        ].filter(Boolean).join(' · '),
         detail: o.snag_summary ? `Snag: ${cleanText(o.snag_summary, 140)}` : (o.description ? cleanText(o.description, 140) : `Started ${fmtDateTime(o.start_date)}`)
       }));
 
@@ -329,44 +343,61 @@ module.exports = {
 
     const ledgerTable = {
       name: 'Operations & Sorties Ledger',
-      note: 'Complete sortie log including Bay, Customer Operator, Outcome, Lost Minutes and Snag Summary.',
+      note: 'Complete sortie log including Bay, Customer Operator, Mission/Crew, Outcome, Lost Minutes and Snag Summary.',
       columns: [
-        { header: 'Code', key: 'code', width: 58, type: 'mono' },
-        { header: 'Bay / Station', key: 'bay', width: 88 },
-        { header: 'Customer', key: 'customer', width: 76 },
-        { header: 'Title', key: 'title', width: 112 },
+        { header: 'Code', key: 'code', width: 54, type: 'mono' },
+        { header: 'Bay / Station', key: 'bay', width: 74 },
+        { header: 'Customer', key: 'customer', width: 64 },
+        { header: 'Title', key: 'title', width: 90 },
+        { header: 'Mission / Crew', key: 'mission_crew', width: 92 },
         { header: 'Mission', key: 'mission', width: 90, printHidden: true },
         { header: 'Instructor', key: 'instructor', width: 84, printHidden: true },
         { header: 'Pilot(s)', key: 'pilot', width: 92, printHidden: true },
-        { header: 'Status', key: 'status', width: 66, type: 'badge', align: 'center' },
+        { header: 'Scenario', key: 'scenario', width: 72, type: 'mono', printHidden: true },
+        { header: 'Weather', key: 'weather', width: 72, printHidden: true },
+        { header: 'Status', key: 'status', width: 62, type: 'badge', align: 'center' },
         { header: 'Outcome', key: 'outcome', width: 82, type: 'badge', align: 'center', printHidden: true },
-        { header: 'Start', key: 'start', width: 74 },
+        { header: 'Start', key: 'start', width: 70 },
         { header: 'End', key: 'end', width: 74, printHidden: true },
-        { header: 'Actual (h)', key: 'actual_h', width: 48, type: 'number', decimals: 1, align: 'right', total: 'sum' },
-        { header: 'Lost (m)', key: 'lost_min', width: 46, type: 'number', align: 'right', total: 'sum' },
+        { header: 'Actual (h)', key: 'actual_h', width: 46, type: 'number', decimals: 1, align: 'right', total: 'sum' },
+        { header: 'Lost (m)', key: 'lost_min', width: 44, type: 'number', align: 'right', total: 'sum' },
         { header: 'Snag Summary', key: 'snag', width: 130, printHidden: true },
         { header: 'Lead', key: 'creator', width: 80, printHidden: true }
       ],
-      rows: enriched.map(({ o, bayLabel, customer, actualH, lostM }) => ({
-        code: o.sortie_code || `OP-${o.id}`,
-        bay: cleanText(bayLabel, 32),
-        customer: cleanText(customer, 26),
-        title: cleanText(o.title, 44),
-        mission: o.mission_name ? cleanText(o.mission_name, 40) : '—',
-        instructor: o.instructor_name ? cleanText(o.instructor_name, 36) : '—',
-        pilot: [o.pilot_name, o.copilot_name].filter(Boolean).map(v => cleanText(v, 32)).join(' / ') || '—',
-        status: o.status,
-        status_tone: STATUS_TONE[o.status] || 'neutral',
-        outcome: o.outcome || '—',
-        outcome_tone: OUTCOME_TONE[o.outcome] || 'neutral',
-        start: fmtDateTime(o.start_date),
-        end: fmtDateTime(o.actual_end_date || o.end_date),
-        actual_h: Number(actualH.toFixed(1)),
-        lost_min: lostM,
-        snag: o.snag_summary ? cleanText(o.snag_summary, 110) : '—',
-        creator: fullName(o.creator),
-        _flag: lostM > 0 || o.outcome === 'INTERRUPTED_TECH' || o.outcome === 'CANCELLED' ? 'danger' : STATUS_TONE[o.status]
-      }))
+      rows: enriched.map(({ o, bayLabel, customer, actualH, lostM }) => {
+        const pilotStr = [o.pilot_name, o.copilot_name].filter(Boolean).map(v => cleanText(v, 32)).join(' / ');
+        const missionPart = o.mission_name ? cleanText(o.mission_name, 30) : '';
+        const crewParts = [
+          o.instructor_name ? `I:${cleanText(o.instructor_name, 20)}` : '',
+          pilotStr ? cleanText(pilotStr, 22) : ''
+        ].filter(Boolean).join(' · ');
+        const missionCrew = missionPart && crewParts
+          ? cleanText(`${missionPart} (${crewParts})`, 54)
+          : (missionPart || crewParts || '—');
+        return {
+          code: o.sortie_code || `OP-${o.id}`,
+          bay: cleanText(bayLabel, 32),
+          customer: cleanText(customer, 26),
+          title: cleanText(o.title, 44),
+          mission_crew: missionCrew,
+          mission: o.mission_name ? cleanText(o.mission_name, 40) : '—',
+          instructor: o.instructor_name ? cleanText(o.instructor_name, 36) : '—',
+          pilot: pilotStr || '—',
+          scenario: o.scenario_code ? cleanText(o.scenario_code, 36) : '—',
+          weather: o.weather_profile ? cleanText(o.weather_profile, 36) : '—',
+          status: o.status,
+          status_tone: STATUS_TONE[o.status] || 'neutral',
+          outcome: o.outcome || '—',
+          outcome_tone: OUTCOME_TONE[o.outcome] || 'neutral',
+          start: fmtDateTime(o.start_date),
+          end: fmtDateTime(o.actual_end_date || o.end_date),
+          actual_h: Number(actualH.toFixed(1)),
+          lost_min: lostM,
+          snag: o.snag_summary ? cleanText(o.snag_summary, 110) : '—',
+          creator: fullName(o.creator),
+          _flag: lostM > 0 || o.outcome === 'INTERRUPTED_TECH' || o.outcome === 'CANCELLED' ? 'danger' : STATUS_TONE[o.status]
+        };
+      })
     };
 
     const pages = [

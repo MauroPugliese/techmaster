@@ -35,7 +35,7 @@ async function fetchWindowSnapshotKpis(from, to) {
   const maintRange = buildSqlDateRange('scheduled_date', from, to, 'maint', replacements);
   const stockRange = buildSqlDateRange('movement_date', from, to, 'stock', replacements);
   const taskRange = buildSqlDateRange('created_at', from, to, 'task', replacements);
-  const shiftRange = buildSqlDateRange('s.date', from, to, 'shift', replacements);
+  const shiftRange = buildSqlDateRange('s.date', from ? toDateKey(from) : null, to ? toDateKey(to) : null, 'shift', replacements);
 
   const [[opsRows], [maintRows], [stockRows], [taskRows], [shiftRows], [assetRows]] = await Promise.all([
     sequelize.query(
@@ -600,6 +600,7 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
         s.code AS simulator_code,
         s.bay_code,
         s.station_kind,
+        s.scheduling_mode,
         s.aircraft_type,
         s.status AS bay_status,
         s.daily_available_hours,
@@ -609,7 +610,7 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
         COALESCE(SUM(COALESCE(o.lost_training_minutes, 0)), 0) AS lost_minutes
       FROM simulators s
       LEFT JOIN operations o ON o.simulator_id = s.id AND o.status != 'CANCELLED' ${dateFilter}
-      GROUP BY s.id, s.code, s.bay_code, s.station_kind, s.aircraft_type, s.status, s.daily_available_hours
+      GROUP BY s.id, s.code, s.bay_code, s.station_kind, s.scheduling_mode, s.aircraft_type, s.status, s.daily_available_hours
       ORDER BY s.sort_order ASC, s.bay_code ASC
     `;
 
@@ -666,7 +667,7 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
     const shiftMinBySim = new Map();
     let totalShiftMin = 0;
     for (const se of shiftEntriesRows) {
-      const dur = computeTestingDurationMinutes(se.sim_testing_start, se.sim_testing_end);
+      const dur = computeTestingDurationMinutes(se.sim_testing_start, se.sim_testing_end, { usageStatus: se.usage_status });
       totalShiftMin += dur;
       const sid = Number(se.simulator_id);
       if (sid && dur > 0) {
@@ -689,6 +690,7 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
         simulator_code: r.simulator_code,
         bay_code: r.bay_code,
         station_kind: r.station_kind || 'FFS_BAY',
+        scheduling_mode: r.scheduling_mode || ((r.station_kind || 'FFS_BAY') === 'FFS_BAY' ? 'SORTIES' : 'SHIFTS'),
         aircraft_type: r.aircraft_type,
         bay_status: r.bay_status,
         sortie_count: Number(r.sortie_count) || 0,
@@ -910,13 +912,13 @@ router.get('/shift-coverage', parseDateFilter, async (req, res, next) => {
 
     if (from) {
       query += ' AND s.date >= :startDate';
-      replacements.startDate = from;
+      replacements.startDate = toDateKey(from);
     } else {
-      query += ' AND s.date >= DATE_SUB(NOW(), INTERVAL 30 DAY)';
+      query += ' AND s.date >= DATE_SUB(CURDATE(), INTERVAL 30 DAY)';
     }
     if (to) {
       query += ' AND s.date <= :endDate';
-      replacements.endDate = to;
+      replacements.endDate = toDateKey(to);
     }
     query += ' GROUP BY s.date, st.id, st.name, st.color ORDER BY s.date ASC';
 

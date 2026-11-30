@@ -5,7 +5,7 @@ import { Component } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
-import { AuthService, SectionAccessService } from '../../core/services/services';
+import { AuthService, SectionAccessService, ToastService } from '../../core/services/services';
 
 @Component({
   selector: 'app-login',
@@ -28,56 +28,67 @@ import { AuthService, SectionAccessService } from '../../core/services/services'
       <p>Sign in to SMaRT Platform</p>
     </div>
 
-    <div class="form-group">
-      <label class="form-label">Email address</label>
-      <input
-        type="email"
-        class="form-control auth-input"
-        [(ngModel)]="email"
-        placeholder="your&#64;email.com"
-        (keyup.enter)="login()" />
+    <div class="auth-forgot-notice" *ngIf="pendingNotice" style="margin-bottom:14px">
+      <span class="mat-ic">info</span>
+      <span>
+        Account created successfully. Your account is pending administrator activation before you can sign in.
+      </span>
     </div>
 
-    <div class="form-group">
-      <label class="form-label auth-label-row">
-        <span>Password</span>
-        <button type="button" class="auth-forgot-btn" (click)="toggleForgotHelp()">
-          Forgot password?
-        </button>
-      </label>
-      <div class="auth-pw-wrap">
+    <form (ngSubmit)="login()" novalidate>
+      <div class="form-group">
+        <label class="form-label">Email address</label>
         <input
-          [type]="showPwd ? 'text' : 'password'"
-          class="form-control auth-input auth-input-pw"
-          [(ngModel)]="password"
-          placeholder="••••••••"
-          (keyup.enter)="login()" />
-        <button
-          type="button"
-          class="auth-pw-eye"
-          (click)="showPwd = !showPwd"
-          aria-label="Toggle password visibility">
-          {{ showPwd ? 'visibility_off' : 'visibility' }}
-        </button>
+          type="email"
+          name="email"
+          autocomplete="email"
+          class="form-control auth-input"
+          [(ngModel)]="email"
+          placeholder="your&#64;email.com" />
       </div>
 
-      <div class="auth-forgot-notice" *ngIf="showForgotHelp">
-        <span class="mat-ic">info</span>
-        <span>
-          Self-service email reset is disabled on private deployments. Please contact your platform administrator to reset your credentials or use My Profile once signed in.
-        </span>
+      <div class="form-group">
+        <label class="form-label auth-label-row">
+          <span>Password</span>
+          <button type="button" class="auth-forgot-btn" (click)="toggleForgotHelp()">
+            Forgot password?
+          </button>
+        </label>
+        <div class="auth-pw-wrap">
+          <input
+            [type]="showPwd ? 'text' : 'password'"
+            name="password"
+            autocomplete="current-password"
+            class="form-control auth-input auth-input-pw"
+            [(ngModel)]="password"
+            placeholder="••••••••" />
+          <button
+            type="button"
+            class="auth-pw-eye"
+            (click)="showPwd = !showPwd"
+            aria-label="Toggle password visibility">
+            {{ showPwd ? 'visibility_off' : 'visibility' }}
+          </button>
+        </div>
+
+        <div class="auth-forgot-notice" *ngIf="showForgotHelp">
+          <span class="mat-ic">info</span>
+          <span>
+            Self-service email reset is disabled on private deployments. Please contact your platform administrator to reset your credentials or use My Profile once signed in.
+          </span>
+        </div>
       </div>
-    </div>
 
-    <div class="auth-error" *ngIf="error">
-      <span>error</span>
-      {{ error }}
-    </div>
+      <div class="auth-error" *ngIf="error">
+        <span>error</span>
+        {{ error }}
+      </div>
 
-    <button class="btn btn-primary w-full auth-submit" (click)="login()" [disabled]="loading">
-      <div class="spinner auth-spinner" *ngIf="loading"></div>
-      {{ loading ? 'Signing in…' : 'Sign In' }}
-    </button>
+      <button type="submit" class="btn btn-primary w-full auth-submit" [disabled]="loading">
+        <div class="spinner auth-spinner" *ngIf="loading"></div>
+        {{ loading ? 'Signing in…' : 'Sign In' }}
+      </button>
+    </form>
 
     <p class="auth-footer">
       Don't have an account?
@@ -94,13 +105,16 @@ export class LoginComponent {
   loading = false;
   showPwd = false;
   showForgotHelp = false;
+  pendingNotice = false;
 
   constructor(
     private auth: AuthService,
     private sectionAccess: SectionAccessService,
     private route: ActivatedRoute,
     private router: Router
-  ) {}
+  ) {
+    this.pendingNotice = this.route.snapshot.queryParamMap.get('pending') === '1';
+  }
 
   toggleForgotHelp(): void {
     this.showForgotHelp = !this.showForgotHelp;
@@ -168,91 +182,94 @@ export class LoginComponent {
       <p>Join the SMaRT Platform</p>
     </div>
 
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">First Name *</label>
-        <input class="form-control" [(ngModel)]="form.first_name" placeholder="John" />
-      </div>
-      <div class="form-group">
-        <label class="form-label">Last Name *</label>
-        <input class="form-control" [(ngModel)]="form.last_name" placeholder="Doe" />
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Username *</label>
-      <input class="form-control" [(ngModel)]="form.username" placeholder="johndoe" />
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Email address *</label>
-      <input type="email" class="form-control" [(ngModel)]="form.email" placeholder="john&#64;company.com" />
-    </div>
-
-    <div class="form-row">
-      <div class="form-group">
-        <label class="form-label">Department</label>
-        <input class="form-control" [(ngModel)]="form.department" placeholder="IT / DevOps" />
-      </div>
-      <div class="form-group">
-        <label class="form-label">Job Title</label>
-        <input class="form-control" [(ngModel)]="form.job_title" placeholder="Sr. Engineer" />
-      </div>
-    </div>
-
-    <div class="form-group">
-      <label class="form-label">Password *</label>
-      <div class="auth-pw-wrap">
-        <input
-          [type]="showPwd ? 'text' : 'password'"
-          class="form-control auth-input auth-input-pw"
-          [(ngModel)]="form.password"
-          (keyup.enter)="register()"
-          placeholder="Min. 8 characters" />
-        <button
-          type="button"
-          class="auth-pw-eye"
-          (click)="showPwd = !showPwd"
-          aria-label="Toggle password visibility">
-          {{ showPwd ? 'visibility_off' : 'visibility' }}
-        </button>
-      </div>
-
-      <div class="reg-strength-wrap" *ngIf="form.password">
-        <div class="reg-bars">
-          <span class="reg-bar" [class.filled]="pwScore >= 1" [ngClass]="pwStrengthTone"></span>
-          <span class="reg-bar" [class.filled]="pwScore >= 2" [ngClass]="pwStrengthTone"></span>
-          <span class="reg-bar" [class.filled]="pwScore >= 3" [ngClass]="pwStrengthTone"></span>
-          <span class="reg-bar" [class.filled]="pwScore >= 4" [ngClass]="pwStrengthTone"></span>
+    <form (ngSubmit)="register()" novalidate>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First Name *</label>
+          <input class="form-control" name="first_name" autocomplete="given-name" [(ngModel)]="form.first_name" placeholder="John" />
         </div>
-        <span class="reg-strength-text" [ngClass]="pwStrengthTone">{{ pwStrengthLabel }}</span>
+        <div class="form-group">
+          <label class="form-label">Last Name *</label>
+          <input class="form-control" name="last_name" autocomplete="family-name" [(ngModel)]="form.last_name" placeholder="Doe" />
+        </div>
       </div>
 
-      <div class="reg-checks">
-        <span class="reg-check" [class.met]="pwHasMinLen">
-          <span>{{ pwHasMinLen ? 'check_circle' : 'radio_button_unchecked' }}</span> 8+ chars
-        </span>
-        <span class="reg-check" [class.met]="pwHasUpper">
-          <span>{{ pwHasUpper ? 'check_circle' : 'radio_button_unchecked' }}</span> Uppercase
-        </span>
-        <span class="reg-check" [class.met]="pwHasLower">
-          <span>{{ pwHasLower ? 'check_circle' : 'radio_button_unchecked' }}</span> Lowercase
-        </span>
-        <span class="reg-check" [class.met]="pwHasNumber">
-          <span>{{ pwHasNumber ? 'check_circle' : 'radio_button_unchecked' }}</span> Number
-        </span>
+      <div class="form-group">
+        <label class="form-label">Username *</label>
+        <input class="form-control" name="username" autocomplete="username" [(ngModel)]="form.username" placeholder="johndoe" />
       </div>
-    </div>
 
-    <div class="auth-error" *ngIf="error">
-      <span>error</span>
-      {{ error }}
-    </div>
+      <div class="form-group">
+        <label class="form-label">Email address *</label>
+        <input type="email" class="form-control" name="email" autocomplete="email" [(ngModel)]="form.email" placeholder="john&#64;company.com" />
+      </div>
 
-    <button class="btn btn-primary w-full auth-submit" (click)="register()" [disabled]="loading">
-      <div class="spinner auth-spinner" *ngIf="loading"></div>
-      {{ loading ? 'Creating account…' : 'Create Account' }}
-    </button>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">Department</label>
+          <input class="form-control" name="department" autocomplete="organization" [(ngModel)]="form.department" placeholder="IT / DevOps" />
+        </div>
+        <div class="form-group">
+          <label class="form-label">Job Title</label>
+          <input class="form-control" name="job_title" autocomplete="organization-title" [(ngModel)]="form.job_title" placeholder="Sr. Engineer" />
+        </div>
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password *</label>
+        <div class="auth-pw-wrap">
+          <input
+            [type]="showPwd ? 'text' : 'password'"
+            name="password"
+            autocomplete="new-password"
+            class="form-control auth-input auth-input-pw"
+            [(ngModel)]="form.password"
+            placeholder="Min. 8 characters" />
+          <button
+            type="button"
+            class="auth-pw-eye"
+            (click)="showPwd = !showPwd"
+            aria-label="Toggle password visibility">
+            {{ showPwd ? 'visibility_off' : 'visibility' }}
+          </button>
+        </div>
+
+        <div class="reg-strength-wrap" *ngIf="form.password">
+          <div class="reg-bars">
+            <span class="reg-bar" [class.filled]="pwScore >= 1" [ngClass]="pwStrengthTone"></span>
+            <span class="reg-bar" [class.filled]="pwScore >= 2" [ngClass]="pwStrengthTone"></span>
+            <span class="reg-bar" [class.filled]="pwScore >= 3" [ngClass]="pwStrengthTone"></span>
+            <span class="reg-bar" [class.filled]="pwScore >= 4" [ngClass]="pwStrengthTone"></span>
+          </div>
+          <span class="reg-strength-text" [ngClass]="pwStrengthTone">{{ pwStrengthLabel }}</span>
+        </div>
+
+        <div class="reg-checks">
+          <span class="reg-check" [class.met]="pwHasMinLen">
+            <span>{{ pwHasMinLen ? 'check_circle' : 'radio_button_unchecked' }}</span> 8+ chars
+          </span>
+          <span class="reg-check" [class.met]="pwHasUpper">
+            <span>{{ pwHasUpper ? 'check_circle' : 'radio_button_unchecked' }}</span> Uppercase
+          </span>
+          <span class="reg-check" [class.met]="pwHasLower">
+            <span>{{ pwHasLower ? 'check_circle' : 'radio_button_unchecked' }}</span> Lowercase
+          </span>
+          <span class="reg-check" [class.met]="pwHasNumber">
+            <span>{{ pwHasNumber ? 'check_circle' : 'radio_button_unchecked' }}</span> Number
+          </span>
+        </div>
+      </div>
+
+      <div class="auth-error" *ngIf="error">
+        <span>error</span>
+        {{ error }}
+      </div>
+
+      <button type="submit" class="btn btn-primary w-full auth-submit" [disabled]="loading">
+        <div class="spinner auth-spinner" *ngIf="loading"></div>
+        {{ loading ? 'Creating account…' : 'Create Account' }}
+      </button>
+    </form>
 
     <p class="auth-footer">
       Already have an account?
@@ -268,7 +285,12 @@ export class RegisterComponent {
   loading = false;
   showPwd = false;
 
-  constructor(private auth: AuthService, private router: Router) {}
+  constructor(
+    private auth: AuthService,
+    private sectionAccess: SectionAccessService,
+    private toast: ToastService,
+    private router: Router
+  ) {}
 
   get pwHasMinLen(): boolean { return this.form.password.length >= 8; }
   get pwHasUpper(): boolean { return /[A-Z]/.test(this.form.password); }
@@ -319,14 +341,27 @@ export class RegisterComponent {
     this.error = '';
     this.auth.register(this.form).subscribe({
       next: (res) => {
-        this.loading = false;
         if (res?.data?.pending_activation) {
+          this.loading = false;
           this.error = '';
-          this.router.navigate(['/auth/login']);
+          this.toast.info(res?.message || 'Account created and pending administrator activation.');
+          this.router.navigate(['/auth/login'], { queryParams: { pending: '1' } });
           return;
         }
-        this.router.navigate(['/dashboard']).catch(() => {
-          this.error = 'Account created but navigation failed. Reload the page.';
+        this.sectionAccess.refresh().subscribe({
+          next: (sections) => {
+            this.loading = false;
+            const target = this.sectionAccess.getFirstVisiblePath(sections);
+            this.router.navigateByUrl(target).catch(() => {
+              this.error = 'Account created but navigation failed. Reload the page.';
+            });
+          },
+          error: () => {
+            this.loading = false;
+            this.router.navigate(['/profile']).catch(() => {
+              this.error = 'Account created but navigation failed. Reload the page.';
+            });
+          }
         });
       },
       error: (err) => {

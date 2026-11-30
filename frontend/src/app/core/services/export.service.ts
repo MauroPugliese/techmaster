@@ -135,7 +135,7 @@ export class ExportService {
 
     const merged: Record<string, string | number | boolean | null | undefined> = { ...params };
     if (options.includeDateRange !== false) {
-      const range = this.dateFilter.currentRange;
+      const range = this.dateFilter.effectiveRange;
       if (merged['from'] == null && merged['date'] == null && range.from) {
         merged['from'] = this.formatCalendarDate(range.from);
       }

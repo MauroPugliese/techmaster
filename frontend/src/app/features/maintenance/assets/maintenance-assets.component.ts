@@ -21,6 +21,7 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { Asset, AssetCategory, AssetStatus } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { formatEnumLabel, getAssetStatusMeta } from '../maintenance-helpers';
 
 @Component({
@@ -92,6 +93,7 @@ export class MaintenanceAssetsComponent implements OnInit, OnChanges, OnDestroy 
 
   @HostListener('document:keydown.escape')
   onEsc(): void {
+    if (hasBlockingTopOverlay()) return;
     if (this.openMenuAssetId !== null) {
       this.openMenuAssetId = null;
     }

@@ -6,7 +6,7 @@
 //   -> P4+ Tasks Deliverable Register (Curated 6-Col A4 Portrait Table)
 // =============================================================================
 const { Op } = require('sequelize');
-const { Task, User } = require('../../models');
+const { Task, Simulator, User } = require('../../models');
 const {
   fmtDate, fmtNumber, fmtHours, fmtPercent, fullName, dash,
   parseRange, rangeLabel, cleanText, toNumber, pct, topEntries
@@ -117,10 +117,12 @@ module.exports = {
     const tasks = await Task.findAll({
       where,
       include: [
+        { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'name'], required: false },
         { model: User, as: 'assignee', attributes: ['id', 'first_name', 'last_name'] },
         { model: User, as: 'creator', attributes: ['first_name', 'last_name'] }
       ],
-      order: [['due_date', 'ASC'], ['id', 'DESC']]
+      order: [['due_date', 'ASC'], ['id', 'DESC']],
+      limit: 2000
     });
 
     const now = Date.now();
@@ -177,6 +179,7 @@ module.exports = {
 
       return {
         title: cleanText(t.title, 48),
+        simulator: t.simulator ? t.simulator.bay_code : '—',
         priority: prio,
         priority_tone: prio === 'CRITICAL' ? 'danger' : (prio === 'HIGH' ? 'warning' : 'info'),
         status: effStatus,
@@ -234,14 +237,15 @@ module.exports = {
     const tasksTable = {
       name: 'Tasks Deliverable Register',
       priority: true,
-      note: 'Curated A4 register prioritizing deliverable, priority, status, assignee and due date.',
+      note: 'Curated A4 register prioritizing deliverable, simulator bay, priority, status, assignee and due date.',
       columns: [
-        { header: 'Task / Deliverable', key: 'title', width: 148 },
-        { header: 'Priority', key: 'priority', width: 68, type: 'badge', align: 'center' },
-        { header: 'Status', key: 'status', width: 78, type: 'badge', align: 'center' },
-        { header: 'Assignee', key: 'assignee', width: 92 },
-        { header: 'Due Date', key: 'due_date', width: 68, type: 'date' },
-        { header: 'Est. (h)', key: 'estimated_hours', width: 52, type: 'number', decimals: 1, align: 'right', total: 'sum' },
+        { header: 'Task / Deliverable', key: 'title', width: 122 },
+        { header: 'Bay / Sim', key: 'simulator', width: 56, type: 'mono', align: 'center' },
+        { header: 'Priority', key: 'priority', width: 64, type: 'badge', align: 'center' },
+        { header: 'Status', key: 'status', width: 74, type: 'badge', align: 'center' },
+        { header: 'Assignee', key: 'assignee', width: 82 },
+        { header: 'Due Date', key: 'due_date', width: 66, type: 'date' },
+        { header: 'Est. (h)', key: 'estimated_hours', width: 50, type: 'number', decimals: 1, align: 'right', total: 'sum' },
         { header: 'Act. (h)', key: 'actual_hours', width: 52, type: 'number', decimals: 1, align: 'right', total: 'sum', printHidden: true },
         { header: 'Recurrence', key: 'interval_type', width: 72, printHidden: true },
         { header: 'Created By', key: 'creator', width: 90, printHidden: true },
@@ -256,6 +260,7 @@ module.exports = {
     if (priority) filters.Priority = priority;
     if (interval_type) filters.Recurrence = interval_type;
     if (assigned_to) filters.Assignee = assigned_to === 'unassigned' ? 'Unassigned' : `User #${assigned_to}`;
+    if (simulator_id && Number(simulator_id) > 0) filters['Simulator ID'] = String(simulator_id);
     if (search) filters.Search = search;
 
     const pages = [

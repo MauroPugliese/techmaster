@@ -8,12 +8,14 @@
 // =============================================================================
 
 const fs = require('fs/promises');
+const os = require('os');
 const path = require('path');
 const util = require('util');
 const { execFileSync } = require('child_process');
 const PizZip = require('pizzip');
 const Docxtemplater = require('docxtemplater');
 const PDFDocument = require('pdfkit');
+const logger = require('../../config/logger');
 
 let expressionParser = null;
 try {
@@ -56,8 +58,17 @@ function normalizeTemplateXml(xml) {
   return xml.replace(/\{([^{}]+)\}/g, (_, inner) => `{${normalizeTemplateTagInner(inner)}}`);
 }
 
+function isValidIsoDate(dateStr) {
+  if (typeof dateStr !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(dateStr)) return false;
+  const [y, m, d] = dateStr.split('-').map(Number);
+  if (m < 1 || m > 12 || d < 1 || d > 31) return false;
+  const dt = new Date(Date.UTC(y, m - 1, d));
+  return dt.getUTCFullYear() === y && dt.getUTCMonth() === m - 1 && dt.getUTCDate() === d;
+}
+
 async function resolveTemplatePath(fileName) {
   const candidates = [
+    path.resolve(__dirname, '../templates', fileName),
     path.resolve(__dirname, '../../../../docs', fileName),
     path.resolve(__dirname, '../../../docs', fileName),
     path.resolve(process.cwd(), 'docs', fileName)
@@ -209,6 +220,7 @@ async function convertDocxToPdf(docxBuffer) {
     err.statusCode = 500;
     throw err;
   }
+  if (!process.env.HOME) process.env.HOME = os.tmpdir();
   const libreConvertAsync = util.promisify(libre.convert);
   return libreConvertAsync(docxBuffer, '.pdf', undefined);
 }
@@ -218,9 +230,10 @@ let cachedLibreOfficeDetection = null;
 function detectLibreOfficeBinary() {
   if (cachedLibreOfficeDetection !== null) return cachedLibreOfficeDetection;
   const candidates = ['soffice', 'libreoffice'];
+  const env = { ...process.env, HOME: process.env.HOME || os.tmpdir() };
   for (const bin of candidates) {
     try {
-      execFileSync(bin, ['--version'], { stdio: 'ignore' });
+      execFileSync(bin, ['--version'], { stdio: 'ignore', env });
       cachedLibreOfficeDetection = { available: true, binary: bin };
       return cachedLibreOfficeDetection;
     } catch {
@@ -477,7 +490,7 @@ async function streamDailyTemplateExport({ req, res }) {
   }
   const format = resolveFormat(rawFormat, 'docx');
 
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(date)) {
+  if (!isValidIsoDate(date)) {
     return res.status(400).json({ success: false, message: 'Invalid date format. Use YYYY-MM-DD.' });
   }
 
@@ -505,7 +518,12 @@ async function streamDailyTemplateExport({ req, res }) {
       try {
         const docxBuffer = await renderTemplateDocx(templateType, data);
         pdfBuffer = await convertDocxToPdf(docxBuffer);
-      } catch {
+      } catch (err) {
+        logger.warn('LibreOffice DOCX->PDF conversion failed; falling back to native PDFKit', {
+          templateType,
+          date,
+          error: err?.message
+        });
         pdfBuffer = null;
       }
     }
@@ -538,6 +556,7 @@ async function streamDailyTemplateExport({ req, res }) {
 
 module.exports = {
   streamDailyTemplateExport,
+  isValidIsoDate,
   detectLibreOfficeBinary,
   buildTemplateData,
   renderTemplateDocx,

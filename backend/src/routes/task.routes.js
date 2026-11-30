@@ -102,6 +102,7 @@ router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
     }
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'tasks', action: `bulk-${action}`, ids, actorId: req.user?.id || null });
     res.json({ success: true, data: { affected: ids.length, ids, action } });
   } catch (err) {
     await transaction.rollback().catch(() => {});
@@ -139,7 +140,11 @@ router.get('/', parseDateFilter, async (req, res, next) => {
     if (assigned_to === 'unassigned') {
       where.assigned_to = null;
     } else if (assigned_to !== undefined && assigned_to !== '') {
-      where.assigned_to = +assigned_to;
+      const parsedAssignee = Number(assigned_to);
+      if (!Number.isInteger(parsedAssignee) || parsedAssignee <= 0) {
+        return res.status(400).json({ success: false, message: 'Invalid assigned_to filter' });
+      }
+      where.assigned_to = parsedAssignee;
     }
 
     const parsedLimit = Math.min(250, Math.max(1, +limit || 100));
@@ -164,7 +169,7 @@ router.get('/', parseDateFilter, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.get('/:id', async (req, res, next) => {
+router.get('/:id', validateIdParam, async (req, res, next) => {
   try {
     const task = await Task.findByPk(req.params.id, { include: TASK_INCLUDES });
     if (!task) return res.status(404).json({ success: false, message: 'Not found' });
@@ -190,6 +195,7 @@ router.post('/', authorize('admin', 'manager', 'tech'), async (req, res, next) =
       if (io && notif) io.to(`user_${created.assigned_to}`).emit('notification', notif.get({ plain: true }));
     }
 
+    emitDomainUpdate({ domain: 'tasks', action: 'created', id: created.id, actorId: req.user?.id || null });
     const hydrated = await Task.findByPk(created.id, { include: TASK_INCLUDES });
     res.status(201).json({ success: true, data: serializeTask(hydrated || created) });
   } catch (err) { next(err); }
@@ -200,7 +206,17 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
     const task = await Task.findByPk(req.params.id);
     if (!task) return res.status(404).json({ success: false, message: 'Not found' });
 
-    const { error, data } = sanitizeTaskPayload(req.body, { isCreate: false, taskId: task.id });
+    const roleName = req.user?.role?.name;
+    if (roleName === 'tech' && Number(task.created_by) !== Number(req.user.id) && Number(task.assigned_to) !== Number(req.user.id)) {
+      return res.status(403).json({ success: false, message: 'Technicians can only update tasks they created or are assigned to' });
+    }
+
+    const { error, data } = sanitizeTaskPayload(req.body, {
+      isCreate: false,
+      taskId: task.id,
+      existingStatus: task.status,
+      existingCompletedAt: task.completed_at
+    });
     if (error) return res.status(400).json({ success: false, message: error });
 
     const previousAssignee = task.assigned_to;
@@ -217,6 +233,7 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
       if (io && notif) io.to(`user_${data.assigned_to}`).emit('notification', notif.get({ plain: true }));
     }
 
+    emitDomainUpdate({ domain: 'tasks', action: 'updated', id: task.id, actorId: req.user?.id || null });
     const hydrated = await Task.findByPk(task.id, { include: TASK_INCLUDES });
     res.json({ success: true, data: serializeTask(hydrated || task) });
   } catch (err) { next(err); }
@@ -249,6 +266,7 @@ router.delete('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, as
     await Task.destroy({ where: { id: task.id }, transaction });
     await transaction.commit();
 
+    emitDomainUpdate({ domain: 'tasks', action: 'deleted', id: task.id, actorId: req.user?.id || null });
     res.json({ success: true });
   } catch (err) {
     await transaction.rollback().catch(() => {});
@@ -258,7 +276,7 @@ router.delete('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, as
 
 // ── Comments & @mentions ─────────────────────────────────────────────────────
 
-router.get('/:id/comments', async (req, res, next) => {
+router.get('/:id/comments', validateIdParam, async (req, res, next) => {
   try {
     const comments = await TaskComment.findAll({
       where: { task_id: req.params.id },
@@ -296,20 +314,26 @@ router.post('/:id/comments', authorize('admin', 'manager', 'tech'), validateIdPa
         where: { username: { [Op.in]: usernames } }
       });
 
-      const io = req.app.get('io');
-      for (const user of mentionedUsers) {
-        if (user.id === req.user.id) continue;
+      const targets = mentionedUsers.filter(u => Number(u.id) !== Number(req.user.id));
+      if (targets.length > 0) {
+        const preview = `${content.slice(0, 60)}${content.length > 60 ? '...' : ''}`;
+        const notifs = await Notification.bulkCreate(
+          targets.map(user => ({
+            user_id: user.id,
+            type: 'MENTION',
+            title: `Mentioned in Task: ${task.title}`,
+            body: `${req.user.first_name} ${req.user.last_name} (@${req.user.username}) mentioned you in a comment on task "${task.title}": "${preview}"`,
+            link: `/tasks?id=${task.id}`
+          })),
+          { returning: true }
+        );
 
-        const notif = await Notification.create({
-          user_id: user.id,
-          type: 'MENTION',
-          title: `Mentioned in Task: ${task.title}`,
-          body: `${req.user.first_name} ${req.user.last_name} (@${req.user.username}) mentioned you in a comment on task "${task.title}": "${content.slice(0, 60)}${content.length > 60 ? '...' : ''}"`,
-          link: `/tasks?id=${task.id}`
-        });
-
+        const io = req.app.get('io');
         if (io) {
-          io.to(`user_${user.id}`).emit('notification', notif);
+          for (const notif of notifs) {
+            const plain = typeof notif.get === 'function' ? notif.get({ plain: true }) : notif;
+            io.to(`user_${plain.user_id}`).emit('notification', plain);
+          }
         }
       }
     }
@@ -322,14 +346,19 @@ router.post('/:id/comments', authorize('admin', 'manager', 'tech'), validateIdPa
       }]
     });
 
+    emitDomainUpdate({ domain: 'tasks', action: 'comment-added', id: task.id, actorId: req.user?.id || null });
     res.status(201).json({ success: true, data: commentWithAuthor });
   } catch (err) { next(err); }
 });
 
-router.delete('/:id/comments/:commentId', async (req, res, next) => {
+router.delete('/:id/comments/:commentId', authorize('admin', 'manager', 'tech'), validateIdParam, async (req, res, next) => {
   try {
+    const commentId = Number(req.params.commentId);
+    if (!Number.isInteger(commentId) || commentId <= 0) {
+      return res.status(400).json({ success: false, message: 'Invalid comment ID' });
+    }
     const comment = await TaskComment.findOne({
-      where: { id: req.params.commentId, task_id: req.params.id }
+      where: { id: commentId, task_id: req.params.id }
     });
     if (!comment) return res.status(404).json({ success: false, message: 'Comment not found' });
 
@@ -340,6 +369,7 @@ router.delete('/:id/comments/:commentId', async (req, res, next) => {
     }
 
     await comment.destroy();
+    emitDomainUpdate({ domain: 'tasks', action: 'comment-deleted', id: Number(req.params.id), actorId: req.user?.id || null });
     res.json({ success: true });
   } catch (err) { next(err); }
 });

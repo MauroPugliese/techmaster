@@ -12,6 +12,7 @@ import { ApiService, ToastService } from '../../../core/services/services';
 import { SimulatorDailyShift, SimulatorShiftEntry } from '../../../core/models/interfaces';
 import { SHIFT_USAGE_STATUS_META } from '../simulator-helpers';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 
 export type BulkTimeMode = 'start' | 'end' | 'both';
 
@@ -277,6 +278,7 @@ export class BulkSimTimeModalComponent {
 
   @HostListener('document:keydown.escape')
   onEsc(): void {
+    if (hasBlockingTopOverlay()) return;
     if (this.visible) this.close();
   }
 

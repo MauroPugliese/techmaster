@@ -13,7 +13,7 @@ import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.s
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-<div class="modal-overlay" *ngIf="current" (click)="answer(false)">
+<div class="modal-overlay confirm-overlay" *ngIf="current" style="z-index:3500" (click)="answer(false)">
   <div class="modal" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" style="max-width:400px" (click)="$event.stopPropagation()">
 
     <div class="modal-header">
@@ -34,15 +34,15 @@ import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.s
     </div>
 
     <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="answer(false)">Cancel</button>
+      <button type="button" class="btn btn-ghost" (click)="answer(false)">{{current.cancelLabel || 'Cancel'}}</button>
       <button type="button" class="btn btn-primary" (click)="answer(true)"
               [style.background]="current.danger ? '#EF4444' : ''"
               [style.border-color]="current.danger ? '#EF4444' : ''">
         <span style="font-family:'Material Icons Round';font-style:normal;
                      font-size:17px;margin-right:6px">
-          {{current.danger ? 'delete' : 'check'}}
+          {{current.confirmIcon || (current.danger ? 'delete' : 'check')}}
         </span>
-        {{current.danger ? 'Yes, delete' : 'Confirm'}}
+        {{current.confirmLabel || (current.danger ? 'Yes, delete' : 'Confirm')}}
       </button>
     </div>
 
@@ -66,9 +66,12 @@ export class ConfirmComponent implements OnInit, OnDestroy {
     });
   }
 
-  @HostListener('document:keydown.escape')
-  onEscapeKey(): void {
+  @HostListener('document:keydown.escape', ['$event'])
+  onEscapeKey(event: KeyboardEvent): void {
     if (this.current) {
+      event.preventDefault();
+      event.stopPropagation();
+      event.stopImmediatePropagation();
       this.answer(false);
     }
   }

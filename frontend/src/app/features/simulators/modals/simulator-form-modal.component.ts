@@ -22,6 +22,7 @@ import {
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   buildDefaultScheduleConfig,
   computeOperatingWindowHours,
@@ -107,6 +108,7 @@ export class SimulatorFormModalComponent {
 
   @HostListener('document:keydown.escape')
   onEscape(): void {
+    if (hasBlockingTopOverlay()) return;
     if (this.visible) {
       this.close();
     }
@@ -518,9 +520,6 @@ export class SimulatorFormModalComponent {
         ? (this.form.manufacturer.trim() || null)
         : null;
       payload.serial_number = this.sections.identity ? (this.form.serial_number.trim() || null) : null;
-      payload.daily_available_hours = this.sections.identity
-        ? (Number(this.form.daily_available_hours) || 16)
-        : (kind === 'FFS_BAY' ? 20 : 16);
     }
 
     // Section 2: Qualification & Compliance

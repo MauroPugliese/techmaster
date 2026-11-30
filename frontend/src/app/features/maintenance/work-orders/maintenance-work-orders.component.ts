@@ -74,6 +74,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
   private destroy$ = new Subject<void>();
   private searchInput$ = new Subject<string>();
   private initialized = false;
+  private loadSeq = 0;
   Math = Math;
 
   records: MaintenanceRecord[] = [];
@@ -210,7 +211,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
   }
 
   loadSummary(): void {
-    this.api.get<any>('/maintenance/summary').subscribe({
+    this.api.get<any>('/maintenance/summary').pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         this.summary = r?.data || null;
         this.summaryChange.emit(this.summary);
@@ -222,6 +223,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
   load(): void {
     this.loading = true;
     this.openMenuRecordId = null;
+    const seq = ++this.loadSeq;
 
     const params: Record<string, any> = {
       search: this.searchQuery.trim(),
@@ -253,8 +255,9 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
       search: this.searchQuery.trim()
     });
 
-    this.api.get<any>('/maintenance', params).subscribe({
+    this.api.get<any>('/maintenance', params).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
+        if (seq !== this.loadSeq) return;
         this.records = r?.data?.items || [];
         this.total = r?.data?.total ?? this.records.length;
         const visibleIds = new Set(this.records.map(rec => rec.id));
@@ -263,6 +266,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
         this.cdr.markForCheck();
       },
       error: () => {
+        if (seq !== this.loadSeq) return;
         this.loading = false;
         this.cdr.markForCheck();
       }
@@ -432,7 +436,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
       ids: [...this.selectedIds],
       action,
       value
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.bulkBusy = false;
         this.clearSelection();

@@ -11,8 +11,10 @@ import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, switchMap, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../core/services/api.service';
 import { DateFilterService } from '../../core/services/date-filter.service';
+import { ToastService } from '../../core/services/toast.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../core/services/ui-customization.service';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
 import { ExecutiveOverviewChartsComponent } from './components/executive-overview/executive-overview-charts.component';
 import { OperationsDeepDiveComponent } from './components/operations-deep-dive/operations-deep-dive.component';
 import { MaintenanceAnalyticsComponent } from './components/maintenance-analytics/maintenance-analytics.component';
@@ -67,6 +69,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   constructor(
     private api: ApiService,
     private dateFilter: DateFilterService,
+    private toast: ToastService,
     private uiCustomization: UiCustomizationService,
     private route: ActivatedRoute,
     private router: Router,
@@ -98,8 +101,13 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
           const apiPeriod = this.period === 'custom' ? 'all' : this.period;
           return this.api
-            .get<any>('/analytics/overview', { period: apiPeriod }, this.dateFilter.currentRange)
-            .pipe(catchError(() => of(null)));
+            .get<any>('/analytics/overview', { period: apiPeriod }, this.dateFilter.effectiveRange)
+            .pipe(
+              catchError(err => {
+                this.toast.error(err?.error?.message || 'Failed to load analytics overview.');
+                return of(null);
+              })
+            );
         }),
         takeUntil(this.destroy$)
       )
@@ -197,9 +205,9 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     const url = URL.createObjectURL(blob);
     const a = Object.assign(document.createElement('a'), {
       href: url,
-      download: `smart-analytics-${new Date().toISOString().slice(0, 10)}.json`
+      download: `smart-analytics-${formatLocalYmd(new Date())}.json`
     });
     a.click();
-    URL.revokeObjectURL(url);
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
 }

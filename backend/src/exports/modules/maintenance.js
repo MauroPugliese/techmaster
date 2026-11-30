@@ -6,8 +6,9 @@
 //   -> P4+ Enriched Maintenance Work Orders Ledger (Simulator Bay, Subsystem, Parts & Costs)
 // =============================================================================
 const { Op } = require('sequelize');
-const { MaintenanceRecord, Asset, Simulator, WikiArticle, User } = require('../../models');
+const { MaintenanceRecord, Asset, Simulator, WikiArticle, User, Operation, SimulatorShiftEntry, SimulatorDailyShift, SimulatorDailyLog } = require('../../models');
 const { computeReliabilityMetrics } = require('../../services/maintenance-helpers.service');
+const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
 const {
   fmtDateTime, fmtNumber, fmtMoney, fmtPercent, fmtHours,
   fullName, parseRange, rangeLabel, cleanText, toNumber, pct, topEntries
@@ -96,16 +97,66 @@ module.exports = {
     }
     if (andConditions.length) where[Op.and] = andConditions;
 
-    const records = await MaintenanceRecord.findAll({
-      where,
-      include: [
-        { model: Asset, as: 'asset', attributes: ['id', 'name', 'serial_number'], required: false },
-        { model: Simulator, as: 'simulator', attributes: ['id', 'code', 'bay_code', 'name', 'station_kind'], required: false },
-        { model: WikiArticle, as: 'wikiArticle', attributes: ['id', 'title'], required: false },
-        { model: User, as: 'technician', attributes: ['first_name', 'last_name'] }
-      ],
-      order: [['scheduled_date', 'DESC']]
-    });
+    const opWhere = { status: { [Op.ne]: 'CANCELLED' } };
+    const shiftEntryWhere = {};
+    const simHoursWhere = {};
+    if (simulator_id && Number(simulator_id) > 0) {
+      opWhere.simulator_id = Number(simulator_id);
+      shiftEntryWhere.simulator_id = Number(simulator_id);
+      simHoursWhere.id = Number(simulator_id);
+    }
+    if (range.from || range.to) {
+      opWhere.start_date = {};
+      if (range.from) opWhere.start_date[Op.gte] = range.from;
+      if (range.to) opWhere.start_date[Op.lte] = range.to;
+    }
+    const shiftLogDateWhere = {};
+    if (range.fromYmd || range.toYmd) {
+      shiftLogDateWhere.log_date = {};
+      if (range.fromYmd) shiftLogDateWhere.log_date[Op.gte] = range.fromYmd;
+      if (range.toYmd) shiftLogDateWhere.log_date[Op.lte] = range.toYmd;
+    }
+
+    const [records, opHoursRows, shiftHoursRows, simHoursRows] = await Promise.all([
+      MaintenanceRecord.findAll({
+        where,
+        include: [
+          { model: Asset, as: 'asset', attributes: ['id', 'name', 'serial_number'], required: false },
+          { model: Simulator, as: 'simulator', attributes: ['id', 'code', 'bay_code', 'name', 'station_kind'], required: false },
+          { model: WikiArticle, as: 'wikiArticle', attributes: ['id', 'title'], required: false },
+          { model: User, as: 'technician', attributes: ['first_name', 'last_name'] }
+        ],
+        order: [['scheduled_date', 'DESC']],
+        limit: 2000
+      }),
+      Operation.findAll({
+        where: opWhere,
+        attributes: ['actual_flight_hours', 'scheduled_hours', 'start_date', 'end_date', 'actual_end_date'],
+        limit: 2000
+      }),
+      SimulatorShiftEntry.findAll({
+        where: shiftEntryWhere,
+        attributes: ['sim_testing_start', 'sim_testing_end'],
+        include: [{
+          model: SimulatorDailyShift,
+          as: 'shift',
+          required: true,
+          attributes: [],
+          include: [{
+            model: SimulatorDailyLog,
+            as: 'dailyLog',
+            required: true,
+            attributes: [],
+            ...(Object.keys(shiftLogDateWhere).length ? { where: shiftLogDateWhere } : {})
+          }]
+        }],
+        limit: 2000
+      }),
+      Simulator.findAll({
+        where: simHoursWhere,
+        attributes: ['power_on_hours']
+      })
+    ]);
 
     let totalCost = 0;
     let totalPartsCost = 0;
@@ -146,8 +197,25 @@ module.exports = {
       if (r.severity === 'AOG' && ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'].includes(r.status)) aogOpen += 1;
     });
 
+    const sortieHours = opHoursRows.reduce((acc, o) => {
+      const explicit = Number(o.actual_flight_hours) || Number(o.scheduled_hours);
+      if (Number.isFinite(explicit) && explicit > 0) return acc + explicit;
+      const endRef = o.actual_end_date || o.end_date;
+      if (o.start_date && endRef) {
+        const diffH = (new Date(endRef).getTime() - new Date(o.start_date).getTime()) / 3600000;
+        if (Number.isFinite(diffH) && diffH > 0) return acc + diffH;
+      }
+      return acc;
+    }, 0);
+    const shiftHours = shiftHoursRows.reduce(
+      (acc, e) => acc + (computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end) / 60),
+      0
+    );
+    const simHubHours = simHoursRows.reduce((acc, s) => acc + toNumber(s.power_on_hours, 0), 0);
+    const operatingHours = Number((sortieHours + shiftHours).toFixed(1)) || Number(simHubHours.toFixed(1));
+
     const plainRecords = records.map(r => r.get({ plain: true }));
-    const reliability = computeReliabilityMetrics(plainRecords, 0);
+    const reliability = computeReliabilityMetrics(plainRecords, operatingHours);
 
     const total = records.length;
     const completed = byStatus.COMPLETED || 0;
@@ -215,50 +283,59 @@ module.exports = {
 
     const ledgerTable = {
       name: 'Maintenance & Snags Work Orders Ledger',
-      note: 'Detailed register including Simulator Bay/Asset, Subsystem, Severity, MEL, Spare Parts, Downtime & Costs.',
+      note: 'Detailed register including Simulator Bay/Asset, Subsystem, P/N & S/N, Severity, MEL, Downtime & Costs.',
       columns: [
         { header: '#', key: 'id', width: 32, type: 'mono', align: 'right', printHidden: true },
-        { header: 'Bay / Asset', key: 'asset', width: 96 },
-        { header: 'Subsys.', key: 'subsystem', width: 54, type: 'mono' },
-        { header: 'Title', key: 'title', width: 122 },
-        { header: 'Type', key: 'type', width: 64 },
+        { header: 'Bay / Asset', key: 'asset', width: 82 },
+        { header: 'Subsys.', key: 'subsystem', width: 50, type: 'mono' },
+        { header: 'Title', key: 'title', width: 96 },
+        { header: 'Type', key: 'type', width: 58 },
         { header: 'Sev.', key: 'severity', width: 52, type: 'badge', align: 'center', printHidden: true },
         { header: 'MEL', key: 'mel', width: 48, printHidden: true },
-        { header: 'Status', key: 'status', width: 64, type: 'badge', align: 'center' },
+        { header: 'Status', key: 'status', width: 62, type: 'badge', align: 'center' },
         { header: 'Scheduled', key: 'scheduled', width: 74, printHidden: true },
+        { header: 'P/N & S/N', key: 'part_serials', width: 88, type: 'mono' },
         { header: 'Part Number', key: 'part_number', width: 82, type: 'mono', printHidden: true },
         { header: 'Broken S/N', key: 'broken_sn', width: 82, type: 'mono', printHidden: true },
         { header: 'New S/N', key: 'new_sn', width: 82, type: 'mono', printHidden: true },
         { header: 'Parts Used', key: 'parts', width: 105, printHidden: true },
-        { header: 'Down (h)', key: 'downtime', width: 46, type: 'number', decimals: 1, align: 'right', total: 'sum' },
+        { header: 'Down (h)', key: 'downtime', width: 44, type: 'number', decimals: 1, align: 'right', total: 'sum' },
         { header: 'Parts ($)', key: 'parts_cost', width: 60, type: 'currency', align: 'right', total: 'sum', printHidden: true },
-        { header: 'Cost ($)', key: 'cost', width: 60, type: 'currency', align: 'right', total: 'sum', dataBar: true },
+        { header: 'Cost ($)', key: 'cost', width: 56, type: 'currency', align: 'right', total: 'sum', dataBar: true },
         { header: 'Engineer', key: 'technician', width: 78, printHidden: true },
         { header: 'SOP', key: 'sop', width: 95, printHidden: true }
       ],
-      rows: records.map((r) => ({
-        id: r.id,
-        asset: cleanText(resolveEquipmentName(r), 34),
-        subsystem: r.subsystem_code || 'GEN',
-        title: cleanText(r.title, 48),
-        type: r.is_snag ? 'SNAG' : r.type,
-        severity: r.severity || 'MINOR',
-        severity_tone: r.severity === 'AOG' ? 'danger' : (r.severity === 'DEGRADED' ? 'warning' : 'neutral'),
-        mel: r.mel_category && r.mel_category !== 'NONE' ? r.mel_category : '—',
-        status: r.status,
-        status_tone: STATUS_TONE[r.status] || 'neutral',
-        scheduled: fmtDateTime(r.scheduled_date),
-        part_number: r.part_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.part_number) || '—',
-        broken_sn: r.broken_serial_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.broken_serial_number) || '—',
-        new_sn: r.new_serial_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.new_serial_number) || '—',
-        parts: formatPartsSummary(r.parts_used),
-        downtime: r.downtime_hours != null ? toNumber(r.downtime_hours, 0) : 0,
-        parts_cost: r.parts_cost != null ? toNumber(r.parts_cost, 0) : 0,
-        cost: r.cost != null ? toNumber(r.cost, 0) : 0,
-        technician: fullName(r.technician),
-        sop: r.wikiArticle?.title ? cleanText(r.wikiArticle.title, 38) : '—',
-        _flag: r.severity === 'AOG' || (r.priority === 'CRITICAL' && r.status !== 'COMPLETED') ? 'danger' : STATUS_TONE[r.status]
-      }))
+      rows: records.map((r) => {
+        const pn = r.part_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.part_number) || '';
+        const bsn = r.broken_serial_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.broken_serial_number) || '';
+        const nsn = r.new_serial_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.new_serial_number) || '';
+        const snPair = (bsn || nsn) ? `${bsn || '—'} → ${nsn || '—'}` : '';
+        const compactSerials = [pn ? `P/N ${pn}` : '', snPair ? `S/N ${snPair}` : ''].filter(Boolean).join(' · ') || '—';
+        return {
+          id: r.id,
+          asset: cleanText(resolveEquipmentName(r), 34),
+          subsystem: r.subsystem_code || 'GEN',
+          title: cleanText(r.title, 48),
+          type: r.is_snag ? 'SNAG' : r.type,
+          severity: r.severity || 'MINOR',
+          severity_tone: r.severity === 'AOG' ? 'danger' : (r.severity === 'DEGRADED' ? 'warning' : 'neutral'),
+          mel: r.mel_category && r.mel_category !== 'NONE' ? r.mel_category : '—',
+          status: r.status,
+          status_tone: STATUS_TONE[r.status] || 'neutral',
+          scheduled: fmtDateTime(r.scheduled_date),
+          part_serials: cleanText(compactSerials, 52),
+          part_number: pn || '—',
+          broken_sn: bsn || '—',
+          new_sn: nsn || '—',
+          parts: formatPartsSummary(r.parts_used),
+          downtime: r.downtime_hours != null ? toNumber(r.downtime_hours, 0) : 0,
+          parts_cost: r.parts_cost != null ? toNumber(r.parts_cost, 0) : 0,
+          cost: r.cost != null ? toNumber(r.cost, 0) : 0,
+          technician: fullName(r.technician),
+          sop: r.wikiArticle?.title ? cleanText(r.wikiArticle.title, 38) : '—',
+          _flag: r.severity === 'AOG' || (r.priority === 'CRITICAL' && r.status !== 'COMPLETED') ? 'danger' : STATUS_TONE[r.status]
+        };
+      })
     };
 
     const pages = [
@@ -273,7 +350,7 @@ module.exports = {
             variant: 'hero-split',
             items: [
               { label: 'Preventive / Corrective', value: `${reliability.preventiveCount} / ${reliability.correctiveCount}`, rawValue: total, sublabel: `${fmtPercent(completionRate, 1)} closed (${completed}/${total})`, tone: 'info' },
-              { label: 'Mean Time To Repair', value: `${reliability.mttrHours} h`, rawValue: reliability.mttrHours, numFmt: '#,##0.0" h"', sublabel: `${fmtHours(totalDowntime)} total downtime`, tone: reliability.mttrHours > 4 ? 'warning' : 'success' },
+              { label: 'Mean Time To Repair', value: `${reliability.mttrHours} h`, rawValue: reliability.mttrHours, numFmt: '#,##0.0" h"', sublabel: `MTBF: ${reliability.mtbfHours != null ? `${reliability.mtbfHours} h` : 'N/A'} · ${fmtHours(totalDowntime)} down`, tone: reliability.mttrHours > 4 ? 'warning' : 'success' },
               { label: 'Total Spend (Parts)', value: fmtMoney(totalCost), rawValue: Number(totalCost.toFixed(2)), numFmt: '$#,##0.00', sublabel: `${fmtMoney(totalPartsCost)} warehouse spares`, tone: 'primary' },
               { label: 'Open AOG / MEL', value: `${aogOpen} / ${reliability.activeMelCount}`, rawValue: aogOpen + reliability.activeMelCount, sublabel: `${reliability.melExpiringSoonCount} MEL expiring <=7d`, tone: aogOpen > 0 ? 'danger' : (reliability.activeMelCount > 0 ? 'warning' : 'success') },
               { label: 'Lost Training Hrs', value: fmtHours(totalLostTraining), rawValue: Number(totalLostTraining.toFixed(1)), sublabel: 'Snag-induced training loss', tone: totalLostTraining > 0 ? 'warning' : 'success' }
@@ -339,7 +416,7 @@ module.exports = {
       orientation: 'portrait',
       coverHighlights: [
         { label: 'Prev / Corr Split', value: `${reliability.preventiveCount} / ${reliability.correctiveCount}` },
-        { label: 'MTTR / Downtime', value: `${reliability.mttrHours}h / ${fmtHours(totalDowntime)}` },
+        { label: 'MTTR / MTBF', value: `${reliability.mttrHours}h / ${reliability.mtbfHours != null ? `${reliability.mtbfHours}h` : 'N/A'}` },
         { label: 'Total Spend', value: fmtMoney(totalCost) }
       ],
       filters: [

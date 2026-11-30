@@ -10,8 +10,8 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterModule } from '@angular/router';
 import { Subject, forkJoin, of } from 'rxjs';
-import { catchError, takeUntil } from 'rxjs/operators';
-import { ApiService, AuthService, ConfirmService, ToastService } from '../../core/services/services';
+import { catchError, debounceTime, filter, takeUntil } from 'rxjs/operators';
+import { ApiService, AuthService, ConfirmService, SocketService, ToastService } from '../../core/services/services';
 import {
   Simulator,
   SimulatorPlatformCategory,
@@ -141,6 +141,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   constructor(
     public auth: AuthService,
     private api: ApiService,
+    private socketService: SocketService,
     private toast: ToastService,
     private confirm: ConfirmService,
     private route: ActivatedRoute,
@@ -183,6 +184,16 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
 
       this.cdr.markForCheck();
     });
+
+    this.socketService.domainUpdates$
+      .pipe(
+        filter(evt => (evt?.domain === 'simulators' || evt?.domain === 'daily-ops') && evt?.actorId !== this.auth.currentUser?.id),
+        debounceTime(400),
+        takeUntil(this.destroy$)
+      )
+      .subscribe(() => {
+        this.loadData(true);
+      });
 
     this.loadData();
   }
@@ -251,10 +262,12 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     this.fleetExportParams = p;
   }
 
-  loadData(): void {
+  loadData(silent = false): void {
     const seq = ++this.loadSeq;
-    this.loading = true;
-    this.cdr.markForCheck();
+    if (!silent) {
+      this.loading = true;
+      this.cdr.markForCheck();
+    }
 
     forkJoin({
       list: this.api.get<any>('/simulators').pipe(catchError(() => of({ __error: true, data: [] }))),
@@ -421,7 +434,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     this.loadData();
     this.dailyRefreshTick += 1;
     if (this.selectedSimId && saved?.id === this.selectedSimId) {
-      this.workspaceComp?.loadDossier(saved.id);
+      this.workspaceComp?.loadDossier(saved.id, true);
     }
   }
 

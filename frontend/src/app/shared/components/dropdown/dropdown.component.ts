@@ -8,6 +8,7 @@ import {
   EventEmitter,
   forwardRef,
   Input,
+  OnChanges,
   OnDestroy,
   Output,
   QueryList,
@@ -38,7 +39,7 @@ const DROPDOWN_POSITIONS: ConnectedPosition[] = [
   standalone: true,
   template: `<ng-template><ng-content></ng-content></ng-template>`,
 })
-export class DropdownOptionComponent {
+export class DropdownOptionComponent implements OnChanges, OnDestroy {
   @Input() value: unknown;
   @Input() disabled = false;
   @Input() label = '';
@@ -48,6 +49,7 @@ export class DropdownOptionComponent {
 
   private hasNgValue = false;
   private ngValueInternal: unknown;
+  private cachedDisplayText: string | null = null;
 
   @Input('ngValue')
   set ngValue(value: unknown) {
@@ -56,6 +58,18 @@ export class DropdownOptionComponent {
   }
 
   constructor(private host: ElementRef<HTMLElement>) {}
+
+  ngOnChanges(): void {
+    this.cachedDisplayText = null;
+  }
+
+  ngOnDestroy(): void {
+    this.cachedDisplayText = null;
+  }
+
+  invalidateTextCache(): void {
+    this.cachedDisplayText = null;
+  }
 
   get actualValue(): unknown {
     return this.hasNgValue ? this.ngValueInternal : this.value;
@@ -67,13 +81,19 @@ export class DropdownOptionComponent {
       return explicitLabel;
     }
 
+    if (this.cachedDisplayText !== null) {
+      return this.cachedDisplayText;
+    }
+
     const templateText = this.resolveTemplateText();
     if (templateText) {
+      this.cachedDisplayText = templateText;
       return templateText;
     }
 
-    const text = this.host.nativeElement.textContent ?? '';
-    return text.replace(/\s+/g, ' ').trim();
+    const text = (this.host.nativeElement.textContent ?? '').replace(/\s+/g, ' ').trim();
+    this.cachedDisplayText = text;
+    return text;
   }
 
   get searchableText(): string {
@@ -160,7 +180,7 @@ export class DropdownOptionComponent {
           <button
             type="button"
             class="dropdown-item"
-            *ngFor="let option of filteredOptions; let index = index"
+            *ngFor="let option of filteredOptions; let index = index; trackBy: trackByOption"
             [class.selected]="isSelected(option.actualValue)"
             [class.active]="index === activeIndex"
             [disabled]="option.disabled"
@@ -176,9 +196,11 @@ export class DropdownOptionComponent {
           <button
             type="button"
             class="dropdown-item dropdown-item-custom"
-            *ngFor="let custom of filteredCustomOptions"
+            *ngFor="let custom of filteredCustomOptions; let ci = index; trackBy: trackByCustom"
             [class.selected]="isSelected(custom.value)"
-            (click)="selectCustomOption(custom, $event)">
+            [class.active]="(filteredOptions.length + ci) === activeIndex"
+            (click)="selectCustomOption(custom, $event)"
+            (mouseenter)="activeIndex = filteredOptions.length + ci">
             <span class="dropdown-item-label">{{ custom.label }}</span>
             <span class="dropdown-item-check" *ngIf="isSelected(custom.value)">check</span>
           </button>
@@ -596,6 +618,7 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
   searchQuery = '';
   showInlineCreate = false;
   newOptionDraft = '';
+  canQuickCreateFromSearch = false;
 
   filteredOptions: DropdownOptionComponent[] = [];
   customOptions: CustomDropdownEntry[] = [];
@@ -615,9 +638,13 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     private cdr: ChangeDetectorRef,
   ) {}
 
+  trackByOption = (_: number, opt: DropdownOptionComponent): unknown => opt.actualValue;
+  trackByCustom = (_: number, custom: CustomDropdownEntry): string => custom.value;
+
   ngAfterContentInit(): void {
     this.loadStoredCustomOptions();
     this.contentSub = this.options.changes.subscribe(() => {
+      this.optionList.forEach(o => o.invalidateTextCache());
       this.rebuildFiltered();
       this.syncActiveIndex();
       this.syncSelectedLabel();
@@ -641,15 +668,6 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     if (this.searchable === true) return true;
     if (this.searchable === false) return false;
     return this.creatable || this.optionList.length >= 7;
-  }
-
-  get canQuickCreateFromSearch(): boolean {
-    const q = this.searchQuery.trim();
-    if (!this.creatable || !q) return false;
-    const ql = q.toLowerCase();
-    const existsInOptions = this.optionList.some(o => o.displayText.toLowerCase() === ql);
-    const existsInCustom = this.customOptions.some(c => c.label.toLowerCase() === ql);
-    return !existsInOptions && !existsInCustom;
   }
 
   writeValue(value: unknown): void {
@@ -721,7 +739,7 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
       this.overlayRef.keydownEvents().subscribe((ev: KeyboardEvent) => {
         if (ev.key === 'Escape') {
           ev.stopPropagation();
-          this.closePanel();
+          this.closePanel(true);
         }
       })
     );
@@ -730,13 +748,14 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     this.overlayRef.attach(portal);
     this.open = true;
     this.cdr.markForCheck();
+    this.scrollActiveIntoView();
 
     if (this.showSearchBar) {
       this.scheduleFocus(() => this.searchInputRef?.nativeElement?.focus());
     }
   }
 
-  closePanel(): void {
+  closePanel(restoreFocus = false): void {
     if (this.focusTimer) {
       clearTimeout(this.focusTimer);
       this.focusTimer = null;
@@ -753,12 +772,22 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
       this.searchQuery = '';
       this.onTouched();
       this.cdr.markForCheck();
+      if (restoreFocus) {
+        this.triggerOrigin?.nativeElement?.focus();
+      }
     }
   }
 
   onSearchChange(): void {
     this.rebuildFiltered();
-    this.activeIndex = this.filteredOptions.findIndex(o => !o.disabled);
+    const firstEnabled = this.filteredOptions.findIndex(o => !o.disabled);
+    if (firstEnabled >= 0) {
+      this.activeIndex = firstEnabled;
+    } else if (this.filteredCustomOptions.length > 0) {
+      this.activeIndex = this.filteredOptions.length;
+    } else {
+      this.activeIndex = -1;
+    }
     this.cdr.markForCheck();
   }
 
@@ -782,7 +811,7 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
 
     if (this.createOption.observed) {
       // Delegate creation to parent component (persists to DB and updates option list)
-      this.closePanel();
+      this.closePanel(true);
       this.createOption.emit(label);
       return;
     }
@@ -803,7 +832,7 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     this.selectCustomOption(custom);
   }
 
-  selectOption(option: DropdownOptionComponent, event?: Event): void {
+  selectOption(option: DropdownOptionComponent, event?: Event, restoreFocus = false): void {
     event?.stopPropagation();
     if (option.disabled) return;
 
@@ -811,18 +840,18 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     this.onChange(this.internalValue);
     this.onTouched();
     this.change.emit(this.internalValue);
-    this.closePanel();
+    this.closePanel(restoreFocus);
     this.syncSelectedLabel();
     this.cdr.markForCheck();
   }
 
-  selectCustomOption(custom: CustomDropdownEntry, event?: Event): void {
+  selectCustomOption(custom: CustomDropdownEntry, event?: Event, restoreFocus = false): void {
     event?.stopPropagation();
     this.internalValue = custom.value;
     this.onChange(this.internalValue);
     this.onTouched();
     this.change.emit(this.internalValue);
-    this.closePanel();
+    this.closePanel(restoreFocus);
     this.syncSelectedLabel();
     this.cdr.markForCheck();
   }
@@ -837,6 +866,25 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     }
   }
 
+  private selectByActiveIndex(restoreFocus: boolean): boolean {
+    if (this.activeIndex < 0) return false;
+    if (this.activeIndex < this.filteredOptions.length) {
+      const opt = this.filteredOptions[this.activeIndex];
+      if (opt && !opt.disabled) {
+        this.selectOption(opt, undefined, restoreFocus);
+        return true;
+      }
+      return false;
+    }
+    const customIdx = this.activeIndex - this.filteredOptions.length;
+    const custom = this.filteredCustomOptions[customIdx];
+    if (custom) {
+      this.selectCustomOption(custom, undefined, restoreFocus);
+      return true;
+    }
+    return false;
+  }
+
   handleTriggerKeydown(event: KeyboardEvent): void {
     if (this.disabled) return;
 
@@ -844,14 +892,26 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
       event.preventDefault();
       if (!this.open) {
         this.openPanel();
-      } else if (this.activeIndex >= 0 && this.filteredOptions[this.activeIndex]) {
-        this.selectOption(this.filteredOptions[this.activeIndex]);
+      } else {
+        this.selectByActiveIndex(true);
       }
       return;
     }
 
     if (event.key === 'Escape') {
-      this.closePanel();
+      this.closePanel(true);
+      return;
+    }
+
+    if (event.key === 'Home' && this.open) {
+      event.preventDefault();
+      this.jumpActiveEdge('start');
+      return;
+    }
+
+    if (event.key === 'End' && this.open) {
+      event.preventDefault();
+      this.jumpActiveEdge('end');
       return;
     }
 
@@ -870,10 +930,24 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
       this.moveActiveIndex(event.key === 'ArrowDown' ? 1 : -1);
       return;
     }
+    if (event.key === 'Home') {
+      event.preventDefault();
+      this.jumpActiveEdge('start');
+      return;
+    }
+    if (event.key === 'End') {
+      event.preventDefault();
+      this.jumpActiveEdge('end');
+      return;
+    }
+    if (event.key === 'Escape') {
+      event.stopPropagation();
+      this.closePanel(true);
+      return;
+    }
     if (event.key === 'Enter' && !this.showInlineCreate) {
-      if (this.activeIndex >= 0 && this.filteredOptions[this.activeIndex]) {
+      if (this.selectByActiveIndex(true)) {
         event.preventDefault();
-        this.selectOption(this.filteredOptions[this.activeIndex]);
       } else if (this.canQuickCreateFromSearch) {
         event.preventDefault();
         this.commitCreate(this.searchQuery);
@@ -898,27 +972,75 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     this.filteredCustomOptions = q
       ? this.customOptions.filter(c => c.label.toLowerCase().includes(q))
       : this.customOptions;
+
+    if (!this.creatable || !q) {
+      this.canQuickCreateFromSearch = false;
+    } else {
+      const existsInOptions = list.some(o => o.displayText.toLowerCase() === q);
+      const existsInCustom = this.customOptions.some(c => c.label.toLowerCase() === q);
+      this.canQuickCreateFromSearch = !existsInOptions && !existsInCustom;
+    }
+  }
+
+  private enabledNavigableIndices(): number[] {
+    const indices: number[] = [];
+    this.filteredOptions.forEach((option, index) => {
+      if (!option.disabled) indices.push(index);
+    });
+    const base = this.filteredOptions.length;
+    this.filteredCustomOptions.forEach((_, ci) => {
+      indices.push(base + ci);
+    });
+    return indices;
   }
 
   private moveActiveIndex(step: number): void {
-    const enabled = this.filteredOptions
-      .map((option, index) => ({ option, index }))
-      .filter(entry => !entry.option.disabled);
-
+    const enabled = this.enabledNavigableIndices();
     if (!enabled.length) return;
 
-    const currentIndex = enabled.findIndex(entry => entry.index === this.activeIndex);
-    const nextIndex = currentIndex === -1
+    const currentIndex = enabled.indexOf(this.activeIndex);
+    const nextPos = currentIndex === -1
       ? (step > 0 ? 0 : enabled.length - 1)
       : (currentIndex + step + enabled.length) % enabled.length;
 
-    this.activeIndex = enabled[nextIndex].index;
+    this.activeIndex = enabled[nextPos];
     this.cdr.markForCheck();
+    this.scrollActiveIntoView();
+  }
+
+  private jumpActiveEdge(edge: 'start' | 'end'): void {
+    const enabled = this.enabledNavigableIndices();
+    if (!enabled.length) return;
+    this.activeIndex = edge === 'start' ? enabled[0] : enabled[enabled.length - 1];
+    this.cdr.markForCheck();
+    this.scrollActiveIntoView();
+  }
+
+  private scrollActiveIntoView(): void {
+    if (typeof requestAnimationFrame === 'undefined' || typeof document === 'undefined') return;
+    requestAnimationFrame(() => {
+      const el = document.querySelector('.dropdown-overlay-panel .dropdown-item.active') as HTMLElement | null;
+      el?.scrollIntoView({ block: 'nearest' });
+    });
   }
 
   private syncActiveIndex(): void {
-    const selectedIndex = this.filteredOptions.findIndex(o => this.isSelected(o.actualValue) && !o.disabled);
-    this.activeIndex = selectedIndex >= 0 ? selectedIndex : this.filteredOptions.findIndex(o => !o.disabled);
+    const selectedStandard = this.filteredOptions.findIndex(o => this.isSelected(o.actualValue) && !o.disabled);
+    if (selectedStandard >= 0) {
+      this.activeIndex = selectedStandard;
+      return;
+    }
+    const selectedCustom = this.filteredCustomOptions.findIndex(c => this.isSelected(c.value));
+    if (selectedCustom >= 0) {
+      this.activeIndex = this.filteredOptions.length + selectedCustom;
+      return;
+    }
+    const firstEnabled = this.filteredOptions.findIndex(o => !o.disabled);
+    if (firstEnabled >= 0) {
+      this.activeIndex = firstEnabled;
+      return;
+    }
+    this.activeIndex = this.filteredCustomOptions.length > 0 ? this.filteredOptions.length : -1;
   }
 
   private syncSelectedLabel(): void {

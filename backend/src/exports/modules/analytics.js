@@ -63,8 +63,21 @@ module.exports = {
       if (range.to)   { sql += ` AND ${colName} <= :endDate`; replacements.endDate = range.to; }
       return sql;
     };
+    const dateOnlyCond = (colName) => {
+      let sql = '';
+      if (range.from) {
+        sql += ` AND ${colName} >= :startDateYmd`;
+        replacements.startDateYmd = parsedRange.fromYmd || new Date(range.from).toISOString().slice(0, 10);
+      }
+      if (range.to) {
+        sql += ` AND ${colName} <= :endDateYmd`;
+        replacements.endDateYmd = parsedRange.toYmd || new Date(range.to).toISOString().slice(0, 10);
+      }
+      return sql;
+    };
 
-    const stockCond = range.from || range.to
+    const hasStockRange = Boolean(range.from || range.to);
+    const stockCond = hasStockRange
       ? dateCond('movement_date')
       : ' AND movement_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)';
 
@@ -89,9 +102,9 @@ module.exports = {
           COALESCE(SUM(downtime_hours), 0) as totalDowntime
         FROM maintenance_records WHERE deleted_at IS NULL ${dateCond('scheduled_date')}`, { replacements }),
       sequelize.query(`
-        SELECT COALESCE(SUM(CASE WHEN type = 'IN' THEN quantity ELSE 0 END), 0) as stockIn,
-          COALESCE(SUM(CASE WHEN type = 'OUT' THEN quantity ELSE 0 END), 0) as stockOut
-        FROM stock_movements WHERE 1=1 ${dateCond('movement_date')}`, { replacements }),
+        SELECT COALESCE(SUM(CASE WHEN type IN ('IN','RETURN') THEN quantity ELSE 0 END), 0) as stockIn,
+          COALESCE(SUM(CASE WHEN type IN ('OUT','TRANSFER') THEN quantity ELSE 0 END), 0) as stockOut
+        FROM stock_movements WHERE 1=1 ${stockCond}`, { replacements }),
       sequelize.query(`
         SELECT COUNT(*) as totalTasks,
           SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) as completedTasks
@@ -99,7 +112,7 @@ module.exports = {
       sequelize.query(`
         SELECT COUNT(*) as totalShifts,
           SUM(CASE WHEN status = 'ABSENT' THEN 1 ELSE 0 END) as totalAbsences
-        FROM shifts WHERE deleted_at IS NULL ${dateCond('date')}`, { replacements }),
+        FROM shifts WHERE deleted_at IS NULL ${dateOnlyCond('date')}`, { replacements }),
       sequelize.query(`
         SELECT ot.name as type, COUNT(o.id) as total,
           SUM(CASE WHEN o.status = 'COMPLETED' THEN 1 ELSE 0 END) as completed,
@@ -225,7 +238,7 @@ module.exports = {
 
     const flowSpotlights = [
       {
-        eyebrow: 'INVENTORY FLOW',
+        eyebrow: hasStockRange ? 'INVENTORY FLOW' : 'INVENTORY FLOW (LAST 30D)',
         metric: `${netStock >= 0 ? '+' : ''}${fmtNumber(netStock)} units`,
         title: netStock >= 0 ? 'Net Stock Accumulation' : 'Net Stock Drawdown',
         detail: `+${fmtNumber(stockIn)} inbound vs -${fmtNumber(stockOut)} outbound movements.`,

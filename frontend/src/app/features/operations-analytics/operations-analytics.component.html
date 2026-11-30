@@ -33,7 +33,7 @@
 
       <button type="button"
               class="btn btn-secondary btn-sm"
-              [disabled]="!deepDive?.payload"
+              [disabled]="!loadedPayload"
               (click)="exportJson()"
               title="Download raw JSON dataset">
         <span class="btn-icon">download</span> JSON
@@ -41,6 +41,10 @@
     </div>
   </div>
 
-  <app-operations-deep-dive [period]="period" [embedded]="false"></app-operations-deep-dive>
+  <app-operations-deep-dive
+    [period]="period"
+    [embedded]="false"
+    (payloadLoaded)="onPayloadLoaded($event)">
+  </app-operations-deep-dive>
 
 </div>

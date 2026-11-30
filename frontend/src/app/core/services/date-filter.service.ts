@@ -22,17 +22,37 @@ export class DateFilterService {
     this.rangeSubject.next(range);
   }
 
+  private subtractMonthsClamped(base: Date, months: number): Date {
+    const totalMonths = base.getFullYear() * 12 + base.getMonth() - months;
+    const targetYear = Math.floor(totalMonths / 12);
+    const targetMonth = ((totalMonths % 12) + 12) % 12;
+    const maxDay = new Date(targetYear, targetMonth + 1, 0).getDate();
+    const day = Math.min(base.getDate(), maxDay);
+    return new Date(targetYear, targetMonth, day, 0, 0, 0, 0);
+  }
+
   setPreset(preset: 'today' | 'week' | 'month' | 'quarter' | 'year'): void {
-    const now  = new Date();
-    const from = new Date();
+    const now = new Date();
+    const to = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+    let from: Date;
     switch (preset) {
-      case 'today':   from.setHours(0, 0, 0, 0); break;
-      case 'week':    from.setDate(now.getDate() - 7); break;
-      case 'month':   from.setMonth(now.getMonth() - 1); break;
-      case 'quarter': from.setMonth(now.getMonth() - 3); break;
-      case 'year':    from.setFullYear(now.getFullYear() - 1); break;
+      case 'today':
+        from = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+        break;
+      case 'week':
+        from = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 7, 0, 0, 0, 0);
+        break;
+      case 'month':
+        from = this.subtractMonthsClamped(now, 1);
+        break;
+      case 'quarter':
+        from = this.subtractMonthsClamped(now, 3);
+        break;
+      case 'year':
+        from = new Date(now.getFullYear(), 0, 1, 0, 0, 0, 0);
+        break;
     }
-    this.rangeSubject.next({ from, to: now });
+    this.rangeSubject.next({ from, to });
   }
 
   clearRange(): void { this.rangeSubject.next({ from: null, to: null }); }

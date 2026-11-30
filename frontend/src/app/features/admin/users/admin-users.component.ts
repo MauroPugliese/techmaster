@@ -14,6 +14,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   evaluatePasswordStrength,
   generateStrongPassword,
@@ -149,6 +150,9 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEscapeKey(): void {
+    if (hasBlockingTopOverlay()) {
+      return;
+    }
     if (this.showResetModal && !this.saving) {
       this.showResetModal = false;
       this.cdr.markForCheck();
@@ -258,11 +262,20 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
     this.bulkRoleId = null;
   }
 
-  runBulkAction(action: 'activate' | 'deactivate' | 'set_role'): void {
+  async runBulkAction(action: 'activate' | 'deactivate' | 'set_role'): Promise<void> {
     if (!this.selectedIds.size) return;
     if (action === 'set_role' && !this.bulkRoleId) {
       this.toast.warning('Select a role to assign.');
       return;
+    }
+    if (action === 'deactivate') {
+      const ok = await this.confirm.confirm(
+        `Deactivate ${this.selectedIds.size} selected user(s)? Their active sessions will be revoked immediately.`,
+        'Bulk Deactivate Users',
+        true,
+        { confirmLabel: 'Deactivate', confirmIcon: 'person_off' }
+      );
+      if (!ok) return;
     }
 
     this.bulkBusy = true;
@@ -272,7 +285,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
     };
     if (action === 'set_role') payload.role_id = this.bulkRoleId;
 
-    this.api.patch<any>('/admin/users/bulk', payload).subscribe({
+    this.api.patch<any>('/admin/users/bulk', payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         this.bulkBusy = false;
         const d = res.data || {};
@@ -297,7 +310,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
   openUserDetail(user: any): void {
     this.detailLoading = true;
     this.detailSummary = { user, counts: null, recent_audit: [] };
-    this.api.get<any>('/admin/users/' + user.id + '/summary').subscribe({
+    this.api.get<any>('/admin/users/' + user.id + '/summary').pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         this.detailSummary = res.data;
         this.detailLoading = false;
@@ -392,7 +405,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
       ? this.api.put<any>('/admin/users/' + this.editingUser.id, payload)
       : this.api.post<any>('/admin/users', payload);
 
-    req$.subscribe({
+    req$.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.saving = false;
         this.showUserModal = false;
@@ -409,12 +422,21 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-  toggleUserActive(user: any): void {
+  async toggleUserActive(user: any): Promise<void> {
     if (this.isSelf(user)) {
       this.toast.warning('You cannot deactivate your own account.');
       return;
     }
-    this.api.patch<any>('/admin/users/' + user.id + '/toggle', {}).subscribe({
+    if (user.is_active) {
+      const ok = await this.confirm.confirm(
+        `Deactivate user "${user.username}"? Their active sessions will be revoked immediately.`,
+        'Deactivate User',
+        true,
+        { confirmLabel: 'Deactivate', confirmIcon: 'person_off' }
+      );
+      if (!ok) return;
+    }
+    this.api.patch<any>('/admin/users/' + user.id + '/toggle', {}).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.toast.success(user.is_active ? 'User deactivated.' : 'User activated.');
         this.loadUsers();
@@ -436,7 +458,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
       'Delete User'
     );
     if (!ok) return;
-    this.api.delete<any>('/admin/users/' + user.id).subscribe({
+    this.api.delete<any>('/admin/users/' + user.id).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.toast.success('User deleted.');
         this.loadUsers();
@@ -465,7 +487,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
     this.saving = true;
     this.api.patch<any>('/admin/users/' + this.resetTargetUser.id + '/reset-password', {
       new_password: this.newPassword,
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.saving = false;
         this.showResetModal = false;

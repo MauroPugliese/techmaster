@@ -201,7 +201,14 @@ router.get('/check-conflict', async (req, res, next) => {
     }
 
     const startDateObj = req.query.start_date ? new Date(req.query.start_date) : new Date();
-    const dateStr = !Number.isNaN(startDateObj.getTime()) ? startDateObj.toISOString().slice(0, 10) : new Date().toISOString().slice(0, 10);
+    const safeStartMs = !Number.isNaN(startDateObj.getTime()) ? startDateObj.getTime() : Date.now();
+    const endDateObj = req.query.end_date ? new Date(req.query.end_date) : null;
+    const safeEndMs = endDateObj && !Number.isNaN(endDateObj.getTime())
+      ? Math.max(safeStartMs, endDateObj.getTime())
+      : (safeStartMs + 24 * 3600000);
+    const windowStart = new Date(safeStartMs - 2 * 86400000);
+    const windowEnd = new Date(safeEndMs + 2 * 86400000);
+    const dateStr = new Date(safeStartMs).toISOString().slice(0, 10);
     const dayStart = new Date(`${dateStr}T00:00:00.000Z`);
     const dayEnd = new Date(`${dateStr}T23:59:59.999Z`);
 
@@ -209,7 +216,15 @@ router.get('/check-conflict', async (req, res, next) => {
       Simulator.findByPk(simId),
       SimulatorSubsystem.findAll({ where: { simulator_id: simId }, attributes: ['subsystem_code', 'status'] }),
       Operation.findAll({
-        where: { simulator_id: simId, status: { [Op.ne]: 'CANCELLED' } },
+        where: {
+          simulator_id: simId,
+          status: { [Op.ne]: 'CANCELLED' },
+          start_date: { [Op.lte]: windowEnd },
+          [Op.or]: [
+            { end_date: { [Op.gte]: windowStart } },
+            { end_date: null, start_date: { [Op.gte]: windowStart } }
+          ]
+        },
         attributes: ['id', 'sortie_code', 'title', 'status', 'start_date', 'end_date']
       }),
       MaintenanceRecord.findAll({
@@ -287,6 +302,7 @@ router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
     let affected = 0;
 
     if (action === 'status') {
+      const prevActualEndMap = new Map(targetOps.map(o => [o.id, Boolean(o.actual_end_date)]));
       const updateFields = { status: value };
       if (value === 'COMPLETED') {
         updateFields.actual_end_date = new Date();
@@ -309,7 +325,12 @@ router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
       for (const op of targetOps) {
         const prev = op.status;
         op.status = value;
-        await syncSimulatorOnSortieTransition({ op, previousStatus: prev, transaction });
+        await syncSimulatorOnSortieTransition({
+          op,
+          previousStatus: prev,
+          alreadyAccrued: prevActualEndMap.get(op.id) || false,
+          transaction
+        });
       }
     } else if (action === 'priority') {
       const [count] = await Operation.update(
@@ -330,6 +351,10 @@ router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
     }
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'operations', action: `bulk-${action}`, ids, actorId: req.user?.id || null });
+    if (targetOps.some(o => Boolean(o.simulator_id))) {
+      emitDomainUpdate({ domain: 'simulators', action: `bulk-sortie-${action}`, actorId: req.user?.id || null });
+    }
     res.json({ success: true, data: { affected, ids, action, value } });
   } catch (err) {
     await transaction.rollback().catch(() => {});
@@ -526,6 +551,10 @@ router.post('/', authorize('admin', 'manager', 'tech'), async (req, res, next) =
     await transaction.commit();
 
     const primaryOp = createdOps[0];
+    emitDomainUpdate({ domain: 'operations', action: 'created', id: primaryOp.id, simulatorId: primaryOp.simulator_id || null, actorId: req.user?.id || null });
+    if (primaryOp.simulator_id) {
+      emitDomainUpdate({ domain: 'simulators', action: 'sortie-created', simulatorId: primaryOp.simulator_id, actorId: req.user?.id || null });
+    }
     const full = await Operation.findByPk(primaryOp.id, { include: LIST_INCLUDES });
     res.status(201).json({
       success: true,
@@ -579,6 +608,7 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
 
     const previousStatus = op.status;
     const previousOutcome = op.outcome;
+    const alreadyAccrued = Boolean(op.actual_end_date);
     await op.update(data, { transaction });
 
     if (membersRes.provided) {
@@ -593,9 +623,13 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
       }, { transaction });
     }
 
-    await syncSimulatorOnSortieTransition({ op, previousStatus, transaction });
+    await syncSimulatorOnSortieTransition({ op, previousStatus, alreadyAccrued, transaction });
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'operations', action: 'updated', id: op.id, simulatorId: op.simulator_id || null, actorId: req.user?.id || null });
+    if (op.simulator_id) {
+      emitDomainUpdate({ domain: 'simulators', action: 'sortie-updated', simulatorId: op.simulator_id, actorId: req.user?.id || null });
+    }
 
     if (op.outcome === 'INTERRUPTED_TECH' && previousOutcome !== 'INTERRUPTED_TECH') {
       await broadcastOperationalAlert({
@@ -670,6 +704,7 @@ router.post('/:id/duplicate', authorize('admin', 'manager', 'tech'), validateIdP
     }, { transaction });
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'operations', action: 'duplicated', id: copy.id, simulatorId: copy.simulator_id || null, actorId: req.user?.id || null });
 
     const full = await Operation.findByPk(copy.id, { include: LIST_INCLUDES });
     res.status(201).json({ success: true, data: full || copy });
@@ -802,12 +837,19 @@ router.post('/:id/debrief', authorize('admin', 'manager', 'tech'), validateIdPar
       : 'CLEAN';
 
     const actualHoursRaw = req.body?.actual_flight_hours;
-    const actualHours = actualHoursRaw !== undefined && actualHoursRaw !== null && actualHoursRaw !== ''
-      ? Math.max(0, Math.min(24, Number(Number(actualHoursRaw).toFixed(2))))
-      : (Number(op.scheduled_hours) || 0);
+    let actualHours = Number(op.scheduled_hours) || 0;
+    if (actualHoursRaw !== undefined && actualHoursRaw !== null && actualHoursRaw !== '') {
+      const parsedHours = Number(actualHoursRaw);
+      if (!Number.isFinite(parsedHours) || parsedHours < 0 || parsedHours > 24) {
+        await transaction.rollback();
+        return res.status(400).json({ success: false, message: 'actual_flight_hours must be a valid number between 0 and 24.' });
+      }
+      actualHours = Number(parsedHours.toFixed(2));
+    }
     const lostMinutes = Math.max(0, Math.min(1440, Math.round(Number(req.body?.lost_training_minutes) || 0)));
     const snagSummary = req.body?.snag_summary ? String(req.body.snag_summary).trim().slice(0, 2000) : (op.snag_summary || null);
     const previousStatus = op.status;
+    const alreadyAccrued = Boolean(op.actual_end_date);
 
     await op.update({
       status: outcome === 'CANCELLED' ? 'CANCELLED' : 'COMPLETED',
@@ -818,7 +860,7 @@ router.post('/:id/debrief', authorize('admin', 'manager', 'tech'), validateIdPar
       snag_summary: snagSummary
     }, { transaction });
 
-    await syncSimulatorOnSortieTransition({ op, previousStatus, transaction });
+    await syncSimulatorOnSortieTransition({ op, previousStatus, alreadyAccrued, transaction });
 
     let createdWo = null;
     if (req.body?.open_snag_wo === true && op.simulator_id && (snagSummary || req.body?.snag_title)) {
@@ -864,6 +906,13 @@ router.post('/:id/debrief', authorize('admin', 'manager', 'tech'), validateIdPar
     }, { transaction });
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'operations', action: 'debriefed', id: op.id, simulatorId: op.simulator_id || null, actorId: req.user?.id || null });
+    if (op.simulator_id) {
+      emitDomainUpdate({ domain: 'simulators', action: 'sortie-debriefed', simulatorId: op.simulator_id, actorId: req.user?.id || null });
+    }
+    if (createdWo) {
+      emitDomainUpdate({ domain: 'maintenance', action: 'created', id: createdWo.id, simulatorId: op.simulator_id || null, actorId: req.user?.id || null });
+    }
 
     if (outcome === 'INTERRUPTED_TECH' || createdWo?.severity === 'AOG') {
       const simQs = op.simulator_id ? `?simulatorId=${op.simulator_id}` : '';
@@ -889,7 +938,7 @@ router.post('/:id/debrief', authorize('admin', 'manager', 'tech'), validateIdPar
 router.post('/:id/snag', authorize('admin', 'manager', 'tech'), validateIdParam, async (req, res, next) => {
   const transaction = await sequelize.transaction();
   try {
-    const op = await Operation.findByPk(req.params.id, { transaction });
+    const op = await Operation.findByPk(req.params.id, { transaction, lock: transaction.LOCK.UPDATE });
     if (!op) {
       await transaction.rollback();
       return res.status(404).json({ success: false, message: 'Sortie not found' });
@@ -935,13 +984,21 @@ router.post('/:id/snag', authorize('admin', 'manager', 'tech'), validateIdParam,
       snag_summary: combinedSummary
     }, { transaction });
 
+    let simPlain = null;
     if (simulatorId && (severity === 'AOG' || severity === 'DEGRADED')) {
-      const targetSim = await Simulator.findByPk(simulatorId, { transaction });
+      const targetSim = await Simulator.findByPk(simulatorId, { transaction, lock: transaction.LOCK.UPDATE });
       if (targetSim) {
         await targetSim.update({
           status: severity === 'AOG' ? 'AOG' : (targetSim.status === 'AOG' ? 'AOG' : 'DEGRADED'),
           limitations_mel: severity === 'DEGRADED' ? (targetSim.limitations_mel ? `${targetSim.limitations_mel}; ${title}` : title) : targetSim.limitations_mel
         }, { transaction });
+        simPlain = targetSim.get({ plain: true });
+      }
+      if (subsystemCode) {
+        const sub = await SimulatorSubsystem.findOne({ where: { simulator_id: simulatorId, subsystem_code: subsystemCode }, transaction });
+        if (sub) {
+          await sub.update({ status: severity === 'AOG' ? 'FAULT' : 'DEGRADED', last_checked_at: new Date(), updated_by: req.user.id }, { transaction });
+        }
       }
     }
 
@@ -953,6 +1010,23 @@ router.post('/:id/snag', authorize('admin', 'manager', 'tech'), validateIdParam,
     }, { transaction });
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'operations', action: 'snag-logged', id: op.id, simulatorId: simulatorId || null, actorId: req.user?.id || null });
+    emitDomainUpdate({ domain: 'maintenance', action: 'created', id: drRecord.id, simulatorId: simulatorId || null, actorId: req.user?.id || null });
+    if (simulatorId) {
+      emitDomainUpdate({ domain: 'simulators', action: 'snag-logged', simulatorId, actorId: req.user?.id || null });
+    }
+
+    if (severity === 'AOG' || severity === 'DEGRADED') {
+      await broadcastOperationalAlert({
+        req,
+        type: severity === 'AOG' ? 'SIMULATOR_AOG' : 'SIMULATOR_DEGRADED',
+        title: `Post-Sortie ${severity} Snag: ${simPlain?.bay_code || op.sortie_code || `#${op.id}`}`,
+        body: `${title}${subsystemCode ? ` [${subsystemCode}]` : ''} — WO #${drRecord.id} opened.`,
+        link: simulatorId ? `/maintenance?simulatorId=${simulatorId}` : '/maintenance',
+        excludeUserId: req.user.id
+      });
+    }
+
     res.status(201).json({ success: true, data: drRecord });
   } catch (err) {
     await transaction.rollback();
@@ -978,6 +1052,10 @@ router.delete('/:id', authorize('admin', 'manager'), validateIdParam, async (req
       }
     }
     await transaction.commit();
+    emitDomainUpdate({ domain: 'operations', action: 'deleted', id: op.id, simulatorId: simId || null, actorId: req.user?.id || null });
+    if (simId) {
+      emitDomainUpdate({ domain: 'simulators', action: 'sortie-deleted', simulatorId: simId, actorId: req.user?.id || null });
+    }
     res.json({ success: true, message: 'Deleted' });
   } catch (err) {
     await transaction.rollback().catch(() => {});

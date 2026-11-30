@@ -21,11 +21,6 @@
             "styles":      ["src/styles.scss"],
             "scripts":     [],
             "allowedCommonJsDependencies": [
-              "canvg",
-              "core-js",
-              "html2canvas",
-              "raf",
-              "rgbcolor",
               "markdown-it-task-lists",
               "@braintree/sanitize-url",
               "dayjs",
@@ -54,7 +49,14 @@
                 }
               ],
               "outputHashing":      "all",
-              "optimization":       true,
+              "optimization": {
+                "scripts": true,
+                "styles": {
+                  "minify": true,
+                  "inlineCritical": false
+                },
+                "fonts": true
+              },
               "sourceMap":          false,
               "namedChunks":        false,
               "extractLicenses":    true,

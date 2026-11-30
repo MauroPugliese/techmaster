@@ -13,6 +13,7 @@ import DOMPurify from 'dompurify';
 import { AuthService, ToastService } from '../../../../core/services/services';
 import { WikiArticle } from '../../../../core/models/interfaces';
 import { ExportMenuComponent } from '../../../../shared/components/export-menu/export-menu.component';
+import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
 import { RenderedMarkdown, TocHeading, WikiMarkdownService } from '../../wiki-markdown.service';
 import { getArticleStatusBadge, getArticleStatusLabel } from '../../wiki-templates';
 
@@ -72,6 +73,7 @@ export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnD
 
   @HostListener('document:keydown.escape')
   onEsc(): void {
+    if (hasBlockingTopOverlay()) return;
     if (this.lightboxImgSrc || this.lightboxSvgHtml) {
       this.closeLightbox();
     }

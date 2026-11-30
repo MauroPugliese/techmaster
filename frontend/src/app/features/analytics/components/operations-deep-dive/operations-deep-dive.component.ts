@@ -4,10 +4,12 @@ import {
   ChangeDetectorRef,
   Component,
   ElementRef,
+  EventEmitter,
   Input,
   OnChanges,
   OnDestroy,
   OnInit,
+  Output,
   SimpleChanges,
   ViewChild
 } from '@angular/core';
@@ -17,6 +19,7 @@ import { catchError, debounceTime, switchMap, takeUntil } from 'rxjs/operators';
 import { Chart, registerables } from 'chart.js';
 import { ApiService } from '../../../../core/services/api.service';
 import { DateFilterService } from '../../../../core/services/date-filter.service';
+import { ToastService } from '../../../../core/services/toast.service';
 import {
   AnalyticsGranularity,
   AnalyticsPeriod,
@@ -50,6 +53,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
 
   @Input() period: AnalyticsPeriod = 'all';
   @Input() embedded = true;
+  @Output() payloadLoaded = new EventEmitter<OperationsMetricsPayload | null>();
 
   private destroy$ = new Subject<void>();
   private reload$ = new Subject<void>();
@@ -76,6 +80,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   constructor(
     private api: ApiService,
     private dateFilter: DateFilterService,
+    private toast: ToastService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -91,14 +96,21 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
             .get<any>('/analytics/operations-metrics', {
               period: apiPeriod,
               granularity: this.granularity
-            }, this.dateFilter.currentRange)
-            .pipe(catchError(() => of(null)));
+            }, this.dateFilter.effectiveRange)
+            .pipe(
+              catchError(err => {
+                this.toast.error(err?.error?.message || 'Failed to load operations metrics.');
+                return of(null);
+              })
+            );
         }),
         takeUntil(this.destroy$)
       )
       .subscribe(res => {
         this.payload = res?.data || null;
         this.loading = false;
+        this.computeStatusLegend();
+        this.payloadLoaded.emit(this.payload);
         if (this.viewReady) {
           this.renderAllCharts();
         }
@@ -154,6 +166,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
       simulator_code: string;
       bay_code: string;
       station_kind?: string;
+      scheduling_mode?: string;
       aircraft_type: string;
       bay_status: string;
       sortie_count: number;
@@ -294,6 +307,25 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     }
   }
 
+  private computeStatusLegend(): void {
+    const statusColors: Record<string, string> = {
+      COMPLETED: '#10B981',
+      IN_PROGRESS: '#0288D1',
+      PLANNED: '#5C6BC0',
+      ON_HOLD: '#D97706',
+      CANCELLED: '#DC2626'
+    };
+    const rows = (this.payload?.charts?.statusBreakdown || []).filter(r => Number(r.count) > 0);
+    const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
+    this.statusTotal = total;
+    this.statusLegend = rows.map(r => ({
+      label: formatEnumLabel(r.status),
+      count: Number(r.count) || 0,
+      pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
+      color: statusColors[r.status] || '#94A3B8'
+    }));
+  }
+
   private renderAllCharts(): void {
     const charts = this.payload?.charts;
     if (!charts) return;
@@ -342,23 +374,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     }
 
     if (this.statusChart) {
-      const statusColors: Record<string, string> = {
-        COMPLETED: '#10B981',
-        IN_PROGRESS: '#0288D1',
-        PLANNED: '#5C6BC0',
-        ON_HOLD: '#D97706',
-        CANCELLED: '#DC2626'
-      };
-      const rows = (charts.statusBreakdown || []).filter(r => Number(r.count) > 0);
-      const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
-      this.statusTotal = total;
-      this.statusLegend = rows.map(r => ({
-        label: formatEnumLabel(r.status),
-        count: Number(r.count) || 0,
-        pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
-        color: statusColors[r.status] || '#94A3B8'
-      }));
-
+      const total = this.statusTotal;
       this.statusChart.data.labels = total > 0 ? this.statusLegend.map(i => i.label) : ['No data'];
       this.statusChart.data.datasets[0].data = total > 0 ? this.statusLegend.map(i => i.count) : [1];
       this.statusChart.data.datasets[0].backgroundColor = total > 0 ? this.statusLegend.map(i => i.color) : ['#E2E8F0'];

@@ -13,6 +13,7 @@ import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ApiService, AuthService, ConfirmService, ToastService, UiCustomizationService, UiSectionPreferences } from '../../../core/services/services';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   ExternalCrewSuggestions,
   Operation,
@@ -215,7 +216,7 @@ export class OperationModalsComponent implements OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEsc(): void {
-    if (typeof document !== 'undefined' && document.querySelector('.confirm-overlay, .cdk-overlay-pane')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     if (this.showQuickShiftModal) {
@@ -554,7 +555,7 @@ export class OperationModalsComponent implements OnDestroy {
       notes: this.quickShiftForm.notes.trim() || null
     };
 
-    this.api.post<any>('/simulators/daily-sheet/quick-entry', payload).subscribe({
+    this.api.post<any>('/simulators/daily-sheet/quick-entry', payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.quickShiftSaving = false;
         this.showQuickShiftModal = false;
@@ -614,7 +615,7 @@ export class OperationModalsComponent implements OnDestroy {
   quickCreateOperationType(rawName: string): void {
     const name = rawName.trim();
     if (!name) return;
-    this.api.post<any>('/operations/types', { name }).subscribe({
+    this.api.post<any>('/operations/types', { name }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created: OperationType = res?.data;
         if (created) {
@@ -641,7 +642,7 @@ export class OperationModalsComponent implements OnDestroy {
       bay_code: cleanCode.slice(0, 12),
       station_kind: 'FFS_BAY',
       status: 'READY'
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created: Simulator = res?.data;
         if (created) {
@@ -708,7 +709,7 @@ export class OperationModalsComponent implements OnDestroy {
       ? this.api.put<any>(`/operations/${this.editingOp!.id}`, payload)
       : this.api.post<any>('/operations', payload);
 
-    req$.subscribe({
+    req$.pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.saving = false;
         this.showFormModal = false;
@@ -800,7 +801,7 @@ export class OperationModalsComponent implements OnDestroy {
     this.api.post<any>(`/operations/${this.detailOp.id}/members`, {
       user_id: this.newMemberUserId,
       role_in_op: this.newMemberRole.trim() || null
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         this.detailMembers = r?.data || [];
         this.newMemberUserId = null;
@@ -822,7 +823,7 @@ export class OperationModalsComponent implements OnDestroy {
   removeDetailMember(member: OperationMember): void {
     if (!this.detailOp || this.memberBusy) return;
     this.memberBusy = true;
-    this.api.delete<any>(`/operations/${this.detailOp.id}/members/${member.user_id}`).subscribe({
+    this.api.delete<any>(`/operations/${this.detailOp.id}/members/${member.user_id}`).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.detailMembers = this.detailMembers.filter(m => Number(m.user_id) !== Number(member.user_id));
         this.memberBusy = false;
@@ -844,7 +845,7 @@ export class OperationModalsComponent implements OnDestroy {
     this.api.post<any>(`/operations/${this.detailOp.id}/logs`, {
       action: this.newLogAction.trim(),
       details: this.newLogDetails.trim() || null
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         if (r?.data) {
           this.detailLogs = [r.data, ...this.detailLogs];
@@ -865,7 +866,7 @@ export class OperationModalsComponent implements OnDestroy {
 
   private refreshLogsOnly(): void {
     if (!this.detailOp) return;
-    this.api.get<any>(`/operations/${this.detailOp.id}/logs`).subscribe({
+    this.api.get<any>(`/operations/${this.detailOp.id}/logs`).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         this.detailLogs = r?.data || [];
         this.cdr.markForCheck();
@@ -918,7 +919,7 @@ export class OperationModalsComponent implements OnDestroy {
       open_snag_wo: this.debriefForm.open_snag_wo && Boolean(this.debriefForm.snag_summary.trim()),
       subsystem_code: this.debriefForm.subsystem_code,
       severity: this.debriefForm.severity
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: (res) => {
         this.submittingDebrief = false;
         this.showDebriefForm = false;
@@ -964,7 +965,7 @@ export class OperationModalsComponent implements OnDestroy {
       severity: this.snagForm.severity,
       lost_training_minutes: Number(this.snagForm.lost_training_minutes || 0),
       description: this.snagForm.description.trim() || this.snagForm.title.trim()
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.submittingSnag = false;
         this.showSnagForm = false;
@@ -988,7 +989,7 @@ export class OperationModalsComponent implements OnDestroy {
 
   // ── Shared Actions (Called from Shell or Mission Brief) ────────────────────
   updateStatus(op: Operation, status: OperationStatus): void {
-    this.api.put<any>(`/operations/${op.id}`, { status }).subscribe({
+    this.api.put<any>(`/operations/${op.id}`, { status }).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         if (this.detailOp?.id === op.id && r?.data) {
           this.detailOp = r.data;
@@ -1003,7 +1004,7 @@ export class OperationModalsComponent implements OnDestroy {
   }
 
   duplicateOperation(op: Operation): void {
-    this.api.post<any>(`/operations/${op.id}/duplicate`, {}).subscribe({
+    this.api.post<any>(`/operations/${op.id}/duplicate`, {}).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         if (this.detailOp?.id === op.id) this.detailOp = null;
         this.toast.success(`Duplicated "${op.title}".`);
@@ -1022,7 +1023,7 @@ export class OperationModalsComponent implements OnDestroy {
     );
     if (!ok) return;
 
-    this.api.delete<any>(`/operations/${op.id}`).subscribe({
+    this.api.delete<any>(`/operations/${op.id}`).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         if (this.detailOp?.id === op.id) this.detailOp = null;
         this.toast.success('Operation deleted.');

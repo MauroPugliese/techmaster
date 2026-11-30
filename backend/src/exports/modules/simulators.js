@@ -66,6 +66,35 @@ function formatPartsBrief(parts) {
   return parts.map(p => `${p.name || p.sku || `#${p.item_id}`} ×${p.quantity}`).join(', ');
 }
 
+function formatSchedulingWindow(sim) {
+  const mode = sim.scheduling_mode || ((sim.station_kind || 'FFS_BAY') === 'FFS_BAY' ? 'SORTIES' : 'SHIFTS');
+  let cfg = sim.schedule_config;
+  if (typeof cfg === 'string') {
+    try { cfg = JSON.parse(cfg); } catch { cfg = null; }
+  }
+  const start = cfg?.operating_start || '';
+  const end = cfg?.operating_end || '';
+  const hrs = sim.daily_available_hours != null ? `${Number(sim.daily_available_hours).toFixed(1)}h/d` : '';
+  const win = start && end ? `${start}–${end}` : '';
+  const meta = [win, hrs].filter(Boolean).join(' · ');
+  return { mode, windowLabel: meta || '—', fullLabel: meta ? `${mode} (${meta})` : mode };
+}
+
+function extractPartSerialFields(m) {
+  const firstPart = Array.isArray(m.parts_used) && m.parts_used.length ? m.parts_used[0] : null;
+  const partNumber = m.part_number || firstPart?.part_number || '';
+  const brokenSn = m.broken_serial_number || firstPart?.broken_serial_number || '';
+  const newSn = m.new_serial_number || firstPart?.new_serial_number || '';
+  const snPair = (brokenSn || newSn) ? `${brokenSn || '—'} → ${newSn || '—'}` : '';
+  const compact = [partNumber ? `P/N ${partNumber}` : '', snPair ? `S/N ${snPair}` : ''].filter(Boolean).join(' · ') || '—';
+  return {
+    part_number: partNumber || '—',
+    broken_sn: brokenSn || '—',
+    new_sn: newSn || '—',
+    part_serials: cleanText(compact, 56)
+  };
+}
+
 module.exports = {
   key: 'simulators',
   docCode: 'CAE-SIM-13',
@@ -81,11 +110,13 @@ module.exports = {
     const filterKind = VALID_STATION_KINDS.has(rawKind) ? rawKind : null;
     const statusParam = String(req?.query?.status || '').trim().toUpperCase();
     const categoryParam = String(req?.query?.platform_category || '').trim().toUpperCase();
+    const modeParam = String(req?.query?.scheduling_mode || '').trim().toUpperCase();
     const searchParam = String(req?.query?.search || '').trim();
 
     const simWhere = {};
     if (filterKind) simWhere.station_kind = filterKind;
     if (categoryParam && categoryParam !== 'ALL') simWhere.platform_category = categoryParam;
+    if (modeParam === 'SORTIES' || modeParam === 'SHIFTS') simWhere.scheduling_mode = modeParam;
     if (statusParam === 'READY_GROUP') {
       simWhere.status = { [Op.in]: ['READY', 'IN_SORTIE', 'PRE_FLIGHT'] };
     } else if (statusParam === 'ATTENTION_GROUP') {
@@ -129,11 +160,13 @@ module.exports = {
       Simulator.findAll({ where: simWhere, order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']] }),
       Operation.findAll({
         where: sortieWhere,
-        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
+        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'customer_operator', 'status', 'start_date', 'end_date', 'actual_end_date', 'scheduled_hours', 'lost_training_minutes'],
+        limit: 2000
       }),
       MaintenanceRecord.findAll({
         where: maintWhere,
-        attributes: ['id', 'simulator_id', 'status', 'severity', 'is_snag', 'type', 'mel_category', 'mel_expiry_date', 'downtime_hours']
+        attributes: ['id', 'simulator_id', 'status', 'severity', 'is_snag', 'type', 'mel_category', 'mel_expiry_date', 'downtime_hours'],
+        limit: 2000
       }),
       SimulatorQtgRecord.findAll({ attributes: ['id', 'simulator_id', 'status', 'quarter', 'year'] }),
       SimulatorSubsystem.findAll({ attributes: ['id', 'simulator_id', 'subsystem_code', 'name', 'status'] }),
@@ -144,7 +177,8 @@ module.exports = {
           as: 'shifts',
           include: [{ model: SimulatorShiftEntry, as: 'entries' }]
         }],
-        order: [['log_date', 'ASC'], ['id', 'ASC']]
+        order: [['log_date', 'ASC'], ['id', 'ASC']],
+        limit: 500
       })
     ]);
 
@@ -280,22 +314,27 @@ module.exports = {
             table: {
               name: 'FFS Simulator Fleet Register',
               columns: [
-                { key: 'bay', header: 'Bay / Code', type: 'mono', width: 78 },
-                { key: 'aircraft', header: 'Aircraft & Model', type: 'text', width: 122 },
-                { key: 'qual', header: 'Authority / Level', type: 'text', width: 84 },
-                { key: 'status', header: 'Status', type: 'badge', width: 64, align: 'center' },
-                { key: 'sub_health', header: 'Subsystems', type: 'text', width: 66, align: 'center' },
-                { key: 'reliability', header: 'Rel. %', type: 'percent', width: 48, align: 'right' },
-                { key: 'qtg', header: 'QTG %', type: 'percent', width: 44, align: 'right' },
+                { key: 'bay', header: 'Bay / Code', type: 'mono', width: 72 },
+                { key: 'aircraft', header: 'Aircraft & Model', type: 'text', width: 102 },
+                { key: 'mode', header: 'Mode', type: 'mono', width: 52, align: 'center' },
+                { key: 'qual', header: 'Authority / Level', type: 'text', width: 72 },
+                { key: 'status', header: 'Status', type: 'badge', width: 62, align: 'center' },
+                { key: 'sub_health', header: 'Subsystems', type: 'text', width: 60, align: 'center' },
+                { key: 'reliability', header: 'Rel. %', type: 'percent', width: 46, align: 'right' },
+                { key: 'qtg', header: 'QTG %', type: 'percent', width: 42, align: 'right' },
+                { key: 'op_window', header: 'Operating Window', type: 'mono', width: 78, printHidden: true },
                 { key: 'power_hrs', header: 'Power Hrs', type: 'number', width: 64, align: 'right', printHidden: true },
                 { key: 'cert_expiry', header: 'Cert Expiry', type: 'text', width: 72, printHidden: true }
               ],
               rows: primaryFleet.map(s => {
                 const subNominal = s.subsystems.filter(x => x.status === 'NOMINAL').length;
                 const subTotal = s.subsystems.length;
+                const sched = formatSchedulingWindow(s);
                 return {
                   bay: `${s.bay_code} · ${s.code}`,
                   aircraft: `${s.aircraft_type} (${s.manufacturer || 'CAE'})`,
+                  mode: sched.mode,
+                  op_window: sched.windowLabel,
                   qual: `${s.authority || 'EASA'} · ${s.qualification_level || 'Level D'}`,
                   status: s.status,
                   status_tone: STATUS_TONE[s.status] || 'neutral',
@@ -313,6 +352,8 @@ module.exports = {
       }
     ];
 
+    const hasRange = Boolean(range.from || range.to);
+    const scopeDateLabel = hasRange ? rangeLabel(range) : todayStr;
     if (!filterKind && (testPlaces.length > 0 || iosConsoles.length > 0)) {
       const buildStationRows = (list) => list.map(st => {
         const live = liveEntryMap.get(Number(st.id));
@@ -320,6 +361,7 @@ module.exports = {
         return {
           bay: `${st.bay_code} · ${st.name}`,
           aircraft: st.aircraft_type || '—',
+          mode: formatSchedulingWindow(st).mode,
           today_status: liveStatus === 'IN_USE' ? 'IN USE' : liveStatus,
           today_status_tone: USAGE_TONE[liveStatus] || 'neutral',
           shift_hours: Number(((live?.minutes || 0) / 60).toFixed(1)),
@@ -335,12 +377,13 @@ module.exports = {
           type: 'table',
           showHeading: true,
           table: {
-            name: `Test Places Live Readiness (${testPlaces.length} Stations · ${todayStr})`,
+            name: `Test Places ${hasRange ? 'Period' : 'Live'} Readiness (${testPlaces.length} Stations · ${scopeDateLabel})`,
             columns: [
               { key: 'bay', header: 'Station', type: 'mono', width: 96 },
               { key: 'aircraft', header: 'Platform', type: 'text', width: 84, printHidden: true },
-              { key: 'today_status', header: 'Today Status', type: 'badge', width: 68, align: 'center' },
-              { key: 'shift_hours', header: 'Today Hrs', type: 'number', decimals: 1, width: 56, align: 'right', total: 'sum' },
+              { key: 'mode', header: 'Mode', type: 'mono', width: 52, printHidden: true },
+              { key: 'today_status', header: hasRange ? 'Period Status' : 'Today Status', type: 'badge', width: 68, align: 'center' },
+              { key: 'shift_hours', header: hasRange ? 'Period Hrs' : 'Today Hrs', type: 'number', decimals: 1, width: 56, align: 'right', total: 'sum' },
               { key: 'open_snags', header: 'Open DRs', type: 'number', width: 52, align: 'right', total: 'sum' },
               { key: 'notes', header: 'Latest Handover / MEL Note', type: 'text', width: 175 }
             ],
@@ -353,12 +396,13 @@ module.exports = {
           type: 'table',
           showHeading: true,
           table: {
-            name: `IOS Consoles Live Readiness (${iosConsoles.length} Consoles · ${todayStr})`,
+            name: `IOS Consoles ${hasRange ? 'Period' : 'Live'} Readiness (${iosConsoles.length} Consoles · ${scopeDateLabel})`,
             columns: [
               { key: 'bay', header: 'Console', type: 'mono', width: 96 },
               { key: 'aircraft', header: 'Platform', type: 'text', width: 84, printHidden: true },
-              { key: 'today_status', header: 'Today Status', type: 'badge', width: 68, align: 'center' },
-              { key: 'shift_hours', header: 'Today Hrs', type: 'number', decimals: 1, width: 56, align: 'right', total: 'sum' },
+              { key: 'mode', header: 'Mode', type: 'mono', width: 52, printHidden: true },
+              { key: 'today_status', header: hasRange ? 'Period Status' : 'Today Status', type: 'badge', width: 68, align: 'center' },
+              { key: 'shift_hours', header: hasRange ? 'Period Hrs' : 'Today Hrs', type: 'number', decimals: 1, width: 56, align: 'right', total: 'sum' },
               { key: 'open_snags', header: 'Open DRs', type: 'number', width: 52, align: 'right', total: 'sum' },
               { key: 'notes', header: 'Latest Handover / MEL Note', type: 'text', width: 175 }
             ],
@@ -370,7 +414,9 @@ module.exports = {
       pages.push({
         eyebrow: 'SECTION 03 · TEST PLACES & IOS CONSOLES',
         title: 'Test Places & IOS Consoles Operational Status',
-        subtitle: `Live daily readiness snapshot (${todayStr}) across ${testPlaces.length} Test Places and ${iosConsoles.length} IOS Consoles`,
+        subtitle: hasRange
+          ? `Aggregated readiness (${scopeDateLabel}) across ${testPlaces.length} Test Places and ${iosConsoles.length} IOS Consoles`
+          : `Live daily readiness snapshot (${todayStr}) across ${testPlaces.length} Test Places and ${iosConsoles.length} IOS Consoles`,
         blocks: stationBlocks
       });
     }
@@ -390,6 +436,7 @@ module.exports = {
       filters: [
         { label: 'Period', value: range.from || range.to ? rangeLabel(range) : `Snapshot (${todayStr})` },
         { label: 'Station Scope', value: filterKind || 'All (FFS + TP + IOS)' },
+        ...(modeParam && (modeParam === 'SORTIES' || modeParam === 'SHIFTS') ? [{ label: 'Scheduling Mode', value: modeParam }] : []),
         ...(statusParam && statusParam !== 'ALL' ? [{ label: 'Status', value: statusParam }] : []),
         ...(searchParam ? [{ label: 'Search', value: searchParam }] : []),
         { label: 'Total Stations', value: fmtNumber(enriched.length) }
@@ -465,11 +512,13 @@ module.exports = {
           { model: User, as: 'technician', attributes: ['first_name', 'last_name'] },
           { model: WikiArticle, as: 'wikiArticle', attributes: ['id', 'title'] }
         ],
-        order: [['scheduled_date', 'DESC']]
+        order: [['scheduled_date', 'DESC']],
+        limit: 2000
       }),
       Operation.findAll({
         where: sortieWhere,
-        order: [['start_date', 'DESC']]
+        order: [['start_date', 'DESC']],
+        limit: 2000
       }),
       SimulatorShiftEntry.findAll({
         where: { simulator_id: simId },
@@ -483,7 +532,8 @@ module.exports = {
             required: true,
             ...(logDateCond ? { where: { log_date: logDateCond } } : {})
           }]
-        }]
+        }],
+        limit: 2000
       }),
       StockMovement.findAll({
         where: stockWhere,
@@ -526,7 +576,8 @@ module.exports = {
 
     const specPairs = [
       ['Station / Bay Code', `${plainSim.bay_code} · ${plainSim.code}`],
-      ['Station Class', `${plainSim.station_kind || 'FFS_BAY'} · ${plainSim.platform_category || 'CIVIL_FFS'}`],
+      ['Station Class', `${plainSim.station_kind || 'FFS_BAY'} · ${plainSim.platform_category || 'COMMERCIAL_FIXED_WING'}`],
+      ['Scheduling Mode', formatSchedulingWindow(plainSim).fullLabel],
       ['Aircraft & Model', `${plainSim.aircraft_type} (${plainSim.manufacturer || 'CAE'})`],
       ['Qualification', `${plainSim.authority || 'EASA'} · ${plainSim.qualification_level || 'Level D'}`],
       ['Certificate', `${plainSim.certificate_code || '—'} (Exp: ${plainSim.certificate_expiry ? fmtDate(plainSim.certificate_expiry) : '—'})`],
@@ -553,6 +604,7 @@ module.exports = {
 
     const mntLedgerRows = plainMaint.map(m => {
       const isCorrective = m.type === 'CORRECTIVE' || m.is_snag;
+      const serialFields = extractPartSerialFields(m);
       return {
         date: fmtDate(m.scheduled_date),
         type: m.is_snag ? 'SNAG / CORR' : m.type,
@@ -561,6 +613,7 @@ module.exports = {
         subsystem: m.subsystem_code || 'GENERAL',
         title: cleanText(m.title, 70),
         findings: m.findings ? cleanText(m.findings, 110) : cleanText(m.description, 110),
+        ...serialFields,
         downtime: Number(toNumber(m.downtime_hours, 0).toFixed(2)),
         parts: formatPartsBrief(m.parts_used),
         cost: Number(toNumber(m.cost, 0).toFixed(2)),
@@ -664,17 +717,21 @@ module.exports = {
           showHeading: false,
           table: {
             name: `${plainSim.bay_code} MNT Records (${scopeTag})`,
-            note: 'Corrective faults highlighted; preventive maintenance, parts replaced, downtime & cost archived.',
+            note: 'Corrective faults highlighted; preventive maintenance, P/N & S/N tracking, parts replaced, downtime & cost archived.',
             columns: [
-              { key: 'date', header: 'Date', type: 'text', width: 64 },
-              { key: 'type', header: 'Type', type: 'badge', width: 68, align: 'center' },
+              { key: 'date', header: 'Date', type: 'text', width: 60 },
+              { key: 'type', header: 'Type', type: 'badge', width: 62, align: 'center' },
               { key: 'subsystem', header: 'Subsys.', type: 'mono', width: 58, printHidden: true },
-              { key: 'title', header: 'Intervention / Fault Summary', type: 'text', width: 150 },
+              { key: 'title', header: 'Intervention / Fault Summary', type: 'text', width: 122 },
               { key: 'findings', header: 'Findings / Notes', type: 'text', width: 130, printHidden: true },
-              { key: 'parts', header: 'Parts Used', type: 'text', width: 95 },
-              { key: 'downtime', header: 'Down (h)', type: 'number', decimals: 1, width: 48, align: 'right', total: 'sum' },
-              { key: 'cost', header: 'Cost ($)', type: 'currency', width: 62, align: 'right', total: 'sum' },
-              { key: 'status', header: 'Status', type: 'badge', width: 64, align: 'center' },
+              { key: 'part_serials', header: 'P/N & S/N', type: 'mono', width: 88 },
+              { key: 'part_number', header: 'Part Number', type: 'mono', width: 78, printHidden: true },
+              { key: 'broken_sn', header: 'Broken S/N', type: 'mono', width: 78, printHidden: true },
+              { key: 'new_sn', header: 'New S/N', type: 'mono', width: 78, printHidden: true },
+              { key: 'parts', header: 'Parts Used', type: 'text', width: 76 },
+              { key: 'downtime', header: 'Down (h)', type: 'number', decimals: 1, width: 44, align: 'right', total: 'sum' },
+              { key: 'cost', header: 'Cost ($)', type: 'currency', width: 58, align: 'right', total: 'sum' },
+              { key: 'status', header: 'Status', type: 'badge', width: 60, align: 'center' },
               { key: 'technician', header: 'Engineer', type: 'text', width: 85, printHidden: true }
             ],
             rows: mntLedgerRows

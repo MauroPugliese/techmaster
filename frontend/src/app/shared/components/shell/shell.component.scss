@@ -395,14 +395,13 @@
 .notif-item {
   width: 100%;
   display: flex;
-  gap: 10px;
+  gap: 8px;
   align-items: flex-start;
   text-align: left;
   border: 0;
   border-bottom: 1px solid var(--blue-100);
   padding: 12px 14px;
   background: var(--surface);
-  cursor: pointer;
   transition: background 0.12s ease;
 
   &.unread {
@@ -416,6 +415,22 @@
   &:last-child {
     border-bottom: none;
   }
+}
+
+.notif-item-main {
+  flex: 1 1 auto;
+  min-width: 0;
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
 }
 
 .notif-indicator {
@@ -475,9 +490,6 @@
 }
 
 @media (max-width: 1080px) {
-  .preset-chips {
-    display: none;
-  }
   .cmd-trigger-text,
   .cmd-trigger-kbd {
     display: none;

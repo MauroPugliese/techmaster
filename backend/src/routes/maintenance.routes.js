@@ -51,6 +51,7 @@ async function syncMaintenancePartsAndStock({
   nextParts = [],
   shouldSyncStock = false,
   explicitCostProvided = false,
+  allowCostOverride = true,
   userId,
   transaction
 }) {
@@ -150,7 +151,7 @@ async function syncMaintenancePartsAndStock({
     updateCostFields.parts_cost = computedPartsCost;
   }
   const laborCost = Number(rec.labor_cost) || 0;
-  if (!explicitCostProvided && (computedPartsCost > 0 || laborCost > 0 || hadPartsCost)) {
+  if (!explicitCostProvided && allowCostOverride && (computedPartsCost > 0 || laborCost > 0 || hadPartsCost)) {
     updateCostFields.cost = Number((computedPartsCost + laborCost).toFixed(2));
   }
   await rec.update(updateCostFields, { transaction });
@@ -537,10 +538,12 @@ router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
         }
       }
       affected = await MaintenanceRecord.destroy({ where: { id: { [Op.in]: ids } }, transaction });
-      const touchedSims = new Set();
+      const touchedSimSubs = new Set();
       for (const rec of records) {
-        if (!rec.simulator_id || touchedSims.has(rec.simulator_id)) continue;
-        touchedSims.add(rec.simulator_id);
+        if (!rec.simulator_id) continue;
+        const syncKey = `${rec.simulator_id}::${rec.subsystem_code || ''}`;
+        if (touchedSimSubs.has(syncKey)) continue;
+        touchedSimSubs.add(syncKey);
         await syncSimulatorAndSubsystemHealth({
           rec: { id: rec.id, simulator_id: rec.simulator_id, subsystem_code: rec.subsystem_code, status: 'COMPLETED', severity: 'MINOR' },
           userId: req.user.id,
@@ -550,6 +553,10 @@ router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
     }
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'maintenance', action: `bulk-${action}`, ids, actorId: req.user?.id || null });
+    if (records.some(r => Boolean(r.simulator_id))) {
+      emitDomainUpdate({ domain: 'simulators', action: `bulk-maint-${action}`, actorId: req.user?.id || null });
+    }
     res.json({ success: true, data: { affected, ids, action, value } });
   } catch (err) {
     await transaction.rollback().catch(() => {});
@@ -682,12 +689,13 @@ router.post('/', authorize('admin', 'manager', 'tech'), async (req, res, next) =
       { transaction }
     );
 
-    const explicitCostProvided = req.body?.cost !== undefined && req.body?.cost !== '' && req.body?.cost !== null && Number(req.body.cost) > 0;
+    const explicitCostProvided = req.body?.cost !== undefined && req.body?.cost !== '' && req.body?.cost !== null && Number.isFinite(Number(req.body.cost)) && Number(req.body.cost) >= 0;
     const { lowAogAlerts } = await syncMaintenancePartsAndStock({
       rec,
       nextParts: data.parts_used || [],
       shouldSyncStock: shouldDeduct && Array.isArray(data.parts_used) && data.parts_used.length > 0,
       explicitCostProvided,
+      allowCostOverride: true,
       userId: req.user.id,
       transaction
     });
@@ -701,6 +709,10 @@ router.post('/', authorize('admin', 'manager', 'tech'), async (req, res, next) =
     });
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'maintenance', action: 'created', id: rec.id, simulatorId: rec.simulator_id || null, actorId: req.user?.id || null });
+    if (rec.simulator_id) {
+      emitDomainUpdate({ domain: 'simulators', action: 'maintenance-created', simulatorId: rec.simulator_id, actorId: req.user?.id || null });
+    }
 
     // Non-blocking proactive operational alerts
     if (healthSync.triggeredAogAlert && healthSync.simulator) {
@@ -765,13 +777,15 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
     await rec.update(data, { transaction });
 
     const nextParts = data.parts_used !== undefined ? data.parts_used : (rec.parts_used || []);
-    const explicitCostProvided = req.body?.cost !== undefined && req.body?.cost !== '' && req.body?.cost !== null && Number(req.body.cost) > 0;
+    const explicitCostProvided = req.body?.cost !== undefined && req.body?.cost !== '' && req.body?.cost !== null && Number.isFinite(Number(req.body.cost)) && Number(req.body.cost) >= 0;
+    const allowCostOverride = data.parts_used !== undefined || data.labor_cost !== undefined;
     const shouldRunDelta = shouldDeduct || (data.parts_used !== undefined && Array.isArray(rec.stock_deducted_snapshot) && rec.stock_deducted_snapshot.length > 0);
     const { lowAogAlerts } = await syncMaintenancePartsAndStock({
       rec,
       nextParts,
       shouldSyncStock: shouldRunDelta,
       explicitCostProvided,
+      allowCostOverride,
       userId: req.user.id,
       transaction
     });
@@ -820,6 +834,10 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
     }
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'maintenance', action: 'updated', id: rec.id, simulatorId: rec.simulator_id || null, actorId: req.user?.id || null });
+    if (rec.simulator_id) {
+      emitDomainUpdate({ domain: 'simulators', action: 'maintenance-updated', simulatorId: rec.simulator_id, actorId: req.user?.id || null });
+    }
 
     if (healthSync.triggeredAogAlert && healthSync.simulator) {
       await broadcastOperationalAlert({
@@ -900,6 +918,10 @@ router.delete('/:id', authorize('admin', 'manager'), validateIdParam, async (req
     }
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'maintenance', action: 'deleted', id: rec.id, simulatorId: simId || null, actorId: req.user?.id || null });
+    if (simId) {
+      emitDomainUpdate({ domain: 'simulators', action: 'maintenance-deleted', simulatorId: simId, actorId: req.user?.id || null });
+    }
     res.json({ success: true });
   } catch (err) {
     await transaction.rollback();

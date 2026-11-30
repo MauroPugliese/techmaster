@@ -5,10 +5,13 @@ import {
   EventEmitter,
   HostListener,
   Input,
+  OnDestroy,
   Output
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/api.service';
 import { AuthService } from '../../../core/services/auth.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
@@ -25,6 +28,7 @@ import {
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd } from '../../../shared/components/datetime-picker/datetime-picker.utils';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { SUBSYSTEM_OPTIONS } from '../../simulators/simulator-helpers';
 import {
   MOVEMENT_TYPES,
@@ -57,7 +61,11 @@ export interface MovementPreset {
   styleUrls: ['./warehouse-modals.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class WarehouseModalsComponent {
+export class WarehouseModalsComponent implements OnDestroy {
+  private readonly destroy$ = new Subject<void>();
+  private detailSeq = 0;
+  private historySeq = 0;
+
   @Input() categories: any[] = [];
   @Input() locations: WarehouseLocation[] = [];
   @Input() simulators: Simulator[] = [];
@@ -115,6 +123,11 @@ export class WarehouseModalsComponent {
     private cdr: ChangeDetectorRef
   ) {}
 
+  ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
+
   // ── UI Customization helpers ───────────────────────────────────────────────
   showFormField(fieldKey: string): boolean {
     return this.uiCustomization.isVisible(this.uiPrefs, 'form', fieldKey, true);
@@ -127,7 +140,7 @@ export class WarehouseModalsComponent {
   // ── Keyboard Escape closes topmost modal ───────────────────────────────────
   @HostListener('document:keydown.escape')
   onEsc(): void {
-    if (typeof document !== 'undefined' && document.querySelector('.confirm-overlay, .cdk-overlay-pane')) {
+    if (hasBlockingTopOverlay()) {
       return;
     }
     if (this.showMovementModal) {
@@ -253,7 +266,7 @@ export class WarehouseModalsComponent {
   quickCreateCategory(rawName: string): void {
     const name = rawName.trim();
     if (!name) return;
-    this.api.post<any>('/warehouse/categories', { name }).subscribe({
+    this.api.post<any>('/warehouse/categories', { name }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created = res?.data;
         if (created) {
@@ -273,7 +286,7 @@ export class WarehouseModalsComponent {
   quickCreateLocation(rawName: string, target: 'item' | 'movement'): void {
     const name = rawName.trim();
     if (!name) return;
-    this.api.post<any>('/warehouse/locations', { name }).subscribe({
+    this.api.post<any>('/warehouse/locations', { name }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created: WarehouseLocation = res?.data;
         if (created) {
@@ -301,7 +314,7 @@ export class WarehouseModalsComponent {
       bay_code: cleanCode.slice(0, 12),
       station_kind: 'FFS_BAY',
       status: 'READY'
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const created: Simulator = res?.data;
         if (created) {
@@ -383,7 +396,7 @@ export class WarehouseModalsComponent {
       ? this.api.put<any>(`/warehouse/${this.editingItem!.id}`, payload)
       : this.api.post<any>('/warehouse', payload);
 
-    req$.subscribe({
+    req$.pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.saving = false;
         this.showItemModal = false;
@@ -403,11 +416,13 @@ export class WarehouseModalsComponent {
   async deleteItem(item: InventoryItem): Promise<void> {
     const ok = await this.confirm.confirm(
       `Archive "${item.name}" (${item.sku})? It will no longer appear in active inventory.`,
-      'Archive Item'
+      'Archive Item',
+      true,
+      { confirmLabel: 'Archive', confirmIcon: 'inventory_2' }
     );
     if (!ok) return;
 
-    this.api.delete<any>(`/warehouse/${item.id}`).subscribe({
+    this.api.delete<any>(`/warehouse/${item.id}`).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.showItemModal = false;
         if (this.detailItem?.id === item.id) this.detailItem = null;
@@ -621,7 +636,7 @@ export class WarehouseModalsComponent {
     }
 
     this.saving = true;
-    this.api.post<any>(`/warehouse/${this.movementItem.id}/movement`, payload).subscribe({
+    this.api.post<any>(`/warehouse/${this.movementItem.id}/movement`, payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.saving = false;
         this.showMovementModal = false;
@@ -640,19 +655,22 @@ export class WarehouseModalsComponent {
 
   // ── Detail Modal ───────────────────────────────────────────────────────────
   openDetailModal(item: InventoryItem): void {
+    const seq = ++this.detailSeq;
     this.detailItem = item;
     this.recentMovements = [];
     this.recentLoading = true;
     this.copiedKey = null;
     this.cdr.markForCheck();
 
-    this.api.get<any>(`/warehouse/${item.id}/movements`, { limit: 5 }).subscribe({
+    this.api.get<any>(`/warehouse/${item.id}/movements`, { limit: 5 }).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
+        if (seq !== this.detailSeq) return;
         this.recentMovements = r?.data || [];
         this.recentLoading = false;
         this.cdr.markForCheck();
       },
       error: () => {
+        if (seq !== this.detailSeq) return;
         this.recentLoading = false;
         this.cdr.markForCheck();
       }
@@ -714,6 +732,7 @@ export class WarehouseModalsComponent {
 
   // ── Item History Modal ─────────────────────────────────────────────────────
   openHistoryModal(item: InventoryItem): void {
+    const seq = ++this.historySeq;
     this.historyItem = item;
     this.itemHistory = [];
     this.historyPage = 1;
@@ -721,13 +740,15 @@ export class WarehouseModalsComponent {
     this.historyLoading = true;
     this.cdr.markForCheck();
 
-    this.api.get<any>(`/warehouse/${item.id}/movements`).subscribe({
+    this.api.get<any>(`/warehouse/${item.id}/movements`).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
+        if (seq !== this.historySeq) return;
         this.itemHistory = r?.data || [];
         this.historyLoading = false;
         this.cdr.markForCheck();
       },
       error: () => {
+        if (seq !== this.historySeq) return;
         this.historyLoading = false;
         this.toast.error('Failed to load item history.');
         this.cdr.markForCheck();

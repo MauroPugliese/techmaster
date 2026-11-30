@@ -6,6 +6,7 @@
 //   -> P4 Discipline Effort, Lifecycle Mix & Period Velocity Log
 // =============================================================================
 const { sequelize } = require('../../models');
+const logger = require('../../config/logger');
 const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
 const {
   fmtNumber, fmtPercent, fmtDurationMin, parseRange, rangeLabel, toNumber
@@ -111,9 +112,9 @@ module.exports = {
       sequelize.query(`
         SELECT
           COUNT(*) as totalOperations,
-          COALESCE(SUM(CASE WHEN o.end_date IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, o.end_date) ELSE 0 END), 0) as totalMinutes,
-          COALESCE(AVG(CASE WHEN o.end_date IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, o.end_date) ELSE NULL END), 0) as avgDuration,
-          COALESCE(MAX(CASE WHEN o.end_date IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, o.end_date) ELSE NULL END), 0) as maxDuration,
+          COALESCE(SUM(CASE WHEN COALESCE(o.actual_end_date, o.end_date) IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)) ELSE 0 END), 0) as totalMinutes,
+          COALESCE(AVG(CASE WHEN COALESCE(o.actual_end_date, o.end_date) IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)) ELSE NULL END), 0) as avgDuration,
+          COALESCE(MAX(CASE WHEN COALESCE(o.actual_end_date, o.end_date) IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)) ELSE NULL END), 0) as maxDuration,
           COALESCE(SUM(COALESCE(o.lost_training_minutes, 0)), 0) as lostMinutes,
           COALESCE(ROUND((SUM(CASE WHEN o.status = 'COMPLETED' THEN 1 ELSE 0 END) / NULLIF(COUNT(*), 0)) * 100, 1), 0) as completionRate
         FROM operations o
@@ -122,9 +123,9 @@ module.exports = {
         SELECT
           ${selectExpr} as date,
           COUNT(*) as count,
-          COALESCE(ROUND(AVG(TIMESTAMPDIFF(MINUTE, o.start_date, o.end_date)), 1), 0) as avgDuration
+          COALESCE(ROUND(AVG(TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date))), 1), 0) as avgDuration
         FROM operations o
-        WHERE o.end_date IS NOT NULL ${dateFilter}
+        WHERE COALESCE(o.actual_end_date, o.end_date) IS NOT NULL ${dateFilter}
         GROUP BY ${groupExpr}
         ORDER BY date ASC`, { replacements }),
       sequelize.query(`
@@ -132,10 +133,10 @@ module.exports = {
           ot.name as type,
           ot.color,
           COUNT(*) as count,
-          COALESCE(SUM(TIMESTAMPDIFF(MINUTE, o.start_date, o.end_date)), 0) as totalMinutes
+          COALESCE(SUM(TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date))), 0) as totalMinutes
         FROM operations o
         JOIN operation_types ot ON o.type_id = ot.id
-        WHERE o.end_date IS NOT NULL ${dateFilter}
+        WHERE COALESCE(o.actual_end_date, o.end_date) IS NOT NULL ${dateFilter}
         GROUP BY ot.id, ot.name, ot.color
         ORDER BY totalMinutes DESC`, { replacements }),
       sequelize.query(`
@@ -152,20 +153,20 @@ module.exports = {
         LIMIT 1`, { replacements }),
       sequelize.query(`
         SELECT
-          s.id, s.bay_code, s.name, s.station_kind,
+          s.id, s.bay_code, s.name, s.station_kind, s.scheduling_mode,
           COUNT(o.id) as sorties,
-          COALESCE(SUM(CASE WHEN o.end_date IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, o.end_date) ELSE 0 END), 0) as sortieMinutes,
+          COALESCE(SUM(CASE WHEN COALESCE(o.actual_end_date, o.end_date) IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)) ELSE 0 END), 0) as sortieMinutes,
           COALESCE(SUM(COALESCE(o.lost_training_minutes, 0)), 0) as lostMinutes
         FROM operations o
         JOIN simulators s ON o.simulator_id = s.id
         WHERE 1=1 ${dateFilter}
-        GROUP BY s.id, s.bay_code, s.name, s.station_kind
+        GROUP BY s.id, s.bay_code, s.name, s.station_kind, s.scheduling_mode
         ORDER BY sortieMinutes DESC`, { replacements }),
       sequelize.query(`
         SELECT
           COALESCE(NULLIF(TRIM(o.customer_operator), ''), 'Internal / Unassigned') as customer,
           COUNT(*) as sorties,
-          COALESCE(SUM(CASE WHEN o.end_date IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, o.end_date) ELSE 0 END), 0) as totalMinutes,
+          COALESCE(SUM(CASE WHEN COALESCE(o.actual_end_date, o.end_date) IS NOT NULL THEN TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)) ELSE 0 END), 0) as totalMinutes,
           COALESCE(SUM(COALESCE(o.lost_training_minutes, 0)), 0) as lostMinutes
         FROM operations o
         WHERE 1=1 ${dateFilter}
@@ -173,12 +174,15 @@ module.exports = {
         ORDER BY totalMinutes DESC
         LIMIT 8`, { replacements }),
       sequelize.query(`
-        SELECT s.id as simulator_id, s.bay_code, s.name, s.station_kind, e.sim_testing_start, e.sim_testing_end, e.usage_status
+        SELECT s.id as simulator_id, s.bay_code, s.name, s.station_kind, s.scheduling_mode, e.sim_testing_start, e.sim_testing_end, e.usage_status
         FROM simulator_shift_entries e
         JOIN simulator_daily_shifts sh ON e.shift_id = sh.id
         JOIN simulator_daily_logs dl ON sh.daily_log_id = dl.id
         JOIN simulators s ON e.simulator_id = s.id
-        WHERE 1=1 ${shiftDateFilter}`, { replacements }).catch(() => [[]])
+        WHERE 1=1 ${shiftDateFilter}`, { replacements }).catch((err) => {
+          logger.warn('operations-analytics export: failed to load shift entries', { error: err?.message });
+          return [[]];
+        })
     ]);
 
     const m = metricsRows[0] || {};
@@ -194,9 +198,11 @@ module.exports = {
     // Merge shift testing hours into station utilization map
     const stationMap = new Map();
     for (const b of bayRows) {
+      const stKind = b.station_kind || 'FFS_BAY';
       stationMap.set(Number(b.id), {
         station: `${b.bay_code} · ${b.name}`,
-        kind: b.station_kind || 'FFS_BAY',
+        kind: stKind,
+        mode: b.scheduling_mode || (stKind === 'FFS_BAY' ? 'SORTIES' : 'SHIFTS'),
         sorties: toNumber(b.sorties, 0),
         sortieHrs: Number((toNumber(b.sortieMinutes, 0) / 60).toFixed(1)),
         shiftHrs: 0,
@@ -209,9 +215,11 @@ module.exports = {
       totalShiftMin += dur;
       if (dur > 0) {
         const simId = Number(se.simulator_id);
+        const stKind = se.station_kind || 'TEST_PLACE';
         const cur = stationMap.get(simId) || {
           station: `${se.bay_code} · ${se.name}`,
-          kind: se.station_kind || 'TEST_PLACE',
+          kind: stKind,
+          mode: se.scheduling_mode || 'SHIFTS',
           sorties: 0,
           sortieHrs: 0,
           shiftHrs: 0,
@@ -234,13 +242,14 @@ module.exports = {
     const stationUtilTable = {
       name: 'Simulator Bay & Station Utilization (Sorties + Daily Shifts)',
       columns: [
-        { header: 'Bay / Station', key: 'station', width: 145 },
-        { header: 'Class', key: 'kind', width: 66, type: 'mono' },
-        { header: 'Sorties', key: 'sorties', width: 48, type: 'number', align: 'right', total: 'sum' },
-        { header: 'Sortie (h)', key: 'sortieHrs', width: 58, type: 'number', decimals: 1, align: 'right', total: 'sum' },
-        { header: 'Shift (h)', key: 'shiftHrs', width: 54, type: 'number', decimals: 1, align: 'right', total: 'sum' },
-        { header: 'Total (h)', key: 'totalHrs', width: 58, type: 'number', decimals: 1, align: 'right', total: 'sum', dataBar: true },
-        { header: 'Lost (m)', key: 'lostMin', width: 50, type: 'number', align: 'right', total: 'sum' }
+        { header: 'Bay / Station', key: 'station', width: 120 },
+        { header: 'Class', key: 'kind', width: 56, type: 'mono' },
+        { header: 'Mode', key: 'mode', width: 52, type: 'mono', align: 'center' },
+        { header: 'Sorties', key: 'sorties', width: 46, type: 'number', align: 'right', total: 'sum' },
+        { header: 'Sortie (h)', key: 'sortieHrs', width: 56, type: 'number', decimals: 1, align: 'right', total: 'sum' },
+        { header: 'Shift (h)', key: 'shiftHrs', width: 52, type: 'number', decimals: 1, align: 'right', total: 'sum' },
+        { header: 'Total (h)', key: 'totalHrs', width: 56, type: 'number', decimals: 1, align: 'right', total: 'sum', dataBar: true },
+        { header: 'Lost (m)', key: 'lostMin', width: 48, type: 'number', align: 'right', total: 'sum' }
       ],
       rows: stationUtilRows.slice(0, 20)
     };

@@ -6,7 +6,7 @@
 //   -> P4+ Inventory Valuation Catalogue -> P5+ Audited Stock Movements Ledger (with Simulator Bay)
 // =============================================================================
 const { Op, fn, col } = require('sequelize');
-const { InventoryItem, ItemCategory, StockMovement, Simulator, User } = require('../../models');
+const { InventoryItem, ItemCategory, WarehouseLocation, StockMovement, Simulator, User } = require('../../models');
 const {
   fmtDate, fmtDateTime, fmtNumber, fmtMoney, fmtPercent, fullName, dash,
   parseRange, rangeLabel, cleanText, toNumber, pct, topEntries
@@ -50,6 +50,8 @@ function summarizeInventory(items) {
     const unitCost = toNumber(item.unit_cost, 0);
     const lineValue = qty * unitCost;
     const catName = item.category?.name || 'Uncategorized';
+    const locCode = item.location?.code || '—';
+    const locFull = item.location ? `${item.location.code} · ${item.location.name}` : '—';
     const supName = item.supplier && String(item.supplier).trim() ? String(item.supplier).trim() : 'Unspecified';
     const health = classifyItemHealth(item);
     const onOrder = toNumber(item.on_order_qty, 0);
@@ -88,6 +90,8 @@ function summarizeInventory(items) {
       priorityRestock.push({
         sku: item.sku,
         name: `${item.aog_critical ? '[AOG] ' : ''}${cleanText(item.name, 42)}`,
+        location: locCode,
+        location_full: locFull,
         category: catName,
         aog_critical: item.aog_critical ? 'YES' : 'NO',
         quantity: qty,
@@ -109,6 +113,8 @@ function summarizeInventory(items) {
       part_number: dash(item.part_number),
       serial_number: dash(item.serial_number),
       name: cleanText(item.name, 46),
+      location: locCode,
+      location_full: locFull,
       category: catName,
       subsystem: item.subsystem_code || '—',
       aog: item.aog_critical ? 'YES' : 'NO',
@@ -237,9 +243,11 @@ module.exports = {
         where: itemWhere,
         include: [
           { model: ItemCategory, as: 'category', attributes: ['id', 'name', 'color'] },
+          { model: WarehouseLocation, as: 'location', attributes: ['id', 'code', 'name'], required: false },
           { model: Simulator, as: 'installedSimulator', attributes: ['id', 'bay_code', 'name'], required: false }
         ],
-        order: [['aog_critical', 'DESC'], ['name', 'ASC']]
+        order: [['aog_critical', 'DESC'], ['name', 'ASC']],
+        limit: 2000
       }),
       StockMovement.findAll({
         where: movWhere,
@@ -349,16 +357,18 @@ module.exports = {
 
     const catalogueTable = {
       name: 'Inventory Valuation Catalogue',
-      note: 'Asset valuation per SKU including AOG Criticality, LRU Status, On-Order & ETA (extended columns in Excel).',
+      note: 'Asset valuation per SKU including Location, AOG Criticality, LRU Status, On-Order & ETA (extended columns in Excel).',
       columns: [
-        { header: 'SKU', key: 'sku', width: 64, type: 'mono' },
-        { header: 'Item Name', key: 'name', width: 132 },
+        { header: 'SKU', key: 'sku', width: 62, type: 'mono' },
+        { header: 'Item Name', key: 'name', width: 112 },
+        { header: 'Loc.', key: 'location', width: 52, type: 'mono', align: 'center' },
+        { header: 'Location Detail', key: 'location_full', width: 96, printHidden: true },
         { header: 'P/N', key: 'part_number', width: 75, type: 'mono', printHidden: true },
         { header: 'S/N', key: 'serial_number', width: 75, type: 'mono', printHidden: true },
         { header: 'Subsys.', key: 'subsystem', width: 58, printHidden: true },
         { header: 'AOG', key: 'aog', width: 42, printHidden: true },
         { header: 'LRU Status', key: 'lru_status', width: 76, printHidden: true },
-        { header: 'Category', key: 'category', width: 82 },
+        { header: 'Category', key: 'category', width: 72 },
         { header: 'Qty', key: 'quantity', width: 48, type: 'number', align: 'right', total: 'sum' },
         { header: 'On Ord.', key: 'on_order', width: 48, type: 'number', align: 'right', printHidden: true },
         { header: 'ETA', key: 'eta', width: 64, printHidden: true },

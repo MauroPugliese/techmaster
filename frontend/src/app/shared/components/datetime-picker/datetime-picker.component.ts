@@ -313,14 +313,18 @@ export class DateTimePickerComponent implements ControlValueAccessor, OnChanges,
   selectHour(h: number): void {
     const cleanH = clampInt(h, 0, 23, this.activeHour);
     this.hourText = pad2(cleanH);
-    const base = this.value ?? new Date(this.viewYear, this.viewMonth, new Date().getDate());
+    const maxDay = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+    const clampedDay = Math.min(new Date().getDate(), maxDay);
+    const base = this.value ?? new Date(this.viewYear, this.viewMonth, clampedDay);
     this.commitValue(withTimePart(base, cleanH, this.activeMinute));
   }
 
   selectMinute(m: number): void {
     const cleanM = clampInt(m, 0, 59, this.activeMinute);
     this.minuteText = pad2(cleanM);
-    const base = this.value ?? new Date(this.viewYear, this.viewMonth, new Date().getDate());
+    const maxDay = new Date(this.viewYear, this.viewMonth + 1, 0).getDate();
+    const clampedDay = Math.min(new Date().getDate(), maxDay);
+    const base = this.value ?? new Date(this.viewYear, this.viewMonth, clampedDay);
     this.commitValue(withTimePart(base, this.activeHour, cleanM));
   }
 
@@ -340,9 +344,29 @@ export class DateTimePickerComponent implements ControlValueAccessor, OnChanges,
 
   selectNow(): void {
     const now = new Date();
-    const next = this.mode === 'date'
+    let next = this.mode === 'date'
       ? new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0)
       : new Date(now.getFullYear(), now.getMonth(), now.getDate(), now.getHours(), now.getMinutes(), 0, 0);
+
+    const min = parseIncomingDate(this.minDate);
+    if (min) {
+      const minBound = this.mode === 'date'
+        ? new Date(min.getFullYear(), min.getMonth(), min.getDate(), 0, 0, 0, 0)
+        : min;
+      if (next.getTime() < minBound.getTime()) {
+        next = new Date(minBound.getTime());
+      }
+    }
+
+    const max = parseIncomingDate(this.maxDate);
+    if (max) {
+      const maxBound = this.mode === 'date'
+        ? new Date(max.getFullYear(), max.getMonth(), max.getDate(), 0, 0, 0, 0)
+        : max;
+      if (next.getTime() > maxBound.getTime()) {
+        next = new Date(maxBound.getTime());
+      }
+    }
 
     this.viewYear = next.getFullYear();
     this.viewMonth = next.getMonth();

@@ -25,7 +25,7 @@ const {
   validateStockMovement,
   validateIdParam
 } = require('../middleware/validation.middleware');
-const { authenticate, authorize } = require('../middleware/auth.middleware');
+const { authorize } = require('../middleware/auth.middleware');
 const {
   computeReorderMetrics,
   sanitizeInventoryPayload,
@@ -321,7 +321,7 @@ router.get('/reorder', async (req, res, next) => {
 });
 
 // PATCH /warehouse/bulk — bulk category/location assignment or deactivation
-router.patch('/bulk', authenticate, authorize('admin', 'manager'), async (req, res, next) => {
+router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
   try {
     const { error, data } = sanitizeBulkWarehouseAction(req.body);
     if (error) {
@@ -349,6 +349,7 @@ router.patch('/bulk', authenticate, authorize('admin', 'manager'), async (req, r
       where: { id: { [Op.in]: ids }, is_active: true }
     });
 
+    emitDomainUpdate({ domain: 'warehouse', action: `bulk-${action}`, ids, actorId: req.user?.id || null });
     res.json({ success: true, data: { affected, ids, action, value } });
   } catch (err) { next(err); }
 });
@@ -418,7 +419,13 @@ router.get('/', async (req, res, next) => {
       });
     }
 
-    if (category_id) where.category_id = +category_id;
+    if (category_id !== undefined && category_id !== '') {
+      const parsedCatId = Number(category_id);
+      if (!Number.isInteger(parsedCatId) || parsedCatId <= 0) {
+        return res.status(400).json({ success: false, message: 'Invalid category_id filter' });
+      }
+      where.category_id = parsedCatId;
+    }
 
     if (location_id === 'unassigned') {
       where.location_id = null;
@@ -452,7 +459,7 @@ router.get('/', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-router.post('/', authenticate, authorize('admin', 'manager', 'tech'), validateInventoryItem, async (req, res, next) => {
+router.post('/', authorize('admin', 'manager', 'tech'), validateInventoryItem, async (req, res, next) => {
   try {
     const { data, error } = sanitizeInventoryPayload(req.body, { isCreate: true });
     if (error) return res.status(400).json({ success: false, message: error });
@@ -463,12 +470,13 @@ router.post('/', authenticate, authorize('admin', 'manager', 'tech'), validateIn
     }
 
     const created = await InventoryItem.create(data);
+    emitDomainUpdate({ domain: 'warehouse', action: 'created', id: created.id, actorId: req.user?.id || null });
     const full = await InventoryItem.findByPk(created.id, { include: ITEM_INCLUDES });
     res.status(201).json({ success: true, data: full || created });
   } catch (err) { next(err); }
 });
 
-router.put('/:id', authenticate, authorize('admin', 'manager', 'tech'), validateIdParam, validateInventoryItem, async (req, res, next) => {
+router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, validateInventoryItemUpdate, async (req, res, next) => {
   try {
     const item = await InventoryItem.findByPk(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Not found' });
@@ -484,22 +492,24 @@ router.put('/:id', authenticate, authorize('admin', 'manager', 'tech'), validate
     }
 
     await item.update(data);
+    emitDomainUpdate({ domain: 'warehouse', action: 'updated', id: item.id, actorId: req.user?.id || null });
     const full = await InventoryItem.findByPk(item.id, { include: ITEM_INCLUDES });
     res.json({ success: true, data: full || item });
   } catch (err) { next(err); }
 });
 
-router.delete('/:id', authenticate, authorize('admin', 'manager'), validateIdParam, async (req, res, next) => {
+router.delete('/:id', authorize('admin', 'manager'), validateIdParam, async (req, res, next) => {
   try {
     const item = await InventoryItem.findByPk(req.params.id);
     if (!item) return res.status(404).json({ success: false, message: 'Item not found' });
 
     await item.update({ is_active: false });
+    emitDomainUpdate({ domain: 'warehouse', action: 'deactivated', id: item.id, actorId: req.user?.id || null });
     res.json({ success: true, data: { id: item.id, is_active: false } });
   } catch (err) { next(err); }
 });
 
-router.post('/:id/movement', authenticate, authorize('admin', 'manager', 'tech'), validateIdParam, validateStockMovement, async (req, res, next) => {
+router.post('/:id/movement', authorize('admin', 'manager', 'tech'), validateIdParam, validateStockMovement, async (req, res, next) => {
   const transaction = await sequelize.transaction();
 
   try {
@@ -521,6 +531,36 @@ router.post('/:id/movement', authenticate, authorize('admin', 'manager', 'tech')
         await transaction.rollback();
         return res.status(404).json({ success: false, message: 'Destination warehouse location not found' });
       }
+    }
+
+    let resolvedSimulatorId = null;
+    if (req.body?.simulator_id !== undefined && req.body?.simulator_id !== null && req.body?.simulator_id !== '') {
+      const simId = Number(req.body.simulator_id);
+      if (!Number.isInteger(simId) || simId <= 0) {
+        await transaction.rollback();
+        return res.status(400).json({ success: false, message: 'simulator_id must be a positive integer.' });
+      }
+      const sim = await Simulator.findByPk(simId, { attributes: ['id'], transaction });
+      if (!sim) {
+        await transaction.rollback();
+        return res.status(404).json({ success: false, message: 'Simulator not found.' });
+      }
+      resolvedSimulatorId = simId;
+    }
+
+    let resolvedMaintId = null;
+    if (req.body?.maintenance_record_id !== undefined && req.body?.maintenance_record_id !== null && req.body?.maintenance_record_id !== '') {
+      const maintId = Number(req.body.maintenance_record_id);
+      if (!Number.isInteger(maintId) || maintId <= 0) {
+        await transaction.rollback();
+        return res.status(400).json({ success: false, message: 'maintenance_record_id must be a positive integer.' });
+      }
+      const maint = await MaintenanceRecord.findByPk(maintId, { attributes: ['id'], transaction });
+      if (!maint) {
+        await transaction.rollback();
+        return res.status(404).json({ success: false, message: 'Maintenance record not found.' });
+      }
+      resolvedMaintId = maintId;
     }
 
     const fromLabel = item.location
@@ -549,8 +589,8 @@ router.post('/:id/movement', authenticate, authorize('admin', 'manager', 'tech')
     const movement = await StockMovement.create({
       item_id: item.id,
       user_id: req.user.id,
-      simulator_id: req.body?.simulator_id && Number.isInteger(Number(req.body.simulator_id)) ? Number(req.body.simulator_id) : null,
-      maintenance_record_id: req.body?.maintenance_record_id && Number.isInteger(Number(req.body.maintenance_record_id)) ? Number(req.body.maintenance_record_id) : null,
+      simulator_id: resolvedSimulatorId,
+      maintenance_record_id: resolvedMaintId,
       type,
       quantity: transition.stored_quantity,
       quantity_before: transition.qty_before,
@@ -574,6 +614,7 @@ router.post('/:id/movement', authenticate, authorize('admin', 'manager', 'tech')
     await item.update(itemUpdate, { transaction });
 
     await transaction.commit();
+    emitDomainUpdate({ domain: 'warehouse', action: 'movement-logged', id: item.id, movementType: type, actorId: req.user?.id || null });
 
     // Automated Low Stock & AOG Warning (persisted first so emitted socket rows carry real id & created_at)
     const minStock = Number(item.min_stock) || 0;
@@ -651,7 +692,7 @@ router.post('/:id/movement', authenticate, authorize('admin', 'manager', 'tech')
 });
 
 // POST /warehouse/:id/restock-task — create an operational restock task for an item
-router.post('/:id/restock-task', authenticate, authorize('admin', 'manager', 'tech'), validateIdParam, async (req, res, next) => {
+router.post('/:id/restock-task', authorize('admin', 'manager', 'tech'), validateIdParam, async (req, res, next) => {
   try {
     const item = await InventoryItem.findByPk(req.params.id, { include: ITEM_INCLUDES });
     if (!item || !item.is_active) {
@@ -684,6 +725,7 @@ router.post('/:id/restock-task', authenticate, authorize('admin', 'manager', 'te
       due_date: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000)
     });
 
+    emitDomainUpdate({ domain: 'tasks', action: 'created', id: task.id, actorId: req.user?.id || null });
     res.status(201).json({ success: true, data: task });
   } catch (err) { next(err); }
 });
@@ -691,8 +733,8 @@ router.post('/:id/restock-task', authenticate, authorize('admin', 'manager', 'te
 router.get('/:id/movements', validateIdParam, parseDateFilter, async (req, res, next) => {
   try {
     const { from, to } = req.dateRange;
-    const rawLimit = req.query.limit !== undefined ? parseInt(req.query.limit, 10) : null;
-    const limit = rawLimit && rawLimit > 0 ? Math.min(100, rawLimit) : undefined;
+    const rawLimit = req.query.limit !== undefined ? parseInt(req.query.limit, 10) : 100;
+    const limit = Number.isInteger(rawLimit) && rawLimit > 0 ? Math.min(500, rawLimit) : 100;
 
     const where = { item_id: req.params.id };
     if (from || to) {

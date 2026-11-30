@@ -31,6 +31,7 @@ export class AdminAuditLogsComponent implements OnInit, OnDestroy {
 
   private destroy$ = new Subject<void>();
   private searchTrigger$ = new Subject<void>();
+  private loadSeq = 0;
 
   logs: any[] = [];
   users: any[] = [];
@@ -111,7 +112,7 @@ export class AdminAuditLogsComponent implements OnInit, OnDestroy {
   }
 
   loadUsersForFilter(): void {
-    this.api.get<any>('/admin/users', { page: 1, limit: 250 }).subscribe({
+    this.api.get<any>('/admin/users', { page: 1, limit: 250 }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         this.users = res.data?.items || [];
         this.cdr.markForCheck();
@@ -123,6 +124,7 @@ export class AdminAuditLogsComponent implements OnInit, OnDestroy {
   loadLogs(): void {
     this.syncExportParams();
     this.loading = true;
+    const seq = ++this.loadSeq;
     const params: Record<string, any> = {
       page: this.page,
       limit: this.pageSize,
@@ -136,8 +138,9 @@ export class AdminAuditLogsComponent implements OnInit, OnDestroy {
     if (fromStr) params['from'] = fromStr;
     if (toStr) params['to'] = toStr;
 
-    this.api.get<any>('/admin/audit-logs', params).subscribe({
+    this.api.get<any>('/admin/audit-logs', params).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
+        if (seq !== this.loadSeq) return;
         const d = res.data || {};
         this.logs = d.items || [];
         this.total = Number(d.total) || 0;
@@ -152,6 +155,7 @@ export class AdminAuditLogsComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
       error: (err: any) => {
+        if (seq !== this.loadSeq) return;
         this.loading = false;
         this.toast.error(err?.error?.message || 'Failed to load audit logs.');
         this.cdr.markForCheck();

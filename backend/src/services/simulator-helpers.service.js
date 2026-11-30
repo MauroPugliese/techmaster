@@ -428,6 +428,10 @@ function computeSimulatorTelemetry(sim, { sorties = [], maintenance = [], qtgRec
       id: activeSortie.id,
       sortie_code: activeSortie.sortie_code,
       title: activeSortie.title,
+      mission_name: activeSortie.mission_name || null,
+      instructor_name: activeSortie.instructor_name || null,
+      pilot_name: activeSortie.pilot_name || null,
+      copilot_name: activeSortie.copilot_name || null,
       customer_operator: activeSortie.customer_operator,
       start_date: activeSortie.start_date,
       end_date: activeSortie.end_date
@@ -436,6 +440,10 @@ function computeSimulatorTelemetry(sim, { sorties = [], maintenance = [], qtgRec
       id: nextSortie.id,
       sortie_code: nextSortie.sortie_code,
       title: nextSortie.title,
+      mission_name: nextSortie.mission_name || null,
+      instructor_name: nextSortie.instructor_name || null,
+      pilot_name: nextSortie.pilot_name || null,
+      copilot_name: nextSortie.copilot_name || null,
       customer_operator: nextSortie.customer_operator,
       start_date: nextSortie.start_date,
       end_date: nextSortie.end_date
@@ -572,7 +580,7 @@ function normalizeHhMm(value, fallback = '00:00') {
  * Computes active testing session duration in minutes between start and end HH:MM.
  * Returns 0 when idle ("00:00" on either boundary or equal start/end).
  */
-function computeTestingDurationMinutes(startHhMm, endHhMm) {
+function computeTestingDurationMinutes(startHhMm, endHhMm, { usageStatus = null, allowMidnight = false } = {}) {
   const start = normalizeHhMm(startHhMm, '00:00');
   const end = normalizeHhMm(endHhMm, '00:00');
   if (start === '00:00' && end === '00:00') return 0;
@@ -581,7 +589,9 @@ function computeTestingDurationMinutes(startHhMm, endHhMm) {
   const [eh, em] = end.split(':').map(Number);
   const startMin = sh * 60 + sm;
   const endMin = eh * 60 + em;
-  if (end === '00:00' || start === '00:00') return 0;
+  if (startMin === endMin) return 0;
+  const midnightOk = allowMidnight || String(usageStatus || '').toUpperCase() === 'IN_USE';
+  if (!midnightOk && (end === '00:00' || start === '00:00')) return 0;
   if (endMin >= startMin) return endMin - startMin;
   return (24 * 60 - startMin) + endMin;
 }
@@ -738,7 +748,7 @@ function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
             display_end_time: rawEndTime,
             continued_from_prev_day: false,
             continues_next_day: crossesMidnight,
-            duration_minutes: computeTestingDurationMinutes(startTime, rawEndTime),
+            duration_minutes: computeTestingDurationMinutes(startTime, rawEndTime, { usageStatus: 'IN_USE' }),
             mission_name: e.mission_name,
             instructor_name: e.instructor_name,
             pilot_name: e.pilot_name,

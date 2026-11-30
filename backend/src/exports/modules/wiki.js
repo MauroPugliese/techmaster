@@ -77,7 +77,8 @@ module.exports = {
         { model: WikiCategory, as: 'category', attributes: ['id', 'name'] },
         { model: User, as: 'author', attributes: ['first_name', 'last_name'] }
       ],
-      order: [['is_pinned', 'DESC'], ['view_count', 'DESC'], ['updated_at', 'DESC']]
+      order: [['is_pinned', 'DESC'], ['view_count', 'DESC'], ['updated_at', 'DESC']],
+      limit: 2000
     });
 
     const normTag = tag && String(tag).trim() ? String(tag).trim().toLowerCase() : '';

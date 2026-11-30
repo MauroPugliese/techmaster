@@ -4,8 +4,6 @@
 # Disables the automatic override file and adds production hardening.
 # =============================================================================
 
-version: "3.9"
-
 services:
 
   db:
@@ -24,17 +22,18 @@ services:
       replicas: 1
       resources:
         limits:
-          memory: 512M
+          memory: 768M
           cpus:   "0.75"
       restart_policy:
         condition: on-failure
         delay:     5s
         max_attempts: 3
-    # Read-only filesystem in production (logs go to Docker logging driver)
+    environment:
+      HOME: /tmp
+    # Read-only filesystem in production (/app/logs backed by named volume)
     read_only: true
     tmpfs:
-      - /tmp
-      - /app/logs
+      - /tmp:size=64m,mode=1777
 
   frontend:
     deploy:
@@ -45,6 +44,6 @@ services:
           cpus:   "0.25"
     read_only: true
     tmpfs:
-      - /tmp
-      - /var/cache/nginx
-      - /var/run
+      - /tmp:size=64m,mode=1777
+      - /var/cache/nginx:size=32m,mode=1777
+      - /var/run:size=16m,mode=1777

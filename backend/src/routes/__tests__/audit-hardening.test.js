@@ -10,16 +10,24 @@
 // =============================================================================
 const test = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const ExcelJS = require('exceljs');
 const PizZip = require('pizzip');
 
 const { authorize } = require('../../middleware/auth.middleware');
-const { parseDateFilter } = require('../../middleware/error.middleware');
+const { errorHandler, parseDateFilter } = require('../../middleware/error.middleware');
 const { validateLogin } = require('../../middleware/validation.middleware');
-const { buildWorkbook } = require('../../exports/renderers/xlsx.renderer');
+const { buildWorkbook, sanitizeExcelText } = require('../../exports/renderers/xlsx.renderer');
 const { buildDocxBuffer } = require('../../exports/renderers/docx.renderer');
+const { buildTemplateDataTable } = require('../../exports/renderers/docx-xml-helpers');
 const { normalizeSpec } = require('../../exports/core/export.service');
-const { buildTemplateData } = require('../../exports/core/planned-daily-template.service');
+const { isHighPriorityTable } = require('../../exports/core/helpers');
+const { buildTemplateData, isValidIsoDate, renderTemplateDocx } = require('../../exports/core/planned-daily-template.service');
+const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
+const { sanitizeTaskPayload } = require('../../services/task-payload.service');
+const { User } = require('../../models');
+const usersExport = require('../../exports/modules/users');
 
 function createMockRes() {
   return {
@@ -269,4 +277,223 @@ test('docx.renderer preserves wiki-article executiveBrief and never duplicates e
   assert.ok(chartXml.includes('Primary Embedded Chart'), 'First chart must populate chart1.xml');
   assert.ok(!docXml.includes('Primary Embedded Chart'), 'Embedded primary chart must not be duplicated as table in document.xml');
   assert.ok(docXml.includes('Secondary Breakdown Chart'), 'Second chart must render as compact breakdown table');
+});
+
+test('xlsx.renderer sanitizeExcelText neutralizes hybrid +1m+HYPERLINK formulas and escapes headers/total labels', async () => {
+  assert.equal(sanitizeExcelText('+1m+HYPERLINK("http://evil","x")'), '\'+1m+HYPERLINK("http://evil","x")');
+  assert.equal(sanitizeExcelText('=CMD("calc")'), '\'=CMD("calc")');
+  assert.equal(sanitizeExcelText('@SUM(A1)'), '\'@SUM(A1)');
+  assert.equal(sanitizeExcelText('-1+2'), '\'-1+2');
+
+  // Legitimate signed metric deltas must stay unescaped
+  assert.equal(sanitizeExcelText('+12.5%'), '+12.5%');
+  assert.equal(sanitizeExcelText('-4.2 h'), '-4.2 h');
+  assert.equal(sanitizeExcelText('+10 u'), '+10 u');
+
+  const spec = normalizeSpec({
+    moduleKey: 'maintenance',
+    title: 'Header Injection Safety',
+    pages: [
+      {
+        title: 'Data',
+        blocks: [
+          {
+            type: 'table',
+            table: {
+              name: 'Header Check',
+              columns: [
+                { key: 'name', header: '=HYPERLINK("http://evil","Click")', type: 'text', total: 'label', totalLabel: '=SUM(B2:B9)' },
+                { key: 'count', header: '@COUNT', type: 'number', total: 'sum' }
+              ],
+              rows: [{ name: '+1m+HYPERLINK("x")', count: 5 }]
+            }
+          }
+        ]
+      }
+    ]
+  });
+
+  const wb = buildWorkbook(spec);
+  const buf = await wb.xlsx.writeBuffer();
+  const parsed = new ExcelJS.Workbook();
+  await parsed.xlsx.load(buf);
+  const ws = parsed.getWorksheet('Header Check');
+  assert.ok(ws);
+  assert.equal(ws.getCell('A1').value, '\'=HYPERLINK("http://evil","Click")');
+  assert.equal(ws.getCell('B1').value, '\'@COUNT');
+  assert.equal(ws.getCell('A2').value, '\'+1m+HYPERLINK("x")');
+  assert.equal(ws.getCell('A3').value, '\'=SUM(B2:B9)');
+});
+
+test('docx buildTemplateDataTable scales wide tables (>=17 columns) without negative or sub-200 widths', () => {
+  const cols = Array.from({ length: 20 }, (_, i) => ({
+    key: `c${i}`,
+    header: `Col ${i + 1}`,
+    type: 'text',
+    width: 60
+  }));
+  const row = {};
+  cols.forEach((c, i) => { row[c.key] = `V${i}`; });
+
+  const xml = buildTemplateDataTable({ name: 'Wide Table', columns: cols, rows: [row] }, { totalWidthDxa: 9810 });
+  const gridWidths = [...xml.matchAll(/<w:gridCol w:w="(-?\d+)"/g)].map((m) => Number(m[1]));
+  const cellWidths = [...xml.matchAll(/<w:tcW w:w="(-?\d+)"/g)].map((m) => Number(m[1]));
+
+  assert.equal(gridWidths.length, 20);
+  assert.ok(gridWidths.every((w) => w >= 200), `Expected all gridCol widths >= 200, got ${gridWidths.join(',')}`);
+  assert.ok(cellWidths.every((w) => w >= 200), `Expected all tcW widths >= 200`);
+});
+
+test('errorHandler maps SequelizeForeignKeyConstraintError to 409 and honors err.statusCode', () => {
+  const fkRes = createMockRes();
+  const fkErr = Object.assign(new Error('FK constraint violation'), {
+    name: 'SequelizeForeignKeyConstraintError',
+    parent: { errno: 1451 }
+  });
+  errorHandler(fkErr, { method: 'DELETE', path: '/api/simulators/99' }, fkRes, () => {});
+  assert.equal(fkRes.statusCode, 409);
+  assert.equal(fkRes.body?.success, false);
+
+  const statusCodeRes = createMockRes();
+  const notFoundErr = Object.assign(new Error('Template missing'), { statusCode: 404 });
+  errorHandler(notFoundErr, { method: 'GET', path: '/api/export/missing' }, statusCodeRes, () => {});
+  assert.equal(statusCodeRes.statusCode, 404);
+  assert.equal(statusCodeRes.body?.message, 'Template missing');
+});
+
+test('planned-daily-template enforces strict calendar dates and bundles DOCX templates inside exports/templates', async () => {
+  assert.equal(isValidIsoDate('2026-11-30'), true);
+  assert.equal(isValidIsoDate('2028-02-29'), true, 'Leap day Feb 29 2028 must be valid');
+  assert.equal(isValidIsoDate('2026-99-99'), false);
+  assert.equal(isValidIsoDate('2026-02-29'), false, 'Non-leap Feb 29 2026 must be rejected');
+  assert.equal(isValidIsoDate('2026-04-31'), false, 'Apr 31 must be rejected');
+  assert.equal(isValidIsoDate('not-a-date'), false);
+
+  const tplDir = path.resolve(__dirname, '../../exports/templates');
+  assert.equal(fs.existsSync(path.join(tplDir, 'maintenance_daily_checklist.docx')), true);
+  assert.equal(fs.existsSync(path.join(tplDir, 'maintenance_daily_report.docx')), true);
+
+  const data = buildTemplateData([], '2026-11-30', { first_name: 'Audit', last_name: 'Runner' });
+  const docxBuf = await renderTemplateDocx('checklist', data);
+  assert.ok(Buffer.isBuffer(docxBuf) && docxBuf.length > 1000, 'Bundled checklist template must render cleanly');
+});
+
+test('isHighPriorityTable normalizes boolean true and "high" identically in XLSX sheet ordering', () => {
+  assert.equal(isHighPriorityTable({ priority: true }), true);
+  assert.equal(isHighPriorityTable({ priority: 'high' }), true);
+  assert.equal(isHighPriorityTable({}), false);
+
+  const spec = normalizeSpec({
+    moduleKey: 'tasks',
+    title: 'Table Priority Sort',
+    tables: [
+      { name: 'Secondary Sheet', columns: [{ key: 'a', header: 'A', type: 'text' }], rows: [{ a: '1' }] },
+      { name: 'Priority Sheet', priority: true, columns: [{ key: 'b', header: 'B', type: 'text' }], rows: [{ b: '2' }] }
+    ]
+  });
+
+  const wb = buildWorkbook(spec);
+  assert.equal(wb.worksheets[0].name, 'Priority Sheet');
+});
+
+test('computeTestingDurationMinutes handles midnight boundaries when IN_USE or allowMidnight is set', () => {
+  assert.equal(computeTestingDurationMinutes('00:00', '02:00', { usageStatus: 'IN_USE' }), 120);
+  assert.equal(computeTestingDurationMinutes('22:00', '00:00', { allowMidnight: true }), 120);
+  assert.equal(computeTestingDurationMinutes('00:00', '02:00'), 0);
+  assert.equal(computeTestingDurationMinutes('00:00', '00:00', { allowMidnight: true }), 0);
+});
+
+test('sanitizeTaskPayload preserves existing completed_at when editing an already DONE task', () => {
+  const existingDone = sanitizeTaskPayload(
+    { status: 'DONE', title: 'Keep original timestamp' },
+    { existingStatus: 'DONE', existingCompletedAt: '2026-11-01T10:00:00.000Z' }
+  );
+  assert.equal(existingDone.error, null);
+  assert.equal(Object.prototype.hasOwnProperty.call(existingDone.data, 'completed_at'), false);
+
+  const newlyDone = sanitizeTaskPayload(
+    { status: 'DONE', title: 'Transition to DONE' },
+    { existingStatus: 'IN_PROGRESS', existingCompletedAt: null }
+  );
+  assert.equal(newlyDone.error, null);
+  assert.ok(newlyDone.data.completed_at instanceof Date);
+});
+
+test('users export recognizes MANAGER as privileged and removes stale SUPERVISOR checks', async () => {
+  const originalFindAll = User.findAll;
+  User.findAll = async () => ([
+    { id: 1, role_id: 1, username: 'adm', email: 'a@x.test', first_name: 'Ada', last_name: 'Admin', department: 'Ops', job_title: 'Admin', phone: '', is_active: true, last_login: new Date(), created_at: new Date(), role: { id: 1, name: 'admin' } },
+    { id: 2, role_id: 2, username: 'mgr', email: 'm@x.test', first_name: 'Marco', last_name: 'Manager', department: 'Ops', job_title: 'Lead', phone: '', is_active: true, last_login: new Date(), created_at: new Date(), role: { id: 2, name: 'manager' } },
+    { id: 3, role_id: 3, username: 'tec', email: 't@x.test', first_name: 'Tania', last_name: 'Tech', department: 'Maint', job_title: 'Eng', phone: '', is_active: true, last_login: new Date(), created_at: new Date(), role: { id: 3, name: 'tech' } },
+    { id: 4, role_id: 4, username: 'vwr', email: 'v@x.test', first_name: 'Victor', last_name: 'Viewer', department: 'QA', job_title: 'Auditor', phone: '', is_active: true, last_login: new Date(), created_at: new Date(), role: { id: 4, name: 'viewer' } }
+  ]);
+
+  try {
+    const built = await usersExport.build({ query: {} });
+    const serialized = JSON.stringify(built);
+    assert.equal(serialized.includes('SUPERVISOR'), false, 'Export spec must not reference legacy SUPERVISOR role');
+
+    const privHighlight = built.coverHighlights.find((h) => h.label === 'Privileged Roles');
+    assert.equal(privHighlight?.value, '2', 'ADMIN + MANAGER must count as 2 privileged accounts');
+
+    const dirTable = built.tables.find((t) => t.name === 'Authorized Accounts Directory');
+    const mgrRow = dirTable?.rows.find((r) => r.username === '@mgr');
+    assert.equal(mgrRow?.role, 'MANAGER');
+    assert.equal(mgrRow?.role_tone, 'warning');
+  } finally {
+    User.findAll = originalFindAll;
+  }
+});
+
+test('frontend container startup config: nginx quotes brace regexes, prod tmpfs uses mode=1777, and angular disables inlineCritical', () => {
+  const repoRoot = path.resolve(__dirname, '../../../..');
+
+  // 1. Every Nginx regex location containing { or } must quote the pattern
+  const nginxConf = fs.readFileSync(path.join(repoRoot, 'frontend/nginx.conf'), 'utf8');
+  const locationLines = nginxConf.split(/\r?\n/).filter((line) => /^\s*location\s+~\*?\s+/.test(line));
+  assert.ok(locationLines.length > 0, 'Expected regex location blocks in frontend/nginx.conf');
+  for (const line of locationLines) {
+    const match = line.match(/^\s*location\s+~\*?\s+(.+?)\s*\{\s*$/);
+    assert.ok(match, `Unexpected regex location syntax: ${line.trim()}`);
+    const pattern = match[1].trim();
+    if (pattern.includes('{') || pattern.includes('}')) {
+      const isQuoted =
+        (pattern.startsWith('"') && pattern.endsWith('"')) ||
+        (pattern.startsWith("'") && pattern.endsWith("'"));
+      assert.equal(isQuoted, true, `Nginx regex containing braces must be quoted: ${line.trim()}`);
+    }
+  }
+
+  // 2. Every tmpfs entry in docker-compose.prod.yml must allow non-root writes (mode=1777)
+  const prodCompose = fs.readFileSync(path.join(repoRoot, 'docker-compose.prod.yml'), 'utf8');
+  const lines = prodCompose.split(/\r?\n/);
+  const tmpfsEntries = [];
+  let inTmpfs = false;
+  let tmpfsIndent = 0;
+  for (const line of lines) {
+    if (!line.trim() || line.trim().startsWith('#')) continue;
+    const indent = line.match(/^(\s*)/)[1].length;
+    if (/^\s*tmpfs:\s*$/.test(line)) {
+      inTmpfs = true;
+      tmpfsIndent = indent;
+      continue;
+    }
+    if (inTmpfs) {
+      if (indent <= tmpfsIndent) {
+        inTmpfs = false;
+      } else if (/^\s*-\s+/.test(line)) {
+        tmpfsEntries.push(line.trim());
+      }
+    }
+  }
+  assert.ok(tmpfsEntries.length >= 4, 'Expected backend and frontend tmpfs entries in docker-compose.prod.yml');
+  for (const entry of tmpfsEntries) {
+    assert.match(entry, /mode=1777/, `tmpfs entry must set mode=1777 for non-root containers: ${entry}`);
+  }
+
+  // 3. Angular production build must disable inlineCritical so CSP script-src 'self' is respected
+  const angularJson = JSON.parse(fs.readFileSync(path.join(repoRoot, 'frontend/angular.json'), 'utf8'));
+  const prodOpt = angularJson?.projects?.smart?.architect?.build?.configurations?.production?.optimization;
+  assert.equal(typeof prodOpt, 'object', 'Expected object optimization config in angular.json');
+  assert.equal(prodOpt?.styles?.inlineCritical, false, 'Expected styles.inlineCritical === false');
 });

@@ -313,6 +313,8 @@ pre     { padding: 16px; overflow-x: auto; }
   transition: var(--transition);
   border-radius: var(--radius-md);
   margin: 4px 8px;
+  text-decoration: none;
+  color: inherit;
 
   &:hover { background: rgba(255,255,255,0.06); }
 
@@ -563,6 +565,11 @@ pre     { padding: 16px; overflow-x: auto; }
   transition: var(--transition);
   white-space: nowrap;
 
+  &:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .btn-icon {
@@ -570,6 +577,14 @@ pre     { padding: 16px; overflow-x: auto; }
     font-style: normal;
     font-size: 18px;
   }
+}
+
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:not([tabindex="-1"]):focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
 }
 
 .btn-primary {

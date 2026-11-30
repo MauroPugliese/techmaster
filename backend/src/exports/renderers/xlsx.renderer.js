@@ -16,7 +16,7 @@ const {
 } = require('../core/branding');
 const { resolveTheme } = require('../core/themes');
 const { collectSpecData } = require('../core/spec-collector');
-const { str, toNumber, resolveBadgeTone, FORMAT_META } = require('../core/helpers');
+const { str, toNumber, resolveBadgeTone, isHighPriorityTable, FORMAT_META } = require('../core/helpers');
 
 const F_DISP = OFFICE_FONTS.xlsx.display;
 const F_BODY = OFFICE_FONTS.xlsx.body;
@@ -264,7 +264,7 @@ function writeDataTableSheet(wb, sheetName, table, spec, theme) {
       const isNumCol = col.type === 'number' || col.type === 'currency' || col.type === 'percent';
 
       if (col.total === 'label' || (cIdx === 0 && !col.total && !labelPlaced)) {
-        cell.value = col.totalLabel || `TOTAL (${rows.length})`;
+        cell.value = sanitizeExcelText(col.totalLabel || `TOTAL (${rows.length})`);
         labelPlaced = true;
       } else if (col.total === 'sum') {
         cell.value = { formula: `SUM(${colLet}2:${colLet}${lastDataRow})` };
@@ -533,7 +533,7 @@ function buildWorkbook(spec) {
 
   // 1. Primary Data Tables FIRST — immediate rows & columns starting at Row 1
   const tables = [...(data.tables || [])].sort(
-    (a, b) => (a.priority === 'high' ? 0 : 1) - (b.priority === 'high' ? 0 : 1)
+    (a, b) => (isHighPriorityTable(a) ? 0 : 1) - (isHighPriorityTable(b) ? 0 : 1)
   );
   tables.forEach((table, idx) => {
     writeDataTableSheet(wb, uniqueSheetName(wb, table.name, idx), table, spec, theme);

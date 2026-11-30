@@ -278,7 +278,7 @@
               <td class="text-sm text-muted" *ngIf="showTableField('updated_at')">{{a.updated_at | date:'MMM d, y'}}</td>
               <td *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
                 <div class="tbl-actions">
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditor(a)" title="Edit">
+                  <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditor(a)" title="Edit">
                     <span class="btn-icon">edit</span>
                   </button>
                   <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="togglePin(a, $event)" [title]="a.is_pinned ? 'Unpin' : 'Pin'">
@@ -303,7 +303,7 @@
           <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary" (click)="clearAllFilters()">
             Clear Filters
           </button>
-          <button type="button" class="btn btn-primary" (click)="openEditor(null)">
+          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openEditor(null)">
             <span class="btn-icon">add</span> Create Document
           </button>
         </div>

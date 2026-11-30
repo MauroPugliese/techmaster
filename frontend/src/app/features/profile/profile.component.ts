@@ -259,7 +259,8 @@ export class ProfileComponent implements OnInit, OnDestroy {
     const confirmed = await this.confirm.confirm(
       `This will revoke ${countLabel} across every device and sign you out now.`,
       'Sign Out All Devices',
-      true
+      true,
+      { confirmLabel: 'Sign Out All', confirmIcon: 'logout' }
     );
     if (!confirmed) return;
 

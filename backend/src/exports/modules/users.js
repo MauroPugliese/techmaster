@@ -14,6 +14,7 @@ const { COLORS } = require('../core/branding');
 
 const ROLE_COLORS = {
   ADMIN:      COLORS.navy,
+  MANAGER:    COLORS.accent,
   SUPERVISOR: COLORS.accent,
   OPERATOR:   COLORS.teal,
   TECH:       COLORS.cyan,
@@ -34,7 +35,7 @@ function buildIamAlerts(dormantCount, inactiveCount, privilegedCount, total) {
   if (privilegedCount > 0 && privShare > 35) {
     alerts.push({
       severity: 'warning',
-      title: `Elevated Privilege Density: ${fmtPercent(privShare, 1)} Hold ADMIN / SUPERVISOR Roles`,
+      title: `Elevated Privilege Density: ${fmtPercent(privShare, 1)} Hold ADMIN / MANAGER Roles`,
       detail: `${fmtNumber(privilegedCount)} privileged accounts identified. Apply least-privilege RBAC review.`
     });
   }
@@ -71,7 +72,8 @@ module.exports = {
     const allUsers = await User.findAll({
       attributes: ['id', 'role_id', 'username', 'email', 'first_name', 'last_name', 'department', 'job_title', 'phone', 'is_active', 'last_login', 'created_at'],
       include: [{ model: Role, as: 'role', attributes: ['id', 'name', 'description'] }],
-      order: [['last_name', 'ASC'], ['first_name', 'ASC']]
+      order: [['last_name', 'ASC'], ['first_name', 'ASC']],
+      limit: 5000
     });
 
     const roleFilter = role_id || role;
@@ -116,7 +118,7 @@ module.exports = {
       const dept = u.department && String(u.department).trim() ? String(u.department).trim() : 'Unassigned';
       const isActive = Boolean(u.is_active);
       const isDormant = !u.last_login;
-      const isPriv = roleName === 'ADMIN' || roleName === 'SUPERVISOR';
+      const isPriv = roleName === 'ADMIN' || roleName === 'MANAGER';
 
       byRole[roleName] = (byRole[roleName] || 0) + 1;
       byDept[dept] = (byDept[dept] || 0) + 1;
@@ -131,7 +133,7 @@ module.exports = {
         username: `@${u.username}`,
         email: dash(u.email),
         role: roleName,
-        role_tone: roleName === 'ADMIN' ? 'danger' : (roleName === 'SUPERVISOR' ? 'warning' : 'info'),
+        role_tone: roleName === 'ADMIN' ? 'danger' : (roleName === 'MANAGER' ? 'warning' : 'info'),
         department: dept,
         job_title: dash(u.job_title),
         phone: dash(u.phone),
@@ -152,7 +154,7 @@ module.exports = {
       .sort((a, b) => b.total - a.total)
       .map((r) => ({
         role: r.role,
-        role_tone: r.role === 'ADMIN' ? 'danger' : (r.role === 'SUPERVISOR' ? 'warning' : 'info'),
+        role_tone: r.role === 'ADMIN' ? 'danger' : (r.role === 'MANAGER' ? 'warning' : 'info'),
         total: r.total,
         active: r.active,
         dormant: r.dormant,
@@ -235,7 +237,7 @@ module.exports = {
             items: [
               { label: 'Total Accounts', value: fmtNumber(total), rawValue: total, sublabel: `${deptTop.length} departments`, tone: 'primary' },
               { label: 'Active Status Rate', value: fmtPercent(activeRate, 1), rawValue: activeRate, numFmt: '0.0"%"', sublabel: `${fmtNumber(active)} active / ${fmtNumber(inactive)} disabled`, tone: 'success' },
-              { label: 'Privileged Accounts', value: fmtNumber(privileged), rawValue: privileged, sublabel: 'ADMIN + SUPERVISOR tiers', tone: pct(privileged, total) > 35 ? 'warning' : 'info' },
+              { label: 'Privileged Accounts', value: fmtNumber(privileged), rawValue: privileged, sublabel: 'ADMIN + MANAGER tiers', tone: pct(privileged, total) > 35 ? 'warning' : 'info' },
               { label: 'Dormant (No Login)', value: fmtNumber(neverLoggedIn), rawValue: neverLoggedIn, sublabel: 'Zero recorded sign-ins', tone: neverLoggedIn > 0 ? 'warning' : 'success' }
             ]
           },

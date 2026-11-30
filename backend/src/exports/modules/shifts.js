@@ -75,8 +75,8 @@ module.exports = {
     const where = {};
     if (range.from || range.to) {
       where.date = {};
-      if (range.from) where.date[Op.gte] = range.from.toISOString().slice(0, 10);
-      if (range.to) where.date[Op.lte] = range.to.toISOString().slice(0, 10);
+      if (range.from) where.date[Op.gte] = range.fromYmd || range.from.toISOString().slice(0, 10);
+      if (range.to) where.date[Op.lte] = range.toYmd || range.to.toISOString().slice(0, 10);
     }
     if (date) where.date = date;
     if (status) where.status = status;
@@ -101,7 +101,8 @@ module.exports = {
         },
         { model: User, as: 'supervisor', attributes: ['first_name', 'last_name'] }
       ],
-      order: [['date', 'DESC'], ['id', 'DESC']]
+      order: [['date', 'DESC'], ['id', 'DESC']],
+      limit: 3000
     });
 
     const searchQ = search && String(search).trim() ? String(search).trim().toLowerCase() : '';

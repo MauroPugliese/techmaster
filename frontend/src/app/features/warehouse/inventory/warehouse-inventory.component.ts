@@ -73,6 +73,7 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
   private destroy$ = new Subject<void>();
   private searchInput$ = new Subject<string>();
   private initialized = false;
+  private loadSeq = 0;
   Math = Math;
 
   items: InventoryItem[] = [];
@@ -230,8 +231,10 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
       search: this.search.trim()
     });
 
-    this.api.get<any>('/warehouse', params).subscribe({
+    const seq = ++this.loadSeq;
+    this.api.get<any>('/warehouse', params).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
+        if (seq !== this.loadSeq) return;
         this.items = r?.data?.items || r?.data || [];
         this.total = r?.data?.total ?? this.items.length;
         const visibleIds = new Set(this.items.map(i => i.id));
@@ -240,6 +243,7 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
         this.cdr.markForCheck();
       },
       error: () => {
+        if (seq !== this.loadSeq) return;
         this.loading = false;
         this.cdr.markForCheck();
       }
@@ -396,7 +400,9 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
     const count = this.selectedIds.size;
     const ok = await this.confirm.confirm(
       `Archive ${count} selected inventory item${count > 1 ? 's' : ''}? They will leave active inventory.`,
-      'Bulk Archive Items'
+      'Bulk Archive Items',
+      true,
+      { confirmLabel: 'Archive', confirmIcon: 'inventory_2' }
     );
     if (!ok) return;
     this.runBulkAction('deactivate', null, `${count} item${count > 1 ? 's' : ''} archived.`);
@@ -408,7 +414,7 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
       ids: [...this.selectedIds],
       action,
       value
-    }).subscribe({
+    }).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.bulkBusy = false;
         this.clearSelection();
