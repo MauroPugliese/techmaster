@@ -118,12 +118,13 @@ export class OperationsComponent implements OnInit, OnDestroy {
   viewMode: 'timeline' | 'table' | 'cards' | 'board' = 'timeline';
   timelineDate = SortieBayTimelineComponent.todayIso();
   showFleetDeck = false;
-  deckKindFilter: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'ALL' = 'ALL';
+  deckKindFilter: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' | 'ALL' = 'ALL';
   deckModeFilter: 'ALL' | SimulatorSchedulingMode = 'ALL';
   deckSimulators: Simulator[] = [];
   ffsBayCount = 0;
   testPlaceCount = 0;
   iosConsoleCount = 0;
+  procDeviceCount = 0;
   sortiesModeCount = 0;
   shiftsModeCount = 0;
   exportParams: Record<string, any> = {};
@@ -274,6 +275,8 @@ export class OperationsComponent implements OnInit, OnDestroy {
             this.todayPlantLog = data.operatingHours.TEST_PLACE;
           } else if (data?.operatingHours?.IOS_CONSOLE) {
             this.todayPlantLog = data.operatingHours.IOS_CONSOLE;
+          } else if (data?.operatingHours?.PROC_DEVICE) {
+            this.todayPlantLog = data.operatingHours.PROC_DEVICE;
           } else if (data?.operatingHours?.FFS_BAY) {
             this.todayPlantLog = data.operatingHours.FFS_BAY;
           }
@@ -300,7 +303,9 @@ export class OperationsComponent implements OnInit, OnDestroy {
   navigateToDailySheet(ev: { stationKind: string; dateIso: string }): void {
     const view = ev.stationKind === 'IOS_CONSOLE'
       ? 'ios-consoles'
-      : (ev.stationKind === 'FFS_BAY' ? 'ffs-shifts' : 'test-places');
+      : ev.stationKind === 'PROC_DEVICE'
+        ? 'proc-devices'
+        : (ev.stationKind === 'FFS_BAY' ? 'ffs-shifts' : 'test-places');
     this.router.navigate(['/simulators'], {
       queryParams: { view, date: ev.dateIso || this.timelineDate }
     });
@@ -330,7 +335,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
     return this.simStatusMeta(sim.status).label;
   }
 
-  setDeckKindFilter(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'ALL'): void {
+  setDeckKindFilter(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' | 'ALL'): void {
     if (this.deckKindFilter === kind) return;
     this.deckKindFilter = kind;
     this.recomputeDeckSimulators();
@@ -352,12 +357,14 @@ export class OperationsComponent implements OnInit, OnDestroy {
     let ffs = 0;
     let tp = 0;
     let ios = 0;
+    let pd = 0;
     let sortiesCnt = 0;
     let shiftsCnt = 0;
     for (const s of this.simulators) {
       const k = s.station_kind || 'FFS_BAY';
       if (k === 'TEST_PLACE') tp += 1;
       else if (k === 'IOS_CONSOLE') ios += 1;
+      else if (k === 'PROC_DEVICE') pd += 1;
       else ffs += 1;
 
       if (resolveSimulatorSchedulingMode(s) === 'SHIFTS') shiftsCnt += 1;
@@ -366,6 +373,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
     this.ffsBayCount = ffs;
     this.testPlaceCount = tp;
     this.iosConsoleCount = ios;
+    this.procDeviceCount = pd;
     this.sortiesModeCount = sortiesCnt;
     this.shiftsModeCount = shiftsCnt;
 

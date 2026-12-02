@@ -34,7 +34,7 @@
 /* ── Top Visual Kind Selector ─────────────────────────────────────────── */
 .kind-picker-grid {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 14px;
 }
@@ -499,7 +499,9 @@
 }
 
 @media (max-width: 720px) {
-  .kind-picker-grid,
+  .kind-picker-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
   .mode-picker-grid,
   .sched-hours-row,
   .sim-grid-4-ess,

@@ -7,12 +7,13 @@
   font-family: var(--font-sans);
 }
 
-/* ── BAR 1: Single-Row Operating Hours + Inline Status Filters ────────── */
+/* ── BAR 1: Responsive Two-Cluster Operational Toolbar + Day Setup Drawer ── */
 .daily-bar-top {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 9px 12px;
+  padding: 10px 12px;
+  overflow: visible;
 }
 
 .bar-top-row {
@@ -20,12 +21,36 @@
   align-items: center;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 10px;
+  row-gap: 8px;
+  column-gap: 12px;
+}
+
+.bar-primary-group {
+  display: flex;
+  align-items: flex-start;
+  flex-wrap: nowrap;
+  gap: 8px 10px;
+  flex: 0 1 auto;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.bar-secondary-group {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  flex: 1 1 auto;
+  min-width: 0;
+  max-width: 100%;
 }
 
 .date-nav-pill {
   display: inline-flex;
   align-items: center;
+  flex: 0 0 auto;
+  white-space: nowrap;
   gap: 3px;
   padding: 2px 4px;
   border-radius: var(--radius-md);
@@ -96,6 +121,40 @@ app-datetime-picker.daily-date-picker {
   gap: 6px;
 }
 
+.bar-actions-group {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+
+  .btn-sm {
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+}
+
+.day-setup-toggle {
+  height: 32px;
+  padding: 0 10px;
+  font-size: 0.76rem;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+
+.day-setup-drawer {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 10px;
+}
+
+.day-setup-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+}
+
 .inline-time-chip {
   display: inline-flex;
   align-items: center;
@@ -108,6 +167,8 @@ app-datetime-picker.daily-date-picker {
   font-size: 0.74rem;
   font-weight: 700;
   color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
   transition: var(--transition);
 
   .chip-lbl {
@@ -139,6 +200,8 @@ app-time-picker.row-time-picker {
   font-family: var(--font-sans);
   font-size: 0.75rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: var(--transition);
 
@@ -166,10 +229,11 @@ app-time-picker.row-time-picker {
 
 /* ── Inline Status Filter Strip ───────────────────────────────────────── */
 .inline-status-pills {
-  display: inline-flex;
+  display: flex;
   align-items: center;
   flex-wrap: wrap;
   gap: 5px;
+  min-width: 0;
 }
 
 .stat-pill {
@@ -185,6 +249,8 @@ app-time-picker.row-time-picker {
   font-family: var(--font-sans);
   font-size: 0.74rem;
   font-weight: 600;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: var(--transition);
 
@@ -235,6 +301,8 @@ app-time-picker.row-time-picker {
   font-size: 0.74rem;
   font-weight: 800;
   color: var(--blue-950);
+  white-space: nowrap;
+  flex-shrink: 0;
 }
 
 .daily-note-drawer {
@@ -277,29 +345,33 @@ app-time-picker.row-time-picker {
   align-items: center;
   flex-wrap: wrap;
   gap: 6px;
+  flex: 1 1 auto;
+  min-width: 0;
+  padding-top: 1px;
 }
 
 .shift-tab-wrap {
   display: inline-flex;
   align-items: center;
+  white-space: nowrap;
+  flex-shrink: 0;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface-raised);
   transition: var(--transition);
 
   .shift-del-btn {
-    opacity: 0;
-    width: 0;
-    padding: 0;
-    overflow: hidden;
-    transition: all 0.14s ease;
+    opacity: 0.45;
+    width: 22px;
+    padding: 0 4px 0 0;
+    flex-shrink: 0;
+    transition: opacity 0.14s ease, color 0.14s ease;
   }
 
   &:hover .shift-del-btn,
-  &.active:hover .shift-del-btn {
+  &:focus-within .shift-del-btn,
+  &.active .shift-del-btn {
     opacity: 1;
-    width: 24px;
-    padding: 4px 6px 4px 0;
   }
 
   &.active {
@@ -314,6 +386,10 @@ app-time-picker.row-time-picker {
       color: #FFFFFF;
     }
 
+    .shift-lock-ico {
+      color: #FEF3C7;
+    }
+
     .shift-del-btn { color: rgba(255, 255, 255, 0.85); }
   }
 }
@@ -323,14 +399,21 @@ app-time-picker.row-time-picker {
   align-items: center;
   gap: 6px;
   height: 30px;
-  padding: 0 11px;
+  padding: 0 10px;
   border: none;
   background: transparent;
   color: var(--blue-950);
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 800;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
+}
+
+.shift-lock-ico {
+  font-size: 13px;
+  color: #D97706;
 }
 
 .shift-count {
@@ -376,6 +459,8 @@ app-time-picker.row-time-picker {
   font-family: var(--font-sans);
   font-size: 0.76rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: var(--transition);
 
@@ -384,6 +469,16 @@ app-time-picker.row-time-picker {
   &:hover {
     background: var(--blue-50);
     border-style: solid;
+  }
+}
+
+@media (max-width: 720px) {
+  .bar-primary-group {
+    flex-wrap: wrap;
+  }
+
+  .shift-pills {
+    padding-top: 0;
   }
 }
 
@@ -686,16 +781,25 @@ app-time-picker.row-time-picker {
   }
 }
 
+.hours-th,
+.hours-td {
+  width: 96px;
+  min-width: 96px;
+  white-space: nowrap;
+}
+
 .hours-pill {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 54px;
+  min-width: 68px;
   padding: 3px 9px;
   border-radius: 999px;
   font-size: 0.76rem;
   font-weight: 600;
   color: var(--text-subtle);
+  white-space: nowrap;
+  flex-shrink: 0;
 
   &.has-val {
     background: var(--blue-50);
@@ -705,9 +809,94 @@ app-time-picker.row-time-picker {
   }
 }
 
+.program-th,
+.program-td {
+  width: 152px;
+  min-width: 142px;
+}
+
+.leader-th,
+.leader-td {
+  width: 210px;
+  min-width: 195px;
+}
+
+app-dropdown.inline-table-dd {
+  display: block;
+  width: 100%;
+
+  ::ng-deep .dropdown-trigger {
+    height: 32px;
+    min-height: 32px;
+    padding: 0 8px 0 10px;
+    border-radius: 7px;
+    border: 1px dashed var(--border);
+    background: transparent;
+    font-size: 0.74rem;
+    font-weight: 500;
+    color: #94a3b8;
+    gap: 4px;
+  }
+
+  ::ng-deep .dropdown-value {
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    color: inherit;
+    font-weight: inherit;
+  }
+
+  ::ng-deep .dropdown-icon {
+    font-size: 16px;
+    color: #94a3b8;
+    opacity: 0.75;
+  }
+
+  ::ng-deep .dropdown-trigger:hover:not(:disabled) {
+    border-color: var(--blue-300);
+    background: var(--blue-50);
+    color: var(--text-muted);
+
+    .dropdown-icon {
+      color: var(--primary);
+      opacity: 1;
+    }
+  }
+
+  ::ng-deep .dropdown-trigger:disabled {
+    background: transparent;
+    opacity: 0.7;
+  }
+
+  &.has-value ::ng-deep .dropdown-trigger {
+    border-style: solid;
+    border-color: #bfdbfe;
+    background: #eff6ff;
+    color: #1d4ed8;
+    font-size: 0.78rem;
+    font-weight: 700;
+
+    .dropdown-icon {
+      color: #1d4ed8;
+      opacity: 0.85;
+    }
+  }
+}
+
+app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
+  border-color: #cbd5e1;
+  background: #f8fafc;
+  color: var(--blue-950);
+
+  .dropdown-icon {
+    color: var(--text-muted);
+    opacity: 0.9;
+  }
+}
+
 /* ── Inline Handover Notes (Auto-Expanding Multi-Line) ────────────────── */
 .note-td {
-  min-width: 240px;
+  min-width: 170px;
 }
 
 .note-cell-wrap {
@@ -902,14 +1091,14 @@ app-time-picker.row-time-picker {
   color: var(--text-muted);
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1280px) {
   .daily-matrix-card {
     overflow-x: auto;
   }
 }
 
 
-/* ── Step 4 Enhancements: Test Leader, Sign-Off, Export & NA -> Log WO ─── */
+/* ── Step 4 Enhancements: Shift Lock, Export & NA -> Log WO ─── */
 .daily-export-menu {
   ::ng-deep .export-trigger-btn {
     height: 32px;
@@ -917,37 +1106,6 @@ app-time-picker.row-time-picker {
     font-size: 0.75rem;
     font-weight: 700;
     border-radius: var(--radius-md);
-  }
-}
-
-.inline-lead-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 32px;
-  padding: 0 4px 0 10px;
-  border-radius: var(--radius-md);
-  background: var(--surface-raised);
-  border: 1px solid var(--border);
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--text-muted);
-
-  .chip-lbl { white-space: nowrap; }
-
-  app-dropdown.lead-dd {
-    width: 146px;
-
-    ::ng-deep .dd-trigger {
-      height: 26px;
-      min-height: 26px;
-      padding: 0 6px;
-      border-color: transparent;
-      background: transparent;
-      font-size: 0.76rem;
-      font-weight: 700;
-      color: var(--blue-950);
-    }
   }
 }
 
@@ -964,6 +1122,8 @@ app-time-picker.row-time-picker {
   font-family: var(--font-sans);
   font-size: 0.74rem;
   font-weight: 700;
+  white-space: nowrap;
+  flex-shrink: 0;
   cursor: pointer;
   transition: var(--transition);
 
@@ -979,6 +1139,13 @@ app-time-picker.row-time-picker {
     background: #DCFCE7;
     border-color: #86EFAC;
     color: #15803D;
+  }
+
+  &.is-locked {
+    background: #FEF3C7;
+    border-color: #FCD34D;
+    color: #B45309;
+    cursor: default;
   }
 }
 

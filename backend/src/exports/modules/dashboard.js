@@ -153,10 +153,11 @@ module.exports = {
     const readiness = totalAssets > 0 ? pct(activeAssets, totalAssets) : 100;
     const healthyItems = Math.max(0, itemsTotal - lowStock);
 
-    // Simulator Fleet Split: FFS Bays vs Test Places vs IOS Consoles
+    // Simulator Fleet Split: FFS Bays vs Test Places vs IOS Consoles vs Proc. Devices
     const ffsList = allSimulators.filter(s => (s.station_kind || 'FFS_BAY') === 'FFS_BAY');
     const tpList = allSimulators.filter(s => s.station_kind === 'TEST_PLACE');
     const iosList = allSimulators.filter(s => s.station_kind === 'IOS_CONSOLE');
+    const procList = allSimulators.filter(s => s.station_kind === 'PROC_DEVICE');
     const ffsMetric = ffsList.length > 0 ? ffsList : allSimulators;
     const ffsOperational = ffsMetric.filter(s => ['READY', 'IN_SORTIE', 'PRE_FLIGHT'].includes(s.status)).length;
     const ffsAog = allSimulators.filter(s => s.status === 'AOG');
@@ -167,11 +168,14 @@ module.exports = {
 
     let tpShiftMin = 0;
     let iosShiftMin = 0;
+    let procShiftMin = 0;
     let ffsShiftMin = 0;
     let tpNa = 0;
     let iosNa = 0;
+    let procNa = 0;
     const tpStatusBySim = new Map(tpList.map(s => [Number(s.id), 'READY']));
     const iosStatusBySim = new Map(iosList.map(s => [Number(s.id), 'READY']));
+    const procStatusBySim = new Map(procList.map(s => [Number(s.id), 'READY']));
     for (const log of todayLogs) {
       const sorted = [...(log.shifts || [])].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
       sorted.forEach((sh) => {
@@ -190,6 +194,12 @@ module.exports = {
               if (e.usage_status === 'NA' || e.usage_status === 'IN_USE') iosStatusBySim.set(sid, e.usage_status);
               else if (e.usage_status === 'READY' && iosStatusBySim.get(sid) === 'NA') iosStatusBySim.set(sid, 'READY');
             }
+          } else if (log.station_kind === 'PROC_DEVICE') {
+            procShiftMin += m;
+            if (procStatusBySim.has(sid)) {
+              if (e.usage_status === 'NA' || e.usage_status === 'IN_USE') procStatusBySim.set(sid, e.usage_status);
+              else if (e.usage_status === 'READY' && procStatusBySim.get(sid) === 'NA') procStatusBySim.set(sid, 'READY');
+            }
           } else if (log.station_kind === 'FFS_BAY') {
             ffsShiftMin += m;
           }
@@ -198,10 +208,12 @@ module.exports = {
     }
     for (const st of tpStatusBySim.values()) if (st === 'NA') tpNa += 1;
     for (const st of iosStatusBySim.values()) if (st === 'NA') iosNa += 1;
+    for (const st of procStatusBySim.values()) if (st === 'NA') procNa += 1;
     const tpShiftHrs = Number((tpShiftMin / 60).toFixed(1));
     const iosShiftHrs = Number((iosShiftMin / 60).toFixed(1));
+    const procShiftHrs = Number((procShiftMin / 60).toFixed(1));
     const ffsShiftHrs = Number((ffsShiftMin / 60).toFixed(1));
-    const totalStationShiftHrs = Number((tpShiftHrs + iosShiftHrs + ffsShiftHrs).toFixed(1));
+    const totalStationShiftHrs = Number((tpShiftHrs + iosShiftHrs + procShiftHrs + ffsShiftHrs).toFixed(1));
 
     const urgentTotal = ffsAog.length + overdueTasks.length + criticalMaint.length + outOfStockItems.length;
     const opsCompPct = opsTotal > 0 ? pct(opsCompleted, opsTotal) : 100;
@@ -212,7 +224,7 @@ module.exports = {
     const briefParts = [`Command briefing for ${rangeLabel(range)}:`];
     if (canSee('simulators')) {
       const ffsShiftNote = ffsShiftHrs > 0 ? ` and ${ffsShiftHrs} h on Shift-mode FFS bays` : '';
-      briefParts.push(`FFS fleet readiness stands at ${fmtPercent(simReadinessPct, 1)} (${ffsOperational}/${ffsMetric.length} bays operational · ${ffsAog.length} AOG · QTG ${fmtPercent(qtgCompliancePct, 0)}). Today's daily stations logged ${tpShiftHrs} h on Test Places (${tpList.length} total, ${tpNa} NA), ${iosShiftHrs} h on IOS Consoles (${iosList.length} total, ${iosNa} NA)${ffsShiftNote}.`);
+      briefParts.push(`FFS fleet readiness stands at ${fmtPercent(simReadinessPct, 1)} (${ffsOperational}/${ffsMetric.length} bays operational · ${ffsAog.length} AOG · QTG ${fmtPercent(qtgCompliancePct, 0)}). Today's daily stations logged ${tpShiftHrs} h on Test Places (${tpList.length} total, ${tpNa} NA), ${iosShiftHrs} h on IOS Consoles (${iosList.length} total, ${iosNa} NA), ${procShiftHrs} h on Proc. Devices (${procList.length} total, ${procNa} NA)${ffsShiftNote}.`);
     }
     const supportParts = [
       canSee('operations') ? `${opsActive} active sorties` : null,
@@ -255,7 +267,7 @@ module.exports = {
         canSee('maintenance') ? `Facility Assets ${fmtPercent(readiness, 1)}` : null
       ].filter(Boolean).join(' · ') || 'Authorized Shift Status';
       const readyDetail = [
-        canSee('simulators') ? `Test Places: ${tpList.length - tpNa}/${tpList.length} OK (${tpShiftHrs}h today) · IOS Consoles: ${iosList.length - iosNa}/${iosList.length} OK (${iosShiftHrs}h today)` : null,
+        canSee('simulators') ? `Test Places: ${tpList.length - tpNa}/${tpList.length} OK (${tpShiftHrs}h today) · IOS Consoles: ${iosList.length - iosNa}/${iosList.length} OK (${iosShiftHrs}h today) · Proc. Devices: ${procList.length - procNa}/${procList.length} OK (${procShiftHrs}h today)` : null,
         canSee('shifts') ? `${shiftsToday} staff shifts today.` : null
       ].filter(Boolean).join(' · ') || 'Authorized modules monitored.';
       insights.push({
@@ -343,7 +355,8 @@ module.exports = {
         ...(canSee('simulators') ? [
           kpiRow('SIMULATORS', 'FFS Bays — Operational / Ready', ffsOperational, ffsAog.length > 0 ? 'warning' : 'success'),
           kpiRow('SIMULATORS', 'Test Places — Total / NA Today', tpList.length, tpNa > 0 ? 'warning' : 'info'),
-          kpiRow('SIMULATORS', 'IOS Consoles — Total / NA Today', iosList.length, iosNa > 0 ? 'warning' : 'info')
+          kpiRow('SIMULATORS', 'IOS Consoles — Total / NA Today', iosList.length, iosNa > 0 ? 'warning' : 'info'),
+          kpiRow('SIMULATORS', 'Proc. Devices — Total / NA Today', procList.length, procNa > 0 ? 'warning' : 'info')
         ] : []),
         ...(canSee('operations') ? [
           kpiRow('OPERATIONS', 'Sorties & Operations — Total in period', opsTotal, 'info'),

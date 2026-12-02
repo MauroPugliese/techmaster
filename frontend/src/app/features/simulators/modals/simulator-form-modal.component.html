@@ -45,6 +45,18 @@
         <button
           type="button"
           class="kind-card-btn"
+          [class.active]="form.station_kind === 'PROC_DEVICE'"
+          (click)="selectKind('PROC_DEVICE')">
+          <span class="mat-i">memory</span>
+          <div class="kind-txt">
+            <strong>Proc. Device</strong>
+            <span>Processing device PD-01..10</span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          class="kind-card-btn"
           [class.active]="form.station_kind === 'FFS_BAY'"
           (click)="selectKind('FFS_BAY')">
           <span class="mat-i">flight_takeoff</span>

@@ -93,6 +93,9 @@
         <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'IOS_CONSOLE'" (click)="setDeckKindFilter('IOS_CONSOLE')">
           IOS {{iosConsoleCount}}
         </button>
+        <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'PROC_DEVICE'" (click)="setDeckKindFilter('PROC_DEVICE')">
+          PD {{procDeviceCount}}
+        </button>
       </div>
 
       <div class="ops-deck-kind-pills" role="group" aria-label="Filter by scheduling mode">

@@ -5,7 +5,7 @@
 
 const VALID_SIM_CATEGORIES = new Set(['COMMERCIAL_FIXED_WING', 'ROTORCRAFT', 'DEFENSE_FMS', 'FTD_FNPT']);
 const VALID_SIM_STATUSES = new Set(['READY', 'IN_SORTIE', 'PRE_FLIGHT', 'MAINTENANCE', 'DEGRADED', 'AOG']);
-const VALID_STATION_KINDS = new Set(['FFS_BAY', 'TEST_PLACE', 'IOS_CONSOLE']);
+const VALID_STATION_KINDS = new Set(['FFS_BAY', 'TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE']);
 const VALID_SCHEDULING_MODES = new Set(['SORTIES', 'SHIFTS']);
 const VALID_SHIFT_USAGE_STATUSES = new Set(['READY', 'IN_USE', 'NA']);
 const VALID_SUBSYSTEM_CODES = new Set([
@@ -57,7 +57,7 @@ function cleanOptionalNumber(val, { min = 0, max = 999999, decimals = 1 } = {}) 
 }
 
 function defaultSchedulingModeForKind(kind) {
-  return (kind === 'TEST_PLACE' || kind === 'IOS_CONSOLE') ? 'SHIFTS' : 'SORTIES';
+  return (kind === 'TEST_PLACE' || kind === 'IOS_CONSOLE' || kind === 'PROC_DEVICE') ? 'SHIFTS' : 'SORTIES';
 }
 
 function sanitizeScheduleConfig(raw, schedulingMode = 'SORTIES') {
@@ -661,6 +661,8 @@ function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
             continued_from_prev_day: true,
             continues_next_day: false,
             duration_minutes: endMin,
+            test_program: entry.test_program || null,
+            test_leader_name: entry.test_leader_name || null,
             mission_name: entry.mission_name || null,
             instructor_name: entry.instructor_name || null,
             pilot_name: entry.pilot_name || null,
@@ -702,6 +704,8 @@ function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
           usage_status: String(entry.usage_status || 'READY').toUpperCase(),
           sim_testing_start: normalizeHhMm(entry.sim_testing_start, '00:00'),
           sim_testing_end: normalizeHhMm(entry.sim_testing_end, '00:00'),
+          test_program: entry.test_program || null,
+          test_leader_name: entry.test_leader_name || null,
           mission_name: entry.mission_name || null,
           instructor_name: entry.instructor_name || null,
           pilot_name: entry.pilot_name || null,
@@ -749,6 +753,8 @@ function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
             continued_from_prev_day: false,
             continues_next_day: crossesMidnight,
             duration_minutes: computeTestingDurationMinutes(startTime, rawEndTime, { usageStatus: 'IN_USE' }),
+            test_program: e.test_program || null,
+            test_leader_name: e.test_leader_name || null,
             mission_name: e.mission_name,
             instructor_name: e.instructor_name,
             pilot_name: e.pilot_name,
@@ -779,6 +785,8 @@ function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
           continued_from_prev_day: false,
           continues_next_day: false,
           duration_minutes: computeTestingDurationMinutes(readiness, fallbackEnd),
+          test_program: firstNa.test_program || null,
+          test_leader_name: firstNa.test_leader_name || null,
           mission_name: firstNa.mission_name,
           instructor_name: firstNa.instructor_name,
           pilot_name: firstNa.pilot_name,
@@ -809,6 +817,8 @@ function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
           continued_from_prev_day: false,
           continues_next_day: false,
           duration_minutes: computeTestingDurationMinutes(readiness, fallbackEnd),
+          test_program: firstReady.test_program || null,
+          test_leader_name: firstReady.test_leader_name || null,
           mission_name: firstReady.mission_name,
           instructor_name: firstReady.instructor_name,
           pilot_name: firstReady.pilot_name,

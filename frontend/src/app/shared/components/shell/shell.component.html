@@ -34,14 +34,7 @@
 
       <a class="nav-item" routerLink="/simulators" routerLinkActive="active" *ngIf="showNavSection('simulators')">
         <span class="nav-icon">flight_takeoff</span>
-        <span class="nav-label">Flight Simulators</span>
-        <span
-          class="nav-badge nav-badge-danger"
-          *ngIf="simulatorsAlertCount > 0"
-          [attr.data-tooltip]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' bay degraded or AOG' : ' bays degraded or AOG')"
-          [attr.aria-label]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' bay degraded or AOG' : ' bays degraded or AOG')">
-          {{ simulatorsAlertCount }}
-        </span>
+        <span class="nav-label">Test Environment</span>
       </a>
 
       <a class="nav-item" routerLink="/operations" routerLinkActive="active" *ngIf="showNavSection('operations')">
@@ -61,7 +54,19 @@
         <span class="nav-label">Shifts</span>
       </a>
 
-      <div class="nav-section-label" *ngIf="showAnyNavSection(['maintenance','warehouse','tasks'])">Maintenance &amp; Stock</div>
+      <div class="nav-section-label" *ngIf="showAnyNavSection(['simulators','maintenance','warehouse','tasks'])">Maintenance &amp; Stock</div>
+
+      <a class="nav-item" routerLink="/test-devices" routerLinkActive="active" *ngIf="showNavSection('simulators')">
+        <span class="nav-icon">devices</span>
+        <span class="nav-label">Test Devices</span>
+        <span
+          class="nav-badge nav-badge-danger"
+          *ngIf="simulatorsAlertCount > 0"
+          [attr.data-tooltip]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' device degraded or AOG' : ' devices degraded or AOG')"
+          [attr.aria-label]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' device degraded or AOG' : ' devices degraded or AOG')">
+          {{ simulatorsAlertCount }}
+        </span>
+      </a>
 
       <a class="nav-item" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" *ngIf="showNavSection('maintenance')">
         <span class="nav-icon">build_circle</span>

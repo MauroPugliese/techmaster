@@ -57,7 +57,7 @@ const NAV_SECTION_CATALOG = {
   },
   simulators: {
     path: '/simulators',
-    label: 'Flight Simulators',
+    label: 'Test Environment',
     group: 'Operations',
     icon: 'flight'
   },

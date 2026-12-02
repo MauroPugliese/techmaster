@@ -236,7 +236,7 @@ export interface TrendPoint { date: string; count: number; status: string; }
 
 // ── Flight Simulators Fleet, Subsystems & QTG ────────────────────────────────
 export type SimulatorPlatformCategory = 'COMMERCIAL_FIXED_WING' | 'ROTORCRAFT' | 'DEFENSE_FMS' | 'FTD_FNPT';
-export type SimulatorStationKind = 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE';
+export type SimulatorStationKind = 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE';
 export type SimulatorSchedulingMode = 'SORTIES' | 'SHIFTS';
 export type ShiftUsageStatus = 'READY' | 'IN_USE' | 'NA';
 export type SimulatorStatus = 'READY' | 'IN_SORTIE' | 'PRE_FLIGHT' | 'MAINTENANCE' | 'DEGRADED' | 'AOG';
@@ -269,6 +269,8 @@ export interface ExternalCrewSuggestions {
   missions: string[];
   scenarios: string[];
   customers: string[];
+  test_programs?: string[];
+  test_leaders?: string[];
 }
 export type SimulatorSubsystemCode = 'VISUAL' | 'MOTION' | 'CONTROL_LOADING' | 'AVIONICS_COCKPIT' | 'IOS' | 'HOST_COMPUTE' | 'SOUND' | 'HVAC_POWER';
 export type SimulatorSubsystemStatus = 'NOMINAL' | 'DEGRADED' | 'FAULT' | 'MAINTENANCE';
@@ -394,6 +396,8 @@ export interface SimulatorShiftEntry {
   usage_status: ShiftUsageStatus;
   sim_testing_start: string;
   sim_testing_end: string;
+  test_program?: string | null;
+  test_leader_name?: string | null;
   mission_name?: string | null;
   instructor_name?: string | null;
   pilot_name?: string | null;
@@ -450,6 +454,8 @@ export interface TimelineShiftBlock {
   continued_from_prev_day?: boolean;
   continues_next_day?: boolean;
   duration_minutes: number;
+  test_program?: string | null;
+  test_leader_name?: string | null;
   mission_name?: string | null;
   instructor_name?: string | null;
   pilot_name?: string | null;

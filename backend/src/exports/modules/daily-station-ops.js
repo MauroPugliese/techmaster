@@ -34,6 +34,9 @@ const USAGE_LABEL = {
   NA: 'NA'
 };
 
+// Kept in codebase for potential future activation; currently hidden in exports
+const SHOW_MISSION_CREW_COLUMN = false;
+
 function resolveDate(raw) {
   const s = String(raw || '').trim().slice(0, 10);
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
@@ -42,8 +45,16 @@ function resolveDate(raw) {
 
 function kindTitle(kind) {
   if (kind === 'IOS_CONSOLE') return 'IOS Consoles';
+  if (kind === 'PROC_DEVICE') return 'Proc. Devices';
   if (kind === 'FFS_BAY') return 'Full Flight Simulators';
   return 'Test Places';
+}
+
+function kindShortCode(kind) {
+  if (kind === 'IOS_CONSOLE') return 'IOS';
+  if (kind === 'PROC_DEVICE') return 'PROC';
+  if (kind === 'FFS_BAY') return 'FFS';
+  return 'TP';
 }
 
 function formatMissionCrew(entry) {
@@ -136,7 +147,7 @@ async function loadKindSnapshot(dateStr, stationKind) {
         notes: null
       };
       const statusKey = entry.usage_status || 'READY';
-      const durMin = computeTestingDurationMinutes(entry.sim_testing_start, entry.sim_testing_end);
+      const durMin = computeTestingDurationMinutes(entry.sim_testing_start, entry.sim_testing_end, { usageStatus: statusKey });
       shiftMinutes += durMin;
       totalMinutes += durMin;
 
@@ -167,6 +178,8 @@ async function loadKindSnapshot(dateStr, stationKind) {
         start: statusKey === 'NA' ? '—' : (entry.sim_testing_start || '00:00'),
         end: statusKey === 'NA' ? '—' : (entry.sim_testing_end || '00:00'),
         hours: Number((durMin / 60).toFixed(2)),
+        test_program: entry.test_program ? cleanText(entry.test_program, 48) : '—',
+        test_leader: entry.test_leader_name ? cleanText(entry.test_leader_name, 60) : '—',
         mission: entry.mission_name ? cleanText(entry.mission_name, 80) : '—',
         instructor: entry.instructor_name ? cleanText(entry.instructor_name, 60) : '—',
         pilot: [entry.pilot_name, entry.copilot_name].filter(Boolean).map(v => cleanText(v, 45)).join(' / ') || '—',
@@ -180,10 +193,9 @@ async function loadKindSnapshot(dateStr, stationKind) {
       shift_number: sh.shift_number || shiftIdx + 1,
       shift_name: sh.shift_name || `SHIFT ${shiftIdx + 1}`,
       pre_flight_test_time: sh.pre_flight_test_time || '06:40',
-      lead_name: sh.lead ? fullName(sh.lead) : 'Unassigned',
       signed_off_label: sh.signed_off_at
-        ? `Signed by ${fullName(sh.signer, 'Supervisor')} (${fmtDateTime(sh.signed_off_at)})`
-        : 'Pending Sign-Off',
+        ? `Locked by ${fullName(sh.signer, 'Manager')} (${fmtDateTime(sh.signed_off_at)})`
+        : 'Unlocked',
       shiftMinutes,
       shiftInUse,
       shiftReady,
@@ -252,11 +264,12 @@ async function loadRangeRollup(fromYmd, toYmd, kinds) {
   stationPlain.forEach((st) => {
     perStation.set(Number(st.id), {
       station: `${st.bay_code} · ${st.name}`,
-      kind: st.station_kind === 'IOS_CONSOLE' ? 'IOS' : (st.station_kind === 'TEST_PLACE' ? 'TP' : 'FFS'),
+      kind: kindShortCode(st.station_kind),
       inUseShifts: 0,
       readyShifts: 0,
       naShifts: 0,
       totalMinutes: 0,
+      programs: new Set(),
       missions: new Set(),
       latestNote: ''
     });
@@ -282,18 +295,26 @@ async function loadRangeRollup(fromYmd, toYmd, kinds) {
       let shReady = 0;
       let shNa = 0;
       const naStationCodes = [];
+      const shiftPrograms = new Set();
+      const shiftLeaders = new Set();
       const shiftMissions = new Set();
       const shiftCrew = new Set();
 
       for (const e of (sh.entries || [])) {
         const simId = Number(e.simulator_id);
         const st = stationMap.get(simId);
-        const durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end);
         const statusKey = e.usage_status || 'READY';
+        const durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: statusKey });
         shMin += durMin;
         totalMinutes += durMin;
         totalEntries += 1;
 
+        if (e.test_program && String(e.test_program).trim()) {
+          shiftPrograms.add(cleanText(e.test_program, 24));
+        }
+        if (e.test_leader_name && String(e.test_leader_name).trim()) {
+          shiftLeaders.add(cleanText(e.test_leader_name, 26));
+        }
         if (e.mission_name && String(e.mission_name).trim()) {
           shiftMissions.add(cleanText(e.mission_name, 28));
         }
@@ -325,6 +346,9 @@ async function loadRangeRollup(fromYmd, toYmd, kinds) {
           else if (statusKey === 'NA') agg.naShifts += 1;
           else agg.readyShifts += 1;
           agg.totalMinutes += durMin;
+          if (e.test_program && String(e.test_program).trim()) {
+            agg.programs.add(cleanText(e.test_program, 24));
+          }
           if (e.mission_name && String(e.mission_name).trim()) {
             agg.missions.add(cleanText(e.mission_name, 30));
           }
@@ -335,14 +359,18 @@ async function loadRangeRollup(fromYmd, toYmd, kinds) {
       const missionsList = [...shiftMissions].slice(0, 2);
       const crewList = [...shiftCrew].slice(0, 2);
       const missionsCrew = [missionsList.join(', '), crewList.join(' · ')].filter(Boolean).join(' — ');
+      const progLeaderParts = [
+        shiftPrograms.size ? `Prog: ${[...shiftPrograms].slice(0, 2).join(', ')}` : '',
+        shiftLeaders.size ? `TL: ${[...shiftLeaders].slice(0, 2).join(', ')}` : ''
+      ].filter(Boolean);
 
       shiftSummaryRows.push({
         date: lp.log_date,
-        scope: lp.station_kind === 'IOS_CONSOLE' ? 'IOS' : (lp.station_kind === 'TEST_PLACE' ? 'TP' : 'FFS'),
+        scope: kindShortCode(lp.station_kind),
         shift: sh.shift_name || `SHIFT ${sh.shift_number || 1}`,
-        lead: sh.lead ? fullName(sh.lead) : 'Unassigned',
-        signoff: sh.signed_off_at ? 'SIGNED' : 'PENDING',
-        signoff_tone: sh.signed_off_at ? 'success' : 'warning',
+        prog_leader: progLeaderParts.length ? cleanText(progLeaderParts.join(' · '), 48) : '—',
+        signoff: sh.signed_off_at ? 'LOCKED' : 'UNLOCKED',
+        signoff_tone: sh.signed_off_at ? 'info' : 'neutral',
         split: `${shInUse} Use / ${shReady} Rdy / ${shNa} NA`,
         hours: Number((shMin / 60).toFixed(1)),
         missions_crew: missionsCrew ? cleanText(missionsCrew, 54) : '—',
@@ -355,10 +383,12 @@ async function loadRangeRollup(fromYmd, toYmd, kinds) {
   const stationRows = [...perStation.values()].map((r) => {
     const seen = r.inUseShifts + r.readyShifts + r.naShifts;
     const avail = seen > 0 ? Number((((seen - r.naShifts) / seen) * 100).toFixed(1)) : 100;
+    const programsList = [...r.programs].slice(0, 3);
     const missionsList = [...r.missions].slice(0, 3);
     return {
       station: r.station,
       kind: r.kind,
+      programs: programsList.length ? programsList.join(', ') : '—',
       in_use: r.inUseShifts,
       na_count: r.naShifts,
       hours: Number((r.totalMinutes / 60).toFixed(1)),
@@ -395,7 +425,7 @@ module.exports = {
   docCode: 'CAE-OPS-14',
   theme: 'daily-station-ops',
   title: 'Daily Station Operations & Shift Handover Log',
-  subtitle: 'Operating hours, per-shift Pre-Flight checks, station utilization and Test Leader handover notes',
+  subtitle: 'Operating hours, per-shift Pre-Flight checks, Test Programs, station utilization and handover notes',
   category: 'DAILY STATION OPERATIONS',
   orientation: 'portrait',
 
@@ -403,7 +433,7 @@ module.exports = {
     const range = parseRange(req.query);
     const rawKind = String(req.query.station_kind || 'TEST_PLACE').trim().toUpperCase();
     const kinds = rawKind === 'ALL'
-      ? ['TEST_PLACE', 'IOS_CONSOLE', 'FFS_BAY']
+      ? ['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE', 'FFS_BAY']
       : [VALID_STATION_KINDS.has(rawKind) ? rawKind : 'TEST_PLACE'];
 
     // Multi-day Weekly / Monthly / Custom Range rollup mode (including open-ended ranges)
@@ -412,7 +442,7 @@ module.exports = {
       const toYmd = range.toYmd || null;
       const rollup = await loadRangeRollup(fromYmd, toYmd, kinds);
       const scopeLabel = rawKind === 'ALL'
-        ? (rollup.hasFfs ? 'Test Places, IOS Consoles & Shift FFS Bays' : 'Test Places & IOS Consoles')
+        ? (rollup.hasFfs ? 'Test Places, IOS Consoles, Proc. Devices & Shift FFS Bays' : 'Test Places, IOS Consoles & Proc. Devices')
         : kindTitle(kinds[0]);
       const periodHeading = range.periodLabel || 'Period Report';
       const rangeSpanTag = `${fromYmd || 'start'} to ${toYmd || 'present'}`;
@@ -434,13 +464,13 @@ module.exports = {
           { label: 'Period', value: rangeLabel(range) },
           { label: 'Station Scope', value: `${scopeLabel} (${rollup.stationsCount})` },
           { label: 'Operating Days', value: fmtNumber(rollup.uniqueDays) },
-          { label: 'Shifts Logged', value: `${rollup.totalShifts} (${fmtPercent(rollup.signoffPct, 0)} signed)` }
+          { label: 'Shifts Logged', value: `${rollup.totalShifts} (${fmtPercent(rollup.signoffPct, 0)} locked)` }
         ],
         pages: [
           {
             eyebrow: 'SECTION 01 · PERIOD OPERATIONS SUMMARY',
             title: `${scopeLabel} — ${periodHeading}`,
-            subtitle: `${rangeLabel(range)} · Aggregated station utilization, sign-off compliance & NA escalations`,
+            subtitle: `${rangeLabel(range)} · Aggregated station utilization, shift lock status & NA escalations`,
             blocks: [
               {
                 type: 'kpis',
@@ -448,7 +478,7 @@ module.exports = {
                 items: [
                   { label: 'Period Availability', value: fmtPercent(rollup.availPct, 1), rawValue: rollup.availPct, numFmt: '0.0"%"', sublabel: `${rollup.totalNaEntries} NA shift occurrence(s)`, tone: rollup.totalNaEntries > 0 ? 'warning' : 'success' },
                   { label: 'Total Testing Hrs', value: `${rollup.totalHours.toFixed(1)} h`, rawValue: rollup.totalHours, numFmt: '#,##0.0" h"', sublabel: `${rollup.uniqueDays} operating day(s)`, tone: 'primary' },
-                  { label: 'Shifts Logged', value: fmtNumber(rollup.totalShifts), rawValue: rollup.totalShifts, numFmt: '#,##0', sublabel: `${rollup.signedShifts} signed off (${fmtPercent(rollup.signoffPct, 0)})`, tone: 'info' },
+                  { label: 'Shifts Logged', value: fmtNumber(rollup.totalShifts), rawValue: rollup.totalShifts, numFmt: '#,##0', sublabel: `${rollup.signedShifts} locked (${fmtPercent(rollup.signoffPct, 0)})`, tone: 'info' },
                   { label: 'Active Sessions', value: fmtNumber(rollup.totalInUseEntries), rawValue: rollup.totalInUseEntries, numFmt: '#,##0', sublabel: 'Station-shifts IN USE', tone: 'success' },
                   { label: 'NA Incidents', value: fmtNumber(rollup.totalNaEntries), rawValue: rollup.totalNaEntries, numFmt: '#,##0', sublabel: 'Station-shifts unavailable', tone: rollup.totalNaEntries > 0 ? 'danger' : 'success' }
                 ]
@@ -460,7 +490,7 @@ module.exports = {
                   ['Reporting Window', rangeLabel(range)],
                   ['Station Scope', `${scopeLabel} (${rollup.stationsCount} stations)`],
                   ['Operating Days Recorded', `${rollup.uniqueDays} day(s) · ${rollup.totalShifts} shifts`],
-                  ['Supervisor Sign-Off Rate', `${rollup.signedShifts}/${rollup.totalShifts} shifts (${fmtPercent(rollup.signoffPct, 1)})`]
+                  ['Shift Lock Rate', `${rollup.signedShifts}/${rollup.totalShifts} shifts (${fmtPercent(rollup.signoffPct, 1)})`]
                 ]
               },
               ...(rollup.naAlerts.length ? [{
@@ -491,11 +521,12 @@ module.exports = {
                   columns: [
                     { header: 'Station', key: 'station', width: 24, type: 'mono' },
                     { header: 'Kind', key: 'kind', width: 8, type: 'mono', align: 'center', printHidden: true },
+                    { header: 'Programs', key: 'programs', width: 16, printHidden: true },
                     { header: 'In Use', key: 'in_use', width: 10, type: 'number', align: 'right', total: 'sum' },
                     { header: 'NA', key: 'na_count', width: 8, type: 'number', align: 'right', total: 'sum' },
                     { header: 'Hours', key: 'hours', width: 11, type: 'number', decimals: 1, align: 'right', total: 'sum', dataBar: true },
                     { header: 'Avail. %', key: 'avail_pct', width: 11, type: 'percent', decimals: 1, align: 'right', total: 'avg' },
-                    { header: 'Missions', key: 'missions', width: 22, printHidden: true },
+                    ...(SHOW_MISSION_CREW_COLUMN ? [{ header: 'Missions', key: 'missions', width: 22, printHidden: true }] : []),
                     { header: 'Latest Handover Note', key: 'note', width: 34 }
                   ],
                   rows: rollup.stationRows
@@ -517,10 +548,10 @@ module.exports = {
                     { header: 'Date', key: 'date', width: 12, type: 'mono' },
                     { header: 'Scope', key: 'scope', width: 7, type: 'mono', align: 'center' },
                     { header: 'Shift', key: 'shift', width: 10 },
-                    { header: 'Test Leader', key: 'lead', width: 15 },
-                    { header: 'Sign-Off', key: 'signoff', width: 11, type: 'badge', align: 'center' },
+                    { header: 'Program / Ext. Leader', key: 'prog_leader', width: 18 },
+                    { header: 'Shift Lock', key: 'signoff', width: 11, type: 'badge', align: 'center' },
                     { header: 'Status Split', key: 'split', width: 18, printHidden: true },
-                    { header: 'Mission / Crew', key: 'missions_crew', width: 22 },
+                    ...(SHOW_MISSION_CREW_COLUMN ? [{ header: 'Mission / Crew', key: 'missions_crew', width: 22 }] : []),
                     { header: 'Hours', key: 'hours', width: 9, type: 'number', decimals: 1, align: 'right', total: 'sum' },
                     { header: 'NA / Brief Notes', key: 'na_notes', width: 22 }
                   ],
@@ -543,7 +574,7 @@ module.exports = {
       : (rawKind === 'ALL' ? rawSnapshots.filter(s => s.stationKind !== 'FFS_BAY') : rawSnapshots);
 
     const scopeLabel = rawKind === 'ALL'
-      ? (snapshots.length ? snapshots.map(s => s.label).join(' & ') : 'Test Places & IOS Consoles')
+      ? (snapshots.length ? snapshots.map(s => s.label).join(' & ') : 'Test Places, IOS Consoles & Proc. Devices')
       : kindTitle(kinds[0]);
 
     const totalStations = snapshots.reduce((s, x) => s + x.stationsCount, 0);
@@ -562,12 +593,13 @@ module.exports = {
       ...(snapshots.length <= 1
         ? [
             ['System Readiness', primary?.log?.system_readiness_time || '06:30'],
+            ['Pre-Flight Test', primary?.shifts?.[0]?.pre_flight_test_time || '06:40'],
             ['Post-Testing Routine', primary?.log?.post_testing_time || '17:00'],
             ['Facility Logout', primary?.log?.logout_time || '18:00']
           ]
         : snapshots.map(snap => [
             `${snap.label} Window`,
-            `Ready ${snap.log?.system_readiness_time || '06:30'} · Post ${snap.log?.post_testing_time || '17:00'} · Logout ${snap.log?.logout_time || '18:00'}`
+            `Ready ${snap.log?.system_readiness_time || '06:30'} · Pre-Flight ${snap.shifts?.[0]?.pre_flight_test_time || '06:40'} · Post ${snap.log?.post_testing_time || '17:00'} · Logout ${snap.log?.logout_time || '18:00'}`
           ])),
       ['Active Shifts Logged', `${totalShifts} shift${totalShifts === 1 ? '' : 's'} · ${totalHours.toFixed(1)} h total`]
     ];
@@ -619,20 +651,43 @@ module.exports = {
 
     let sectionIdx = 2;
     for (const snap of snapshots) {
+      const isIos = snap.stationKind === 'IOS_CONSOLE';
+      const hasProgramCol = snap.stationKind === 'TEST_PLACE' || snap.stationKind === 'PROC_DEVICE';
       for (const sh of snap.shifts) {
         const shiftHours = (sh.shiftMinutes / 60).toFixed(1);
+        const columns = [
+          { header: 'Station', key: 'station', width: 78, type: 'mono' },
+          { header: 'Platform', key: 'aircraft', width: 76, printHidden: true },
+          { header: 'Status', key: 'status', width: 50, type: 'badge', align: 'center' },
+          { header: 'Start', key: 'start', width: 36, type: 'mono', align: 'center' },
+          { header: 'End', key: 'end', width: 36, type: 'mono', align: 'center' },
+          { header: 'Hours', key: 'hours', width: 38, type: 'number', decimals: 1, align: 'right', total: 'sum', dataBar: true },
+          ...(hasProgramCol ? [{ header: 'Test Program', key: 'test_program', width: 60 }] : []),
+          ...(isIos
+            ? [{ header: 'Test Leader', key: 'test_leader', width: 92 }]
+            : (SHOW_MISSION_CREW_COLUMN ? [
+                { header: 'Mission / Crew', key: 'mission_crew', width: hasProgramCol ? 80 : 96 },
+                { header: 'Mission', key: 'mission', width: 74, printHidden: true },
+                { header: 'Instructor', key: 'instructor', width: 74, printHidden: true },
+                { header: 'Pilot(s)', key: 'pilot', width: 82, printHidden: true }
+              ] : [])),
+          { header: 'Handover Notes', key: 'notes', width: hasProgramCol ? 98 : 120 }
+        ];
+
         pages.push({
           eyebrow: `SECTION ${String(sectionIdx).padStart(2, '0')} · ${snap.label.toUpperCase()} — ${sh.shift_name}`,
           title: `${snap.label} — ${sh.shift_name} Utilization & Handover`,
-          subtitle: `Pre-Flight: ${sh.pre_flight_test_time} · Test Leader: ${sh.lead_name} · ${sh.signed_off_label}`,
+          subtitle: `Readiness: ${snap.log?.system_readiness_time || '06:30'} · Pre-Flight: ${sh.pre_flight_test_time} · Post-Test: ${snap.log?.post_testing_time || '17:00'} · Logout: ${snap.log?.logout_time || '18:00'} · ${sh.signed_off_label}`,
           blocks: [
             {
               type: 'statMatrix',
               title: `${sh.shift_name} Control Summary`,
               pairs: [
+                ['System Readiness', snap.log?.system_readiness_time || '06:30'],
                 ['Pre-Flight Test', sh.pre_flight_test_time],
-                ['Test Leader', sh.lead_name],
-                ['Handover Sign-Off', sh.signed_off_label],
+                ['Post-Testing Routine', snap.log?.post_testing_time || '17:00'],
+                ['Facility Logout', snap.log?.logout_time || '18:00'],
+                ['Shift Lock', sh.signed_off_label],
                 ['Utilization Split', `${sh.shiftInUse} In Use · ${sh.shiftReady} Ready · ${sh.shiftNa} NA (${shiftHours} h)`]
               ]
             },
@@ -641,20 +696,12 @@ module.exports = {
               showHeading: false,
               table: {
                 name: `${snap.label} ${sh.shift_name} (${dateStr})`,
-                note: 'Station operational status, testing window, mission/crew and handover notes.',
-                columns: [
-                  { header: 'Station', key: 'station', width: 84, type: 'mono' },
-                  { header: 'Platform', key: 'aircraft', width: 78, printHidden: true },
-                  { header: 'Status', key: 'status', width: 54, type: 'badge', align: 'center' },
-                  { header: 'Start', key: 'start', width: 40, type: 'mono', align: 'center' },
-                  { header: 'End', key: 'end', width: 40, type: 'mono', align: 'center' },
-                  { header: 'Hours', key: 'hours', width: 42, type: 'number', decimals: 1, align: 'right', total: 'sum', dataBar: true },
-                  { header: 'Mission / Crew', key: 'mission_crew', width: 96 },
-                  { header: 'Mission', key: 'mission', width: 74, printHidden: true },
-                  { header: 'Instructor', key: 'instructor', width: 74, printHidden: true },
-                  { header: 'Pilot(s)', key: 'pilot', width: 82, printHidden: true },
-                  { header: 'Handover Notes', key: 'notes', width: 125 }
-                ],
+                note: isIos
+                  ? 'IOS Console operational status, testing window, external Test Leader and handover notes.'
+                  : (SHOW_MISSION_CREW_COLUMN
+                      ? 'Station operational status, testing window, Test Program, mission/crew and handover notes.'
+                      : 'Station operational status, testing window, Test Program and handover notes.'),
+                columns,
                 rows: sh.rows
               }
             }

@@ -21,8 +21,11 @@ export interface BadgeStyle {
 export const STATION_KIND_LABELS: Record<SimulatorStationKind, string> = {
   TEST_PLACE: 'Test Place',
   IOS_CONSOLE: 'IOS Console',
+  PROC_DEVICE: 'Proc. Device',
   FFS_BAY: 'FFS Simulator Bay'
 };
+
+export const DEFAULT_TEST_PROGRAMS: string[] = ['Full', 'PMT', 'SMT'];
 
 export const SCHEDULING_MODE_META: Record<SimulatorSchedulingMode, { label: string; short: string; icon: string; bg: string; color: string; border: string }> = {
   SORTIES: { label: 'Sorties', short: 'SORTIES', icon: 'flight_takeoff', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE' },
@@ -34,7 +37,7 @@ export function resolveSimulatorSchedulingMode(sim?: Partial<Simulator> | null):
     return sim.scheduling_mode;
   }
   const kind = sim?.station_kind || 'FFS_BAY';
-  return (kind === 'TEST_PLACE' || kind === 'IOS_CONSOLE') ? 'SHIFTS' : 'SORTIES';
+  return (kind === 'TEST_PLACE' || kind === 'IOS_CONSOLE' || kind === 'PROC_DEVICE') ? 'SHIFTS' : 'SORTIES';
 }
 
 export function buildDefaultScheduleConfig(mode: SimulatorSchedulingMode): SimulatorScheduleConfig {

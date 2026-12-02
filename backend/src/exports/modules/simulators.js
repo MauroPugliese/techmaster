@@ -222,6 +222,7 @@ module.exports = {
     const ffsBays = enriched.filter(s => (s.station_kind || 'FFS_BAY') === 'FFS_BAY');
     const testPlaces = enriched.filter(s => s.station_kind === 'TEST_PLACE');
     const iosConsoles = enriched.filter(s => s.station_kind === 'IOS_CONSOLE');
+    const procDevices = enriched.filter(s => s.station_kind === 'PROC_DEVICE');
     const primaryFleet = filterKind ? enriched : (ffsBays.length > 0 ? ffsBays : enriched);
 
     const primaryCount = primaryFleet.length;
@@ -277,7 +278,7 @@ module.exports = {
       {
         eyebrow: 'SECTION 01 · FLEET READINESS & QUALIFICATION',
         title: 'Simulator Fleet Readiness & Qualification Posture',
-        subtitle: `FFS bays (${ffsBays.length}), Test Places (${testPlaces.length}) & IOS Consoles (${iosConsoles.length})`,
+        subtitle: `FFS bays (${ffsBays.length}), Test Places (${testPlaces.length}), IOS Consoles (${iosConsoles.length}) & Proc. Devices (${procDevices.length})`,
         blocks: [
           {
             type: 'kpis',
@@ -354,7 +355,7 @@ module.exports = {
 
     const hasRange = Boolean(range.from || range.to);
     const scopeDateLabel = hasRange ? rangeLabel(range) : todayStr;
-    if (!filterKind && (testPlaces.length > 0 || iosConsoles.length > 0)) {
+    if (!filterKind && (testPlaces.length > 0 || iosConsoles.length > 0 || procDevices.length > 0)) {
       const buildStationRows = (list) => list.map(st => {
         const live = liveEntryMap.get(Number(st.id));
         const liveStatus = live?.status || (st.status === 'AOG' ? 'NA' : 'READY');
@@ -410,13 +411,32 @@ module.exports = {
           }
         });
       }
+      if (procDevices.length > 0) {
+        stationBlocks.push({
+          type: 'table',
+          showHeading: true,
+          table: {
+            name: `Proc. Devices ${hasRange ? 'Period' : 'Live'} Readiness (${procDevices.length} Devices · ${scopeDateLabel})`,
+            columns: [
+              { key: 'bay', header: 'Device', type: 'mono', width: 96 },
+              { key: 'aircraft', header: 'Platform', type: 'text', width: 84, printHidden: true },
+              { key: 'mode', header: 'Mode', type: 'mono', width: 52, printHidden: true },
+              { key: 'today_status', header: hasRange ? 'Period Status' : 'Today Status', type: 'badge', width: 68, align: 'center' },
+              { key: 'shift_hours', header: hasRange ? 'Period Hrs' : 'Today Hrs', type: 'number', decimals: 1, width: 56, align: 'right', total: 'sum' },
+              { key: 'open_snags', header: 'Open DRs', type: 'number', width: 52, align: 'right', total: 'sum' },
+              { key: 'notes', header: 'Latest Handover / MEL Note', type: 'text', width: 175 }
+            ],
+            rows: buildStationRows(procDevices)
+          }
+        });
+      }
 
       pages.push({
-        eyebrow: 'SECTION 03 · TEST PLACES & IOS CONSOLES',
-        title: 'Test Places & IOS Consoles Operational Status',
+        eyebrow: 'SECTION 03 · TEST PLACES, IOS CONSOLES & PROC. DEVICES',
+        title: 'Test Environment Operational Status',
         subtitle: hasRange
-          ? `Aggregated readiness (${scopeDateLabel}) across ${testPlaces.length} Test Places and ${iosConsoles.length} IOS Consoles`
-          : `Live daily readiness snapshot (${todayStr}) across ${testPlaces.length} Test Places and ${iosConsoles.length} IOS Consoles`,
+          ? `Aggregated readiness (${scopeDateLabel}) across ${testPlaces.length} Test Places, ${iosConsoles.length} IOS Consoles and ${procDevices.length} Proc. Devices`
+          : `Live daily readiness snapshot (${todayStr}) across ${testPlaces.length} Test Places, ${iosConsoles.length} IOS Consoles and ${procDevices.length} Proc. Devices`,
         blocks: stationBlocks
       });
     }
@@ -425,17 +445,17 @@ module.exports = {
       moduleKey: 'simulators',
       docCode: 'CAE-SIM-13',
       theme: 'simulators',
-      title: 'Flight Simulator Fleet & Qualification Dossier',
-      subtitle: 'Multi-bay operational status, FSTD compliance, subsystem matrix & station readiness',
+      title: 'Test Devices & Flight Simulator Dossier',
+      subtitle: 'Multi-bay operational status, FSTD compliance, subsystem matrix & Test Environment readiness',
       orientation: 'portrait',
       coverHighlights: [
-        { label: 'FFS / TP / IOS', value: `${ffsBays.length} / ${testPlaces.length} / ${iosConsoles.length}` },
+        { label: 'FFS / TP / IOS / PD', value: `${ffsBays.length} / ${testPlaces.length} / ${iosConsoles.length} / ${procDevices.length}` },
         { label: 'Dispatch Reliability', value: fmtPercent(avgReliability, 1) },
         { label: 'QTG Compliance', value: fmtPercent(avgQtg) }
       ],
       filters: [
         { label: 'Period', value: range.from || range.to ? rangeLabel(range) : `Snapshot (${todayStr})` },
-        { label: 'Station Scope', value: filterKind || 'All (FFS + TP + IOS)' },
+        { label: 'Station Scope', value: filterKind || 'All (FFS + TP + IOS + PD)' },
         ...(modeParam && (modeParam === 'SORTIES' || modeParam === 'SHIFTS') ? [{ label: 'Scheduling Mode', value: modeParam }] : []),
         ...(statusParam && statusParam !== 'ALL' ? [{ label: 'Status', value: statusParam }] : []),
         ...(searchParam ? [{ label: 'Search', value: searchParam }] : []),

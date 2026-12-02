@@ -26,8 +26,9 @@ const { isHighPriorityTable } = require('../../exports/core/helpers');
 const { buildTemplateData, isValidIsoDate, renderTemplateDocx } = require('../../exports/core/planned-daily-template.service');
 const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
 const { sanitizeTaskPayload } = require('../../services/task-payload.service');
-const { User } = require('../../models');
+const { User, Simulator, SimulatorDailyLog } = require('../../models');
 const usersExport = require('../../exports/modules/users');
+const dailyStationOpsExport = require('../../exports/modules/daily-station-ops');
 
 function createMockRes() {
   return {
@@ -496,4 +497,101 @@ test('frontend container startup config: nginx quotes brace regexes, prod tmpfs 
   const prodOpt = angularJson?.projects?.smart?.architect?.build?.configurations?.production?.optimization;
   assert.equal(typeof prodOpt, 'object', 'Expected object optimization config in angular.json');
   assert.equal(prodOpt?.styles?.inlineCritical, false, 'Expected styles.inlineCritical === false');
+});
+
+test('daily-station-ops export supports PROC_DEVICE, Test Program, IOS external Test Leader, and ordered plant times', async () => {
+  const origSimFindAll = Simulator.findAll;
+  const origLogFindOne = SimulatorDailyLog.findOne;
+
+  const makeStation = (id, kind, code, name) => ({
+    id,
+    station_kind: kind,
+    scheduling_mode: 'SHIFTS',
+    code,
+    bay_code: code,
+    name,
+    aircraft_type: kind,
+    status: 'READY',
+    limitations_mel: null,
+    get() { return { ...this }; }
+  });
+
+  Simulator.findAll = async ({ where }) => {
+    const k = where?.station_kind;
+    if (k === 'IOS_CONSOLE') return [makeStation(2, 'IOS_CONSOLE', 'IOS-01', 'IOS CONSOLE 1')];
+    if (k === 'PROC_DEVICE') return [makeStation(3, 'PROC_DEVICE', 'PD-01', 'PROC DEVICE 1')];
+    return [makeStation(1, 'TEST_PLACE', 'TP-01', 'TEST PLACE 1')];
+  };
+
+  SimulatorDailyLog.findOne = async ({ where }) => {
+    const k = where?.station_kind || 'TEST_PLACE';
+    const simId = k === 'IOS_CONSOLE' ? 2 : (k === 'PROC_DEVICE' ? 3 : 1);
+    const plain = {
+      log_date: '2026-12-02',
+      station_kind: k,
+      system_readiness_time: '06:30',
+      post_testing_time: '17:00',
+      logout_time: '18:00',
+      general_notes: null,
+      shifts: [{
+        id: 10,
+        shift_number: 1,
+        shift_name: 'SHIFT 1',
+        pre_flight_test_time: '06:40',
+        signed_off_at: null,
+        signer: null,
+        entries: [{
+          simulator_id: simId,
+          usage_status: 'IN_USE',
+          sim_testing_start: '07:00',
+          sim_testing_end: '12:00',
+          test_program: k === 'IOS_CONSOLE' ? null : 'PMT',
+          test_leader_name: k === 'IOS_CONSOLE' ? 'Dr. Client Lead' : null,
+          mission_name: 'Test Sortie',
+          notes: 'Nominal'
+        }]
+      }]
+    };
+    return { ...plain, get() { return plain; } };
+  };
+
+  try {
+    // 1. TEST_PLACE: ordered operating hours + Test Program column + NO shift-level Test Leader
+    const tpSpec = await dailyStationOpsExport.build({ query: { date: '2026-12-02', station_kind: 'TEST_PLACE' } });
+    const summaryPairs = tpSpec.pages[0].blocks.find((b) => b.type === 'statMatrix').pairs;
+    const labels = summaryPairs.map((p) => p[0]);
+    assert.deepEqual(
+      labels.slice(2, 6),
+      ['System Readiness', 'Pre-Flight Test', 'Post-Testing Routine', 'Facility Logout']
+    );
+
+    const tpShiftBlocks = tpSpec.pages[1].blocks;
+    const tpControlLabels = tpShiftBlocks.find((b) => b.type === 'statMatrix').pairs.map((p) => p[0]);
+    assert.equal(tpControlLabels.includes('Test Leader'), false, 'CAE shift-level Test Leader must be removed');
+    assert.equal(tpControlLabels.includes('Shift Lock'), true, 'Shift control summary must use Shift Lock wording');
+    assert.equal(tpControlLabels.includes('Handover Sign-Off'), false, 'Legacy Handover Sign-Off label must be replaced');
+    const tpTable = tpShiftBlocks.find((b) => b.type === 'table').table;
+    assert.equal(tpTable.columns.some((c) => c.key === 'test_program' && !c.printHidden), true);
+    assert.equal(tpTable.columns.some((c) => c.key === 'mission_crew'), false, 'Mission / Crew column must be hidden when disabled');
+    assert.equal(tpTable.rows[0].test_program, 'PMT');
+
+    // 2. PROC_DEVICE supported cleanly
+    const pdSpec = await dailyStationOpsExport.build({ query: { date: '2026-12-02', station_kind: 'PROC_DEVICE' } });
+    assert.ok(pdSpec.title.includes('Proc. Devices'));
+    const pdTable = pdSpec.pages[1].blocks.find((b) => b.type === 'table').table;
+    assert.equal(pdTable.columns.some((c) => c.key === 'test_program' && !c.printHidden), true);
+    assert.equal(pdTable.columns.some((c) => c.key === 'mission_crew'), false, 'Mission / Crew column must be hidden on PROC_DEVICE too');
+    assert.equal(pdTable.rows[0].test_program, 'PMT');
+
+    // 3. IOS_CONSOLE: external Test Leader replaces Mission / Crew without "optional" label
+    const iosSpec = await dailyStationOpsExport.build({ query: { date: '2026-12-02', station_kind: 'IOS_CONSOLE' } });
+    const iosTable = iosSpec.pages[1].blocks.find((b) => b.type === 'table').table;
+    assert.equal(iosTable.columns.some((c) => c.key === 'test_leader' && !c.printHidden), true);
+    assert.equal(iosTable.columns.some((c) => c.key === 'mission_crew'), false);
+    assert.equal(iosTable.rows[0].test_leader, 'Dr. Client Lead');
+    assert.equal(/optional/i.test(iosTable.note || ''), false, 'IOS table note must not mention "optional"');
+  } finally {
+    Simulator.findAll = origSimFindAll;
+    SimulatorDailyLog.findOne = origLogFindOne;
+  }
 });

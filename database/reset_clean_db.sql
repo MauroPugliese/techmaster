@@ -147,7 +147,7 @@ CREATE TABLE IF NOT EXISTS simulators (
     code                  VARCHAR(40)  NOT NULL UNIQUE,
     name                  VARCHAR(200) NOT NULL,
     bay_code              VARCHAR(40)  NOT NULL,
-    station_kind          ENUM('FFS_BAY','TEST_PLACE','IOS_CONSOLE') NOT NULL DEFAULT 'FFS_BAY',
+    station_kind          ENUM('FFS_BAY','TEST_PLACE','IOS_CONSOLE','PROC_DEVICE') NOT NULL DEFAULT 'FFS_BAY',
     scheduling_mode       ENUM('SORTIES','SHIFTS') NOT NULL DEFAULT 'SORTIES',
     schedule_config       JSON NULL,
     sort_order            INT          NOT NULL DEFAULT 0,
@@ -229,7 +229,7 @@ CREATE TABLE IF NOT EXISTS simulator_qtg_records (
 CREATE TABLE IF NOT EXISTS simulator_daily_logs (
     id                    INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     log_date              DATE NOT NULL,
-    station_kind          ENUM('FFS_BAY','TEST_PLACE','IOS_CONSOLE') NOT NULL DEFAULT 'TEST_PLACE',
+    station_kind          ENUM('FFS_BAY','TEST_PLACE','IOS_CONSOLE','PROC_DEVICE') NOT NULL DEFAULT 'TEST_PLACE',
     system_readiness_time VARCHAR(8) DEFAULT '06:30',
     post_testing_time     VARCHAR(8) DEFAULT '17:00',
     logout_time           VARCHAR(8) DEFAULT '18:00',
@@ -264,6 +264,8 @@ CREATE TABLE IF NOT EXISTS simulator_shift_entries (
     usage_status      ENUM('READY','IN_USE','NA') NOT NULL DEFAULT 'READY',
     sim_testing_start VARCHAR(8) NOT NULL DEFAULT '00:00',
     sim_testing_end   VARCHAR(8) NOT NULL DEFAULT '00:00',
+    test_program      VARCHAR(80) NULL,
+    test_leader_name  VARCHAR(120) NULL,
     mission_name      VARCHAR(160) NULL,
     instructor_name   VARCHAR(120) NULL,
     pilot_name        VARCHAR(120) NULL,
@@ -862,7 +864,8 @@ INSERT IGNORE INTO schema_migrations (id, name) VALUES
 (8, '008_cae_enterprise_ops'),
 (9, '009_maintenance_serials_subsystems_and_indexes'),
 (10, '010_simulator_scheduling_mode_and_crew'),
-(11, '011_repair_missing_indexes_and_fks');
+(11, '011_repair_missing_indexes_and_fks'),
+(12, '012_test_environment_proc_devices_and_programs');
 
 -- Roles
 INSERT IGNORE INTO roles (id, name, description, permissions) VALUES

@@ -15,7 +15,7 @@ export interface NavSectionAccess {
 
 const DEFAULT_SECTIONS: NavSectionAccess[] = [
   { section_key: 'dashboard', path: '/dashboard', label: 'Dashboard', group: 'Overview', icon: 'dashboard', is_visible: true, source: 'default' },
-  { section_key: 'simulators', path: '/simulators', label: 'Flight Simulators', group: 'Operations', icon: 'flight', is_visible: true, source: 'default' },
+  { section_key: 'simulators', path: '/simulators', label: 'Test Environment', group: 'Operations', icon: 'flight', is_visible: true, source: 'default' },
   { section_key: 'operations', path: '/operations', label: 'Sorties & Dispatch', group: 'Operations', icon: 'flight_takeoff', is_visible: true, source: 'default' },
   { section_key: 'maintenance', path: '/maintenance', label: 'Maintenance', group: 'Operations', icon: 'build_circle', is_visible: true, source: 'default' },
   { section_key: 'warehouse', path: '/warehouse', label: 'Warehouse', group: 'Operations', icon: 'inventory_2', is_visible: true, source: 'default' },

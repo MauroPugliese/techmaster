@@ -124,9 +124,10 @@
         <div class="an-card-scope" *ngIf="mod.key === 'daily-station-ops'">
           <label class="an-scope-lbl">Station Scope</label>
           <app-dropdown class="form-control an-scope-dd" [(ngModel)]="dailyOpsStationKind" ariaLabel="Station scope">
-            <app-dropdown-option value="ALL">All Test Places &amp; IOS Consoles</app-dropdown-option>
+            <app-dropdown-option value="ALL">All Test Places, IOS Consoles &amp; Proc. Devices</app-dropdown-option>
             <app-dropdown-option value="TEST_PLACE">Test Places Only</app-dropdown-option>
             <app-dropdown-option value="IOS_CONSOLE">IOS Consoles Only</app-dropdown-option>
+            <app-dropdown-option value="PROC_DEVICE">Proc. Devices Only</app-dropdown-option>
           </app-dropdown>
         </div>
 

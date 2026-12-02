@@ -35,7 +35,8 @@ const SIDEBAR_STORAGE_KEY = 'smart_sidebar_collapsed';
 const PAGE_MAP: Record<string, NavPage> = {
   '/admin':                 { path: '/admin',                 group: 'Administration',    title: 'Admin Settings',       subtitle: 'Platform configuration and user management',      showDateFilter: false },
   '/dashboard':             { path: '/dashboard',             group: 'Overview',          title: 'Control Room',         subtitle: 'Live simulator bays, sorties & center health',    showDateFilter: true  },
-  '/simulators':            { path: '/simulators',            group: 'Simulator Center',  title: 'Flight Simulators',    subtitle: 'FSTD bays, subsystems, QTG & airworthiness',      showDateFilter: false },
+  '/simulators':            { path: '/simulators',            group: 'Operations',            title: 'Test Environment',     subtitle: 'Daily Test Places, IOS Consoles & Proc. Devices operations', showDateFilter: false },
+  '/test-devices':          { path: '/test-devices',          group: 'Maintenance & Stock',   title: 'Test Devices',         subtitle: 'Device registry, scheduling modes, subsystems & dossiers',   showDateFilter: false },
   '/operations':            { path: '/operations',            group: 'Simulator Center',  title: 'Sorties & Dispatch',   subtitle: '24h bay timeline, sorties & crew dispatch',       showDateFilter: true  },
   '/maintenance/planned':   { path: '/maintenance/planned',   group: 'Engineering',       title: 'Planned Maintenance',  subtitle: 'Recurring preventive calendar',                   showDateFilter: false },
   '/maintenance':           { path: '/maintenance',           group: 'Engineering',       title: 'Maintenance & QTG',    subtitle: 'Work orders, snags (DR), QTG & assets',           showDateFilter: true  },

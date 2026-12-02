@@ -108,7 +108,8 @@ export interface TimelineHoverCard {
 const KIND_ORDER: Record<SimulatorStationKind, number> = {
   FFS_BAY: 0,
   TEST_PLACE: 1,
-  IOS_CONSOLE: 2
+  IOS_CONSOLE: 2,
+  PROC_DEVICE: 3
 };
 
 const ROW_STEP_PX = 48;

@@ -35,7 +35,7 @@ export interface PaletteItem {
 }
 
 const STATIC_ACTIONS: PaletteItem[] = [
-  { key: 'act-sim', title: 'Add Flight Simulator', subtitle: 'Register a new FSTD bay & scaffold subsystems', icon: 'flight_takeoff', route: '/simulators', queryParams: { action: 'new' }, sectionKey: 'simulators', roles: ['admin', 'manager'], groupLabel: 'Quick Actions' },
+  { key: 'act-sim', title: 'Add Test Device', subtitle: 'Register a new Test Place, IOS Console, Proc. Device or Bay', icon: 'devices', route: '/test-devices', queryParams: { action: 'new' }, sectionKey: 'simulators', roles: ['admin', 'manager'], groupLabel: 'Quick Actions' },
   { key: 'act-op', title: 'Schedule Flight Sortie', subtitle: 'Book a simulator slot or training sortie', icon: 'add_circle_outline', route: '/operations', queryParams: { action: 'new' }, sectionKey: 'operations', roles: ['admin', 'manager', 'tech'], groupLabel: 'Quick Actions' },
   { key: 'act-wo', title: 'Log Work Order', subtitle: 'Create a maintenance intervention or DR', icon: 'build', route: '/maintenance', queryParams: { action: 'new' }, sectionKey: 'maintenance', roles: ['admin', 'manager', 'tech'], groupLabel: 'Quick Actions' },
   { key: 'act-sku', title: 'Add Inventory Item', subtitle: 'Register spare part or LRU SKU', icon: 'add_box', route: '/warehouse', queryParams: { action: 'new' }, sectionKey: 'warehouse', roles: ['admin', 'manager', 'tech'], groupLabel: 'Quick Actions' },
@@ -45,7 +45,8 @@ const STATIC_ACTIONS: PaletteItem[] = [
 
 const STATIC_ROUTES: PaletteItem[] = [
   { key: 'nav-dash', title: 'Control Room', subtitle: 'Operational overview & bay telemetry', icon: 'dashboard', route: '/dashboard', sectionKey: 'dashboard', groupLabel: 'Navigate' },
-  { key: 'nav-sims', title: 'Flight Simulators', subtitle: 'FSTD fleet bays, subsystems & QTG qualification', icon: 'flight_takeoff', route: '/simulators', sectionKey: 'simulators', groupLabel: 'Navigate' },
+  { key: 'nav-sims', title: 'Test Environment', subtitle: 'Daily Test Places, IOS Consoles & Proc. Devices operations', icon: 'flight_takeoff', route: '/simulators', sectionKey: 'simulators', groupLabel: 'Navigate' },
+  { key: 'nav-devices', title: 'Test Devices', subtitle: 'Registered Test Places, IOS Consoles, Proc. Devices & Bays', icon: 'devices', route: '/test-devices', sectionKey: 'simulators', groupLabel: 'Navigate' },
   { key: 'nav-ops', title: 'Sorties & Dispatch', subtitle: '24h Bay Timeline & simulator sorties', icon: 'rocket_launch', route: '/operations', sectionKey: 'operations', groupLabel: 'Navigate' },
   { key: 'nav-maint', title: 'Maintenance & QTG', subtitle: 'Work orders, snags & QTG compliance', icon: 'build_circle', route: '/maintenance', sectionKey: 'maintenance', groupLabel: 'Navigate' },
   { key: 'nav-pm', title: 'Planned Maintenance', subtitle: 'Recurring preventive calendar', icon: 'event_repeat', route: '/maintenance/planned', sectionKey: 'maintenance', groupLabel: 'Navigate' },

@@ -28,6 +28,8 @@ import {
 import { ApiService, AuthService, ConfirmService, SocketService, ToastService } from '../../../core/services/services';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
+  DEFAULT_TEST_PROGRAMS,
+  STATION_KIND_LABELS,
   formatMinutesHhMm,
   SHIFT_USAGE_STATUS_META
 } from '../simulator-helpers';
@@ -36,10 +38,14 @@ import {
   BulkSimTimeModalComponent,
   BulkTimeMode
 } from '../modals/bulk-sim-time-modal.component';
+import { BulkTestProgramModalComponent } from '../modals/bulk-test-program-modal.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+
+const TEST_PROGRAMS_STORAGE_KEY = 'smart_daily_test_programs';
+const EXTERNAL_LEADERS_STORAGE_KEY = 'smart_external_test_leaders';
 
 function toLocalYyyyMmDd(d: Date): string {
   const y = d.getFullYear();
@@ -71,6 +77,7 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
     CommonModule,
     FormsModule,
     BulkSimTimeModalComponent,
+    BulkTestProgramModalComponent,
     DateTimePickerComponent,
     TimePickerComponent,
     DropdownComponent,
@@ -95,6 +102,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   @Output() sheetUpdated = new EventEmitter<void>();
 
   @ViewChild('bulkTimeModal') bulkTimeModal!: BulkSimTimeModalComponent;
+  @ViewChild('bulkProgramModal') bulkProgramModal?: BulkTestProgramModalComponent;
 
   selectedDate = toLocalYyyyMmDd(new Date());
   selectedDateObj: Date = parseLocalYyyyMmDd(this.selectedDate);
@@ -113,6 +121,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   sessionForm = {
     sim_testing_start: '00:00',
     sim_testing_end: '00:00',
+    test_program: '',
     mission_name: '',
     instructor_name: '',
     pilot_name: '',
@@ -127,8 +136,12 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     pilots: [],
     missions: [],
     scenarios: [],
-    customers: []
+    customers: [],
+    test_programs: [...DEFAULT_TEST_PROGRAMS],
+    test_leaders: []
   };
+  savedTestPrograms: string[] = [];
+  savedExternalLeaders: string[] = [];
   readonly weatherPresets = WEATHER_PRESETS;
 
   loading = false;
@@ -165,6 +178,8 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   };
 
   readonly statusChoices: ShiftUsageStatus[] = ['IN_USE', 'READY', 'NA'];
+  // Kept in codebase for potential future activation; currently hidden & disabled
+  readonly showMissionCrewColumn = false;
   unlockingShift = false;
 
   constructor(
@@ -218,6 +233,8 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnInit(): void {
+    this.savedTestPrograms = this.readStringListStorage(TEST_PROGRAMS_STORAGE_KEY);
+    this.savedExternalLeaders = this.readStringListStorage(EXTERNAL_LEADERS_STORAGE_KEY);
     if (this.initialDate && /^\d{4}-\d{2}-\d{2}$/.test(this.initialDate)) {
       this.setSelectedDate(this.initialDate);
     }
@@ -284,8 +301,89 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
 
   get preFlightTooltip(): string {
     if (this.stationKind === 'IOS_CONSOLE') return 'Pre-Flight Test of IOS Consoles';
+    if (this.stationKind === 'PROC_DEVICE') return 'Pre-Flight Test of Proc. Devices';
     if (this.stationKind === 'FFS_BAY') return 'Pre-Flight Readiness of FFS Bays';
     return 'Pre-Flight Test of TPs';
+  }
+
+  get showTestProgramColumn(): boolean {
+    return this.stationKind === 'TEST_PLACE' || this.stationKind === 'PROC_DEVICE';
+  }
+
+  get isIosConsole(): boolean {
+    return this.stationKind === 'IOS_CONSOLE';
+  }
+
+  get tableColCount(): number {
+    return (
+      7 +
+      (this.showTestProgramColumn ? 1 : 0) +
+      (this.isIosConsole ? 1 : 0) +
+      (!this.isIosConsole && this.showMissionCrewColumn ? 1 : 0)
+    );
+  }
+
+  get testProgramOptions(): string[] {
+    const map = new Map<string, string>();
+    const add = (val?: string | null) => {
+      const s = String(val || '').trim();
+      if (s && !map.has(s.toLowerCase())) {
+        map.set(s.toLowerCase(), s);
+      }
+    };
+    DEFAULT_TEST_PROGRAMS.forEach(add);
+    (this.crewSuggestions.test_programs || []).forEach(add);
+    this.savedTestPrograms.forEach(add);
+    for (const sh of this.sheet?.shifts || []) {
+      for (const e of sh.entries || []) {
+        add(e.test_program);
+      }
+    }
+    return [...map.values()];
+  }
+
+  get testLeaderOptions(): string[] {
+    const map = new Map<string, string>();
+    const add = (val?: string | null) => {
+      const s = String(val || '').trim();
+      if (s && !map.has(s.toLowerCase())) {
+        map.set(s.toLowerCase(), s);
+      }
+    };
+    (this.crewSuggestions.test_leaders || []).forEach(add);
+    this.savedExternalLeaders.forEach(add);
+    for (const sh of this.sheet?.shifts || []) {
+      for (const e of sh.entries || []) {
+        add(e.test_leader_name);
+      }
+    }
+    return [...map.values()].sort((a, b) => a.localeCompare(b));
+  }
+
+  private readStringListStorage(key: string): string[] {
+    try {
+      const raw = localStorage.getItem(key);
+      if (!raw) return [];
+      const parsed = JSON.parse(raw);
+      return Array.isArray(parsed)
+        ? parsed.map(v => String(v || '').trim()).filter(Boolean)
+        : [];
+    } catch {
+      return [];
+    }
+  }
+
+  private persistStringListItem(key: string, current: string[], value: string): string[] {
+    const clean = String(value || '').trim();
+    if (!clean) return current;
+    if (current.some(v => v.toLowerCase() === clean.toLowerCase())) return current;
+    const next = [...current, clean];
+    try {
+      localStorage.setItem(key, JSON.stringify(next));
+    } catch {
+      // ignore storage quota failure
+    }
+    return next;
   }
 
   get hasDailyNote(): boolean {
@@ -314,10 +412,6 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
       if (found) return found;
     }
     return this.sheet.shifts[0];
-  }
-
-  get staffList(): { id: number; first_name: string; last_name: string; username: string }[] {
-    return ((this.sheet as any)?.staff || []) as any[];
   }
 
   copyPreviousDay(): void {
@@ -367,31 +461,6 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
       });
   }
 
-  saveShiftLead(leadUserId: number | null): void {
-    const shift = this.activeShift;
-    if (!shift) return;
-    const normalized = leadUserId ? Number(leadUserId) : null;
-    if (normalized === (shift.lead_user_id ?? null)) return;
-
-    this.api
-      .put<{ data: SimulatorDailyShift }>(`/simulators/daily-sheet/shifts/${shift.id}`, {
-        lead_user_id: normalized
-      })
-      .subscribe({
-        next: (res) => {
-          if (res?.data) {
-            shift.lead_user_id = res.data.lead_user_id;
-            shift.lead = res.data.lead;
-          }
-          this.toast.success('Test Leader assigned.');
-          this.cdr.markForCheck();
-        },
-        error: (err) => {
-          this.toast.error(err?.error?.message || 'Failed to update Test Leader.');
-        }
-      });
-  }
-
   signOffShift(): void {
     const shift = this.activeShift;
     if (!shift || this.signingOff || !this.auth.canManage) return;
@@ -408,12 +477,12 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
             shift.signed_off_by = res.data.signed_off_by;
             shift.signer = res.data.signer;
           }
-          this.toast.success(`${shift.shift_name} handover signed off.`);
+          this.toast.success(`${shift.shift_name} locked against edits.`);
           this.cdr.markForCheck();
         },
         error: (err) => {
           this.signingOff = false;
-          this.toast.error(err?.error?.message || 'Failed to sign off shift.');
+          this.toast.error(err?.error?.message || 'Failed to lock shift.');
           this.cdr.markForCheck();
         }
       });
@@ -776,6 +845,60 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     this.bulkTimeModal.open({ shift, mode });
   }
 
+  openBulkProgram(): void {
+    const shift = this.activeShift;
+    if (!shift || !this.bulkProgramModal || !this.canEditSheet) return;
+    this.openStatusMenuEntryId = null;
+    this.bulkProgramModal.open({
+      shift,
+      stationKindLabel: STATION_KIND_LABELS[this.stationKind] || 'Station',
+      programOptions: this.testProgramOptions
+    });
+  }
+
+  onBulkProgramApplied(ev?: { test_program: string | null }): void {
+    if (ev?.test_program) {
+      this.savedTestPrograms = this.persistStringListItem(TEST_PROGRAMS_STORAGE_KEY, this.savedTestPrograms, ev.test_program);
+    }
+    this.loadSheet();
+    this.loadCrewSuggestions();
+    this.sheetUpdated.emit();
+  }
+
+  onEntryTestProgramChange(entry: SimulatorShiftEntry, value: string | null): void {
+    const nextVal = value ? String(value).trim() : null;
+    const prevVal = entry.test_program ? String(entry.test_program).trim() : null;
+    if (nextVal === prevVal) return;
+    if (nextVal) {
+      this.savedTestPrograms = this.persistStringListItem(TEST_PROGRAMS_STORAGE_KEY, this.savedTestPrograms, nextVal);
+    }
+    this.patchEntry(entry, { test_program: nextVal });
+  }
+
+  onCreateTestProgram(entry: SimulatorShiftEntry, rawLabel: string): void {
+    const clean = String(rawLabel || '').trim().slice(0, 80);
+    if (!clean) return;
+    this.savedTestPrograms = this.persistStringListItem(TEST_PROGRAMS_STORAGE_KEY, this.savedTestPrograms, clean);
+    this.patchEntry(entry, { test_program: clean });
+  }
+
+  onEntryTestLeaderChange(entry: SimulatorShiftEntry, value: string | null): void {
+    const nextVal = value ? String(value).trim() : null;
+    const prevVal = entry.test_leader_name ? String(entry.test_leader_name).trim() : null;
+    if (nextVal === prevVal) return;
+    if (nextVal) {
+      this.savedExternalLeaders = this.persistStringListItem(EXTERNAL_LEADERS_STORAGE_KEY, this.savedExternalLeaders, nextVal);
+    }
+    this.patchEntry(entry, { test_leader_name: nextVal });
+  }
+
+  onCreateTestLeader(entry: SimulatorShiftEntry, rawLabel: string): void {
+    const clean = String(rawLabel || '').trim().slice(0, 120);
+    if (!clean) return;
+    this.savedExternalLeaders = this.persistStringListItem(EXTERNAL_LEADERS_STORAGE_KEY, this.savedExternalLeaders, clean);
+    this.patchEntry(entry, { test_leader_name: clean });
+  }
+
   toggleStatusMenu(entryId: number, ev: Event): void {
     ev.stopPropagation();
     this.openStatusMenuEntryId = this.openStatusMenuEntryId === entryId ? null : entryId;
@@ -857,11 +980,13 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   openSessionModal(entry: SimulatorShiftEntry, ev?: Event): void {
+    if (!this.showMissionCrewColumn) return;
     ev?.stopPropagation();
     this.sessionModalEntry = entry;
     this.sessionForm = {
       sim_testing_start: entry.sim_testing_start || '00:00',
       sim_testing_end: entry.sim_testing_end || '00:00',
+      test_program: entry.test_program || '',
       mission_name: entry.mission_name || '',
       instructor_name: entry.instructor_name || '',
       pilot_name: entry.pilot_name || '',
@@ -901,6 +1026,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     const payload: Record<string, any> = {
       sim_testing_start: this.sessionForm.sim_testing_start || '00:00',
       sim_testing_end: this.sessionForm.sim_testing_end || '00:00',
+      ...(this.showTestProgramColumn ? { test_program: this.sessionForm.test_program.trim() || null } : {}),
       mission_name: this.sessionForm.mission_name.trim() || null,
       instructor_name: this.sessionForm.instructor_name.trim() || null,
       pilot_name: this.sessionForm.pilot_name.trim() || null,
@@ -919,6 +1045,8 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
             entry.usage_status = res.data.usage_status;
             entry.sim_testing_start = res.data.sim_testing_start;
             entry.sim_testing_end = res.data.sim_testing_end;
+            entry.test_program = res.data.test_program ?? null;
+            entry.test_leader_name = res.data.test_leader_name ?? null;
             entry.mission_name = res.data.mission_name;
             entry.instructor_name = res.data.instructor_name;
             entry.pilot_name = res.data.pilot_name;
@@ -982,9 +1110,14 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
             entry.usage_status = res.data.usage_status;
             entry.sim_testing_start = res.data.sim_testing_start;
             entry.sim_testing_end = res.data.sim_testing_end;
+            entry.test_program = res.data.test_program ?? null;
+            entry.test_leader_name = res.data.test_leader_name ?? null;
             entry.notes = res.data.notes;
             entry.duration_minutes = res.data.duration_minutes;
             this.noteDrafts[entry.id] = res.data.notes || '';
+          }
+          if (payload['test_program'] !== undefined || payload['test_leader_name'] !== undefined) {
+            this.loadCrewSuggestions();
           }
           if (isNote) {
             this.savedEntryId = entry.id;
@@ -1082,5 +1215,9 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
 
   trackByEntryId(_: number, e: SimulatorShiftEntry): number {
     return e.id;
+  }
+
+  trackByString(_: number, val: string): string {
+    return val;
   }
 }

@@ -74,10 +74,11 @@ export class DashboardComponent implements OnInit, OnDestroy {
   readonly emptyArr: any[] = [];
   wallSimulators: Simulator[] = [];
   private navSections: NavSectionAccess[] = [];
-  simKindCounts: Record<'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE', number> = {
+  simKindCounts: Record<'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE', number> = {
     FFS_BAY: 0,
     TEST_PLACE: 0,
-    IOS_CONSOLE: 0
+    IOS_CONSOLE: 0,
+    PROC_DEVICE: 0
   };
 
   constructor(
@@ -218,7 +219,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.overview?.simulators || this.emptyArr;
   }
 
-  wallKindFilter: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' = 'FFS_BAY';
+  wallKindFilter: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' = 'FFS_BAY';
   activeInsightsTab: 'trends' | 'assets' | 'roster' | 'activity' = 'trends';
 
   setInsightsTab(tab: 'trends' | 'assets' | 'roster' | 'activity'): void {
@@ -227,7 +228,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  setWallKindFilter(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE'): void {
+  setWallKindFilter(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE'): void {
     if (this.wallKindFilter === kind) return;
     this.wallKindFilter = kind;
     this.recomputeSimWall();
@@ -239,17 +240,19 @@ export class DashboardComponent implements OnInit, OnDestroy {
     let ffs = 0;
     let tp = 0;
     let ios = 0;
+    let pd = 0;
     for (const s of sims) {
       const k = s.station_kind || 'FFS_BAY';
       if (k === 'TEST_PLACE') tp += 1;
       else if (k === 'IOS_CONSOLE') ios += 1;
+      else if (k === 'PROC_DEVICE') pd += 1;
       else ffs += 1;
     }
-    this.simKindCounts = { FFS_BAY: ffs, TEST_PLACE: tp, IOS_CONSOLE: ios };
+    this.simKindCounts = { FFS_BAY: ffs, TEST_PLACE: tp, IOS_CONSOLE: ios, PROC_DEVICE: pd };
     this.wallSimulators = sims.filter(s => (s.station_kind || 'FFS_BAY') === this.wallKindFilter);
   }
 
-  countSimKind(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE'): number {
+  countSimKind(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE'): number {
     return this.simKindCounts[kind] || 0;
   }
 

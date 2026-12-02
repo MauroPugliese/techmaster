@@ -120,6 +120,7 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
                   </div>
                   <div class="bt-tile-time bt-num">
                     Current: {{ entry.sim_testing_start || '00:00' }} – {{ entry.sim_testing_end || '00:00' }}
+                    <span *ngIf="entry.test_program" style="margin-left:6px;color:var(--primary);font-weight:700">· {{ entry.test_program }}</span>
                   </div>
                 </div>
               </label>

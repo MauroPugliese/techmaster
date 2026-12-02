@@ -73,7 +73,7 @@ export class ReportsCenterComponent implements OnInit, OnDestroy {
   customTo: Date | null = new Date();
 
   // Contextual selectors for Simulator / Daily Ops cards
-  dailyOpsStationKind: 'ALL' | 'TEST_PLACE' | 'IOS_CONSOLE' = 'ALL';
+  dailyOpsStationKind: 'ALL' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' = 'ALL';
   selectedSimulatorScope: 'ALL' | number = 'ALL';
   selectedSimulatorYear: 'ALL' | number = new Date().getFullYear();
   readonly yearOptions: Array<'ALL' | number> = [

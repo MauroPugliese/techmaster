@@ -207,6 +207,8 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
         usage_status: plainSt.status === 'AOG' ? 'NA' : 'READY',
         sim_testing_start: '00:00',
         sim_testing_end: '00:00',
+        test_program: null,
+        test_leader_name: null,
         mission_name: null,
         instructor_name: null,
         pilot_name: null,
@@ -263,7 +265,7 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
           shift_number: 1,
           shift_name: preset1?.name || 'SHIFT 1',
           pre_flight_test_time: normalizeHhMm(preset1?.pre_flight, '06:40'),
-          lead_user_id: userId || null
+          lead_user_id: null
         }
       });
       const hydratedS1 = await SimulatorDailyShift.findByPk(s1.id, { include: SHIFT_USER_INCLUDES });
@@ -325,6 +327,8 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
           usage_status: st.status === 'AOG' ? 'NA' : 'READY',
           sim_testing_start: '00:00',
           sim_testing_end: '00:00',
+          test_program: null,
+          test_leader_name: null,
           mission_name: null,
           instructor_name: null,
           pilot_name: null,
@@ -392,7 +396,7 @@ router.get('/crew-suggestions', async (req, res, next) => {
         limit: 250
       }) : Promise.resolve([]),
       SimulatorShiftEntry.findAll({
-        attributes: ['mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'scenario_code', 'weather_profile'],
+        attributes: ['test_program', 'test_leader_name', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'scenario_code', 'weather_profile'],
         order: [['id', 'DESC']],
         limit: 250
       })
@@ -409,6 +413,13 @@ router.get('/crew-suggestions', async (req, res, next) => {
     const scenarios = new Set();
     const customers = new Set();
 
+    const testProgramsMap = new Map([
+      ['full', 'Full'],
+      ['pmt', 'PMT'],
+      ['smt', 'SMT']
+    ]);
+    const testLeadersMap = new Map();
+
     for (const row of [...recentOps, ...recentShifts]) {
       addUnique(instructors, row.instructor_name);
       addUnique(pilots, row.pilot_name);
@@ -416,6 +427,18 @@ router.get('/crew-suggestions', async (req, res, next) => {
       addUnique(missions, row.mission_name);
       addUnique(scenarios, row.scenario_code);
       if (row.customer_operator) addUnique(customers, row.customer_operator);
+      if (row.test_program) {
+        const prog = String(row.test_program).trim();
+        if (prog && !testProgramsMap.has(prog.toLowerCase()) && testProgramsMap.size < 40) {
+          testProgramsMap.set(prog.toLowerCase(), prog);
+        }
+      }
+      if (row.test_leader_name) {
+        const leader = String(row.test_leader_name).trim();
+        if (leader && !testLeadersMap.has(leader.toLowerCase()) && testLeadersMap.size < 60) {
+          testLeadersMap.set(leader.toLowerCase(), leader);
+        }
+      }
     }
 
     res.json({
@@ -425,7 +448,9 @@ router.get('/crew-suggestions', async (req, res, next) => {
         pilots: [...pilots],
         missions: [...missions],
         scenarios: [...scenarios],
-        customers: [...customers]
+        customers: [...customers],
+        test_programs: [...testProgramsMap.values()],
+        test_leaders: [...testLeadersMap.values()]
       }
     });
   } catch (err) { next(err); }
@@ -562,7 +587,7 @@ router.post('/daily-sheet/quick-entry', authorize('admin', 'manager', 'tech'), a
         shift_number: nextNum,
         shift_name: shiftName,
         pre_flight_test_time: preFlight,
-        lead_user_id: req.user?.id || null
+        lead_user_id: null
       });
       if (sheet.stations.length > 0) {
         await SimulatorShiftEntry.bulkCreate(
@@ -645,6 +670,8 @@ router.post('/daily-sheet/quick-entry', authorize('admin', 'manager', 'tech'), a
     };
 
     const optionalFields = [
+      ['test_program', 80],
+      ['test_leader_name', 120],
       ['mission_name', 160],
       ['instructor_name', 120],
       ['pilot_name', 120],
@@ -754,7 +781,7 @@ router.post('/daily-sheet/shifts', authorize('admin', 'manager', 'tech'), async 
       shift_number: nextNum,
       shift_name: shiftName,
       pre_flight_test_time: preFlight,
-      lead_user_id: req.user?.id || null
+      lead_user_id: null
     });
 
     if (sheet.stations.length > 0) {
@@ -859,7 +886,7 @@ router.post('/daily-sheet/copy-previous', authorize('admin', 'manager', 'tech'),
       shift_number: 1,
       shift_name: 'SHIFT 1',
       pre_flight_test_time: '06:40',
-      lead_user_id: req.user?.id || null
+      lead_user_id: null
     }];
 
     for (const pShift of shiftsToMirror) {
@@ -870,12 +897,11 @@ router.post('/daily-sheet/copy-previous', authorize('admin', 'manager', 'tech'),
           shift_number: pShift.shift_number,
           shift_name: pShift.shift_name || `SHIFT ${pShift.shift_number}`,
           pre_flight_test_time: pShift.pre_flight_test_time || '06:40',
-          lead_user_id: pShift.lead_user_id || req.user?.id || null
+          lead_user_id: null
         }, { transaction });
       } else {
         await targetShift.update({
-          pre_flight_test_time: pShift.pre_flight_test_time || targetShift.pre_flight_test_time,
-          lead_user_id: pShift.lead_user_id || targetShift.lead_user_id
+          pre_flight_test_time: pShift.pre_flight_test_time || targetShift.pre_flight_test_time
         }, { transaction });
       }
 
@@ -938,7 +964,7 @@ router.put('/daily-sheet/shifts/:shiftId', authorize('admin', 'manager', 'tech')
     const shift = await SimulatorDailyShift.findByPk(shiftId);
     if (!shift) return res.status(404).json({ success: false, message: 'Shift not found' });
     if (shift.signed_off_at) {
-      return res.status(409).json({ success: false, message: 'This shift is signed off and locked. Unlock it first to make changes.' });
+      return res.status(409).json({ success: false, message: 'This shift is locked. Unlock it first to make changes.' });
     }
 
     const updates = {};
@@ -1027,7 +1053,7 @@ router.delete('/daily-sheet/shifts/:shiftId', authorize('admin', 'manager'), asy
     const shift = await SimulatorDailyShift.findByPk(shiftId);
     if (!shift) return res.status(404).json({ success: false, message: 'Shift not found' });
     if (shift.signed_off_at) {
-      return res.status(409).json({ success: false, message: 'Cannot delete a signed-off shift. Unlock it first.' });
+      return res.status(409).json({ success: false, message: 'Cannot delete a locked shift. Unlock it first.' });
     }
 
     const count = await SimulatorDailyShift.count({ where: { daily_log_id: shift.daily_log_id } });
@@ -1057,7 +1083,7 @@ router.post('/daily-sheet/shifts/:shiftId/bulk-time', authorize('admin', 'manage
     }
     if (shift.signed_off_at) {
       await transaction.rollback().catch(() => {});
-      return res.status(409).json({ success: false, message: 'This shift is signed off and locked. Unlock it first to update times.' });
+      return res.status(409).json({ success: false, message: 'This shift is locked. Unlock it first to update times.' });
     }
 
     const mode = String(req.body?.mode || 'start').toLowerCase();
@@ -1113,7 +1139,59 @@ router.post('/daily-sheet/shifts/:shiftId/bulk-time', authorize('admin', 'manage
   }
 });
 
-// PATCH /simulators/daily-sheet/entries/:entryId — quick inline status, time, or handover note update
+// POST /simulators/daily-sheet/shifts/:shiftId/bulk-program — Apply uniform or cleared Test Program across stations
+router.post('/daily-sheet/shifts/:shiftId/bulk-program', authorize('admin', 'manager', 'tech'), async (req, res, next) => {
+  const transaction = await sequelize.transaction();
+  try {
+    const shiftId = parseInt(req.params.shiftId, 10);
+    if (Number.isNaN(shiftId)) {
+      await transaction.rollback();
+      return res.status(400).json({ success: false, message: 'Invalid shiftId' });
+    }
+
+    const shift = await SimulatorDailyShift.findByPk(shiftId, { transaction });
+    if (!shift) {
+      await transaction.rollback().catch(() => {});
+      return res.status(404).json({ success: false, message: 'Shift not found' });
+    }
+    if (shift.signed_off_at) {
+      await transaction.rollback().catch(() => {});
+      return res.status(409).json({ success: false, message: 'This shift is locked. Unlock it first to update Test Programs.' });
+    }
+
+    const simIds = Array.isArray(req.body?.simulator_ids)
+      ? req.body.simulator_ids.map(Number).filter(n => Number.isInteger(n) && n > 0)
+      : [];
+
+    if (!simIds.length) {
+      await transaction.rollback();
+      return res.status(400).json({ success: false, message: 'Select at least one Test Place / device.' });
+    }
+
+    const cleanedProgram = cleanEntryText(req.body?.test_program ?? null, 80);
+
+    const entries = await SimulatorShiftEntry.findAll({
+      where: { shift_id: shift.id, simulator_id: { [Op.in]: simIds } },
+      transaction
+    });
+
+    for (const entry of entries) {
+      await entry.update({
+        test_program: cleanedProgram === undefined ? null : cleanedProgram,
+        updated_by: req.user?.id || null
+      }, { transaction });
+    }
+
+    await transaction.commit();
+    emitDomainUpdate({ domain: 'daily-ops', action: 'bulk-program', shiftId: shift.id, actorId: req.user?.id || null });
+    res.json({ success: true, data: { updatedCount: entries.length, test_program: cleanedProgram ?? null } });
+  } catch (err) {
+    await transaction.rollback().catch(() => {});
+    next(err);
+  }
+});
+
+// PATCH /simulators/daily-sheet/entries/:entryId — quick inline status, time, program, leader or note update
 router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tech'), async (req, res, next) => {
   try {
     const entryId = parseInt(req.params.entryId, 10);
@@ -1123,8 +1201,13 @@ router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tec
     if (!entry) return res.status(404).json({ success: false, message: 'Shift entry not found' });
     const parentShift = await SimulatorDailyShift.findByPk(entry.shift_id);
     if (parentShift?.signed_off_at) {
-      return res.status(409).json({ success: false, message: 'This shift is signed off and locked. Unlock it first to modify entries.' });
+      return res.status(409).json({ success: false, message: 'This shift is locked. Unlock it first to modify entries.' });
     }
+
+    const hasTimeOrStatusUpdate =
+      req.body?.sim_testing_start !== undefined ||
+      req.body?.sim_testing_end !== undefined ||
+      req.body?.usage_status !== undefined;
 
     const targetStart = req.body?.sim_testing_start !== undefined
       ? normalizeHhMm(req.body.sim_testing_start, '00:00')
@@ -1141,16 +1224,18 @@ router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tec
       return res.status(400).json({ success: false, message: 'usage_status must be READY, IN_USE, or NA.' });
     }
 
-    const nextStatus = deriveEntryUsageStatus({
-      currentStatus: entry.usage_status,
-      requestedStatus,
-      startHhMm: targetStart,
-      endHhMm: targetEnd
-    });
+    const nextStatus = hasTimeOrStatusUpdate
+      ? deriveEntryUsageStatus({
+          currentStatus: entry.usage_status,
+          requestedStatus,
+          startHhMm: targetStart,
+          endHhMm: targetEnd
+        })
+      : entry.usage_status;
 
     const updates = {
-      sim_testing_start: nextStatus === 'NA' ? '00:00' : targetStart,
-      sim_testing_end: nextStatus === 'NA' ? '00:00' : targetEnd,
+      sim_testing_start: hasTimeOrStatusUpdate ? (nextStatus === 'NA' ? '00:00' : targetStart) : entry.sim_testing_start,
+      sim_testing_end: hasTimeOrStatusUpdate ? (nextStatus === 'NA' ? '00:00' : targetEnd) : entry.sim_testing_end,
       usage_status: nextStatus,
       updated_by: req.user?.id || null
     };
@@ -1159,6 +1244,8 @@ router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tec
       updates.notes = String(req.body.notes || '').trim() || null;
     }
     for (const [k, len] of [
+      ['test_program', 80],
+      ['test_leader_name', 120],
       ['mission_name', 160],
       ['instructor_name', 120],
       ['pilot_name', 120],
@@ -1350,6 +1437,7 @@ router.get('/summary', async (req, res, next) => {
 
     const testPlacesLive = summarizeKindLive('TEST_PLACE');
     const iosConsolesLive = summarizeKindLive('IOS_CONSOLE');
+    const procDevicesLive = summarizeKindLive('PROC_DEVICE');
     const ffsShiftsLive = summarizeKindLive('FFS_BAY');
 
     let melActiveCount = 0;
@@ -1367,7 +1455,12 @@ router.get('/summary', async (req, res, next) => {
     const baseCount = metricBase.length;
     const avgDispatchRel = baseCount > 0 ? Math.round((reliabilitySum / baseCount) * 10) / 10 : 100;
     const qtgPct = qtgTotal > 0 ? Math.round((qtgPassed / qtgTotal) * 100) : 100;
-    const todayStationHours = Number((testPlacesLive.today_shift_hours + iosConsolesLive.today_shift_hours + ffsShiftsLive.today_shift_hours).toFixed(1));
+    const todayStationHours = Number((
+      testPlacesLive.today_shift_hours +
+      iosConsolesLive.today_shift_hours +
+      procDevicesLive.today_shift_hours +
+      ffsShiftsLive.today_shift_hours
+    ).toFixed(1));
 
     res.json({
       success: true,
@@ -1397,7 +1490,8 @@ router.get('/summary', async (req, res, next) => {
           cert_expiring_count: certExpiringSoon
         },
         test_places_live: testPlacesLive,
-        ios_consoles_live: iosConsolesLive
+        ios_consoles_live: iosConsolesLive,
+        proc_devices_live: procDevicesLive
       }
     });
   } catch (err) { next(err); }

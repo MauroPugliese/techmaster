@@ -167,12 +167,12 @@
         <span class="dash-sim-kpi-pill" [class.is-bad]="(simSummary?.openSnagsCount ?? 0) > 0">
           Open DRs: <strong>{{simSummary?.openSnagsCount ?? 0}}</strong>
         </span>
-        <a class="btn btn-secondary btn-sm" routerLink="/simulators">Manage Simulators</a>
+        <a class="btn btn-secondary btn-sm" routerLink="/test-devices">Manage Test Devices</a>
       </div>
     </div>
 
     <!-- Clean Station Class Tabs -->
-    <div style="margin-bottom:12px" *ngIf="simKindCounts.TEST_PLACE > 0 || simKindCounts.IOS_CONSOLE > 0">
+    <div style="margin-bottom:12px" *ngIf="simKindCounts.TEST_PLACE > 0 || simKindCounts.IOS_CONSOLE > 0 || simKindCounts.PROC_DEVICE > 0">
       <div class="ux-segmented-tabs" role="tablist" aria-label="Station class">
         <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'FFS_BAY'" (click)="setWallKindFilter('FFS_BAY')">
           <span>FFS Bays</span>
@@ -186,6 +186,10 @@
           <span>IOS Consoles</span>
           <span class="ux-seg-count">{{simKindCounts.IOS_CONSOLE}}</span>
         </button>
+        <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'PROC_DEVICE'" (click)="setWallKindFilter('PROC_DEVICE')">
+          <span>Proc. Devices</span>
+          <span class="ux-seg-count">{{simKindCounts.PROC_DEVICE}}</span>
+        </button>
       </div>
     </div>
 
@@ -195,7 +199,7 @@
         *ngFor="let sim of wallSimulators; trackBy: trackById"
         [class.sim-aog]="sim.status === 'AOG'"
         [class.sim-degraded]="sim.status === 'DEGRADED' || sim.status === 'MAINTENANCE'"
-        routerLink="/simulators"
+        routerLink="/test-devices"
         [queryParams]="{ id: sim.id }">
         <div class="dash-sim-top">
           <span class="dash-bay-tag">{{sim.bay_code}}</span>

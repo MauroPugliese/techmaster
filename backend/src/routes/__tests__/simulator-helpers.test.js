@@ -3,6 +3,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const {
+  VALID_STATION_KINDS,
+  defaultSchedulingModeForKind,
   sanitizeSimulatorPayload,
   sanitizeSubsystemPayload,
   sanitizeQtgPayload,
@@ -327,4 +329,46 @@ test('buildTimelineShiftBlocks splits cross-midnight shifts and carries previous
   assert.equal(tonight.display_end_time, '02:00');
   assert.equal(tonight.mission_name, 'NVG Night Check');
   assert.equal(tonight.pilot_name, 'FO Bianchi');
+});
+
+test('PROC_DEVICE defaults to SHIFTS mode and buildTimelineShiftBlocks preserves test_program and test_leader_name', () => {
+  assert.equal(VALID_STATION_KINDS.has('PROC_DEVICE'), true);
+  assert.equal(defaultSchedulingModeForKind('PROC_DEVICE'), 'SHIFTS');
+
+  const procPayload = sanitizeSimulatorPayload({
+    code: 'pd-01',
+    name: 'PROC DEVICE 1',
+    bay_code: 'pd-01',
+    station_kind: 'PROC_DEVICE',
+    aircraft_type: 'Proc. Device'
+  }, { isCreate: true });
+  assert.equal(procPayload.error, undefined);
+  assert.equal(procPayload.data.station_kind, 'PROC_DEVICE');
+  assert.equal(procPayload.data.scheduling_mode, 'SHIFTS');
+
+  const { blocks } = buildTimelineShiftBlocks([
+    {
+      log: { log_date: '2026-12-02', station_kind: 'PROC_DEVICE', system_readiness_time: '06:30', post_testing_time: '17:00', logout_time: '18:00' },
+      shifts: [{
+        id: 11,
+        shift_number: 1,
+        shift_name: 'SHIFT 1',
+        pre_flight_test_time: '06:40',
+        entries: [{
+          id: 901,
+          simulator_id: 21,
+          usage_status: 'IN_USE',
+          sim_testing_start: '07:00',
+          sim_testing_end: '13:00',
+          test_program: 'PMT',
+          test_leader_name: 'External Leader A'
+        }]
+      }]
+    }
+  ]);
+
+  assert.equal(blocks.length, 1);
+  assert.equal(blocks[0].station_kind, 'PROC_DEVICE');
+  assert.equal(blocks[0].test_program, 'PMT');
+  assert.equal(blocks[0].test_leader_name, 'External Leader A');
 });

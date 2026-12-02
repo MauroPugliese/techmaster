@@ -6,27 +6,33 @@
     <!-- Balanced Page Header (Consistent with other SMaRT sections) -->
     <div class="sim-page-head">
       <div>
-        <h2>Flight Simulators</h2>
+        <h2>{{ pageMode === 'devices' ? 'Test Devices' : 'Test Environment' }}</h2>
         <p>{{ activeViewDescription }}</p>
       </div>
 
       <div class="sim-head-actions">
         <app-export-menu
-          *ngIf="activeView === 'fleet'"
+          *ngIf="pageMode === 'devices'"
           endpoint="simulators"
-          filename="simulator-fleet-report"
+          filename="test-devices-report"
           [params]="fleetExportParams"
           [includeDateRange]="false">
         </app-export-menu>
         <button *ngIf="auth.canManage" type="button" class="btn btn-primary" (click)="openCreateModal()">
           <span class="btn-icon">add</span>
-          {{ activeView === 'test-places' ? 'Add Test Place' : (activeView === 'ios-consoles' ? 'Add IOS Console' : 'Add Simulator') }}
+          {{ pageMode === 'devices'
+            ? 'Add Test Device'
+            : (activeView === 'test-places'
+              ? 'Add Test Place'
+              : (activeView === 'ios-consoles'
+                ? 'Add IOS Console'
+                : (activeView === 'proc-devices' ? 'Add Proc. Device' : 'Add Device'))) }}
         </button>
       </div>
     </div>
 
-    <!-- Clean View Switcher Tabs -->
-    <nav class="sim-tabs-bar" aria-label="Simulator views">
+    <!-- Clean View Switcher Tabs (Test Environment Daily Stations Only) -->
+    <nav class="sim-tabs-bar" *ngIf="pageMode === 'environment'" aria-label="Test Environment views">
       <button
         type="button"
         class="sim-top-tab"
@@ -50,6 +56,16 @@
       <button
         type="button"
         class="sim-top-tab"
+        [class.active]="activeView === 'proc-devices'"
+        (click)="setTopView('proc-devices')">
+        <span class="mat-i">memory</span>
+        <span>Proc. Devices</span>
+        <span class="tab-count">{{ procDeviceCount }}</span>
+      </button>
+
+      <button
+        type="button"
+        class="sim-top-tab"
         *ngIf="ffsShiftCount > 0"
         [class.active]="activeView === 'ffs-shifts'"
         (click)="setTopView('ffs-shifts')">
@@ -57,21 +73,11 @@
         <span>FFS Shifts</span>
         <span class="tab-count">{{ ffsShiftCount }}</span>
       </button>
-
-      <button
-        type="button"
-        class="sim-top-tab"
-        [class.active]="activeView === 'fleet'"
-        (click)="setTopView('fleet')">
-        <span class="mat-i">flight_takeoff</span>
-        <span>Fleet Registry</span>
-        <span class="tab-count">{{ simulators.length }}</span>
-      </button>
     </nav>
 
     <!-- TAB 1: TEST PLACES UNIFIED OVERVIEW -->
     <app-station-daily-ops
-      *ngIf="activeView === 'test-places'"
+      *ngIf="pageMode === 'environment' && activeView === 'test-places'"
       stationKind="TEST_PLACE"
       [initialDate]="dailyInitialDate"
       [refreshTick]="dailyRefreshTick"
@@ -83,7 +89,7 @@
 
     <!-- TAB 2: IOS CONSOLES UNIFIED OVERVIEW -->
     <app-station-daily-ops
-      *ngIf="activeView === 'ios-consoles'"
+      *ngIf="pageMode === 'environment' && activeView === 'ios-consoles'"
       stationKind="IOS_CONSOLE"
       [initialDate]="dailyInitialDate"
       [refreshTick]="dailyRefreshTick"
@@ -93,9 +99,21 @@
       (sheetUpdated)="onDailySheetUpdated()">
     </app-station-daily-ops>
 
-    <!-- TAB 2B: FFS SHIFTS DAILY OVERVIEW (only when FFS bays use Shifts mode) -->
+    <!-- TAB 3: PROC. DEVICES UNIFIED OVERVIEW -->
     <app-station-daily-ops
-      *ngIf="activeView === 'ffs-shifts'"
+      *ngIf="pageMode === 'environment' && activeView === 'proc-devices'"
+      stationKind="PROC_DEVICE"
+      [initialDate]="dailyInitialDate"
+      [refreshTick]="dailyRefreshTick"
+      (openMntRecords)="onOpenMntRecords($event)"
+      (openWorkspace)="openWorkspace($event)"
+      (addStationRequested)="openCreateModal($event)"
+      (sheetUpdated)="onDailySheetUpdated()">
+    </app-station-daily-ops>
+
+    <!-- TAB 3B: FFS SHIFTS DAILY OVERVIEW (only when FFS bays use Shifts mode) -->
+    <app-station-daily-ops
+      *ngIf="pageMode === 'environment' && activeView === 'ffs-shifts'"
       stationKind="FFS_BAY"
       [initialDate]="dailyInitialDate"
       [refreshTick]="dailyRefreshTick"
@@ -105,8 +123,8 @@
       (sheetUpdated)="onDailySheetUpdated()">
     </app-station-daily-ops>
 
-    <!-- TAB 3: FLEET REGISTRY & TECHNICAL DOSSIERS -->
-    <ng-container *ngIf="activeView === 'fleet'">
+    <!-- PAGE MODE: TEST DEVICES REGISTRY & TECHNICAL DOSSIERS -->
+    <ng-container *ngIf="pageMode === 'devices'">
 
       <!-- Compact Single-Row Toolbar + Inline Fleet Health Pills -->
       <div class="sim-toolbar-card">
@@ -239,15 +257,15 @@
 
       <!-- Empty State -->
       <div class="sim-empty-box" *ngIf="!loading && filtered.length === 0">
-        <div class="empty-icon">flight</div>
-        <h3>No simulators match these filters</h3>
+        <div class="empty-icon">devices</div>
+        <h3>No test devices match these filters</h3>
         <div class="empty-actions">
           <button type="button" class="btn btn-secondary btn-sm" *ngIf="hasActiveFleetFilters" (click)="resetFilters()">
             Reset Filters
           </button>
-          <button *ngIf="auth.canManage" type="button" class="btn btn-primary btn-sm" (click)="openCreateModal('FFS_BAY')">
+          <button *ngIf="auth.canManage" type="button" class="btn btn-primary btn-sm" (click)="openCreateModal('TEST_PLACE')">
             <span class="btn-icon">add</span>
-            Add Simulator
+            Add Test Device
           </button>
         </div>
       </div>

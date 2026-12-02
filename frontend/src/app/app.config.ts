@@ -38,13 +38,19 @@ const appRoutes: Routes = [
         path: 'simulators',
         loadComponent: () => import('./features/simulators/simulators.component').then(m => m.SimulatorsComponent),
         canActivate: [sectionAccessGuard],
-        data: { sectionKey: 'simulators' }
+        data: { sectionKey: 'simulators', pageMode: 'environment' }
       },
       {
         path: 'operations',
         loadComponent: () => import('./features/operations/operations.component').then(m => m.OperationsComponent),
         canActivate: [sectionAccessGuard],
         data: { sectionKey: 'operations' }
+      },
+      {
+        path: 'test-devices',
+        loadComponent: () => import('./features/simulators/simulators.component').then(m => m.SimulatorsComponent),
+        canActivate: [sectionAccessGuard],
+        data: { sectionKey: 'simulators', pageMode: 'devices' }
       },
       {
         path: 'maintenance',

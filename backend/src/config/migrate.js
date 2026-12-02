@@ -886,6 +886,36 @@ const MIGRATIONS = [
       await addFkIfMissing('stock_movements', 'fk_sm_simulator', 'simulator_id', 'simulators');
       await addFkIfMissing('tasks', 'fk_tasks_simulator', 'simulator_id', 'simulators');
     }
+  },
+  {
+    name: '012_test_environment_proc_devices_and_programs',
+    description: 'Add PROC_DEVICE station_kind and test_program / external test_leader_name columns on simulator_shift_entries',
+    async up(queryInterface, Sequelize) {
+      await sequelize.query(`
+        ALTER TABLE simulators
+        MODIFY COLUMN station_kind ENUM('FFS_BAY','TEST_PLACE','IOS_CONSOLE','PROC_DEVICE') NOT NULL DEFAULT 'FFS_BAY';
+      `);
+      await sequelize.query(`
+        ALTER TABLE simulator_daily_logs
+        MODIFY COLUMN station_kind ENUM('FFS_BAY','TEST_PLACE','IOS_CONSOLE','PROC_DEVICE') NOT NULL DEFAULT 'TEST_PLACE';
+      `);
+
+      const entryCols = await queryInterface.describeTable('simulator_shift_entries').catch(() => ({}));
+      if (!entryCols.test_program) {
+        await queryInterface.addColumn('simulator_shift_entries', 'test_program', {
+          type: Sequelize.STRING(80),
+          allowNull: true,
+          after: 'sim_testing_end'
+        });
+      }
+      if (!entryCols.test_leader_name) {
+        await queryInterface.addColumn('simulator_shift_entries', 'test_leader_name', {
+          type: Sequelize.STRING(120),
+          allowNull: true,
+          after: 'test_program'
+        });
+      }
+    }
   }
 ];
 

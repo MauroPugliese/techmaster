@@ -118,7 +118,8 @@ export class SimulatorFormModalComponent {
     if (this.editingSim) return `Edit Station · ${this.editingSim.code}`;
     if (this.form.station_kind === 'TEST_PLACE') return 'Add Test Place';
     if (this.form.station_kind === 'IOS_CONSOLE') return 'Add IOS Console';
-    return 'Add Flight Simulator Bay';
+    if (this.form.station_kind === 'PROC_DEVICE') return 'Add Proc. Device';
+    return 'Add Simulator Bay';
   }
 
   get submitLabel(): string {
@@ -126,7 +127,8 @@ export class SimulatorFormModalComponent {
     if (this.editingSim) return 'Save Changes';
     if (this.form.station_kind === 'TEST_PLACE') return 'Create Test Place';
     if (this.form.station_kind === 'IOS_CONSOLE') return 'Create IOS Console';
-    return 'Create Simulator';
+    if (this.form.station_kind === 'PROC_DEVICE') return 'Create Proc. Device';
+    return 'Create Device';
   }
 
   get enabledSectionsCount(): number {
@@ -218,6 +220,26 @@ export class SimulatorFormModalComponent {
       base.bay_code = `IOS-${pad2}`;
       base.platform_category = 'FTD_FNPT';
       base.aircraft_type = 'IOS Console';
+      base.daily_available_hours = computeOperatingWindowHours(cfg.operating_start, cfg.operating_end);
+      base.scaffold_subsystems = false;
+      base.scaffold_qtg = false;
+      this.sections = { identity: false, qualification: false, hardware: false, opsNotes: false };
+    } else if (kind === 'PROC_DEVICE') {
+      const cfg = buildDefaultScheduleConfig('SHIFTS');
+      base.station_kind = 'PROC_DEVICE';
+      base.scheduling_mode = 'SHIFTS';
+      base.operating_start = cfg.operating_start;
+      base.operating_end = cfg.operating_end;
+      base.default_slot_hours = cfg.default_slot_hours;
+      base.turnaround_minutes = cfg.turnaround_minutes;
+      base.slot_presets = [];
+      base.shift_presets = (cfg.shift_presets || []).map(p => ({ ...p }));
+      base.sort_order = nextNum;
+      base.code = `PD-${pad2}`;
+      base.name = `PROC DEVICE ${nextNum}`;
+      base.bay_code = `PD-${pad2}`;
+      base.platform_category = 'FTD_FNPT';
+      base.aircraft_type = 'Proc. Device';
       base.daily_available_hours = computeOperatingWindowHours(cfg.operating_start, cfg.operating_end);
       base.scaffold_subsystems = false;
       base.scaffold_qtg = false;
@@ -457,6 +479,7 @@ export class SimulatorFormModalComponent {
   private defaultAircraftForKind(kind: SimulatorStationKind): string {
     if (kind === 'TEST_PLACE') return 'Test Place';
     if (kind === 'IOS_CONSOLE') return 'IOS Console';
+    if (kind === 'PROC_DEVICE') return 'Proc. Device';
     return 'Full Flight Simulator';
   }
 
