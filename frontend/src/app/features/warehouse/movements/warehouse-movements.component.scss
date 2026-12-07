@@ -11,3 +11,38 @@
   font-weight: 700;
   font-size: 0.82rem;
 }
+
+.wh-ref-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 7px;
+  border-radius: 5px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  text-decoration: none;
+  font-variant-numeric: tabular-nums;
+  transition: var(--transition);
+
+  .mat-i {
+    font-family: 'Material Icons Round';
+    font-style: normal;
+    font-size: 12px;
+  }
+
+  &.is-device {
+    background: var(--blue-50);
+    color: var(--primary);
+    border: 1px solid var(--blue-200);
+  }
+
+  &.is-maint {
+    background: #FEF3C7;
+    color: #92400E;
+    border: 1px solid #FCD34D;
+
+    &:hover {
+      background: #FDE68A;
+    }
+  }
+}

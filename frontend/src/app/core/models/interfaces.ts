@@ -254,6 +254,8 @@ export interface SimulatorShiftPreset {
   pre_flight?: string;
 }
 
+export type PowerScheduleMode = '24x5' | '24x7' | 'custom';
+
 export interface SimulatorScheduleConfig {
   operating_start: string;
   operating_end: string;
@@ -261,6 +263,76 @@ export interface SimulatorScheduleConfig {
   turnaround_minutes: number;
   slot_presets?: SimulatorSlotPreset[];
   shift_presets?: SimulatorShiftPreset[];
+  commission_date?: string | null;
+  power_schedule?: PowerScheduleMode;
+  custom_power_hours_per_day?: number;
+  custom_power_days?: number[];
+  custom_power_label?: string | null;
+}
+
+export interface StationHoursSummary {
+  start_date: string;
+  start_timestamp?: string | null;
+  power_schedule: PowerScheduleMode;
+  power_schedule_label?: string;
+  daily_power_hours?: number;
+  active_power_days?: number[];
+  operating_days_count: number;
+  days_since_start: number;
+  scheduled_power_hours: number;
+  effective_power_on_hours: number;
+  testing_hours: number;
+  offline_hours: number;
+  standby_hours: number;
+  uptime_pct: number;
+  testing_utilization_pct: number;
+  na_days_count: number;
+  na_shifts_count: number;
+  testing_sessions_count: number;
+}
+
+export interface FleetReplacedComponentStation {
+  simulator_id: number;
+  code: string;
+  name: string;
+  bay_code: string;
+  station_kind: SimulatorStationKind;
+  installed_at?: string | null;
+  days_since_install: number;
+  power_on_hours: number;
+  testing_hours: number;
+  replacement_count: number;
+  part_number?: string | null;
+  serial_number?: string | null;
+  previous_serial_number?: string | null;
+  status: SimulatorSubsystemStatus;
+  last_maintenance_id?: number | null;
+}
+
+export interface FleetReplacedComponentSummary {
+  component_name: string;
+  subsystem_code: string;
+  total_replacements: number;
+  stations_replaced_count: number;
+  total_stations_in_scope: number;
+  scope_kinds: SimulatorStationKind[];
+  latest_installed_at?: string | null;
+  stations_replaced: FleetReplacedComponentStation[];
+  stations_original: Array<{
+    simulator_id: number;
+    code: string;
+    name: string;
+    bay_code: string;
+    station_kind: SimulatorStationKind;
+  }>;
+}
+
+export interface FleetReplacedComponentsResponse {
+  total_stations: number;
+  total_component_types: number;
+  total_replacements: number;
+  items: FleetReplacedComponentSummary[];
+  known_component_names: string[];
 }
 
 export interface ExternalCrewSuggestions {
@@ -272,10 +344,38 @@ export interface ExternalCrewSuggestions {
   test_programs?: string[];
   test_leaders?: string[];
 }
-export type SimulatorSubsystemCode = 'VISUAL' | 'MOTION' | 'CONTROL_LOADING' | 'AVIONICS_COCKPIT' | 'IOS' | 'HOST_COMPUTE' | 'SOUND' | 'HVAC_POWER';
+export type SimulatorSubsystemCode =
+  | 'VISUAL'
+  | 'MOTION'
+  | 'CONTROL_LOADING'
+  | 'AVIONICS_COCKPIT'
+  | 'IOS'
+  | 'HOST_COMPUTE'
+  | 'SOUND'
+  | 'HVAC_POWER'
+  | 'POWER_POE'
+  | 'CAMERA'
+  | 'NETWORK'
+  | 'DISPLAY'
+  | 'PERIPHERALS'
+  | 'COMPONENT';
 export type SimulatorSubsystemStatus = 'NOMINAL' | 'DEGRADED' | 'FAULT' | 'MAINTENANCE';
 export type QtgCategory = 'PERFORMANCE' | 'HANDLING' | 'MOTION_CUEING' | 'VISUAL_SYSTEM' | 'SOUND' | 'IOS_NAV';
 export type QtgStatus = 'PENDING' | 'PASSED' | 'TOLERANCE_WARN' | 'FAILED';
+
+export interface SubsystemHistoryEntry {
+  maintenance_id: number;
+  replaced_at?: string | null;
+  title: string;
+  part_number?: string | null;
+  previous_serial_number?: string | null;
+  serial_number?: string | null;
+  status: MaintenanceStatus;
+  notes?: string | null;
+  technician_name?: string | null;
+  runtime_hours: number;
+  is_current: boolean;
+}
 
 export interface SimulatorSubsystem {
   id: number;
@@ -283,13 +383,25 @@ export interface SimulatorSubsystem {
   subsystem_code: SimulatorSubsystemCode;
   name: string;
   part_number?: string | null;
+  previous_part_number?: string | null;
   serial_number?: string | null;
+  previous_serial_number?: string | null;
   firmware_version?: string | null;
   status: SimulatorSubsystemStatus;
   operating_hours?: number;
+  installed_at?: string | null;
+  replacement_count?: number;
+  last_maintenance_id?: number | null;
+  is_replaced?: boolean;
+  replacement_reason?: string | null;
   last_calibrated_at?: string | null;
   next_calibration_due?: string | null;
   notes?: string | null;
+  component_hours?: StationHoursSummary;
+  days_since_install?: number;
+  is_recent?: boolean;
+  history?: SubsystemHistoryEntry[];
+  lastMaintenance?: { id: number; title: string; type: MaintenanceType; scheduled_date: string; status: MaintenanceStatus } | null;
 }
 
 export interface SimulatorQtgRecord {
@@ -371,6 +483,12 @@ export interface Simulator {
   visual_lamp_hours?: number;
   limitations_mel?: string | null;
   notes?: string | null;
+  created_at?: string;
+  hours_summary?: StationHoursSummary;
+  replaced_components_count?: number;
+  fleet_component_stats?: FleetReplacedComponentSummary[];
+  known_component_names?: string[];
+  warehouse_items?: InventoryItem[];
   telemetry?: SimulatorTelemetry;
   subsystems?: SimulatorSubsystem[];
   qtgRecords?: SimulatorQtgRecord[];
@@ -499,6 +617,9 @@ export interface SimulatorMntRecordsResponse {
     corrective: number;
     total_downtime_hours: number;
   };
+  hours_summary?: StationHoursSummary;
+  replaced_components?: SimulatorSubsystem[];
+  known_component_names?: string[];
   records: SimulatorMntRecord[];
 }
 
@@ -645,12 +766,14 @@ export interface MaintenanceRecord {
   cost?: number | null;
   parts_cost?: number | null;
   labor_cost?: number | null;
+  currency?: 'EUR' | 'USD';
   mel_category?: MelCategory;
   mel_expiry_date?: string | null;
   wiki_article_id?: number | null;
   wikiArticle?: { id: number; title: string; slug: string } | null;
   findings?: string | null;
   parts_used?: MaintenancePartUsage[];
+  component_name?: string | null;
   part_number?: string | null;
   broken_serial_number?: string | null;
   new_serial_number?: string | null;
@@ -759,12 +882,25 @@ export interface InventoryItem {
   max_stock?: number | null;
   reorder_point: number;
   unit_cost?: number | null;
+  currency?: 'EUR' | 'USD';
   supplier?: string;
   is_active: boolean;
   is_low_stock?: boolean;
   updated_at?: string;
   category?: { id: number; name: string; color?: string };
   location?: WarehouseLocation | null;
+  last_maintenance_movement?: {
+    id: number;
+    maintenance_record_id: number;
+    maintenance_title?: string | null;
+    maintenance_status?: MaintenanceStatus | null;
+    simulator_id?: number | null;
+    simulator_bay_code?: string | null;
+    simulator_code?: string | null;
+    movement_date: string;
+    quantity: number;
+    reference?: string | null;
+  } | null;
 }
 
 export interface WarehouseBreakdownEntry {
@@ -833,6 +969,7 @@ export interface StockMovement {
   user?: Partial<User>;
   item?: Partial<InventoryItem>;
   simulator?: Partial<Simulator> | null;
+  maintenanceRecord?: { id: number; title: string; status?: MaintenanceStatus; type?: MaintenanceType; simulator_id?: number | null } | null;
 }
 
 // ── Shifts ────────────────────────────────────────────────────────────────────

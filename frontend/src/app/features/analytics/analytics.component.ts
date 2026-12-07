@@ -15,6 +15,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../core/services/ui-customization.service';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
+import { currencyChanges$ } from '../../shared/utils/currency.util';
 import { ExecutiveOverviewChartsComponent } from './components/executive-overview/executive-overview-charts.component';
 import { OperationsDeepDiveComponent } from './components/operations-deep-dive/operations-deep-dive.component';
 import { MaintenanceAnalyticsComponent } from './components/maintenance-analytics/maintenance-analytics.component';
@@ -87,6 +88,10 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
     this.uiCustomization.load('analytics').pipe(takeUntil(this.destroy$)).subscribe(p => {
       this.uiPrefs = p;
+      this.cdr.markForCheck();
+    });
+
+    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
       this.cdr.markForCheck();
     });
 

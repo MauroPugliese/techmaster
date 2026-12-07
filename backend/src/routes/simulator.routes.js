@@ -39,12 +39,52 @@ const {
   sanitizeSubsystemPayload,
   sanitizeQtgPayload,
   computeSimulatorTelemetry,
+  computeStationHoursSummary,
+  aggregateFleetReplacedComponents,
   normalizeHhMm,
   computeTestingDurationMinutes,
   deriveEntryUsageStatus,
   buildTimelineShiftBlocks,
   buildTimelineMaintenanceBlocks
 } = require('../services/simulator-helpers.service');
+
+async function loadShiftEntriesBySimulator(simulatorIds = []) {
+  const ids = [...new Set((simulatorIds || []).map(Number).filter(n => Number.isInteger(n) && n > 0))];
+  const map = new Map();
+  if (!ids.length) return map;
+
+  const rows = await SimulatorShiftEntry.findAll({
+    where: { simulator_id: { [Op.in]: ids } },
+    attributes: ['simulator_id', 'usage_status', 'sim_testing_start', 'sim_testing_end'],
+    include: [{
+      model: SimulatorDailyShift,
+      as: 'shift',
+      attributes: ['id'],
+      required: true,
+      include: [{
+        model: SimulatorDailyLog,
+        as: 'dailyLog',
+        attributes: ['log_date'],
+        required: true
+      }]
+    }]
+  });
+
+  for (const r of rows) {
+    const p = r.get({ plain: true });
+    const simId = Number(p.simulator_id);
+    const logDate = p.shift?.dailyLog?.log_date;
+    if (!simId || !logDate) continue;
+    if (!map.has(simId)) map.set(simId, []);
+    map.get(simId).push({
+      log_date: logDate,
+      usage_status: p.usage_status,
+      sim_testing_start: p.sim_testing_start,
+      sim_testing_end: p.sim_testing_end
+    });
+  }
+  return map;
+}
 const { expandOccurrencesInRange } = require('../services/planned-recurrence.service');
 
 // ── Shared Daily-Sheet Orchestrator ──────────────────────────────────────────
@@ -1497,6 +1537,42 @@ router.get('/summary', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
+// GET /simulators/replaced-components/summary — cross-fleet tracker for replaced components & operating hours
+router.get('/replaced-components/summary', async (req, res, next) => {
+  try {
+    const rawKind = String(req.query.station_kind || '').trim().toUpperCase();
+    const simWhere = (rawKind && VALID_STATION_KINDS.has(rawKind))
+      ? { station_kind: rawKind }
+      : { station_kind: { [Op.ne]: 'FFS_BAY' } };
+
+    const stations = await Simulator.findAll({
+      where: simWhere,
+      order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']]
+    });
+    const plainStations = stations.map(s => s.get({ plain: true }));
+    const stationIds = plainStations.map(s => Number(s.id));
+
+    const [subsystems, shiftEntriesBySim] = await Promise.all([
+      stationIds.length
+        ? SimulatorSubsystem.findAll({
+            where: { simulator_id: { [Op.in]: stationIds }, is_replaced: true },
+            order: [['installed_at', 'DESC'], ['id', 'DESC']]
+          })
+        : Promise.resolve([]),
+      loadShiftEntriesBySimulator(stationIds)
+    ]);
+
+    const summary = aggregateFleetReplacedComponents(
+      plainStations,
+      subsystems.map(s => s.get({ plain: true })),
+      shiftEntriesBySim,
+      new Date()
+    );
+
+    res.json({ success: true, data: summary });
+  } catch (err) { next(err); }
+});
+
 // GET /simulators/qtg/all — cross-fleet QTG compliance view
 router.get('/qtg/all', async (req, res, next) => {
   try {
@@ -1578,10 +1654,11 @@ router.get('/', async (req, res, next) => {
         attributes: ['id', 'simulator_id', 'status', 'quarter', 'year']
       }),
       SimulatorSubsystem.findAll({
-        attributes: ['id', 'simulator_id', 'subsystem_code', 'status']
+        attributes: ['id', 'simulator_id', 'subsystem_code', 'status', 'is_replaced']
       })
     ]);
 
+    const shiftEntriesBySim = await loadShiftEntriesBySimulator(sims.map(s => s.id));
     const sortiesBySim = groupBySimulatorId(sorties);
     const maintBySim = groupBySimulatorId(maint);
     const qtgBySim = groupBySimulatorId(qtg);
@@ -1590,13 +1667,17 @@ router.get('/', async (req, res, next) => {
     const enriched = sims.map(s => {
       const plain = s.get({ plain: true });
       const simId = Number(plain.id);
+      const simSubs = subsBySim.get(simId) || [];
+      const hoursSummary = computeStationHoursSummary(plain, shiftEntriesBySim.get(simId) || [], { now });
       return {
         ...plain,
+        hours_summary: hoursSummary,
+        replaced_components_count: simSubs.filter(sub => sub.is_replaced !== false).length,
         telemetry: computeSimulatorTelemetry(plain, {
           sorties: sortiesBySim.get(simId) || [],
           maintenance: maintBySim.get(simId) || [],
           qtgRecords: qtgBySim.get(simId) || [],
-          subsystems: subsBySim.get(simId) || [],
+          subsystems: simSubs,
           now
         })
       };
@@ -1606,20 +1687,56 @@ router.get('/', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// GET /simulators/:id/mnt-records — rapid MNT Records modal view (Preventive vs Corrective, filterable by year)
+// GET /simulators/:id/mnt-records — rapid MNT Records modal + hours & replaced components overview
 router.get('/:id/mnt-records', validateIdParam, async (req, res, next) => {
   try {
     const sim = await Simulator.findByPk(req.params.id, {
-      attributes: ['id', 'code', 'name', 'bay_code', 'station_kind', 'aircraft_type', 'status']
+      attributes: ['id', 'code', 'name', 'bay_code', 'station_kind', 'aircraft_type', 'status', 'schedule_config', 'created_at']
     });
     if (!sim) return res.status(404).json({ success: false, message: 'Simulator / Station not found' });
 
+    const plainSim = sim.get({ plain: true });
     const yearFilter = req.query.year && /^\d{4}$/.test(String(req.query.year)) ? Number(req.query.year) : null;
-    const allRows = await MaintenanceRecord.findAll({
-      where: { simulator_id: sim.id },
-      include: [{ model: User, as: 'technician', attributes: ['id', 'first_name', 'last_name', 'username'] }],
-      order: [['scheduled_date', 'DESC'], ['id', 'DESC']]
+    const [allRows, subRows, shiftEntriesMap, fleetCompRows] = await Promise.all([
+      MaintenanceRecord.findAll({
+        where: { simulator_id: sim.id },
+        include: [{ model: User, as: 'technician', attributes: ['id', 'first_name', 'last_name', 'username'] }],
+        order: [['scheduled_date', 'DESC'], ['id', 'DESC']]
+      }),
+      SimulatorSubsystem.findAll({
+        where: { simulator_id: sim.id, is_replaced: true },
+        include: [{ model: MaintenanceRecord, as: 'lastMaintenance', attributes: ['id', 'title', 'type', 'scheduled_date', 'status'], required: false }],
+        order: [['installed_at', 'DESC'], ['id', 'DESC']]
+      }),
+      loadShiftEntriesBySimulator([sim.id]),
+      SimulatorSubsystem.findAll({
+        where: { is_replaced: true },
+        attributes: ['name'],
+        order: [['name', 'ASC']]
+      })
+    ]);
+
+    const now = new Date();
+    const simShiftEntries = shiftEntriesMap.get(Number(sim.id)) || [];
+    const hoursSummary = computeStationHoursSummary(plainSim, simShiftEntries, { now });
+
+    const enrichedReplacedComponents = subRows.map(sr => {
+      const sp = sr.get({ plain: true });
+      const instAt = sp.installed_at || sp.created_at || null;
+      const compHours = computeStationHoursSummary(plainSim, simShiftEntries, { fromDate: instAt, now });
+      return {
+        ...sp,
+        component_hours: compHours,
+        days_since_install: compHours.days_since_start,
+        is_recent: compHours.days_since_start <= 30
+      };
     });
+
+    const knownNamesSet = new Set();
+    for (const r of fleetCompRows) {
+      const n = String(r.name || '').trim();
+      if (n) knownNamesSet.add(n);
+    }
 
     const yearsSet = new Set();
     const mapped = allRows.map(r => {
@@ -1662,7 +1779,7 @@ router.get('/:id/mnt-records', validateIdParam, async (req, res, next) => {
     res.json({
       success: true,
       data: {
-        simulator: sim.get({ plain: true }),
+        simulator: plainSim,
         selectedYear: yearFilter || 'ALL',
         availableYears,
         counts: {
@@ -1671,6 +1788,9 @@ router.get('/:id/mnt-records', validateIdParam, async (req, res, next) => {
           corrective: correctiveCount,
           total_downtime_hours: totalDowntime
         },
+        hours_summary: hoursSummary,
+        replaced_components: enrichedReplacedComponents,
+        known_component_names: [...knownNamesSet].sort((a, b) => a.localeCompare(b)),
         records: filtered
       }
     });
@@ -1683,10 +1803,11 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
     const sim = await Simulator.findByPk(req.params.id);
     if (!sim) return res.status(404).json({ success: false, message: 'Simulator not found' });
 
-    const [subsystems, qtgRecords, sorties, maintenanceRecords, allItems, recentStockMovements] = await Promise.all([
+    const [subsystems, qtgRecords, sorties, maintenanceRecords, allItems, recentStockMovements, peerStations] = await Promise.all([
       SimulatorSubsystem.findAll({
         where: { simulator_id: sim.id },
-        order: [['subsystem_code', 'ASC'], ['name', 'ASC']]
+        include: [{ model: MaintenanceRecord, as: 'lastMaintenance', attributes: ['id', 'title', 'type', 'scheduled_date', 'status'], required: false }],
+        order: [['installed_at', 'DESC'], ['subsystem_code', 'ASC'], ['name', 'ASC']]
       }),
       SimulatorQtgRecord.findAll({
         where: { simulator_id: sim.id },
@@ -1708,12 +1829,13 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
           { model: User, as: 'technician', attributes: ['id', 'first_name', 'last_name', 'username'] },
           { model: WikiArticle, as: 'wikiArticle', attributes: ['id', 'title', 'slug'], required: false }
         ],
-        order: [['scheduled_date', 'DESC']],
-        limit: 40
+        order: [['scheduled_date', 'DESC'], ['id', 'DESC']],
+        limit: 200
       }),
       InventoryItem.findAll({
         where: { is_active: true },
-        attributes: ['id', 'sku', 'part_number', 'name', 'unit', 'quantity', 'reorder_point', 'part_classification', 'aog_critical', 'compatible_models', 'lru_status', 'on_order_qty', 'expected_delivery_date']
+        attributes: ['id', 'sku', 'part_number', 'serial_number', 'subsystem_code', 'installed_simulator_id', 'name', 'unit', 'quantity', 'reorder_point', 'unit_cost', 'supplier', 'part_classification', 'aog_critical', 'compatible_models', 'lru_status', 'on_order_qty', 'expected_delivery_date'],
+        order: [['name', 'ASC']]
       }),
       StockMovement.findAll({
         where: { simulator_id: sim.id },
@@ -1723,14 +1845,118 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
         ],
         order: [['movement_date', 'DESC']],
         limit: 15
+      }),
+      Simulator.findAll({
+        where: { station_kind: sim.station_kind || 'TEST_PLACE' },
+        order: [['sort_order', 'ASC'], ['bay_code', 'ASC']]
       })
     ]);
 
     const plainSim = sim.get({ plain: true });
+    const peerPlain = peerStations.map(p => p.get({ plain: true }));
+    const peerIds = peerPlain.map(p => Number(p.id));
+    const [peerSubs, shiftEntriesBySim] = await Promise.all([
+      peerIds.length
+        ? SimulatorSubsystem.findAll({
+            where: { simulator_id: { [Op.in]: peerIds }, is_replaced: true }
+          })
+        : Promise.resolve([]),
+      loadShiftEntriesBySimulator(peerIds.length ? peerIds : [sim.id])
+    ]);
+
+    const now = new Date();
+    const simShiftEntries = shiftEntriesBySim.get(Number(sim.id)) || [];
+    const hoursSummary = computeStationHoursSummary(plainSim, simShiftEntries, { now });
+    const plainMaint = maintenanceRecords.map(x => x.get({ plain: true }));
+    const rawSubsPlain = subsystems.map(s => s.get({ plain: true }));
+    const pnCounts = new Map();
+    for (const row of rawSubsPlain) {
+      const pn = String(row.part_number || '').trim().toLowerCase();
+      if (pn) pnCounts.set(pn, (pnCounts.get(pn) || 0) + 1);
+    }
+
+    const enrichedSubsystems = rawSubsPlain.map(sp => {
+      const instAt = sp.installed_at || sp.created_at || null;
+      const compHours = computeStationHoursSummary(plainSim, simShiftEntries, { fromDate: instAt, now });
+
+      const subNameLow = String(sp.name || '').trim().toLowerCase();
+      const subPnLow = String(sp.part_number || '').trim().toLowerCase();
+      const uniquePnOnDevice = Boolean(subPnLow) && (pnCounts.get(subPnLow) || 0) === 1;
+
+      const matched = plainMaint
+        .filter(m => {
+          if (sp.last_maintenance_id && Number(m.id) === Number(sp.last_maintenance_id)) return true;
+          const mcLow = String(m.component_name || '').trim().toLowerCase();
+          if (subNameLow && mcLow === subNameLow) return true;
+          if (subNameLow && Array.isArray(m.parts_used) && m.parts_used.some(p => String(p?.name || '').trim().toLowerCase() === subNameLow)) {
+            return true;
+          }
+          if (!mcLow && uniquePnOnDevice && String(m.part_number || '').trim().toLowerCase() === subPnLow) {
+            return true;
+          }
+          return false;
+        })
+        .sort((a, b) => {
+          const tb = new Date(b.completed_date || b.scheduled_date || 0).getTime();
+          const ta = new Date(a.completed_date || a.scheduled_date || 0).getTime();
+          if (tb !== ta) return tb - ta;
+          return Number(b.id) - Number(a.id);
+        });
+
+      const history = matched.map((m, idx) => {
+        const replacedAt = m.completed_date || m.scheduled_date || null;
+        const matchedPart = Array.isArray(m.parts_used)
+          ? (m.parts_used.find(p => String(p?.name || '').trim().toLowerCase() === subNameLow) || m.parts_used[0] || null)
+          : null;
+        const nextNewerRecord = idx > 0 ? matched[idx - 1] : null;
+        const endDateObj = nextNewerRecord
+          ? new Date(nextNewerRecord.completed_date || nextNewerRecord.scheduled_date || now)
+          : now;
+        const runtimeHours = idx === 0
+          ? compHours.effective_power_on_hours
+          : computeStationHoursSummary(plainSim, simShiftEntries, {
+              fromDate: replacedAt,
+              now: Number.isNaN(endDateObj.getTime()) ? now : endDateObj
+            }).effective_power_on_hours;
+        const techName = m.technician
+          ? ([m.technician.first_name, m.technician.last_name].filter(Boolean).join(' ').trim() || m.technician.username || null)
+          : null;
+
+        return {
+          maintenance_id: Number(m.id),
+          replaced_at: replacedAt,
+          title: m.title,
+          part_number: m.part_number || matchedPart?.part_number || matchedPart?.sku || sp.part_number || null,
+          previous_serial_number: m.broken_serial_number || matchedPart?.broken_serial_number || null,
+          serial_number: m.new_serial_number || matchedPart?.new_serial_number || null,
+          status: m.status,
+          notes: m.findings || m.description || null,
+          technician_name: techName,
+          runtime_hours: runtimeHours,
+          is_current: idx === 0
+        };
+      });
+
+      return {
+        ...sp,
+        component_hours: compHours,
+        days_since_install: compHours.days_since_start,
+        is_recent: compHours.days_since_start <= 30,
+        history
+      };
+    });
+
+    const fleetStats = aggregateFleetReplacedComponents(
+      peerPlain,
+      peerSubs.map(ps => ps.get({ plain: true })),
+      shiftEntriesBySim,
+      now
+    );
+
+    const allItemsPlain = allItems.map(i => i.get({ plain: true }));
     const simCodeUpper = String(plainSim.code || '').toUpperCase();
     const acTokens = String(plainSim.aircraft_type || '').toUpperCase().split(/[\s\/,]+/).filter(t => t.length >= 3);
-    const compatibleSpares = allItems
-      .map(i => i.get({ plain: true }))
+    const compatibleSpares = allItemsPlain
       .filter(item => {
         const models = Array.isArray(item.compatible_models) ? item.compatible_models : [];
         return models.some(m => {
@@ -1739,7 +1965,6 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
         });
       });
 
-    const plainMaint = maintenanceRecords.map(x => x.get({ plain: true }));
     const nowMs = Date.now();
     const melRecords = plainMaint
       .filter(m => ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'].includes(m.status) && m.mel_category && m.mel_category !== 'NONE')
@@ -1756,15 +1981,19 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
       sorties: sorties.map(x => x.get({ plain: true })),
       maintenance: plainMaint,
       qtgRecords: qtgRecords.map(x => x.get({ plain: true })),
-      subsystems: subsystems.map(x => x.get({ plain: true }))
+      subsystems: rawSubsPlain
     });
 
     res.json({
       success: true,
       data: {
         ...plainSim,
+        hours_summary: hoursSummary,
         telemetry,
-        subsystems,
+        subsystems: enrichedSubsystems,
+        fleet_component_stats: fleetStats.items,
+        known_component_names: fleetStats.known_component_names,
+        warehouse_items: allItemsPlain,
         qtgRecords,
         sorties,
         maintenanceRecords,
@@ -1776,7 +2005,7 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// POST /simulators — register new simulator (+ optional scaffold of 8 FSTD subsystems & annual QTG)
+// POST /simulators — register new simulator (no FSTD subsystem/QTG scaffold for non-FFS stations by default)
 router.post('/', authorize('admin', 'manager'), async (req, res, next) => {
   const transaction = await sequelize.transaction();
   try {
@@ -1793,8 +2022,11 @@ router.post('/', authorize('admin', 'manager'), async (req, res, next) => {
     }
 
     const created = await Simulator.create(data, { transaction });
+    const isFfsStation = (data.station_kind || 'FFS_BAY') === 'FFS_BAY';
+    const shouldScaffoldSubs = isFfsStation ? req.body?.scaffold_subsystems !== false : req.body?.scaffold_subsystems === true;
+    const shouldScaffoldQtg = isFfsStation ? req.body?.scaffold_qtg !== false : req.body?.scaffold_qtg === true;
 
-    if (req.body?.scaffold_subsystems !== false) {
+    if (shouldScaffoldSubs) {
       const isFixedBase = data.platform_category === 'FTD_FNPT' || /fixed-base/i.test(data.motion_system || '');
       await SimulatorSubsystem.bulkCreate(
         DEFAULT_SUBSYSTEM_TEMPLATES.map(tpl => ({
@@ -1802,13 +2034,14 @@ router.post('/', authorize('admin', 'manager'), async (req, res, next) => {
           subsystem_code: tpl.subsystem_code,
           name: tpl.subsystem_code === 'MOTION' && isFixedBase ? 'Fixed-Base / G-Seat Interface' : tpl.name,
           status: 'NOMINAL',
-          operating_hours: 0
+          operating_hours: 0,
+          is_replaced: false
         })),
         { transaction }
       );
     }
 
-    if (req.body?.scaffold_qtg !== false) {
+    if (shouldScaffoldQtg) {
       const yr = new Date().getUTCFullYear();
       await SimulatorQtgRecord.bulkCreate([
         { simulator_id: created.id, test_code: 'QTG-1.B.1', title: 'Performance & Acceleration Validation', category: 'PERFORMANCE', quarter: 'Q1', year: yr, mode: 'AUTO', status: 'PENDING', due_date: `${yr}-03-31` },

@@ -67,20 +67,27 @@ const Simulator = sequelize.define('Simulator', {
 }, { tableName: 'simulators' });
 
 const SimulatorSubsystem = sequelize.define('SimulatorSubsystem', {
-  id:                  { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
-  simulator_id:        { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-  subsystem_code:      { type: DataTypes.ENUM('VISUAL','MOTION','CONTROL_LOADING','AVIONICS_COCKPIT','IOS','HOST_COMPUTE','SOUND','HVAC_POWER'), allowNull: false },
-  name:                { type: DataTypes.STRING(150), allowNull: false },
-  part_number:         { type: DataTypes.STRING(100) },
-  serial_number:       { type: DataTypes.STRING(100) },
-  firmware_version:    { type: DataTypes.STRING(80) },
-  status:              { type: DataTypes.ENUM('NOMINAL','DEGRADED','FAULT','MAINTENANCE'), defaultValue: 'NOMINAL' },
-  operating_hours:     { type: DataTypes.DECIMAL(10,1), defaultValue: 0 },
-  last_calibrated_at:  { type: DataTypes.DATEONLY },
-  next_calibration_due:{ type: DataTypes.DATEONLY },
-  last_checked_at:     { type: DataTypes.DATE },
-  updated_by:          { type: DataTypes.INTEGER.UNSIGNED },
-  notes:               { type: DataTypes.TEXT }
+  id:                    { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
+  simulator_id:          { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
+  subsystem_code:        { type: DataTypes.STRING(60), allowNull: false, defaultValue: 'COMPONENT' },
+  name:                  { type: DataTypes.STRING(150), allowNull: false },
+  part_number:           { type: DataTypes.STRING(100) },
+  previous_part_number:  { type: DataTypes.STRING(100) },
+  serial_number:         { type: DataTypes.STRING(100) },
+  previous_serial_number:{ type: DataTypes.STRING(100) },
+  firmware_version:      { type: DataTypes.STRING(80) },
+  status:                { type: DataTypes.ENUM('NOMINAL','DEGRADED','FAULT','MAINTENANCE'), defaultValue: 'NOMINAL' },
+  operating_hours:       { type: DataTypes.DECIMAL(10,1), defaultValue: 0 },
+  installed_at:          { type: DataTypes.DATE },
+  replacement_count:     { type: DataTypes.INTEGER.UNSIGNED, defaultValue: 1 },
+  last_maintenance_id:   { type: DataTypes.INTEGER.UNSIGNED },
+  is_replaced:           { type: DataTypes.BOOLEAN, defaultValue: true },
+  replacement_reason:    { type: DataTypes.STRING(200) },
+  last_calibrated_at:    { type: DataTypes.DATEONLY },
+  next_calibration_due:  { type: DataTypes.DATEONLY },
+  last_checked_at:       { type: DataTypes.DATE },
+  updated_by:            { type: DataTypes.INTEGER.UNSIGNED },
+  notes:                 { type: DataTypes.TEXT }
 }, { tableName: 'simulator_subsystems' });
 
 const SimulatorQtgRecord = sequelize.define('SimulatorQtgRecord', {
@@ -243,7 +250,9 @@ const MaintenanceRecord = sequelize.define('MaintenanceRecord', {
   cost:                    { type: DataTypes.DECIMAL(10,2) },
   parts_cost:              { type: DataTypes.DECIMAL(10,2) },
   labor_cost:              { type: DataTypes.DECIMAL(10,2) },
+  currency:                { type: DataTypes.STRING(3), allowNull: false, defaultValue: 'EUR' },
   parts_used:              { type: DataTypes.JSON },
+  component_name:          { type: DataTypes.STRING(150) },
   part_number:             { type: DataTypes.STRING(100) },
   broken_serial_number:    { type: DataTypes.STRING(100) },
   new_serial_number:       { type: DataTypes.STRING(100) },
@@ -345,6 +354,7 @@ const InventoryItem = sequelize.define('InventoryItem', {
   max_stock:           { type: DataTypes.INTEGER },
   reorder_point:       { type: DataTypes.INTEGER, defaultValue: 0 },
   unit_cost:           { type: DataTypes.DECIMAL(10,2) },
+  currency:            { type: DataTypes.STRING(3), allowNull: false, defaultValue: 'EUR' },
   supplier:            { type: DataTypes.STRING(200) },
   is_active:           { type: DataTypes.BOOLEAN, defaultValue: true },
   deleted_at:          { type: DataTypes.DATE }
@@ -520,6 +530,7 @@ OperationLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
 Simulator.belongsTo(Asset, { foreignKey: 'asset_id', as: 'asset' });
 Simulator.hasMany(SimulatorSubsystem, { foreignKey: 'simulator_id', as: 'subsystems', onDelete: 'CASCADE' });
 SimulatorSubsystem.belongsTo(Simulator, { foreignKey: 'simulator_id', as: 'simulator' });
+SimulatorSubsystem.belongsTo(MaintenanceRecord, { foreignKey: 'last_maintenance_id', as: 'lastMaintenance' });
 Simulator.hasMany(SimulatorQtgRecord, { foreignKey: 'simulator_id', as: 'qtgRecords', onDelete: 'CASCADE' });
 SimulatorQtgRecord.belongsTo(Simulator, { foreignKey: 'simulator_id', as: 'simulator' });
 SimulatorQtgRecord.belongsTo(User, { foreignKey: 'executed_by', as: 'executor' });

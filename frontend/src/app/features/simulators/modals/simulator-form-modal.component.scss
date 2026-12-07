@@ -31,10 +31,10 @@
   }
 }
 
-/* ── Top Visual Kind Selector ─────────────────────────────────────────── */
+/* ── Top Visual Kind Selector (TP / IOS / Proc. Device) ───────────────── */
 .kind-picker-grid {
   display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 8px;
   margin-bottom: 14px;
 }
@@ -462,8 +462,55 @@
 
 .sim-grid-3 {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: 1fr 1.3fr 0.65fr;
   gap: 10px;
+}
+
+.custom-sched-panel {
+  margin-top: 10px;
+  padding: 10px 12px;
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  border: 1px solid var(--blue-200);
+}
+
+.custom-sched-grid {
+  display: grid;
+  grid-template-columns: 0.7fr 1.6fr 1fr;
+  gap: 10px;
+  align-items: end;
+}
+
+.day-chips-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+  min-height: 40px;
+}
+
+.day-chip {
+  padding: 5px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text-muted);
+  font-family: var(--font-sans);
+  font-size: 0.72rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+
+  &:hover:not(.active) {
+    border-color: var(--blue-300);
+    color: var(--primary);
+  }
+
+  &.active {
+    border-color: var(--primary);
+    background: var(--primary);
+    color: #fff;
+  }
 }
 
 .sim-textarea-sm {
@@ -505,7 +552,8 @@
   .mode-picker-grid,
   .sched-hours-row,
   .sim-grid-4-ess,
-  .sim-grid-3 {
+  .sim-grid-3,
+  .custom-sched-grid {
     grid-template-columns: 1fr;
   }
   .preset-row,

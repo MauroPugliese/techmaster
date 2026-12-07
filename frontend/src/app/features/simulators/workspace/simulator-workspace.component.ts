@@ -16,35 +16,45 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ApiService, AuthService, ConfirmService, ToastService } from '../../../core/services/services';
 import {
-  QtgCategory,
-  QtgStatus,
+  FleetReplacedComponentSummary,
+  InventoryItem,
+  PowerScheduleMode,
   Simulator,
-  SimulatorQtgRecord,
+  SimulatorScheduleConfig,
+  SimulatorStationKind,
   SimulatorStatus,
   SimulatorSubsystem,
   SimulatorSubsystemCode,
-  SimulatorSubsystemStatus
+  SimulatorSubsystemStatus,
+  SubsystemHistoryEntry
 } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
 import {
-  QTG_STATUS_META,
-  SCHEDULING_MODE_META,
-  SIM_CATEGORY_LABELS,
+  DEVICE_SUBSYSTEM_OPTIONS,
   SIM_STATUS_META,
+  STATION_KIND_LABELS,
   SUBSYSTEM_META,
-  SUBSYSTEM_OPTIONS,
   SUBSYSTEM_STATUS_META,
-  formatCertExpiryBadge,
-  resolveSimulatorSchedulingMode
+  TEST_DEVICE_STATUS_OPTIONS
 } from '../simulator-helpers';
 
-export type SimulatorWorkspaceTab = 'overview' | 'subsystems' | 'qtg' | 'maintenance' | 'sorties';
+export type SimulatorWorkspaceTab = 'overview' | 'subsystems';
 
 @Component({
   selector: 'app-simulator-workspace',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, ExportMenuComponent],
+  imports: [
+    CommonModule,
+    FormsModule,
+    DatePipe,
+    RouterLink,
+    DropdownComponent,
+    DropdownOptionComponent,
+    DateTimePickerComponent,
+    ExportMenuComponent
+  ],
   templateUrl: './simulator-workspace.component.html',
   styleUrls: ['./simulator-workspace.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -62,83 +72,55 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
   @Output() editSimulatorRequested = new EventEmitter<Simulator>();
   @Output() fleetChanged = new EventEmitter<void>();
   @Output() tabChanged = new EventEmitter<SimulatorWorkspaceTab>();
+  @Output() openMntRecords = new EventEmitter<{ simulatorId: number; stationName: string }>();
 
   activeTab: SimulatorWorkspaceTab = 'overview';
   loading = false;
   dossier: Simulator | null = null;
 
-  // Quick MEL / status edit
-  quickStatus: SimulatorStatus = 'READY';
-  quickMel = '';
-  savingQuickStatus = false;
+  // Overview & Power Config
+  configStatus: SimulatorStatus = 'READY';
+  configCommissionDate: Date | null = null;
+  configPowerSchedule: PowerScheduleMode = '24x5';
+  configCustomHours = 24;
+  configCustomDays: number[] = [1, 2, 3, 4, 5];
+  configCustomLabel = '';
+  configNotes = '';
+  savingConfig = false;
 
-  // Add/Edit Subsystem inline panel
+  readonly weekDayOptions = [
+    { day: 1, label: 'Mon' },
+    { day: 2, label: 'Tue' },
+    { day: 3, label: 'Wed' },
+    { day: 4, label: 'Thu' },
+    { day: 5, label: 'Fri' },
+    { day: 6, label: 'Sat' },
+    { day: 0, label: 'Sun' }
+  ];
+
+  // Add / Log Replacement / Edit Replaced Component inline panel
   showSubForm = false;
   editingSub: SimulatorSubsystem | null = null;
+  warehouseItems: InventoryItem[] = [];
+  componentSearchQuery = '';
+  expandedSubIds = new Set<number>();
   subForm: {
+    warehouse_item_id: number | null;
+    deduct_stock: boolean;
     subsystem_code: SimulatorSubsystemCode;
     name: string;
     part_number: string;
+    previous_serial_number: string;
     serial_number: string;
-    firmware_version: string;
     status: SimulatorSubsystemStatus;
-    operating_hours: number;
+    installed_date: Date | null;
+    reason: string;
     notes: string;
   } = this.emptySubForm();
   savingSub = false;
 
-  // Add QTG inline panel
-  showQtgForm = false;
-  qtgFilterQuarter = '';
-  qtgForm = {
-    test_code: '',
-    title: '',
-    category: 'PERFORMANCE' as QtgCategory,
-    quarter: 'Q4' as 'Q1' | 'Q2' | 'Q3' | 'Q4',
-    year: new Date().getUTCFullYear(),
-    mode: 'AUTO' as 'AUTO' | 'MANUAL',
-    status: 'PENDING' as QtgStatus,
-    measured_delta: '',
-    notes: ''
-  };
-  savingQtg = false;
-  cloningQtg = false;
-  cloneTargetYear = new Date().getUTCFullYear() + 1;
-
-  // Quick Snag (DR) reporter inline panel
-  showSnagForm = false;
-  snagForm = {
-    title: '',
-    subsystem_code: 'VISUAL' as SimulatorSubsystemCode,
-    severity: 'DEGRADED' as 'MINOR' | 'DEGRADED' | 'AOG',
-    lost_training_hours: 0,
-    description: ''
-  };
-  savingSnag = false;
-
-  readonly subsystemOptions = SUBSYSTEM_OPTIONS;
-
-  schedulingModeOf(sim: Simulator): 'SORTIES' | 'SHIFTS' {
-    return resolveSimulatorSchedulingMode(sim);
-  }
-
-  schedulingModeMeta(sim: Simulator) {
-    return SCHEDULING_MODE_META[resolveSimulatorSchedulingMode(sim)];
-  }
-
-  operatingWindowLabel(sim: Simulator): string {
-    const cfg = sim.schedule_config;
-    if (cfg?.operating_start && cfg?.operating_end) {
-      return `${cfg.operating_start}–${cfg.operating_end}`;
-    }
-    return resolveSimulatorSchedulingMode(sim) === 'SHIFTS' ? '06:30–18:00' : '06:00–22:00';
-  }
-
-  dailyShiftsViewFor(sim: Simulator): string {
-    if (sim.station_kind === 'IOS_CONSOLE') return 'ios-consoles';
-    if (sim.station_kind === 'FFS_BAY') return 'ffs-shifts';
-    return 'test-places';
-  }
+  readonly deviceStatusOptions = TEST_DEVICE_STATUS_OPTIONS;
+  readonly subsystemOptions = DEVICE_SUBSYSTEM_OPTIONS;
 
   constructor(
     public auth: AuthService,
@@ -150,29 +132,32 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
 
   ngOnChanges(changes: SimpleChanges): void {
     if (changes['initialTab'] && this.initialTab) {
-      this.activeTab = this.initialTab;
+      this.activeTab = this.initialTab === 'subsystems' ? 'subsystems' : 'overview';
     }
     if (changes['simulatorId'] && this.simulatorId) {
       this.loadDossier(this.simulatorId);
     }
   }
 
-  private emptySubForm() {
-    return {
-      subsystem_code: 'VISUAL' as SimulatorSubsystemCode,
-      name: '',
-      part_number: '',
-      serial_number: '',
-      firmware_version: '',
-      status: 'NOMINAL' as SimulatorSubsystemStatus,
-      operating_hours: 0,
-      notes: ''
-    };
-  }
-
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private emptySubForm() {
+    return {
+      warehouse_item_id: null as number | null,
+      deduct_stock: true,
+      subsystem_code: 'POWER_POE' as SimulatorSubsystemCode,
+      name: '',
+      part_number: '',
+      previous_serial_number: '',
+      serial_number: '',
+      status: 'NOMINAL' as SimulatorSubsystemStatus,
+      installed_date: new Date() as Date | null,
+      reason: '',
+      notes: ''
+    };
   }
 
   loadDossier(id: number, silent = false): void {
@@ -186,9 +171,20 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
       next: (res) => {
         if (seq !== this.dossierReqSeq) return;
         this.dossier = res?.data || null;
+        this.warehouseItems = Array.isArray(this.dossier?.warehouse_items) ? this.dossier!.warehouse_items! : [];
         if (this.dossier) {
-          this.quickStatus = this.dossier.status;
-          this.quickMel = this.dossier.limitations_mel || '';
+          this.configStatus = this.dossier.status || 'READY';
+          const cfg = this.dossier.schedule_config;
+          const commIso = cfg?.commission_date || this.dossier.created_at?.slice(0, 10) || null;
+          this.configCommissionDate = commIso ? new Date(`${commIso.slice(0, 10)}T00:00:00`) : null;
+          const psRaw = String(cfg?.power_schedule || '24x5').toLowerCase();
+          this.configPowerSchedule = psRaw === '24x7' ? '24x7' : (psRaw === 'custom' ? 'custom' : '24x5');
+          this.configCustomHours = Number(cfg?.custom_power_hours_per_day) || 24;
+          this.configCustomDays = Array.isArray(cfg?.custom_power_days) && cfg.custom_power_days.length > 0
+            ? [...cfg.custom_power_days]
+            : [1, 2, 3, 4, 5];
+          this.configCustomLabel = cfg?.custom_power_label || '';
+          this.configNotes = this.dossier.notes || '';
         }
         this.loading = false;
         this.cdr.markForCheck();
@@ -196,15 +192,125 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
       error: () => {
         if (seq !== this.dossierReqSeq) return;
         this.loading = false;
-        this.toast.error('Failed to load simulator dossier.');
+        this.toast.error('Failed to load device dossier.');
         this.cdr.markForCheck();
       }
     });
   }
 
+  get powerScheduleBadgeLabel(): string {
+    if (this.dossier?.hours_summary?.power_schedule_label && this.configPowerSchedule === this.dossier?.hours_summary?.power_schedule) {
+      if (this.configPowerSchedule === '24x7') return '24h · 7/7 Continuous';
+      if (this.configPowerSchedule === '24x5') return '24h · 5/7 Mon–Fri';
+      return this.dossier.hours_summary.power_schedule_label;
+    }
+    if (this.configPowerSchedule === '24x7') return '24h · 7/7 Continuous';
+    if (this.configPowerSchedule === '24x5') return '24h · 5/7 Mon–Fri';
+    const lbl = (this.configCustomLabel || '').trim();
+    if (lbl) return lbl;
+    return `${this.configCustomHours || 24}h · ${(this.configCustomDays || []).length || 5}/7 Custom`;
+  }
+
+  get powerScheduleShortLabel(): string {
+    if (this.configPowerSchedule === '24x7') return '24/7';
+    if (this.configPowerSchedule === '24x5') return '24/5';
+    return (this.configCustomLabel || '').trim() || `${this.configCustomHours || 24}h · ${(this.configCustomDays || []).length || 5}/7`;
+  }
+
+  isConfigCustomDayActive(day: number): boolean {
+    return (this.configCustomDays || []).includes(day);
+  }
+
+  toggleConfigCustomDay(day: number): void {
+    const current = this.configCustomDays || [1, 2, 3, 4, 5];
+    if (current.includes(day)) {
+      if (current.length <= 1) return;
+      this.configCustomDays = current.filter(d => d !== day);
+    } else {
+      this.configCustomDays = [...current, day].sort((a, b) => a - b);
+    }
+    this.cdr.markForCheck();
+  }
+
   selectTab(tab: SimulatorWorkspaceTab): void {
     this.activeTab = tab;
     this.tabChanged.emit(tab);
+  }
+
+  get replacedSubsystems(): SimulatorSubsystem[] {
+    return (this.dossier?.subsystems || []).filter(s => s.is_replaced !== false);
+  }
+
+  get filteredReplacedSubsystems(): SimulatorSubsystem[] {
+    const q = this.componentSearchQuery.trim().toLowerCase();
+    const list = this.replacedSubsystems;
+    if (!q) return list;
+    return list.filter(s => {
+      const hay = `${s.name || ''} ${s.part_number || ''} ${s.serial_number || ''} ${s.previous_serial_number || ''} ${s.replacement_reason || ''}`.toLowerCase();
+      return hay.includes(q);
+    });
+  }
+
+  get knownComponentNames(): string[] {
+    const set = new Set<string>(this.dossier?.known_component_names || []);
+    for (const s of this.replacedSubsystems) {
+      if (s.name) set.add(s.name);
+    }
+    for (const w of this.warehouseItems) {
+      if (w.name) set.add(w.name);
+    }
+    if (set.size === 0) {
+      set.add('Camera PSU (PoE)');
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }
+
+  get knownPartNumbers(): string[] {
+    const set = new Set<string>();
+    for (const w of this.warehouseItems) {
+      const pn = String(w.part_number || w.sku || '').trim();
+      if (pn) set.add(pn);
+    }
+    for (const s of this.replacedSubsystems) {
+      const pn = String(s.part_number || '').trim();
+      if (pn) set.add(pn);
+    }
+    return [...set].sort((a, b) => a.localeCompare(b));
+  }
+
+  get selectedWarehouseItem(): InventoryItem | null {
+    if (!this.subForm.warehouse_item_id) return null;
+    return this.warehouseItems.find(w => Number(w.id) === Number(this.subForm.warehouse_item_id)) || null;
+  }
+
+  get fleetBenchmarks(): Array<{
+    stat: FleetReplacedComponentSummary;
+    onThisStation: SimulatorSubsystem | null;
+  }> {
+    const stats = this.dossier?.fleet_component_stats || [];
+    const byName = new Map(
+      this.replacedSubsystems.map(s => [String(s.name || '').trim().toLowerCase(), s])
+    );
+    return stats.map(stat => ({
+      stat,
+      onThisStation: byName.get(String(stat.component_name || '').trim().toLowerCase()) || null
+    }));
+  }
+
+  get testingBarPct(): number {
+    const hs = this.dossier?.hours_summary;
+    if (!hs || !hs.scheduled_power_hours) return 0;
+    return Math.min(100, Math.round((hs.testing_hours / hs.scheduled_power_hours) * 100));
+  }
+
+  get offlineBarPct(): number {
+    const hs = this.dossier?.hours_summary;
+    if (!hs || !hs.scheduled_power_hours) return 0;
+    return Math.min(100 - this.testingBarPct, Math.round((hs.offline_hours / hs.scheduled_power_hours) * 100));
+  }
+
+  get standbyBarPct(): number {
+    return Math.max(0, 100 - this.testingBarPct - this.offlineBarPct);
   }
 
   get currentFleetIndex(): number {
@@ -234,101 +340,430 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
     return SIM_STATUS_META[st || 'READY'] || SIM_STATUS_META.READY;
   }
 
-  categoryLabel(cat?: string): string {
-    return (SIM_CATEGORY_LABELS as any)[cat || 'COMMERCIAL_FIXED_WING'] || cat || 'FFS';
+  stationKindLabel(kind?: SimulatorStationKind): string {
+    return STATION_KIND_LABELS[kind || 'TEST_PLACE'] || 'Test Place';
+  }
+
+  dailyShiftsViewFor(sim: Simulator): string {
+    if (sim.station_kind === 'IOS_CONSOLE') return 'ios-consoles';
+    if (sim.station_kind === 'PROC_DEVICE') return 'proc-devices';
+    return 'test-places';
   }
 
   subMeta(code?: string) {
-    return (SUBSYSTEM_META as any)[code || 'VISUAL'] || { label: code || 'Subsystem', icon: 'memory' };
+    return (SUBSYSTEM_META as any)[code || 'COMPONENT'] || SUBSYSTEM_META.COMPONENT;
   }
 
   subStatusMeta(st?: SimulatorSubsystemStatus) {
     return SUBSYSTEM_STATUS_META[st || 'NOMINAL'] || SUBSYSTEM_STATUS_META.NOMINAL;
   }
 
-  qtgStatusMeta(st?: QtgStatus) {
-    return QTG_STATUS_META[st || 'PENDING'] || QTG_STATUS_META.PENDING;
+  triggerMntModal(): void {
+    if (!this.dossier) return;
+    this.openMntRecords.emit({ simulatorId: this.dossier.id, stationName: this.dossier.name });
   }
 
-  certBadge(d: Simulator | null) {
-    return formatCertExpiryBadge(d?.telemetry?.certificate || null);
+  private toDateOnlyString(d: Date | null): string | null {
+    if (!d) return null;
+    const yr = d.getFullYear();
+    const mo = String(d.getMonth() + 1).padStart(2, '0');
+    const da = String(d.getDate()).padStart(2, '0');
+    return `${yr}-${mo}-${da}`;
   }
 
-  saveQuickStatus(): void {
-    if (!this.dossier || this.savingQuickStatus) return;
-    this.savingQuickStatus = true;
-    this.api.patch<any>(`/simulators/${this.dossier.id}/status`, {
-      status: this.quickStatus,
-      limitations_mel: this.quickMel.trim() || null
+  saveOverviewConfig(): void {
+    if (!this.dossier || this.savingConfig) return;
+    if (this.configPowerSchedule === 'custom') {
+      const ch = Number(this.configCustomHours);
+      if (!Number.isFinite(ch) || ch < 0.5 || ch > 24) {
+        this.toast.warning('Custom hours per day must be between 0.5 and 24.');
+        return;
+      }
+      if (!this.configCustomDays || this.configCustomDays.length === 0) {
+        this.toast.warning('Select at least one active day for the custom power schedule.');
+        return;
+      }
+    }
+
+    this.savingConfig = true;
+    const existingCfg = this.dossier.schedule_config;
+    const nextCfg: SimulatorScheduleConfig = {
+      operating_start: existingCfg?.operating_start || '06:30',
+      operating_end: existingCfg?.operating_end || '18:00',
+      default_slot_hours: existingCfg?.default_slot_hours || 6,
+      turnaround_minutes: existingCfg?.turnaround_minutes || 0,
+      slot_presets: existingCfg?.slot_presets || [],
+      shift_presets: existingCfg?.shift_presets || [],
+      commission_date: this.toDateOnlyString(this.configCommissionDate),
+      power_schedule: this.configPowerSchedule,
+      ...(this.configPowerSchedule === 'custom' ? {
+        custom_power_hours_per_day: Math.round(Number(this.configCustomHours) * 10) / 10,
+        custom_power_days: [...this.configCustomDays].sort((a, b) => a - b),
+        custom_power_label: this.configCustomLabel.trim() || null
+      } : {})
+    };
+
+    this.api.put<any>(`/simulators/${this.dossier.id}`, {
+      status: this.configStatus,
+      schedule_config: nextCfg,
+      daily_available_hours: this.configPowerSchedule === 'custom'
+        ? Math.round(Number(this.configCustomHours) * 10) / 10
+        : 24,
+      notes: this.configNotes.trim() || null
     }).subscribe({
       next: () => {
-        this.savingQuickStatus = false;
-        this.toast.success('Bay status updated.');
+        this.savingConfig = false;
+        this.toast.success('Device status & power schedule updated.');
         this.loadDossier(this.dossier!.id);
         this.fleetChanged.emit();
       },
       error: (err) => {
-        this.savingQuickStatus = false;
-        this.toast.error(err?.error?.message || 'Unable to update bay status.');
+        this.savingConfig = false;
+        this.toast.error(err?.error?.message || 'Unable to save station configuration.');
         this.cdr.markForCheck();
       }
     });
   }
 
-  // ── Subsystems Sub-section ─────────────────────────────────────────────────
-  openAddSubsystem(): void {
+  // ── Replaced Components Actions & Warehouse Auto-Fill ──────────────────────
+  private mapWarehouseSubsystemCode(raw?: string | null, fallbackName = ''): SimulatorSubsystemCode | null {
+    const valid = new Set(this.subsystemOptions.map(o => o.code));
+    const upper = String(raw || '').trim().toUpperCase() as SimulatorSubsystemCode;
+    if (valid.has(upper)) return upper;
+    const low = `${raw || ''} ${fallbackName}`.toLowerCase();
+    if (low.includes('poe') || low.includes('psu') || low.includes('power') || low.includes('aliment')) return 'POWER_POE';
+    if (low.includes('cam') || low.includes('vision') || low.includes('telecam')) return 'CAMERA';
+    if (low.includes('net') || low.includes('switch') || low.includes('lan') || low.includes('router')) return 'NETWORK';
+    if (low.includes('disp') || low.includes('monit') || low.includes('screen')) return 'DISPLAY';
+    if (low.includes('pc') || low.includes('host') || low.includes('ssd') || low.includes('usb')) return 'PERIPHERALS';
+    return null;
+  }
+
+  private resolvePreviousSerial(cleanName: string, pn: string): string {
+    const nLow = cleanName.trim().toLowerCase();
+    const pLow = pn.trim().toLowerCase();
+
+    const matchedSub = this.replacedSubsystems.find(s =>
+      (nLow && String(s.name || '').trim().toLowerCase() === nLow && s.serial_number) ||
+      (pLow && String(s.part_number || '').trim().toLowerCase() === pLow && s.serial_number)
+    );
+    if (matchedSub?.serial_number) return matchedSub.serial_number;
+
+    const simId = Number(this.dossier?.id || 0);
+    if (simId) {
+      const installedMatch = this.warehouseItems.find(w =>
+        Number(w.installed_simulator_id) === simId &&
+        w.id !== this.subForm.warehouse_item_id &&
+        ((pLow && (String(w.part_number || '').toLowerCase() === pLow || String(w.sku || '').toLowerCase() === pLow)) ||
+         (nLow && String(w.name || '').trim().toLowerCase() === nLow)) &&
+        Boolean(w.serial_number)
+      );
+      if (installedMatch?.serial_number) return installedMatch.serial_number;
+    }
+
+    return '';
+  }
+
+  onWarehouseItemSelected(itemId: number | null): void {
+    const id = itemId ? Number(itemId) : null;
+    if (!id) {
+      this.subForm = { ...this.subForm, warehouse_item_id: null };
+      this.cdr.markForCheck();
+      return;
+    }
+
+    const item = this.warehouseItems.find(w => Number(w.id) === id);
+    if (!item) return;
+
+    const resolvedPn = String(item.part_number || item.sku || '').trim();
+    const mappedCode = this.mapWarehouseSubsystemCode(item.subsystem_code, item.name);
+    const prevSn = this.resolvePreviousSerial(item.name || '', resolvedPn);
+
+    this.subForm = {
+      ...this.subForm,
+      warehouse_item_id: item.id,
+      name: item.name || this.subForm.name,
+      part_number: resolvedPn || this.subForm.part_number,
+      subsystem_code: mappedCode || this.subForm.subsystem_code,
+      serial_number: String(item.serial_number || '').trim() || this.subForm.serial_number,
+      previous_serial_number: this.subForm.previous_serial_number || prevSn,
+      deduct_stock: Number(item.quantity || 0) > 0
+    };
+    this.cdr.markForCheck();
+  }
+
+  onComponentNameSelected(rawName: string): void {
+    const clean = String(rawName || '').trim();
+    const low = clean.toLowerCase();
+    const next = { ...this.subForm, name: clean };
+
+    if (low) {
+      const whMatch = this.warehouseItems.find(w => String(w.name || '').trim().toLowerCase() === low);
+      if (whMatch) {
+        const pn = String(whMatch.part_number || whMatch.sku || '').trim();
+        next.warehouse_item_id = whMatch.id;
+        if (pn) next.part_number = pn;
+        const mapped = this.mapWarehouseSubsystemCode(whMatch.subsystem_code, whMatch.name);
+        if (mapped) next.subsystem_code = mapped;
+        if (whMatch.serial_number && !next.serial_number) next.serial_number = String(whMatch.serial_number).trim();
+        next.deduct_stock = Number(whMatch.quantity || 0) > 0;
+        if (!next.previous_serial_number) {
+          next.previous_serial_number = this.resolvePreviousSerial(clean, pn);
+        }
+      } else if (!next.previous_serial_number) {
+        next.previous_serial_number = this.resolvePreviousSerial(clean, next.part_number || '');
+      }
+    }
+
+    this.subForm = next;
+    this.cdr.markForCheck();
+  }
+
+  onPartNumberSelectedOrTyped(rawPn: string): void {
+    const cleanPn = String(rawPn || '').trim();
+    const pnLow = cleanPn.toLowerCase();
+    const next = { ...this.subForm, part_number: cleanPn };
+
+    if (pnLow) {
+      const whMatch = this.warehouseItems.find(w =>
+        String(w.part_number || '').trim().toLowerCase() === pnLow ||
+        String(w.sku || '').trim().toLowerCase() === pnLow
+      );
+      if (whMatch) {
+        next.warehouse_item_id = whMatch.id;
+        if (whMatch.name) next.name = whMatch.name;
+        const mapped = this.mapWarehouseSubsystemCode(whMatch.subsystem_code, whMatch.name);
+        if (mapped) next.subsystem_code = mapped;
+        if (whMatch.serial_number && !next.serial_number) next.serial_number = String(whMatch.serial_number).trim();
+        next.deduct_stock = Number(whMatch.quantity || 0) > 0;
+        if (!next.previous_serial_number) {
+          next.previous_serial_number = this.resolvePreviousSerial(whMatch.name || '', cleanPn);
+        }
+      } else {
+        const subMatch = this.replacedSubsystems.find(s => String(s.part_number || '').trim().toLowerCase() === pnLow);
+        if (subMatch) {
+          if (!next.name) next.name = subMatch.name;
+          if (!next.previous_serial_number && subMatch.serial_number) {
+            next.previous_serial_number = subMatch.serial_number;
+          }
+        }
+      }
+    }
+
+    this.subForm = next;
+    this.cdr.markForCheck();
+  }
+
+  onCreatePartNumber(rawPn: string): void {
+    const clean = String(rawPn || '').trim().slice(0, 100);
+    if (!clean) return;
+    this.onPartNumberSelectedOrTyped(clean);
+  }
+
+  toggleSubHistory(subId: number): void {
+    const next = new Set(this.expandedSubIds);
+    if (next.has(subId)) {
+      next.delete(subId);
+    } else {
+      next.add(subId);
+    }
+    this.expandedSubIds = next;
+    this.cdr.markForCheck();
+  }
+
+  isSubHistoryExpanded(subId: number): boolean {
+    return this.expandedSubIds.has(subId);
+  }
+
+  subHistoryEntries(sub: SimulatorSubsystem): SubsystemHistoryEntry[] {
+    if (Array.isArray(sub.history) && sub.history.length > 0) {
+      return sub.history;
+    }
+    return [{
+      maintenance_id: Number(sub.last_maintenance_id || 0),
+      replaced_at: sub.installed_at || sub.last_calibrated_at || null,
+      title: sub.replacement_reason || `${sub.name} installed`,
+      part_number: sub.part_number || null,
+      previous_serial_number: sub.previous_serial_number || null,
+      serial_number: sub.serial_number || null,
+      status: 'COMPLETED',
+      notes: sub.notes || sub.replacement_reason || null,
+      technician_name: null,
+      runtime_hours: Number(sub.component_hours?.effective_power_on_hours || 0),
+      is_current: true
+    }];
+  }
+
+  formatElapsedSince(sub: SimulatorSubsystem): string {
+    if (!sub.installed_at) return `${sub.days_since_install ?? 0}d ago`;
+    const instMs = new Date(sub.installed_at).getTime();
+    if (Number.isNaN(instMs)) return `${sub.days_since_install ?? 0}d ago`;
+    const diffHours = Math.max(0, Math.floor((Date.now() - instMs) / 3600000));
+    if (diffHours < 1) return 'just now';
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return `${sub.days_since_install ?? Math.floor(diffHours / 24)}d ago`;
+  }
+
+  openLogReplacement(preset?: { name?: string; subsystem_code?: SimulatorSubsystemCode; prevSerial?: string; partNumber?: string }): void {
     this.editingSub = null;
     this.subForm = this.emptySubForm();
+    if (preset?.partNumber) {
+      this.onPartNumberSelectedOrTyped(preset.partNumber);
+    }
+    if (preset?.name) {
+      this.onComponentNameSelected(preset.name);
+    }
+    if (preset?.subsystem_code) {
+      this.subForm = { ...this.subForm, subsystem_code: preset.subsystem_code };
+    }
+    if (preset?.prevSerial) {
+      this.subForm = { ...this.subForm, previous_serial_number: preset.prevSerial };
+    }
     this.showSubForm = true;
+    this.cdr.markForCheck();
+  }
+
+  openReplaceAgain(sub: SimulatorSubsystem): void {
+    this.openLogReplacement({
+      name: sub.name,
+      subsystem_code: sub.subsystem_code,
+      prevSerial: sub.serial_number || '',
+      partNumber: sub.part_number || ''
+    });
   }
 
   openEditSubsystem(sub: SimulatorSubsystem): void {
     this.editingSub = sub;
+    const inst = sub.installed_at ? new Date(sub.installed_at) : new Date();
+    const pnLow = String(sub.part_number || '').trim().toLowerCase();
+    const nLow = String(sub.name || '').trim().toLowerCase();
+    const matchedWh = this.warehouseItems.find(w =>
+      (pnLow && (String(w.part_number || '').trim().toLowerCase() === pnLow || String(w.sku || '').trim().toLowerCase() === pnLow)) ||
+      (nLow && String(w.name || '').trim().toLowerCase() === nLow)
+    );
     this.subForm = {
-      subsystem_code: sub.subsystem_code,
+      warehouse_item_id: matchedWh?.id ?? null,
+      deduct_stock: false,
+      subsystem_code: sub.subsystem_code || 'COMPONENT',
       name: sub.name,
       part_number: sub.part_number || '',
+      previous_serial_number: sub.previous_serial_number || '',
       serial_number: sub.serial_number || '',
-      firmware_version: sub.firmware_version || '',
-      status: sub.status,
-      operating_hours: Number(sub.operating_hours ?? 0),
+      status: sub.status || 'NOMINAL',
+      installed_date: !Number.isNaN(inst.getTime()) ? inst : new Date(),
+      reason: sub.replacement_reason || '',
       notes: sub.notes || ''
     };
     this.showSubForm = true;
+    this.cdr.markForCheck();
+  }
+
+  onCreateKnownComponentName(raw: string): void {
+    const clean = String(raw || '').trim().slice(0, 150);
+    if (!clean) return;
+    this.onComponentNameSelected(clean);
   }
 
   saveSubsystem(): void {
     if (!this.dossier || this.savingSub) return;
-    if (!this.subForm.name.trim()) {
-      this.toast.warning('Subsystem name is required.');
+    const cleanName = this.subForm.name.trim();
+    if (!cleanName) {
+      this.toast.warning('Replaced component name is required.');
       return;
     }
 
     this.savingSub = true;
-    const payload = {
-      ...this.subForm,
-      name: this.subForm.name.trim(),
-      part_number: this.subForm.part_number.trim() || null,
-      serial_number: this.subForm.serial_number.trim() || null,
-      firmware_version: this.subForm.firmware_version.trim() || null,
-      notes: this.subForm.notes.trim() || null
-    };
+    this.cdr.markForCheck();
+    const installedIso = (this.subForm.installed_date || new Date()).toISOString();
+    const cleanPn = this.subForm.part_number.trim() || null;
+    const prevSn = this.subForm.previous_serial_number.trim() || null;
+    const newSn = this.subForm.serial_number.trim() || null;
 
-    const req$ = this.editingSub
-      ? this.api.put<any>(`/simulators/${this.dossier.id}/subsystems/${this.editingSub.id}`, payload)
-      : this.api.post<any>(`/simulators/${this.dossier.id}/subsystems`, payload);
+    if (this.editingSub) {
+      this.api.put<any>(`/simulators/${this.dossier.id}/subsystems/${this.editingSub.id}`, {
+        subsystem_code: this.subForm.subsystem_code,
+        name: cleanName,
+        part_number: cleanPn,
+        previous_serial_number: prevSn,
+        serial_number: newSn,
+        status: this.subForm.status,
+        installed_at: installedIso,
+        replacement_reason: this.subForm.reason.trim() || null,
+        notes: this.subForm.notes.trim() || null
+      }).subscribe({
+        next: () => {
+          this.savingSub = false;
+          this.showSubForm = false;
+          this.toast.success('Replaced component updated.');
+          this.loadDossier(this.dossier!.id);
+          this.fleetChanged.emit();
+        },
+        error: (err) => {
+          this.savingSub = false;
+          this.toast.error(err?.error?.message || 'Unable to update component.');
+          this.cdr.markForCheck();
+        }
+      });
+      return;
+    }
 
-    req$.subscribe({
+    // Unified single maintenance report: creates COMPLETED MaintenanceRecord, optional warehouse stock deduction & auto-syncs Replaced Component!
+    const reasonText = this.subForm.reason.trim() || `Replaced ${cleanName}`;
+    const whItem = this.selectedWarehouseItem;
+    const shouldDeduct = Boolean(whItem && this.subForm.deduct_stock && Number(whItem.quantity || 0) > 0);
+    const partsUsed = whItem
+      ? [{
+          item_id: whItem.id,
+          sku: whItem.sku,
+          part_number: cleanPn || whItem.part_number || whItem.sku || null,
+          broken_serial_number: prevSn,
+          new_serial_number: newSn,
+          name: cleanName,
+          quantity: 1,
+          unit: whItem.unit || 'pcs'
+        }]
+      : [];
+
+    this.api.post<any>('/maintenance', {
+      simulator_id: this.dossier.id,
+      type: 'CORRECTIVE',
+      status: 'COMPLETED',
+      priority: 'MEDIUM',
+      severity: 'MINOR',
+      subsystem_code: this.subForm.subsystem_code,
+      component_name: cleanName,
+      part_number: cleanPn,
+      broken_serial_number: prevSn,
+      new_serial_number: newSn,
+      deduct_stock: shouldDeduct,
+      ...(partsUsed.length > 0 ? { parts_used: partsUsed } : {}),
+      title: `${cleanName} replaced`,
+      description: this.subForm.notes.trim() || reasonText,
+      scheduled_date: installedIso,
+      completed_date: installedIso,
+      replaced_components: [
+        {
+          name: cleanName,
+          subsystem_code: this.subForm.subsystem_code,
+          part_number: cleanPn,
+          previous_serial_number: prevSn,
+          serial_number: newSn,
+          replacement_reason: reasonText,
+          notes: this.subForm.notes.trim() || null,
+          installed_at: installedIso
+        }
+      ]
+    }).subscribe({
       next: () => {
         this.savingSub = false;
         this.showSubForm = false;
-        this.toast.success(this.editingSub ? 'Subsystem updated.' : 'Subsystem added.');
+        this.toast.success('Maintenance report & component replacement saved.');
         this.loadDossier(this.dossier!.id);
         this.fleetChanged.emit();
       },
       error: (err) => {
         this.savingSub = false;
-        this.toast.error(err?.error?.message || 'Unable to save subsystem.');
+        this.toast.error(err?.error?.message || 'Unable to log component replacement.');
         this.cdr.markForCheck();
       }
     });
@@ -342,178 +777,26 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
         this.loadDossier(this.dossier!.id);
         this.fleetChanged.emit();
       },
-      error: (err) => this.toast.error(err?.error?.message || 'Failed to update subsystem.')
+      error: (err) => this.toast.error(err?.error?.message || 'Failed to update component status.')
     });
   }
 
   async deleteSubsystem(sub: SimulatorSubsystem): Promise<void> {
     if (!this.dossier) return;
-    const ok = await this.confirm.confirm(`Remove subsystem "${sub.name}" from ${this.dossier.code}?`, 'Delete Subsystem', true);
+    const ok = await this.confirm.confirm(
+      `Remove replaced component "${sub.name}" from ${this.dossier.code}?`,
+      'Remove Component Record',
+      true
+    );
     if (!ok) return;
 
     this.api.delete(`/simulators/${this.dossier.id}/subsystems/${sub.id}`).subscribe({
       next: () => {
-        this.toast.success('Subsystem removed.');
+        this.toast.success('Component record removed.');
         this.loadDossier(this.dossier!.id);
         this.fleetChanged.emit();
       },
-      error: () => this.toast.error('Unable to delete subsystem.')
-    });
-  }
-
-  // ── QTG Sub-section ────────────────────────────────────────────────────────
-  get filteredQtg(): SimulatorQtgRecord[] {
-    const rows = this.dossier?.qtgRecords || [];
-    if (!this.qtgFilterQuarter) return rows;
-    return rows.filter(r => r.quarter === this.qtgFilterQuarter);
-  }
-
-  quarterSummary(quarter: 'Q1' | 'Q2' | 'Q3' | 'Q4'): { total: number; done: number } {
-    const rows = (this.dossier?.qtgRecords || []).filter(r => r.quarter === quarter);
-    const done = rows.filter(r => r.status === 'PASSED' || r.status === 'TOLERANCE_WARN').length;
-    return { total: rows.length, done };
-  }
-
-  saveQtgRecord(): void {
-    if (!this.dossier || this.savingQtg) return;
-    if (!this.qtgForm.test_code.trim() || !this.qtgForm.title.trim()) {
-      this.toast.warning('Test Code and Title are required.');
-      return;
-    }
-
-    this.savingQtg = true;
-    this.api.post<any>(`/simulators/${this.dossier.id}/qtg`, this.qtgForm).subscribe({
-      next: () => {
-        this.savingQtg = false;
-        this.showQtgForm = false;
-        this.qtgForm = { ...this.qtgForm, test_code: '', title: '', measured_delta: '', notes: '' };
-        this.toast.success('QTG test added.');
-        this.loadDossier(this.dossier!.id);
-        this.fleetChanged.emit();
-      },
-      error: (err) => {
-        this.savingQtg = false;
-        this.toast.error(err?.error?.message || 'Unable to save QTG test.');
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  setQtgStatus(q: SimulatorQtgRecord, status: QtgStatus): void {
-    if (!this.dossier) return;
-    this.api.put<any>(`/simulators/${this.dossier.id}/qtg/${q.id}`, { status }).subscribe({
-      next: () => {
-        this.toast.success(`${q.test_code} marked ${status}.`);
-        this.loadDossier(this.dossier!.id);
-        this.fleetChanged.emit();
-      },
-      error: () => this.toast.error('Failed to update QTG status.')
-    });
-  }
-
-  async deleteQtgRecord(q: SimulatorQtgRecord): Promise<void> {
-    if (!this.dossier) return;
-    const ok = await this.confirm.confirm(`Delete QTG check "${q.test_code}"?`, 'Delete QTG Record', true);
-    if (!ok) return;
-
-    this.api.delete(`/simulators/${this.dossier.id}/qtg/${q.id}`).pipe(takeUntil(this.destroy$)).subscribe({
-      next: () => {
-        this.toast.success('QTG record removed.');
-        this.loadDossier(this.dossier!.id);
-        this.fleetChanged.emit();
-      },
-      error: (err) => this.toast.error(err?.error?.message || 'Unable to delete QTG record.')
-    });
-  }
-
-  cloneQtgToNextYear(): void {
-    if (!this.dossier || this.cloningQtg) return;
-    this.cloningQtg = true;
-    this.cdr.markForCheck();
-
-    this.api.post<any>(`/simulators/${this.dossier.id}/qtg/clone-year`, {
-      target_year: this.cloneTargetYear
-    }).subscribe({
-      next: (res) => {
-        this.cloningQtg = false;
-        const created = res?.data?.created_count ?? 0;
-        const skipped = res?.data?.skipped_count ?? 0;
-        this.toast.success(
-          created > 0
-            ? `Cloned ${created} QTG test(s) into ${this.cloneTargetYear}${skipped ? ` (${skipped} already existed)` : ''}.`
-            : `All QTG tests for ${this.cloneTargetYear} already exist.`
-        );
-        this.loadDossier(this.dossier!.id);
-        this.fleetChanged.emit();
-      },
-      error: (err) => {
-        this.cloningQtg = false;
-        this.toast.error(err?.error?.message || 'Unable to clone QTG schedule.');
-        this.cdr.markForCheck();
-      }
-    });
-  }
-
-  openWoFromFailedQtg(q: SimulatorQtgRecord): void {
-    const catToSub: Record<string, SimulatorSubsystemCode> = {
-      MOTION_CUEING: 'MOTION',
-      VISUAL_SYSTEM: 'VISUAL',
-      SOUND: 'SOUND',
-      IOS_NAV: 'IOS',
-      HANDLING: 'CONTROL_LOADING',
-      PERFORMANCE: 'HOST_COMPUTE'
-    };
-    this.snagForm = {
-      title: `QTG Failure: ${q.test_code} — ${q.title}`,
-      subsystem_code: catToSub[q.category] || 'HOST_COMPUTE',
-      severity: 'DEGRADED',
-      lost_training_hours: 0,
-      description: `Failed ${q.quarter} ${q.year} QTG (${q.test_code}). Measured delta: ${q.measured_delta || 'Out of tolerance'}. ${q.notes || ''}`.trim()
-    };
-    this.activeTab = 'maintenance';
-    this.showSnagForm = true;
-    this.cdr.markForCheck();
-  }
-
-  get activeMelRecords(): any[] {
-    return ((this.dossier as any)?.melRecords || []) as any[];
-  }
-
-  // ── Quick Snag (DR) Logger ─────────────────────────────────────────────────
-  saveSnag(): void {
-    if (!this.dossier || this.savingSnag) return;
-    if (!this.snagForm.title.trim() || !this.snagForm.description.trim()) {
-      this.toast.warning('DR Title and Technical Description are required.');
-      return;
-    }
-
-    this.savingSnag = true;
-    this.api.post<any>('/maintenance', {
-      simulator_id: this.dossier.id,
-      subsystem_code: this.snagForm.subsystem_code,
-      severity: this.snagForm.severity,
-      lost_training_hours: Number(this.snagForm.lost_training_hours) || 0,
-      is_snag: true,
-      type: 'CORRECTIVE',
-      status: 'SCHEDULED',
-      priority: this.snagForm.severity === 'AOG' ? 'CRITICAL' : (this.snagForm.severity === 'DEGRADED' ? 'HIGH' : 'MEDIUM'),
-      title: this.snagForm.title.trim(),
-      description: this.snagForm.description.trim(),
-      scheduled_date: new Date().toISOString()
-    }).subscribe({
-      next: () => {
-        this.savingSnag = false;
-        this.showSnagForm = false;
-        this.snagForm = { ...this.snagForm, title: '', description: '', lost_training_hours: 0 };
-        this.toast.success('Discrepancy Report (DR) logged on simulator.');
-        this.loadDossier(this.dossier!.id);
-        this.fleetChanged.emit();
-      },
-      error: (err) => {
-        this.savingSnag = false;
-        this.toast.error(err?.error?.message || 'Unable to log DR.');
-        this.cdr.markForCheck();
-      }
+      error: () => this.toast.error('Unable to remove component record.')
     });
   }
 }

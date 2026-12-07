@@ -123,10 +123,16 @@
           <div class="form-row">
             <div class="form-group" *ngIf="showFormField('unit_cost')">
               <label class="form-label">
-                {{fieldLabel('form','unit_cost','Unit Cost ($)')}}
+                Unit Cost ({{itemCurrencySymbol}})
                 <span class="wh-field-hint">· Value: {{itemPreviewValue}}</span>
               </label>
-              <input type="number" class="form-control" [(ngModel)]="itemForm.unit_cost" min="0" step="0.01" placeholder="0.00">
+              <div class="wh-cost-input-group">
+                <div class="wh-currency-switch" role="group" aria-label="Currency">
+                  <button type="button" [class.active]="itemForm.currency === 'EUR'" (click)="setItemCurrency('EUR')" title="Euro (€)">€</button>
+                  <button type="button" [class.active]="itemForm.currency === 'USD'" (click)="setItemCurrency('USD')" title="US Dollar ($)">$</button>
+                </div>
+                <input type="number" class="form-control" [(ngModel)]="itemForm.unit_cost" min="0" step="0.01" placeholder="0.00">
+              </div>
             </div>
 
             <div class="form-group" *ngIf="showFormField('supplier')">
@@ -399,17 +405,33 @@
         </div>
 
         <div class="form-group" *ngIf="movementForm.type === 'OUT' || movementForm.type === 'RETURN'">
-          <label class="form-label">Simulator Bay / Station (Optional)</label>
+          <label class="form-label">Test Device (Optional)</label>
           <app-dropdown class="form-control"
                         [(ngModel)]="movementForm.simulator_id"
                         [searchable]="true"
                         [creatable]="auth.canManage"
-                        createLabel="Create new simulator bay"
+                        createLabel="Create new test device"
                         (createOption)="quickCreateSimulator($event, 'movement')"
                         placeholder="— General / Unassigned —">
             <app-dropdown-option [ngValue]="null">— General / Unassigned —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">
+            <app-dropdown-option *ngFor="let s of testDevices" [ngValue]="s.id">
               {{s.bay_code}} · {{s.name}}
+            </app-dropdown-option>
+          </app-dropdown>
+        </div>
+
+        <div class="form-group" *ngIf="movementForm.type === 'OUT' || movementForm.type === 'RETURN'">
+          <label class="form-label">Maintenance Work Order (Optional)</label>
+          <app-dropdown class="form-control"
+                        [(ngModel)]="movementForm.maintenance_record_id"
+                        [searchable]="true"
+                        searchPlaceholder="Search WO #, title, or device…"
+                        placeholder="— Optional: link to Maintenance WO —">
+            <app-dropdown-option [ngValue]="null">— None —</app-dropdown-option>
+            <app-dropdown-option *ngFor="let wo of maintenanceRecords"
+                                 [ngValue]="wo.id"
+                                 [searchText]="'WO #' + wo.id + ' ' + wo.title + ' ' + (wo.simulator?.bay_code || '') + ' ' + (wo.status || '')">
+              WO #{{wo.id}} · {{wo.title}}{{wo.simulator?.bay_code ? ' (' + wo.simulator?.bay_code + ')' : ''}}
             </app-dropdown-option>
           </app-dropdown>
         </div>
@@ -558,7 +580,7 @@
 
         <div class="detail-field">
           <span class="detail-label">Unit Cost</span>
-          <span class="detail-value wh-num">{{money(detailItem.unit_cost)}}</span>
+          <span class="detail-value wh-num">{{money(detailItem.unit_cost, detailItem.currency)}}</span>
         </div>
 
         <div class="detail-field">
@@ -603,11 +625,16 @@
         </div>
 
         <div *ngIf="recentLoading" class="text-sm text-muted">Loading recent movements…</div>
-        <div *ngIf="!recentLoading && !recentMovements.length" class="text-sm text-muted">No stock movements recorded yet.</div>
+        <div *ngIf="!recentLoading && recentError" class="text-sm" style="color:var(--danger)">{{recentError}}</div>
+        <div *ngIf="!recentLoading && !recentError && !recentMovements.length" class="text-sm text-muted">No stock movements recorded yet.</div>
 
-        <div class="wh-recent-list" *ngIf="!recentLoading && recentMovements.length > 0">
-          <div class="wh-recent-row" *ngFor="let m of recentMovements">
-            <div class="wh-head-actions">
+        <div class="wh-recent-list" *ngIf="!recentLoading && !recentError && recentMovements.length > 0">
+          <div class="wh-recent-row"
+               *ngFor="let m of recentMovements"
+               [class.is-clickable]="!!movementLink(m)"
+               [title]="movementLink(m)?.title || ''"
+               (click)="navigateToMovementRef(m)">
+            <div class="wh-head-actions" style="flex-wrap:wrap">
               <span class="badge"
                     [style.background]="movementMeta(m.type).bg"
                     [style.color]="movementMeta(m.type).color">
@@ -617,9 +644,36 @@
                 {{movementDelta(m)}}
               </span>
               <span class="text-muted wh-num">{{m.quantity_before}} &rarr; {{m.quantity_after}}</span>
+              <a *ngIf="m.maintenance_record_id"
+                 class="wh-ref-chip is-maint"
+                 [routerLink]="['/maintenance']"
+                 [queryParams]="{ recordId: m.maintenance_record_id }"
+                 (click)="detailItem = null; $event.stopPropagation()"
+                 [title]="m.maintenanceRecord?.title || ('Open WO #' + m.maintenance_record_id)">
+                WO #{{m.maintenance_record_id}}
+                <span class="mat-i">open_in_new</span>
+              </a>
+              <a *ngIf="m.simulator"
+                 class="wh-ref-chip is-device"
+                 [routerLink]="['/test-devices']"
+                 [queryParams]="{ id: m.simulator.id, tab: 'subsystems' }"
+                 (click)="detailItem = null; $event.stopPropagation()">
+                {{m.simulator.bay_code}}
+              </a>
+              <a *ngIf="!m.maintenance_record_id && !m.simulator && movementLink(m) as refLink"
+                 class="wh-ref-chip is-maint"
+                 [routerLink]="refLink.commands"
+                 [queryParams]="refLink.queryParams"
+                 (click)="detailItem = null; $event.stopPropagation()">
+                {{refLink.label}}
+                <span class="mat-i">open_in_new</span>
+              </a>
             </div>
-            <div class="text-muted">
-              {{movementUser(m)}} · {{m.movement_date | date:'short'}}
+            <div class="text-muted" style="text-align:right">
+              <div>{{movementUser(m)}} · {{m.movement_date | date:'short'}}</div>
+              <div class="text-xs truncate" style="max-width:240px" *ngIf="m.maintenanceRecord?.title || m.reason || m.reference">
+                {{m.maintenanceRecord?.title || m.reason || m.reference}}
+              </div>
             </div>
           </div>
         </div>
@@ -677,7 +731,10 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let m of pagedItemHistory">
+            <tr *ngFor="let m of pagedItemHistory"
+                [class.row-clickable]="!!movementLink(m)"
+                [title]="movementLink(m)?.title || ''"
+                (click)="navigateToMovementRef(m)">
               <td class="text-sm wh-num" style="white-space:nowrap">{{m.movement_date | date:'short'}}</td>
               <td>
                 <span class="badge"
@@ -693,10 +750,38 @@
                   ({{movementDelta(m)}})
                 </span>
               </td>
-              <td style="max-width:260px">
-                <div class="font-bold text-sm" *ngIf="m.reference">Ref: {{m.reference}}</div>
-                <div class="wh-subtext truncate" [title]="m.reason || m.destination || '—'">
-                  {{m.reason || m.destination || '—'}}
+              <td style="max-width:300px">
+                <div class="font-bold text-sm" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                  <a *ngIf="m.simulator"
+                     class="wh-ref-chip is-device"
+                     [routerLink]="['/test-devices']"
+                     [queryParams]="{ id: m.simulator.id, tab: 'subsystems' }"
+                     (click)="showHistoryModal = false; $event.stopPropagation()">
+                    {{m.simulator.bay_code}}
+                  </a>
+                  <a *ngIf="m.maintenance_record_id"
+                     class="wh-ref-chip is-maint"
+                     [routerLink]="['/maintenance']"
+                     [queryParams]="{ recordId: m.maintenance_record_id }"
+                     (click)="showHistoryModal = false; $event.stopPropagation()"
+                     [title]="m.maintenanceRecord?.title ? ('Open WO #' + m.maintenance_record_id + ' — ' + m.maintenanceRecord?.title) : ('Open WO #' + m.maintenance_record_id)">
+                    WO #{{m.maintenance_record_id}}
+                    <span class="mat-i">open_in_new</span>
+                  </a>
+                  <ng-container *ngIf="!m.maintenance_record_id && m.reference">
+                    <a *ngIf="movementLink(m)?.kind === 'maintenance'; else plainHistRefTpl"
+                       class="wh-ref-chip is-maint"
+                       [routerLink]="movementLink(m)!.commands"
+                       [queryParams]="movementLink(m)!.queryParams"
+                       (click)="showHistoryModal = false; $event.stopPropagation()">
+                      Ref: {{m.reference}}
+                      <span class="mat-i">open_in_new</span>
+                    </a>
+                    <ng-template #plainHistRefTpl><span>Ref: {{m.reference}}</span></ng-template>
+                  </ng-container>
+                </div>
+                <div class="wh-subtext truncate" [title]="m.maintenanceRecord?.title || m.reason || m.destination || '—'">
+                  {{m.maintenanceRecord?.title || m.reason || m.destination || '—'}}
                 </div>
               </td>
               <td class="text-sm">{{movementUser(m)}}</td>

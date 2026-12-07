@@ -27,6 +27,7 @@ import { WarehouseMovementsComponent } from './movements/warehouse-movements.com
 import { WarehouseReorderComponent } from './reorder/warehouse-reorder.component';
 import { MovementPreset, WarehouseModalsComponent } from './modals/warehouse-modals.component';
 import { formatMoney } from './warehouse-helpers';
+import { currencyChanges$ } from '../../shared/utils/currency.util';
 
 export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
 
@@ -79,6 +80,10 @@ export class WarehouseComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     this.uiCustomization.load('warehouse').pipe(takeUntil(this.destroy$)).subscribe(p => {
       this.uiPrefs = p;
+      this.cdr.markForCheck();
+    });
+
+    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
       this.cdr.markForCheck();
     });
 

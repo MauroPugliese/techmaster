@@ -116,16 +116,11 @@
         </span>
       </a>
 
-      <div class="nav-section-label" *ngIf="showAnyNavSection(['analytics','operations_analytics','wiki','admin'])">Workspace</div>
+      <div class="nav-section-label" *ngIf="showAnyNavSection(['analytics','wiki','admin'])">Workspace</div>
 
-      <a class="nav-item" routerLink="/analytics" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" *ngIf="showNavSection('analytics')">
+      <a class="nav-item" routerLink="/analytics" routerLinkActive="active" *ngIf="showNavSection('analytics')">
         <span class="nav-icon">insights</span>
         <span class="nav-label">Analytics &amp; Reports</span>
-      </a>
-
-      <a class="nav-item" routerLink="/analytics/operations" routerLinkActive="active" *ngIf="showNavSection('operations_analytics')">
-        <span class="nav-icon">analytics</span>
-        <span class="nav-label">Sorties Analytics</span>
       </a>
 
       <a class="nav-item" routerLink="/wiki" routerLinkActive="active" *ngIf="showNavSection('wiki')">

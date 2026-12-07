@@ -9,7 +9,8 @@ const VALID_STATION_KINDS = new Set(['FFS_BAY', 'TEST_PLACE', 'IOS_CONSOLE', 'PR
 const VALID_SCHEDULING_MODES = new Set(['SORTIES', 'SHIFTS']);
 const VALID_SHIFT_USAGE_STATUSES = new Set(['READY', 'IN_USE', 'NA']);
 const VALID_SUBSYSTEM_CODES = new Set([
-  'VISUAL', 'MOTION', 'CONTROL_LOADING', 'AVIONICS_COCKPIT', 'IOS', 'HOST_COMPUTE', 'SOUND', 'HVAC_POWER'
+  'VISUAL', 'MOTION', 'CONTROL_LOADING', 'AVIONICS_COCKPIT', 'IOS', 'HOST_COMPUTE', 'SOUND', 'HVAC_POWER',
+  'POWER_POE', 'CAMERA', 'NETWORK', 'DISPLAY', 'PERIPHERALS', 'COMPONENT'
 ]);
 const VALID_SUBSYSTEM_STATUSES = new Set(['NOMINAL', 'DEGRADED', 'FAULT', 'MAINTENANCE']);
 const VALID_QTG_CATEGORIES = new Set(['PERFORMANCE', 'HANDLING', 'MOTION_CUEING', 'VISUAL_SYSTEM', 'SOUND', 'IOS_NAV']);
@@ -58,6 +59,17 @@ function cleanOptionalNumber(val, { min = 0, max = 999999, decimals = 1 } = {}) 
 
 function defaultSchedulingModeForKind(kind) {
   return (kind === 'TEST_PLACE' || kind === 'IOS_CONSOLE' || kind === 'PROC_DEVICE') ? 'SHIFTS' : 'SORTIES';
+}
+
+function formatPowerScheduleLabel(powerSchedule = '24x5', customHours = 24, customDays = [1, 2, 3, 4, 5], customLabel = null) {
+  const mode = String(powerSchedule || '24x5').trim().toLowerCase();
+  if (mode === '24x7') return '24/7';
+  if (mode === '24x5') return '24/5';
+  const explicitLabel = customLabel ? String(customLabel).trim().slice(0, 40) : '';
+  if (explicitLabel) return explicitLabel;
+  const hrs = Number.isFinite(Number(customHours)) ? Math.round(Number(customHours) * 10) / 10 : 24;
+  const daysLen = Array.isArray(customDays) && customDays.length > 0 ? customDays.length : 5;
+  return `${hrs}h · ${daysLen}/7`;
 }
 
 function sanitizeScheduleConfig(raw, schedulingMode = 'SORTIES') {
@@ -118,6 +130,52 @@ function sanitizeScheduleConfig(raw, schedulingMode = 'SORTIES') {
     slot_presets: slotPresets,
     shift_presets: shiftPresets
   };
+
+  if (raw.commission_date !== undefined) {
+    const cd = cleanOptionalDateOnly(raw.commission_date);
+    if (cd.error) return { error: `schedule_config.commission_date: ${cd.error}` };
+    if (cd.value) config.commission_date = cd.value;
+  }
+
+  if (raw.power_schedule !== undefined) {
+    const ps = String(raw.power_schedule || '24x5').trim().toLowerCase();
+    if (ps === '24x7') {
+      config.power_schedule = '24x7';
+    } else if (ps === 'custom') {
+      config.power_schedule = 'custom';
+      if (raw.custom_power_hours_per_day !== undefined && raw.custom_power_hours_per_day !== null && raw.custom_power_hours_per_day !== '') {
+        const ch = Number(raw.custom_power_hours_per_day);
+        if (!Number.isFinite(ch) || ch < 0.5 || ch > 24) {
+          return { error: 'schedule_config.custom_power_hours_per_day must be between 0.5 and 24.' };
+        }
+        config.custom_power_hours_per_day = Math.round(ch * 10) / 10;
+      } else {
+        config.custom_power_hours_per_day = 24;
+      }
+
+      if (raw.custom_power_days !== undefined) {
+        if (!Array.isArray(raw.custom_power_days)) {
+          return { error: 'schedule_config.custom_power_days must be an array of weekday integers (0-6).' };
+        }
+        const days = [...new Set(raw.custom_power_days.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b);
+        if (days.length === 0) {
+          return { error: 'schedule_config.custom_power_days must include at least one day.' };
+        }
+        config.custom_power_days = days;
+      } else {
+        config.custom_power_days = [1, 2, 3, 4, 5];
+      }
+
+      if (raw.custom_power_label !== undefined && raw.custom_power_label !== null) {
+        const lbl = String(raw.custom_power_label).trim().slice(0, 40);
+        if (lbl) config.custom_power_label = lbl;
+      }
+    } else {
+      config.power_schedule = '24x5';
+    }
+  } else {
+    config.power_schedule = schedulingMode === 'SHIFTS' ? '24x5' : '24x7';
+  }
 
   return { provided: true, value: config };
 }
@@ -242,7 +300,7 @@ function sanitizeSubsystemPayload(body = {}, { isCreate = false } = {}) {
   const payload = {};
 
   if (body.subsystem_code !== undefined || isCreate) {
-    const sc = String(body.subsystem_code ?? '').trim().toUpperCase();
+    const sc = String(body.subsystem_code ?? 'COMPONENT').trim().toUpperCase();
     if (!VALID_SUBSYSTEM_CODES.has(sc)) return { error: 'Invalid subsystem_code.' };
     payload.subsystem_code = sc;
   }
@@ -259,7 +317,15 @@ function sanitizeSubsystemPayload(body = {}, { isCreate = false } = {}) {
     payload.status = status;
   }
 
-  for (const [k, len] of [['part_number', 100], ['serial_number', 100], ['firmware_version', 80], ['notes', 2000]]) {
+  for (const [k, len] of [
+    ['part_number', 100],
+    ['previous_part_number', 100],
+    ['serial_number', 100],
+    ['previous_serial_number', 100],
+    ['firmware_version', 80],
+    ['replacement_reason', 200],
+    ['notes', 2000]
+  ]) {
     const r = cleanOptionalText(body[k], len);
     if (r.error) return { error: r.error };
     if (r.provided) payload[k] = r.value;
@@ -268,6 +334,44 @@ function sanitizeSubsystemPayload(body = {}, { isCreate = false } = {}) {
   const hrs = cleanOptionalNumber(body.operating_hours, { min: 0, max: 999999, decimals: 1 });
   if (hrs.error) return { error: hrs.error };
   if (hrs.provided) payload.operating_hours = hrs.value ?? 0;
+
+  if (body.replacement_count !== undefined) {
+    const rc = Number(body.replacement_count);
+    if (!Number.isInteger(rc) || rc < 1 || rc > 99999) {
+      return { error: 'replacement_count must be a positive integer.' };
+    }
+    payload.replacement_count = rc;
+  } else if (isCreate) {
+    payload.replacement_count = 1;
+  }
+
+  if (body.is_replaced !== undefined) {
+    payload.is_replaced = Boolean(body.is_replaced);
+  } else if (isCreate) {
+    payload.is_replaced = true;
+  }
+
+  if (body.last_maintenance_id !== undefined) {
+    if (body.last_maintenance_id === null || body.last_maintenance_id === '') {
+      payload.last_maintenance_id = null;
+    } else {
+      const mid = Number(body.last_maintenance_id);
+      if (!Number.isInteger(mid) || mid < 1) return { error: 'Invalid last_maintenance_id.' };
+      payload.last_maintenance_id = mid;
+    }
+  }
+
+  if (body.installed_at !== undefined) {
+    if (body.installed_at === null || body.installed_at === '') {
+      payload.installed_at = null;
+    } else {
+      const dt = new Date(body.installed_at);
+      if (Number.isNaN(dt.getTime())) return { error: 'Invalid installed_at date.' };
+      payload.installed_at = dt;
+    }
+  } else if (isCreate) {
+    payload.installed_at = new Date();
+  }
 
   for (const dKey of ['last_calibrated_at', 'next_calibration_due']) {
     const r = cleanOptionalDateOnly(body[dKey]);
@@ -898,6 +1002,411 @@ function buildTimelineMaintenanceBlocks(dateStr, maintRecords = [], plannedOccur
   return blocks;
 }
 
+function toUtcDateIso(input) {
+  if (!input) return null;
+  if (typeof input === 'string') {
+    const trimmed = input.trim();
+    if (/^\d{4}-\d{2}-\d{2}$/.test(trimmed)) return trimmed;
+    const parsed = new Date(trimmed);
+    if (!Number.isNaN(parsed.getTime())) return parsed.toISOString().slice(0, 10);
+    return null;
+  }
+  const d = input instanceof Date ? input : new Date(input);
+  if (Number.isNaN(d.getTime())) return null;
+  return d.toISOString().slice(0, 10);
+}
+
+function round1(n) {
+  return Math.round((Number(n) || 0) * 10) / 10;
+}
+
+/**
+ * Computes 24h (5/7 Mon-Fri or 7/7) powered-on hours, actual testing hours,
+ * offline (NA) hours, standby hours, and utilization metrics for a station or replaced component.
+ */
+function computeStationHoursSummary(sim = {}, shiftEntries = [], { fromDate = null, now = new Date() } = {}) {
+  const nowDate = now instanceof Date && !Number.isNaN(now.getTime()) ? now : new Date();
+  const todayIso = nowDate.toISOString().slice(0, 10);
+  const nowMs = nowDate.getTime();
+
+  let scheduleCfg = sim?.schedule_config;
+  if (typeof scheduleCfg === 'string') {
+    try { scheduleCfg = JSON.parse(scheduleCfg); } catch { scheduleCfg = null; }
+  }
+  const rawPowerSched = String(scheduleCfg?.power_schedule || '24x5').trim().toLowerCase();
+  const powerSchedule = rawPowerSched === '24x7' ? '24x7' : (rawPowerSched === 'custom' ? 'custom' : '24x5');
+  const parsedCustomHrs = Number(scheduleCfg?.custom_power_hours_per_day);
+  const dailyPowerHours = powerSchedule === 'custom' && Number.isFinite(parsedCustomHrs) && parsedCustomHrs >= 0.5 && parsedCustomHrs <= 24
+    ? Math.round(parsedCustomHrs * 10) / 10
+    : 24;
+  const customDaysRaw = Array.isArray(scheduleCfg?.custom_power_days)
+    ? [...new Set(scheduleCfg.custom_power_days.map(Number).filter(d => Number.isInteger(d) && d >= 0 && d <= 6))].sort((a, b) => a - b)
+    : [];
+  const activeDayList = powerSchedule === '24x7'
+    ? [0, 1, 2, 3, 4, 5, 6]
+    : (powerSchedule === 'custom' && customDaysRaw.length > 0 ? customDaysRaw : [1, 2, 3, 4, 5]);
+  const activeDaySet = new Set(activeDayList);
+  const powerScheduleLabel = formatPowerScheduleLabel(powerSchedule, dailyPowerHours, activeDayList, scheduleCfg?.custom_power_label);
+
+  const validEntries = Array.isArray(shiftEntries) ? shiftEntries : [];
+  let earliestEntryIso = null;
+  for (const e of validEntries) {
+    const dIso = toUtcDateIso(e?.log_date);
+    if (dIso && (!earliestEntryIso || dIso < earliestEntryIso)) {
+      earliestEntryIso = dIso;
+    }
+  }
+
+  const fromIso = toUtcDateIso(fromDate);
+  const commissionIso = toUtcDateIso(scheduleCfg?.commission_date);
+  const createdIso = toUtcDateIso(sim?.created_at || sim?.createdAt);
+  const startDateIso = fromIso || commissionIso || earliestEntryIso || createdIso || todayIso;
+
+  let fromTimestampMs = null;
+  if (fromDate) {
+    const isDateOnlyStr = typeof fromDate === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(fromDate.trim());
+    if (!isDateOnlyStr) {
+      const parsedFrom = new Date(fromDate);
+      if (!Number.isNaN(parsedFrom.getTime())) {
+        fromTimestampMs = parsedFrom.getTime();
+      }
+    }
+  }
+  const installMinOfDay = fromTimestampMs !== null
+    ? (new Date(fromTimestampMs).getUTCHours() * 60 + new Date(fromTimestampMs).getUTCMinutes())
+    : null;
+
+  const todayElapsedHours = Math.min(24, Math.max(0, nowDate.getUTCHours() + nowDate.getUTCMinutes() / 60));
+
+  // Index shift entries in [startDateIso .. todayIso]
+  const entriesByDate = new Map();
+  let testingMinutes = 0;
+  let testingSessionsCount = 0;
+
+  for (const e of validEntries) {
+    const dIso = toUtcDateIso(e?.log_date);
+    if (!dIso || dIso < startDateIso || dIso > todayIso) continue;
+
+    if (!entriesByDate.has(dIso)) entriesByDate.set(dIso, []);
+    entriesByDate.get(dIso).push(e);
+
+    const statusUp = String(e.usage_status || 'READY').toUpperCase();
+    let durMin = 0;
+    if (dIso === startDateIso && installMinOfDay !== null) {
+      if (statusUp !== 'NA') {
+        const sNorm = normalizeHhMm(e.sim_testing_start, '00:00');
+        const eNorm = normalizeHhMm(e.sim_testing_end, '00:00');
+        if (sNorm !== '00:00' || eNorm !== '00:00') {
+          const [sh, sm] = sNorm.split(':').map(Number);
+          const [eh, em] = eNorm.split(':').map(Number);
+          const sMin = sh * 60 + sm;
+          const eMin = eh * 60 + em;
+          if (eMin > sMin) {
+            durMin = Math.max(0, eMin - Math.max(sMin, installMinOfDay));
+          } else if (eMin < sMin) {
+            durMin = Math.max(0, 1440 - Math.max(sMin, installMinOfDay)) + eMin;
+          }
+        }
+      }
+    } else {
+      durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: statusUp });
+    }
+    testingMinutes += durMin;
+    if (durMin > 0 || (statusUp === 'IN_USE' && (dIso !== startDateIso || installMinOfDay === null))) {
+      testingSessionsCount += 1;
+    }
+  }
+
+  let scheduledPowerHours = 0;
+  let offlineHours = 0;
+  let operatingDaysCount = 0;
+  let naDaysCount = 0;
+  let naShiftsCount = 0;
+  let daysSinceStart = 0;
+
+  if (startDateIso <= todayIso) {
+    const [sy, sm, sd] = startDateIso.split('-').map(Number);
+    const [ty, tm, td] = todayIso.split('-').map(Number);
+    const cur = new Date(Date.UTC(sy, sm - 1, sd, 0, 0, 0, 0));
+    const end = new Date(Date.UTC(ty, tm - 1, td, 0, 0, 0, 0));
+    const rawDiffDays = Math.floor((end.getTime() - cur.getTime()) / 86400000);
+    daysSinceStart = Math.max(0, rawDiffDays);
+
+    let guard = 0;
+    while (cur.getTime() <= end.getTime() && guard < 3650) {
+      guard += 1;
+      const iso = cur.toISOString().slice(0, 10);
+      const dow = cur.getUTCDay();
+      const isOperatingDay = activeDaySet.has(dow);
+
+      let dayCapacity = 0;
+      if (isOperatingDay) {
+        operatingDaysCount += 1;
+        if (iso === startDateIso && fromTimestampMs !== null) {
+          const dayEndMs = iso === todayIso ? nowMs : (cur.getTime() + 86400000);
+          const boundedStart = Math.max(cur.getTime(), fromTimestampMs);
+          const elapsedDayFrac = Math.max(0, Math.min(1, (dayEndMs - boundedStart) / 86400000));
+          dayCapacity = elapsedDayFrac * dailyPowerHours;
+        } else if (iso === todayIso) {
+          dayCapacity = (todayElapsedHours / 24) * dailyPowerHours;
+        } else {
+          dayCapacity = dailyPowerHours;
+        }
+        scheduledPowerHours += dayCapacity;
+      }
+
+      const dayEntries = entriesByDate.get(iso) || [];
+      if (dayEntries.length > 0 && dayCapacity > 0) {
+        const naCount = dayEntries.filter(x => String(x.usage_status || '').toUpperCase() === 'NA').length;
+        if (naCount > 0) {
+          naDaysCount += 1;
+          naShiftsCount += naCount;
+          offlineHours += dayCapacity * (naCount / dayEntries.length);
+        }
+      }
+
+      cur.setUTCDate(cur.getUTCDate() + 1);
+    }
+  }
+
+  const scheduledRounded = round1(scheduledPowerHours);
+  const offlineRounded = Math.min(scheduledRounded, round1(offlineHours));
+  const effectivePowerOnHours = Math.max(0, round1(scheduledRounded - offlineRounded));
+  const testingHours = round1(testingMinutes / 60);
+  const standbyHours = Math.max(0, round1(effectivePowerOnHours - testingHours));
+  const uptimePct = scheduledRounded > 0 ? round1((effectivePowerOnHours / scheduledRounded) * 100) : 100;
+  const testingUtilizationPct = effectivePowerOnHours > 0
+    ? round1(Math.min(100, (testingHours / effectivePowerOnHours) * 100))
+    : 0;
+
+  return {
+    start_date: startDateIso,
+    start_timestamp: fromTimestampMs !== null ? new Date(fromTimestampMs).toISOString() : null,
+    power_schedule: powerSchedule,
+    power_schedule_label: powerScheduleLabel,
+    daily_power_hours: dailyPowerHours,
+    active_power_days: activeDayList,
+    operating_days_count: operatingDaysCount,
+    days_since_start: daysSinceStart,
+    scheduled_power_hours: scheduledRounded,
+    effective_power_on_hours: effectivePowerOnHours,
+    testing_hours: testingHours,
+    offline_hours: offlineRounded,
+    standby_hours: standbyHours,
+    uptime_pct: uptimePct,
+    testing_utilization_pct: testingUtilizationPct,
+    na_days_count: naDaysCount,
+    na_shifts_count: naShiftsCount,
+    testing_sessions_count: testingSessionsCount
+  };
+}
+
+/**
+ * Extracts normalized replaced-component records from a MaintenanceRecord payload/row
+ * so one Maintenance Work Order can automatically populate station Subsystems & Replacements.
+ */
+function extractReplacedComponentsFromMaintenance(rec = {}, explicitComponents = null) {
+  const rawSub = String(rec?.subsystem_code || 'COMPONENT').trim().toUpperCase();
+  const defaultSubsystemCode = VALID_SUBSYSTEM_CODES.has(rawSub) ? rawSub : 'COMPONENT';
+  const installDate = rec?.completed_date || rec?.scheduled_date || new Date();
+  const defaultReason = String(rec?.title || '').trim().slice(0, 200) || null;
+  const out = [];
+  const seen = new Set();
+
+  const pushNormalized = (item) => {
+    if (!item || typeof item !== 'object') return;
+    const cleanName = String(item.name || '').trim().slice(0, 150);
+    if (!cleanName) return;
+    const key = cleanName.toLowerCase();
+    if (seen.has(key)) return;
+    seen.add(key);
+
+    const scRaw = String(item.subsystem_code || defaultSubsystemCode).trim().toUpperCase();
+    const subsystem_code = VALID_SUBSYSTEM_CODES.has(scRaw) ? scRaw : defaultSubsystemCode;
+    const instRaw = item.installed_at ? new Date(item.installed_at) : new Date(installDate);
+    const installed_at = !Number.isNaN(instRaw.getTime()) ? instRaw : new Date();
+
+    const prevSnRaw = item.previous_serial_number ?? item.broken_serial_number;
+    const newSnRaw = item.serial_number ?? item.new_serial_number;
+    const reasonRaw = item.replacement_reason ?? item.reason;
+
+    out.push({
+      name: cleanName,
+      subsystem_code,
+      part_number: item.part_number ? String(item.part_number).trim().slice(0, 100) : null,
+      previous_part_number: item.previous_part_number ? String(item.previous_part_number).trim().slice(0, 100) : null,
+      previous_serial_number: prevSnRaw ? String(prevSnRaw).trim().slice(0, 100) : null,
+      serial_number: newSnRaw ? String(newSnRaw).trim().slice(0, 100) : null,
+      replacement_reason: reasonRaw ? String(reasonRaw).trim().slice(0, 200) : defaultReason,
+      notes: item.notes ? String(item.notes).trim().slice(0, 2000) : null,
+      installed_at
+    });
+  };
+
+  if (Array.isArray(explicitComponents) && explicitComponents.length > 0) {
+    for (const c of explicitComponents) {
+      pushNormalized(c);
+    }
+    return out;
+  }
+
+  const partsUsed = Array.isArray(rec?.parts_used) ? rec.parts_used : [];
+  if (partsUsed.length > 0) {
+    for (let i = 0; i < partsUsed.length; i++) {
+      const p = partsUsed[i];
+      if (!p || typeof p !== 'object') continue;
+      const preferredName = (i === 0 && rec?.component_name) ? rec.component_name : (p.name || rec?.component_name || p.part_number || p.sku);
+      pushNormalized({
+        name: preferredName,
+        subsystem_code: p.subsystem_code || defaultSubsystemCode,
+        part_number: p.part_number || p.sku || (i === 0 ? rec?.part_number : null),
+        previous_serial_number: p.broken_serial_number || (i === 0 ? rec?.broken_serial_number : null),
+        serial_number: p.new_serial_number || (i === 0 ? rec?.new_serial_number : null),
+        replacement_reason: defaultReason,
+        installed_at: installDate
+      });
+    }
+    return out;
+  }
+
+  const fallbackName = rec?.component_name
+    ? String(rec.component_name).trim()
+    : ((rec?.part_number || rec?.new_serial_number || rec?.broken_serial_number) ? String(rec?.title || '').trim() : '');
+
+  if (fallbackName) {
+    pushNormalized({
+      name: fallbackName,
+      subsystem_code: defaultSubsystemCode,
+      part_number: rec?.part_number || null,
+      previous_serial_number: rec?.broken_serial_number || null,
+      serial_number: rec?.new_serial_number || null,
+      replacement_reason: defaultReason,
+      installed_at: installDate
+    });
+  }
+
+  return out;
+}
+
+/**
+ * Aggregates replaced components across active non-FFS stations so engineers can answer
+ * e.g. "How many Test Places already have the PoE Camera PSU replaced and how many hours has each run?"
+ */
+function aggregateFleetReplacedComponents(stations = [], subsystems = [], shiftEntriesBySim = new Map(), now = new Date()) {
+  const scopedStations = (stations || []).filter(s => (s?.station_kind || 'TEST_PLACE') !== 'FFS_BAY');
+  const stationById = new Map(scopedStations.map(s => [Number(s.id), s]));
+
+  const subsByComponent = new Map();
+  for (const sub of subsystems || []) {
+    if (!sub || sub.is_replaced === false) continue;
+    const simId = Number(sub.simulator_id);
+    const station = stationById.get(simId);
+    if (!station) continue;
+    const cleanName = String(sub.name || '').trim();
+    if (!cleanName) continue;
+    const key = cleanName.toLowerCase();
+
+    if (!subsByComponent.has(key)) {
+      subsByComponent.set(key, {
+        component_name: cleanName,
+        subsystem_code: sub.subsystem_code || 'COMPONENT',
+        entriesBySim: new Map(),
+        total_replacements: 0,
+        latest_installed_at: null
+      });
+    }
+
+    const bucket = subsByComponent.get(key);
+    const repCount = Math.max(1, Number(sub.replacement_count) || 1);
+    bucket.total_replacements += repCount;
+
+    const instDate = sub.installed_at || sub.created_at || null;
+    if (instDate) {
+      const iso = new Date(instDate).toISOString();
+      if (!bucket.latest_installed_at || iso > bucket.latest_installed_at) {
+        bucket.latest_installed_at = iso;
+      }
+    }
+
+    const simEntries = shiftEntriesBySim instanceof Map
+      ? (shiftEntriesBySim.get(simId) || [])
+      : (shiftEntriesBySim?.[simId] || []);
+
+    const hours = computeStationHoursSummary(station, simEntries, {
+      fromDate: instDate,
+      now
+    });
+
+    bucket.entriesBySim.set(simId, {
+      simulator_id: simId,
+      code: station.code,
+      name: station.name,
+      bay_code: station.bay_code,
+      station_kind: station.station_kind || 'TEST_PLACE',
+      installed_at: instDate ? new Date(instDate).toISOString() : null,
+      days_since_install: hours.days_since_start,
+      power_on_hours: hours.effective_power_on_hours,
+      testing_hours: hours.testing_hours,
+      replacement_count: repCount,
+      part_number: sub.part_number || null,
+      serial_number: sub.serial_number || null,
+      previous_serial_number: sub.previous_serial_number || null,
+      status: sub.status || 'NOMINAL',
+      last_maintenance_id: sub.last_maintenance_id || null
+    });
+  }
+
+  const totalStationsInScope = scopedStations.length;
+  const items = [];
+
+  for (const bucket of subsByComponent.values()) {
+    const stationsReplaced = [...bucket.entriesBySim.values()].sort((a, b) =>
+      String(a.bay_code || a.code).localeCompare(String(b.bay_code || b.code))
+    );
+    const replacedIds = new Set(stationsReplaced.map(x => x.simulator_id));
+    const stationsOriginal = scopedStations
+      .filter(s => !replacedIds.has(Number(s.id)))
+      .map(s => ({
+        simulator_id: Number(s.id),
+        code: s.code,
+        name: s.name,
+        bay_code: s.bay_code,
+        station_kind: s.station_kind || 'TEST_PLACE'
+      }));
+
+    const kindSet = new Set(stationsReplaced.map(s => s.station_kind));
+
+    items.push({
+      component_name: bucket.component_name,
+      subsystem_code: bucket.subsystem_code,
+      total_replacements: bucket.total_replacements,
+      stations_replaced_count: stationsReplaced.length,
+      total_stations_in_scope: totalStationsInScope,
+      scope_kinds: [...kindSet],
+      latest_installed_at: bucket.latest_installed_at,
+      stations_replaced: stationsReplaced,
+      stations_original: stationsOriginal
+    });
+  }
+
+  items.sort((a, b) => {
+    if (b.stations_replaced_count !== a.stations_replaced_count) {
+      return b.stations_replaced_count - a.stations_replaced_count;
+    }
+    return a.component_name.localeCompare(b.component_name);
+  });
+
+  const known_component_names = items.map(i => i.component_name);
+
+  return {
+    total_stations: totalStationsInScope,
+    total_component_types: items.length,
+    total_replacements: items.reduce((acc, i) => acc + i.total_replacements, 0),
+    items,
+    known_component_names
+  };
+}
+
 module.exports = {
   VALID_SIM_CATEGORIES,
   VALID_SIM_STATUSES,
@@ -912,12 +1421,16 @@ module.exports = {
   VALID_QTG_STATUSES,
   DEFAULT_SUBSYSTEM_TEMPLATES,
   defaultSchedulingModeForKind,
+  formatPowerScheduleLabel,
   sanitizeScheduleConfig,
   sanitizeSimulatorPayload,
   sanitizeSubsystemPayload,
   sanitizeQtgPayload,
   computeCertificateStatus,
   computeSimulatorTelemetry,
+  computeStationHoursSummary,
+  extractReplacedComponentsFromMaintenance,
+  aggregateFleetReplacedComponents,
   detectSortieBayConflict,
   normalizeHhMm,
   computeTestingDurationMinutes,

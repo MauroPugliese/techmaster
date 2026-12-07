@@ -10,7 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
-import { RouterLink } from '@angular/router';
+import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/api.service';
@@ -23,9 +23,11 @@ import {
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import {
   MOVEMENT_TYPES,
+  MovementReferenceLink,
   formatMovementDelta,
   formatMovementUser,
-  getMovementTypeMeta
+  getMovementTypeMeta,
+  resolveMovementReferenceLink
 } from '../warehouse-helpers';
 
 @Component({
@@ -68,6 +70,7 @@ export class WarehouseMovementsComponent implements OnInit, OnChanges, OnDestroy
   constructor(
     private api: ApiService,
     private dateFilter: DateFilterService,
+    private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -181,4 +184,14 @@ export class WarehouseMovementsComponent implements OnInit, OnChanges, OnDestroy
   movementMeta(type: MovementType) { return getMovementTypeMeta(type); }
   movementDelta(m: StockMovement): string { return formatMovementDelta(m); }
   movementUser(m: StockMovement): string { return formatMovementUser(m); }
+
+  movementLink(m: StockMovement): MovementReferenceLink | null {
+    return resolveMovementReferenceLink(m);
+  }
+
+  onMovementRowClick(m: StockMovement): void {
+    const link = resolveMovementReferenceLink(m);
+    if (!link) return;
+    this.router.navigate(link.commands, { queryParams: link.queryParams });
+  }
 }

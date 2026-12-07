@@ -42,7 +42,6 @@ import {
   getLeaveMeta,
   getShiftEffectiveInfo,
   inferLeaveType,
-  shiftTimeByMinutes,
   splitHoursToHm,
   toHms,
 } from '../shift-helpers';
@@ -98,8 +97,6 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
   autoSyncOvertime = true;
   laborLawAdvisory: string | null = null;
 
-  readonly reasonPresets = ['Overtime', 'Early Leave', 'Extended Coverage', 'Custom Hours'];
-
   form: {
     user_id: number | null;
     shift_type_id: number | null;
@@ -109,8 +106,7 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
     custom_start_time: string;
     custom_end_time: string;
     overtime_hours: number;
-    ot_hours_part: number;
-    ot_minutes_part: number;
+    overtime_hhmm: string;
     adjustment_reason: string;
     leave_type: ShiftLeaveType | null;
     notes: string;
@@ -326,44 +322,13 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
     this.refreshLaborLawAdvisory();
   }
 
-  onOvertimePartsChange(): void {
+  onOvertimeTimeChange(hhmm: string): void {
     this.autoSyncOvertime = false;
-    let h = Math.max(0, Math.floor(Number(this.form.ot_hours_part) || 0));
-    let m = Math.max(0, Math.floor(Number(this.form.ot_minutes_part) || 0));
-    if (m >= 60) {
-      h += Math.floor(m / 60);
-      m = m % 60;
-    }
-    if (h >= 24) {
-      h = 24;
-      m = 0;
-    }
-    this.form.ot_hours_part = h;
-    this.form.ot_minutes_part = m;
+    const match = /^(\d{1,2}):(\d{1,2})$/.exec(String(hhmm || '').trim());
+    const h = match ? Math.min(23, Math.max(0, Number(match[1]) || 0)) : 0;
+    const m = match ? Math.min(59, Math.max(0, Number(match[2]) || 0)) : 0;
+    this.form.overtime_hhmm = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
     this.form.overtime_hours = combineHmToHours(h, m);
-  }
-
-  applyQuickAdjustment(deltaMinutes: number): void {
-    const selectedType = this.shiftTypes.find(st => st.id === this.form.shift_type_id);
-    const stdStart = formatTimeShort(selectedType?.start_time) || '08:00';
-    const stdEnd = formatTimeShort(selectedType?.end_time) || '16:00';
-
-    if (deltaMinutes === 0) {
-      this.form.custom_start_time = stdStart;
-      this.form.custom_end_time = stdEnd;
-      this.setOvertimeDecimal(0);
-      this.form.adjustment_reason = '';
-    } else {
-      this.form.custom_start_time = this.form.custom_start_time || stdStart;
-      this.form.custom_end_time = shiftTimeByMinutes(stdEnd, deltaMinutes);
-      this.autoSyncOvertime = true;
-      this.syncOvertimeFromCustomHours();
-      const delta = this.previewEffectiveTiming.deltaHours;
-      this.form.adjustment_reason = delta > 0 ? 'Overtime' : delta < 0 ? 'Early Leave' : 'Custom Hours';
-    }
-
-    this.refreshLaborLawAdvisory();
-    this.cdr.markForCheck();
   }
 
   toggleWeekdayChip(day: Date): void {
@@ -522,7 +487,6 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
       const parsedDate = this.editingShift.date ? new Date(`${this.editingShift.date}T00:00:00`) : new Date();
 
       const initialOt = Number(this.editingShift.overtime_hours) || 0;
-      const otParts = splitHoursToHm(initialOt);
       this.form = {
         user_id: this.editingShift.user_id,
         shift_type_id: this.editingShift.shift_type_id,
@@ -532,8 +496,7 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
         custom_start_time: info.start || info.standardStart,
         custom_end_time: info.end || info.standardEnd,
         overtime_hours: initialOt,
-        ot_hours_part: otParts.hours,
-        ot_minutes_part: otParts.minutes,
+        overtime_hhmm: this.formatOvertimeHhMm(initialOt),
         adjustment_reason: this.editingShift.adjustment_reason || '',
         leave_type: info.leaveType,
         notes: this.editingShift.notes || '',
@@ -557,8 +520,7 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
         custom_start_time: formatTimeShort(defaultType?.start_time) || '08:00',
         custom_end_time: formatTimeShort(defaultType?.end_time) || '16:00',
         overtime_hours: 0,
-        ot_hours_part: 0,
-        ot_minutes_part: 0,
+        overtime_hhmm: '00:00',
         adjustment_reason: '',
         leave_type: this.formMode === 'LEAVE' ? inferLeaveType(defaultType) : null,
         notes: '',
@@ -615,12 +577,18 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
     this.setOvertimeDecimal(deltaHours > 0 ? deltaHours : 0);
   }
 
+  private formatOvertimeHhMm(decimalHours: number): string {
+    const clean = Math.max(0, Number(decimalHours) || 0);
+    const { hours, minutes } = splitHoursToHm(clean);
+    const clampedHours = Math.min(23, Math.max(0, hours));
+    const clampedMinutes = hours > 23 ? 59 : Math.min(59, Math.max(0, minutes));
+    return `${String(clampedHours).padStart(2, '0')}:${String(clampedMinutes).padStart(2, '0')}`;
+  }
+
   private setOvertimeDecimal(decimalHours: number): void {
     const clean = Math.max(0, Number(decimalHours) || 0);
     this.form.overtime_hours = clean;
-    const parts = splitHoursToHm(clean);
-    this.form.ot_hours_part = parts.hours;
-    this.form.ot_minutes_part = parts.minutes;
+    this.form.overtime_hhmm = this.formatOvertimeHhMm(clean);
   }
 
   private emptyForm() {
@@ -633,8 +601,7 @@ export class ShiftFormModalComponent implements OnChanges, OnDestroy {
       custom_start_time: '08:00',
       custom_end_time: '16:00',
       overtime_hours: 0,
-      ot_hours_part: 0,
-      ot_minutes_part: 0,
+      overtime_hhmm: '00:00',
       adjustment_reason: '',
       leave_type: null as ShiftLeaveType | null,
       notes: '',

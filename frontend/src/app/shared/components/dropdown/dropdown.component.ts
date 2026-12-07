@@ -342,6 +342,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     :host(.ops-filter-select) .dropdown-value,
     :host(.sim-filter-select) .dropdown-value,
     :host(.sim-card-status-dd) .dropdown-value,
+    :host(.sim-nowrap-dd) .dropdown-value,
     :host(.status-select) .dropdown-value {
       white-space: nowrap;
       overflow: hidden;

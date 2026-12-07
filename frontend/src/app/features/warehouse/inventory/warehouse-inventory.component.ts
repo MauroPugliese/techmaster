@@ -15,6 +15,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, distinctUntilChanged, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/api.service';
@@ -30,6 +31,7 @@ import {
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { MovementPreset } from '../modals/warehouse-modals.component';
 import { SUBSYSTEM_META } from '../../simulators/simulator-helpers';
+import { currencyChanges$ } from '../../../shared/utils/currency.util';
 import {
   formatMoney,
   getItemTotalValue,
@@ -43,7 +45,7 @@ import {
 @Component({
   selector: 'app-warehouse-inventory',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent],
   templateUrl: './warehouse-inventory.component.html',
   styleUrls: ['./warehouse-inventory.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -135,6 +137,9 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
       });
 
     this.initialized = true;
+    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.cdr.markForCheck();
+    });
     this.loadItems();
   }
 
@@ -444,7 +449,6 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
     const parts: string[] = [];
     if (this.showTableField('sku') && item.sku) parts.push(item.sku);
     if (this.showTableField('part_number') && item.part_number) parts.push(`PN ${item.part_number}`);
-    if (this.showTableField('supplier') && item.supplier) parts.push(item.supplier);
     return parts.join(' · ');
   }
 
@@ -469,6 +473,6 @@ export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy
   stockStatus(item: InventoryItem): string { return getStockStatusLabel(item); }
   stockBadgeBg(item: InventoryItem): string { return getStockBadgeBg(item); }
   stockProgress(item: InventoryItem): number { return getStockProgressPercent(item); }
-  unitCostText(item: InventoryItem): string { return formatMoney(item.unit_cost); }
-  totalValueText(item: InventoryItem): string { return formatMoney(getItemTotalValue(item)); }
+  unitCostText(item: InventoryItem): string { return formatMoney(item.unit_cost, item.currency); }
+  totalValueText(item: InventoryItem): string { return formatMoney(getItemTotalValue(item), item.currency); }
 }

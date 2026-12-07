@@ -129,25 +129,48 @@ export const QTG_STATUS_META: Record<QtgStatus, BadgeStyle> = {
   FAILED:         { label: 'Failed',         bg: '#FEE2E2', color: '#B91C1C' }
 };
 
+export const TEST_DEVICE_STATUS_OPTIONS: Array<{ value: SimulatorStatus; label: string }> = [
+  { value: 'READY', label: 'Ready' },
+  { value: 'DEGRADED', label: 'Degraded' },
+  { value: 'MAINTENANCE', label: 'Maintenance' },
+  { value: 'AOG', label: 'AOG / Down' }
+];
+
 export const SUBSYSTEM_META: Record<SimulatorSubsystemCode, { label: string; icon: string }> = {
+  POWER_POE:        { label: 'Power / PoE',                icon: 'bolt' },
+  CAMERA:           { label: 'Camera / Optics',            icon: 'videocam' },
+  HOST_COMPUTE:     { label: 'Host PC / Compute',          icon: 'dns' },
+  DISPLAY:          { label: 'Display / Visual',           icon: 'monitor' },
+  NETWORK:          { label: 'Network / Switch',           icon: 'lan' },
+  IOS:              { label: 'IOS Console',                icon: 'desktop_windows' },
+  SOUND:            { label: 'Audio / Comms',              icon: 'volume_up' },
+  PERIPHERALS:      { label: 'Controls / Peripherals',     icon: 'cable' },
+  COMPONENT:        { label: 'Other Component',            icon: 'memory' },
   VISUAL:           { label: 'Visual Display & Projectors', icon: 'visibility' },
   MOTION:           { label: 'Motion System (6-DOF)',       icon: 'vibration' },
   CONTROL_LOADING:  { label: 'Control Loading (CLS)',       icon: 'tune' },
   AVIONICS_COCKPIT: { label: 'Avionics & Cockpit',          icon: 'speed' },
-  IOS:              { label: 'Instructor Station (IOS)',    icon: 'desktop_windows' },
-  HOST_COMPUTE:     { label: 'Host Compute & SimCore',      icon: 'dns' },
-  SOUND:            { label: '3D Sound & Comms',            icon: 'volume_up' },
   HVAC_POWER:       { label: 'Bay Power & Chiller HVAC',    icon: 'bolt' }
 };
 
+export const DEVICE_SUBSYSTEM_OPTIONS: Array<{ code: SimulatorSubsystemCode; label: string }> = [
+  { code: 'POWER_POE', label: 'Power / PoE' },
+  { code: 'CAMERA', label: 'Camera / Optics' },
+  { code: 'HOST_COMPUTE', label: 'Host PC / Compute' },
+  { code: 'DISPLAY', label: 'Display / Visual' },
+  { code: 'NETWORK', label: 'Network / Switch' },
+  { code: 'IOS', label: 'IOS Console' },
+  { code: 'SOUND', label: 'Audio / Comms' },
+  { code: 'PERIPHERALS', label: 'Controls / Peripherals' },
+  { code: 'COMPONENT', label: 'Other Component' }
+];
+
 export const SUBSYSTEM_OPTIONS: Array<{ code: SimulatorSubsystemCode; label: string }> = [
+  ...DEVICE_SUBSYSTEM_OPTIONS,
   { code: 'VISUAL', label: 'Visual Display & Projectors' },
   { code: 'MOTION', label: 'Motion System (6-DOF)' },
   { code: 'CONTROL_LOADING', label: 'Control Loading (CLS)' },
   { code: 'AVIONICS_COCKPIT', label: 'Avionics & Cockpit' },
-  { code: 'IOS', label: 'Instructor Station (IOS)' },
-  { code: 'HOST_COMPUTE', label: 'Host Compute & SimCore' },
-  { code: 'SOUND', label: '3D Sound & Comms' },
   { code: 'HVAC_POWER', label: 'Bay Power & Chiller HVAC' }
 ];
 

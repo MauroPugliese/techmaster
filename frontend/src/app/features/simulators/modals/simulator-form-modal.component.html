@@ -3,7 +3,7 @@
     <div class="modal-header">
       <div>
         <h3>{{ modalTitle }}</h3>
-        <p class="sim-modal-sub">Fill in the essential station fields below. Check optional sections only when needed.</p>
+        <p class="sim-modal-sub">Register or update a Test Place, IOS Console, or Proc. Device.</p>
       </div>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="close()" title="Close">
         <span class="btn-icon">close</span>
@@ -16,7 +16,7 @@
         <span>{{ errorMsg }}</span>
       </div>
 
-      <!-- ══ QUICK STATION TYPE PICKER ═════════════════════════════════════ -->
+      <!-- ══ QUICK STATION TYPE PICKER (TP / IOS / PROC. DEVICE ONLY) ════════ -->
       <div class="kind-picker-grid" role="group" aria-label="Station kind">
         <button
           type="button"
@@ -53,25 +53,13 @@
             <span>Processing device PD-01..10</span>
           </div>
         </button>
-
-        <button
-          type="button"
-          class="kind-card-btn"
-          [class.active]="form.station_kind === 'FFS_BAY'"
-          (click)="selectKind('FFS_BAY')">
-          <span class="mat-i">flight_takeoff</span>
-          <div class="kind-txt">
-            <strong>FFS Simulator Bay</strong>
-            <span>Full flight simulator bay</span>
-          </div>
-        </button>
       </div>
 
-      <!-- ══ ESSENTIAL FIELDS (ALWAYS ACTIVE — ALL YOU NEED TO SAVE) ═══════ -->
+      <!-- ══ ESSENTIAL FIELDS ════════════════════════════════════════════════ -->
       <div class="essential-card">
         <div class="essential-head">
-          <span class="ess-tag">Required · Quick Setup</span>
-          <span class="ess-hint">Ready to create immediately</span>
+          <span class="ess-tag">Required · Station Setup</span>
+          <span class="ess-hint">Daily Shifts · Ready immediately</span>
         </div>
 
         <div class="sim-grid-4-ess">
@@ -84,15 +72,13 @@
             <input class="form-control" [(ngModel)]="form.name" placeholder="TEST PLACE 11">
           </div>
           <div class="form-group">
-            <label class="form-label">Bay / Hall *</label>
+            <label class="form-label">Bay / Location *</label>
             <input class="form-control sim-num" [(ngModel)]="form.bay_code" placeholder="TPS-11">
           </div>
           <div class="form-group">
             <label class="form-label">Status</label>
             <app-dropdown class="form-control" [(ngModel)]="form.status">
               <app-dropdown-option value="READY">Ready</app-dropdown-option>
-              <app-dropdown-option value="IN_SORTIE">In Sortie</app-dropdown-option>
-              <app-dropdown-option value="PRE_FLIGHT">Pre-Flight</app-dropdown-option>
               <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
               <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
               <app-dropdown-option value="AOG">AOG / Down</app-dropdown-option>
@@ -101,371 +87,81 @@
         </div>
       </div>
 
-      <!-- ══ BINARY SCHEDULING MODE (SORTIES vs SHIFTS) & HOURS SETTINGS ════ -->
+      <!-- ══ POWER SCHEDULE & DELIVERY BASELINE ══════════════════════════════ -->
       <div class="sched-mode-card">
         <div class="essential-head">
-          <span class="ess-tag">Scheduling Mode &amp; Operating Hours</span>
+          <span class="ess-tag">Power Schedule &amp; Delivery Baseline</span>
           <span class="sched-window-badge sim-num">
-            {{ form.operating_start }}–{{ form.operating_end }} · {{ computedOperatingHours }}h / day
+            {{ powerSchedulePreviewLabel }}
           </span>
         </div>
 
-        <!-- Binary Choice: Sorties OR Shifts -->
-        <div class="mode-picker-grid" role="radiogroup" aria-label="Scheduling mode">
-          <button
-            type="button"
-            class="mode-card-btn"
-            [class.active]="form.scheduling_mode === 'SORTIES'"
-            (click)="selectSchedulingMode('SORTIES')">
-            <span class="mat-i">flight_takeoff</span>
-            <div class="mode-txt">
-              <strong>Sorties (Mission Slots)</strong>
-              <span>Bookable 24h time slots with optional mission, instructor &amp; pilot</span>
-            </div>
-            <span class="mode-radio-dot"></span>
-          </button>
-
-          <button
-            type="button"
-            class="mode-card-btn mode-shifts"
-            [class.active]="form.scheduling_mode === 'SHIFTS'"
-            (click)="selectSchedulingMode('SHIFTS')">
-            <span class="mat-i">schedule</span>
-            <div class="mode-txt">
-              <strong>Daily Shifts</strong>
-              <span>Shift-based daily sheet (SHIFT 1 / 2 / 3) with status, hours &amp; notes</span>
-            </div>
-            <span class="mode-radio-dot"></span>
-          </button>
-        </div>
-
-        <!-- Operating Hours Row -->
-        <div class="sched-hours-row">
+        <div class="sim-grid-3">
           <div class="form-group">
-            <label class="form-label">Operating Start</label>
-            <app-time-picker
-              [compact]="true"
-              [allowReset]="false"
-              [(ngModel)]="form.operating_start"
-              (valueChange)="onOperatingHoursChange()"
-              ariaLabel="Operating start time">
-            </app-time-picker>
+            <label class="form-label">Delivery / Commission Date</label>
+            <app-datetime-picker
+              class="form-control"
+              mode="date"
+              [(ngModel)]="form.commission_date"
+              placeholder="Select delivery date">
+            </app-datetime-picker>
           </div>
+
           <div class="form-group">
-            <label class="form-label">Operating End</label>
-            <app-time-picker
-              [compact]="true"
-              [allowReset]="false"
-              [(ngModel)]="form.operating_end"
-              (valueChange)="onOperatingHoursChange()"
-              ariaLabel="Operating end time">
-            </app-time-picker>
+            <label class="form-label">Power Schedule</label>
+            <app-dropdown class="form-control sim-nowrap-dd" [(ngModel)]="form.power_schedule">
+              <app-dropdown-option value="24x5">24h · 5/7 (Mon–Fri)</app-dropdown-option>
+              <app-dropdown-option value="24x7">24h · 7/7 Continuous</app-dropdown-option>
+              <app-dropdown-option value="custom">Custom Schedule…</app-dropdown-option>
+            </app-dropdown>
           </div>
-          <div class="form-group" *ngIf="form.scheduling_mode === 'SORTIES'">
-            <label class="form-label">Default Slot (h)</label>
-            <input type="number" class="form-control sim-num" [(ngModel)]="form.default_slot_hours" min="0.5" max="24" step="0.5">
-          </div>
-          <div class="form-group" *ngIf="form.scheduling_mode === 'SORTIES'">
-            <label class="form-label">Turnaround (min)</label>
-            <input type="number" class="form-control sim-num" [(ngModel)]="form.turnaround_minutes" min="0" max="180" step="5">
+
+          <div class="form-group">
+            <label class="form-label">Sort Order</label>
+            <input type="number" class="form-control sim-num" [(ngModel)]="form.sort_order" min="0" max="999">
           </div>
         </div>
 
-        <!-- Sorties Slot Presets -->
-        <div class="presets-block" *ngIf="form.scheduling_mode === 'SORTIES'">
-          <div class="presets-head">
-            <span class="presets-lbl">Quick Slot Presets (shown when scheduling a sortie on this bay)</span>
-            <button type="button" class="opt-link-btn" (click)="addSlotPreset()">+ Add Slot</button>
-          </div>
-          <div class="preset-rows" *ngIf="form.slot_presets.length > 0">
-            <div class="preset-row" *ngFor="let slot of form.slot_presets; let i = index">
-              <app-time-picker
-                [compact]="true"
-                [allowReset]="false"
-                [ngModel]="slot.start"
-                (valueChange)="updateSlotPresetTime(i, 'start', $event)">
-              </app-time-picker>
-              <span class="preset-sep">→</span>
-              <app-time-picker
-                [compact]="true"
-                [allowReset]="false"
-                [ngModel]="slot.end"
-                (valueChange)="updateSlotPresetTime(i, 'end', $event)">
-              </app-time-picker>
-              <input class="form-control preset-label-inp" [(ngModel)]="slot.label" placeholder="Label">
-              <button type="button" class="preset-del-btn" (click)="removeSlotPreset(i)" title="Remove slot">
-                <span class="mat-i">close</span>
-              </button>
+        <!-- Custom Power Schedule Parameters -->
+        <div class="custom-sched-panel" *ngIf="form.power_schedule === 'custom'">
+          <div class="custom-sched-grid">
+            <div class="form-group">
+              <label class="form-label">Hours / Day</label>
+              <input type="number"
+                     class="form-control sim-num"
+                     [(ngModel)]="form.custom_power_hours_per_day"
+                     min="0.5"
+                     max="24"
+                     step="0.5">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Active Days</label>
+              <div class="day-chips-row">
+                <button *ngFor="let d of weekDayOptions"
+                        type="button"
+                        class="day-chip"
+                        [class.active]="isCustomDayActive(d.day)"
+                        (click)="toggleCustomDay(d.day)">
+                  {{ d.label }}
+                </button>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Schedule Label (optional)</label>
+              <input class="form-control"
+                     [(ngModel)]="form.custom_power_label"
+                     maxlength="40"
+                     placeholder="e.g. 12h · 5/7 Lab">
             </div>
           </div>
         </div>
 
-        <!-- Shifts Presets -->
-        <div class="presets-block" *ngIf="form.scheduling_mode === 'SHIFTS'">
-          <div class="presets-head">
-            <span class="presets-lbl">Default Shift Windows (auto-applied on Daily Shifts &amp; 24h quick edit)</span>
-            <button type="button" class="opt-link-btn" (click)="addShiftPreset()">+ Add Shift</button>
-          </div>
-          <div class="preset-rows" *ngIf="form.shift_presets.length > 0">
-            <div class="preset-row shift-preset-row" *ngFor="let sh of form.shift_presets; let i = index">
-              <input class="form-control preset-name-inp" [(ngModel)]="sh.name" placeholder="SHIFT 1">
-              <app-time-picker
-                [compact]="true"
-                [allowReset]="false"
-                [(ngModel)]="sh.start">
-              </app-time-picker>
-              <span class="preset-sep">→</span>
-              <app-time-picker
-                [compact]="true"
-                [allowReset]="false"
-                [(ngModel)]="sh.end">
-              </app-time-picker>
-              <button type="button" class="preset-del-btn" (click)="removeShiftPreset(i)" title="Remove shift preset">
-                <span class="mat-i">close</span>
-              </button>
-            </div>
-          </div>
+        <div class="form-group" style="margin-top: 10px">
+          <label class="form-label">Notes</label>
+          <textarea class="form-control sim-textarea-sm" [(ngModel)]="form.notes" placeholder="Optional delivery, rack or bench notes…"></textarea>
         </div>
-      </div>
-
-      <!-- ══ OPTIONAL MODULAR SUBSECTIONS (CHECK TO ENABLE / UNCHECK TO DISABLE) ══ -->
-      <div class="opt-sections-bar">
-        <span class="opt-bar-lbl">
-          Optional Technical Sections ({{ enabledSectionsCount }} / 4 enabled)
-        </span>
-        <div class="opt-bar-actions">
-          <button type="button" class="opt-link-btn" (click)="setAllSections(true)" *ngIf="enabledSectionsCount < 4">
-            Enable all
-          </button>
-          <button type="button" class="opt-link-btn" (click)="setAllSections(false)" *ngIf="enabledSectionsCount > 0">
-            Essential only
-          </button>
-        </div>
-      </div>
-
-      <!-- SECTION 1: Identity & Platform Details -->
-      <div class="sec-card" [class.is-enabled]="sections.identity">
-        <label class="sec-toggle-header" title="Check to enable or uncheck to disable this section">
-          <input type="checkbox" class="sec-checkbox" [(ngModel)]="sections.identity" />
-          <div class="sec-head-txt">
-            <strong>1. Identity &amp; Platform Assignment</strong>
-            <span>Aircraft / station type, platform category, manufacturer, serial, daily hours &amp; sort order</span>
-          </div>
-          <span class="sec-state-pill" [class.on]="sections.identity">
-            {{ sections.identity ? 'Enabled' : 'Disabled' }}
-          </span>
-        </label>
-
-        <fieldset class="sec-fieldset" *ngIf="sections.identity" [disabled]="!sections.identity">
-          <div class="sim-grid-3">
-            <div class="form-group">
-              <label class="form-label">Platform Category</label>
-              <app-dropdown class="form-control" [(ngModel)]="form.platform_category">
-                <app-dropdown-option value="COMMERCIAL_FIXED_WING">Commercial Fixed-Wing</app-dropdown-option>
-                <app-dropdown-option value="ROTORCRAFT">Rotorcraft / Helicopter</app-dropdown-option>
-                <app-dropdown-option value="DEFENSE_FMS">Defense / Full Mission</app-dropdown-option>
-                <app-dropdown-option value="FTD_FNPT">FTD / FNPT Fixed-Base</app-dropdown-option>
-              </app-dropdown>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Aircraft / Station Type</label>
-              <input class="form-control" [(ngModel)]="form.aircraft_type" placeholder="Airbus A320neo / Test Place">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Manufacturer</label>
-              <input class="form-control" [(ngModel)]="form.manufacturer" placeholder="e.g. FSTD OEM / 7000XR">
-            </div>
-          </div>
-
-          <div class="sim-grid-3">
-            <div class="form-group">
-              <label class="form-label">Serial Number</label>
-              <input class="form-control sim-num" [(ngModel)]="form.serial_number" placeholder="SIM-7000XR-xxx">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Daily Available Hours</label>
-              <input type="number" class="form-control sim-num" [(ngModel)]="form.daily_available_hours" min="1" max="24" step="0.5">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Display Sort Order</label>
-              <input type="number" class="form-control sim-num" [(ngModel)]="form.sort_order" min="0" max="999">
-            </div>
-          </div>
-        </fieldset>
-      </div>
-
-      <!-- SECTION 2: Qualification & Authority Compliance -->
-      <div class="sec-card" [class.is-enabled]="sections.qualification">
-        <label class="sec-toggle-header" title="Check to enable or uncheck to disable this section">
-          <input type="checkbox" class="sec-checkbox" [(ngModel)]="sections.qualification" />
-          <div class="sec-head-txt">
-            <strong>2. Qualification &amp; Authority Compliance</strong>
-            <span>Authority (EASA/FAA), qualification level, certificate code, expiry &amp; last evaluation</span>
-          </div>
-          <span class="sec-state-pill" [class.on]="sections.qualification">
-            {{ sections.qualification ? 'Enabled' : 'Disabled' }}
-          </span>
-        </label>
-
-        <fieldset class="sec-fieldset" *ngIf="sections.qualification" [disabled]="!sections.qualification">
-          <div class="sim-grid-3">
-            <div class="form-group">
-              <label class="form-label">Authority</label>
-              <app-dropdown class="form-control"
-                            [(ngModel)]="form.authority"
-                            [searchable]="true"
-                            [creatable]="true"
-                            storageKey="sim_authorities"
-                            createLabel="Add authority"
-                            placeholder="— Select authority —">
-                <app-dropdown-option value="EASA">EASA</app-dropdown-option>
-                <app-dropdown-option value="FAA">FAA</app-dropdown-option>
-                <app-dropdown-option value="ENAC">ENAC</app-dropdown-option>
-                <app-dropdown-option value="UK CAA">UK CAA</app-dropdown-option>
-                <app-dropdown-option value="TCCA">TCCA</app-dropdown-option>
-                <app-dropdown-option value="ICAO">ICAO</app-dropdown-option>
-              </app-dropdown>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Qualification Level</label>
-              <app-dropdown class="form-control"
-                            [(ngModel)]="form.qualification_level"
-                            [searchable]="true"
-                            [creatable]="true"
-                            storageKey="sim_qual_levels"
-                            createLabel="Add qualification level"
-                            placeholder="— Select level —">
-                <app-dropdown-option value="CS-FSTD Level D">CS-FSTD Level D</app-dropdown-option>
-                <app-dropdown-option value="CS-FSTD Level C">CS-FSTD Level C</app-dropdown-option>
-                <app-dropdown-option value="FTD Level 3">FTD Level 3</app-dropdown-option>
-                <app-dropdown-option value="FTD Level 2">FTD Level 2</app-dropdown-option>
-                <app-dropdown-option value="FNPT II MCC">FNPT II MCC</app-dropdown-option>
-                <app-dropdown-option value="Internal Engineering">Internal Engineering</app-dropdown-option>
-              </app-dropdown>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Certificate Code</label>
-              <input class="form-control sim-num" [(ngModel)]="form.certificate_code" placeholder="EASA.IT.FSTD.025">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Certificate Expiry</label>
-              <app-datetime-picker class="form-control" mode="date" [(ngModel)]="form.certificate_expiry" placeholder="Select expiry date"></app-datetime-picker>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Last Recurrent Evaluation</label>
-              <app-datetime-picker class="form-control" mode="date" [(ngModel)]="form.last_eval_date" placeholder="Select eval date"></app-datetime-picker>
-            </div>
-          </div>
-        </fieldset>
-      </div>
-
-      <!-- SECTION 3: Technical Hardware / Software Baseline -->
-      <div class="sec-card" [class.is-enabled]="sections.hardware">
-        <label class="sec-toggle-header" title="Check to enable or uncheck to disable this section">
-          <input type="checkbox" class="sec-checkbox" [(ngModel)]="sections.hardware" />
-          <div class="sec-head-txt">
-            <strong>3. Avionics, Visual, Motion &amp; Software Baseline</strong>
-            <span>Engine/avionics fit, host SW load, AIRAC cycle, visual display, motion, CLS &amp; IOS</span>
-          </div>
-          <span class="sec-state-pill" [class.on]="sections.hardware">
-            {{ sections.hardware ? 'Enabled' : 'Disabled' }}
-          </span>
-        </label>
-
-        <fieldset class="sec-fieldset" *ngIf="sections.hardware" [disabled]="!sections.hardware">
-          <div class="sim-grid-3">
-            <div class="form-group">
-              <label class="form-label">Engine &amp; Avionics</label>
-              <input class="form-control" [(ngModel)]="form.engine_avionics" placeholder="CFM LEAP-1A / Thales R2">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Software Load</label>
-              <input class="form-control sim-num" [(ngModel)]="form.software_load" placeholder="Host Load v4.18.2">
-            </div>
-            <div class="form-group">
-              <label class="form-label">AIRAC Cycle</label>
-              <input class="form-control sim-num" [(ngModel)]="form.airac_cycle" placeholder="AIRAC 2611">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Visual System</label>
-              <input class="form-control" [(ngModel)]="form.visual_system" placeholder="e.g. Collimated Laser Visual System">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Motion Platform</label>
-              <input class="form-control" [(ngModel)]="form.motion_system" placeholder="e.g. 6-DOF Electric Motion Platform">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Control Loading (CLS)</label>
-              <input class="form-control" [(ngModel)]="form.control_loading" placeholder="e.g. Digital Control Loading System">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Instructor Station (IOS)</label>
-              <input class="form-control" [(ngModel)]="form.ios_config" placeholder="Dual-Screen IOS v8">
-            </div>
-          </div>
-        </fieldset>
-      </div>
-
-      <!-- SECTION 4: Counters, MEL & Notes -->
-      <div class="sec-card" [class.is-enabled]="sections.opsNotes">
-        <label class="sec-toggle-header" title="Check to enable or uncheck to disable this section">
-          <input type="checkbox" class="sec-checkbox" [(ngModel)]="sections.opsNotes" />
-          <div class="sec-head-txt">
-            <strong>4. Counters, MEL Limitations &amp; Notes</strong>
-            <span>Cumulative power/motion/visual hours, MEL restrictions, notes &amp; subsystem templates</span>
-          </div>
-          <span class="sec-state-pill" [class.on]="sections.opsNotes">
-            {{ sections.opsNotes ? 'Enabled' : 'Disabled' }}
-          </span>
-        </label>
-
-        <fieldset class="sec-fieldset" *ngIf="sections.opsNotes" [disabled]="!sections.opsNotes">
-          <div class="sim-grid-3">
-            <div class="form-group">
-              <label class="form-label">Power-On Hours</label>
-              <input type="number" class="form-control sim-num" [(ngModel)]="form.power_on_hours" min="0" step="0.5">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Motion Hours</label>
-              <input type="number" class="form-control sim-num" [(ngModel)]="form.motion_hours" min="0" step="0.5">
-            </div>
-            <div class="form-group">
-              <label class="form-label">Visual Lamp/Laser Hrs</label>
-              <input type="number" class="form-control sim-num" [(ngModel)]="form.visual_lamp_hours" min="0" step="0.5">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Active MEL / Limitations</label>
-              <textarea class="form-control sim-textarea-sm" [(ngModel)]="form.limitations_mel" placeholder="Optional training restrictions…"></textarea>
-            </div>
-            <div class="form-group">
-              <label class="form-label">Engineering Notes</label>
-              <textarea class="form-control sim-textarea-sm" [(ngModel)]="form.notes" placeholder="Optional hangar or configuration notes…"></textarea>
-            </div>
-          </div>
-
-          <div class="sim-scaffold-box" *ngIf="!editingSim">
-            <label class="sim-check-item">
-              <input type="checkbox" [(ngModel)]="form.scaffold_subsystems">
-              <span>Auto-create 8 standard FSTD subsystems (Visual, Motion, CLS, Avionics, IOS, Host, Sound, HVAC)</span>
-            </label>
-            <label class="sim-check-item">
-              <input type="checkbox" [(ngModel)]="form.scaffold_qtg">
-              <span>Initialize quarterly Q1–Q4 QTG baseline checks</span>
-            </label>
-          </div>
-        </fieldset>
       </div>
     </div>
 

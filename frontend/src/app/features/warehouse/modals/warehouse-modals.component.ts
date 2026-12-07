@@ -10,6 +10,7 @@ import {
 } from '@angular/core';
 import { CommonModule, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/api.service';
@@ -20,6 +21,7 @@ import { UiCustomizationService, UiSectionPreferences } from '../../../core/serv
 import {
   InventoryItem,
   LruStatus,
+  MaintenanceRecord,
   MovementType,
   Simulator,
   StockMovement,
@@ -29,9 +31,11 @@ import { DropdownComponent, DropdownOptionComponent } from '../../../shared/comp
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd } from '../../../shared/components/datetime-picker/datetime-picker.utils';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { CurrencyCode, currencySymbol, getPreferredCurrency, normalizeCurrency, setPreferredCurrency } from '../../../shared/utils/currency.util';
 import { SUBSYSTEM_OPTIONS } from '../../simulators/simulator-helpers';
 import {
   MOVEMENT_TYPES,
+  MovementReferenceLink,
   formatMoney,
   formatMovementDelta,
   formatMovementUser,
@@ -43,7 +47,8 @@ import {
   getStockProgressPercent,
   getStockStatusColor,
   getStockStatusLabel,
-  printBinLabel
+  printBinLabel,
+  resolveMovementReferenceLink
 } from '../warehouse-helpers';
 
 export interface MovementPreset {
@@ -56,7 +61,7 @@ export interface MovementPreset {
 @Component({
   selector: 'app-warehouse-modals',
   standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
+  imports: [CommonModule, FormsModule, DecimalPipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
   templateUrl: './warehouse-modals.component.html',
   styleUrls: ['./warehouse-modals.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -95,9 +100,16 @@ export class WarehouseModalsComponent implements OnDestroy {
     destination: string;
     to_location_id: number | null;
     simulator_id: number | null;
+    maintenance_record_id: number | null;
   } = this.emptyMovementForm();
   transferMode: 'relocate' | 'external' = 'relocate';
   movementError = '';
+  maintenanceRecords: MaintenanceRecord[] = [];
+  private maintLoaded = false;
+
+  get testDevices(): Simulator[] {
+    return (this.simulators || []).filter(s => s.station_kind !== 'FFS_BAY');
+  }
 
   // History modal state
   showHistoryModal = false;
@@ -112,6 +124,7 @@ export class WarehouseModalsComponent implements OnDestroy {
   detailItem: InventoryItem | null = null;
   recentMovements: StockMovement[] = [];
   recentLoading = false;
+  recentError = '';
   copiedKey: string | null = null;
 
   constructor(
@@ -120,6 +133,7 @@ export class WarehouseModalsComponent implements OnDestroy {
     private uiCustomization: UiCustomizationService,
     private toast: ToastService,
     private confirm: ConfirmService,
+    private router: Router,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -185,8 +199,19 @@ export class WarehouseModalsComponent implements OnDestroy {
       reorder_point: 0,
       max_stock: null as number | null,
       unit_cost: null as number | null,
+      currency: getPreferredCurrency(),
       supplier: ''
     };
+  }
+
+  get itemCurrencySymbol(): '€' | '$' {
+    return currencySymbol(this.itemForm?.currency);
+  }
+
+  setItemCurrency(code: CurrencyCode): void {
+    this.itemForm.currency = code;
+    setPreferredCurrency(code);
+    this.cdr.markForCheck();
   }
 
   openItemModal(item?: InventoryItem): void {
@@ -218,6 +243,7 @@ export class WarehouseModalsComponent implements OnDestroy {
         reorder_point: item.reorder_point ?? 0,
         max_stock: item.max_stock ?? null,
         unit_cost: item.unit_cost ?? null,
+        currency: normalizeCurrency(item.currency),
         supplier: item.supplier ?? ''
       };
     } else {
@@ -349,7 +375,7 @@ export class WarehouseModalsComponent implements OnDestroy {
       ? Number(this.itemForm.unit_cost)
       : null;
     if (cost === null || !Number.isFinite(cost)) return '—';
-    return formatMoney(qty * cost);
+    return formatMoney(qty * cost, this.itemForm.currency);
   }
 
   saveItem(): void {
@@ -390,7 +416,8 @@ export class WarehouseModalsComponent implements OnDestroy {
       installed_simulator_id: rest.installed_simulator_id ? Number(rest.installed_simulator_id) : null,
       rma_reference: String(rest.rma_reference || '').trim() || null,
       expected_delivery_date: rest.expected_delivery_date ? formatLocalYmd(new Date(rest.expected_delivery_date)) : null,
-      compatible_models: compatList
+      compatible_models: compatList,
+      currency: normalizeCurrency(rest.currency)
     };
     const req$ = isEdit
       ? this.api.put<any>(`/warehouse/${this.editingItem!.id}`, payload)
@@ -435,6 +462,21 @@ export class WarehouseModalsComponent implements OnDestroy {
   }
 
   // ── Stock Movement Modal ───────────────────────────────────────────────────
+  private ensureMaintenanceRecordsLoaded(): void {
+    if (this.maintLoaded) return;
+    this.maintLoaded = true;
+    this.api.get<any>('/maintenance', { limit: 100, page: 1 }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: r => {
+        const list = r?.data?.items || r?.data || [];
+        this.maintenanceRecords = Array.isArray(list) ? list : [];
+        this.cdr.markForCheck();
+      },
+      error: () => {
+        this.maintLoaded = false;
+      }
+    });
+  }
+
   private emptyMovementForm() {
     return {
       type: 'IN' as MovementType,
@@ -443,11 +485,13 @@ export class WarehouseModalsComponent implements OnDestroy {
       reason: '',
       destination: '',
       to_location_id: null as number | null,
-      simulator_id: null as number | null
+      simulator_id: null as number | null,
+      maintenance_record_id: null as number | null
     };
   }
 
   openMovementModal(item: InventoryItem, preset?: MovementPreset): void {
+    this.ensureMaintenanceRecordsLoaded();
     this.movementItem = item;
     this.movementError = '';
     const nextType: MovementType = preset?.type || 'IN';
@@ -462,7 +506,8 @@ export class WarehouseModalsComponent implements OnDestroy {
       reason: preset?.reason || '',
       destination: '',
       to_location_id: null,
-      simulator_id: item.installed_simulator_id ?? null
+      simulator_id: item.installed_simulator_id ?? null,
+      maintenance_record_id: null
     };
     this.transferMode = this.availableTransferLocations.length > 0 ? 'relocate' : 'external';
     this.showMovementModal = true;
@@ -631,8 +676,13 @@ export class WarehouseModalsComponent implements OnDestroy {
       payload['to_location_id'] = this.movementForm.to_location_id;
     } else if (this.movementForm.type === 'TRANSFER' && this.movementForm.destination?.trim()) {
       payload['destination'] = this.movementForm.destination.trim();
-    } else if ((this.movementForm.type === 'OUT' || this.movementForm.type === 'RETURN') && this.movementForm.simulator_id) {
-      payload['simulator_id'] = Number(this.movementForm.simulator_id);
+    } else if (this.movementForm.type === 'OUT' || this.movementForm.type === 'RETURN') {
+      if (this.movementForm.simulator_id) {
+        payload['simulator_id'] = Number(this.movementForm.simulator_id);
+      }
+      if (this.movementForm.maintenance_record_id) {
+        payload['maintenance_record_id'] = Number(this.movementForm.maintenance_record_id);
+      }
     }
 
     this.saving = true;
@@ -659,19 +709,21 @@ export class WarehouseModalsComponent implements OnDestroy {
     this.detailItem = item;
     this.recentMovements = [];
     this.recentLoading = true;
+    this.recentError = '';
     this.copiedKey = null;
     this.cdr.markForCheck();
 
-    this.api.get<any>(`/warehouse/${item.id}/movements`, { limit: 5 }).pipe(takeUntil(this.destroy$)).subscribe({
+    this.api.get<any>(`/warehouse/${item.id}/movements`, { limit: 5 }, { from: null, to: null }).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         if (seq !== this.detailSeq) return;
         this.recentMovements = r?.data || [];
         this.recentLoading = false;
         this.cdr.markForCheck();
       },
-      error: () => {
+      error: (e: any) => {
         if (seq !== this.detailSeq) return;
         this.recentLoading = false;
+        this.recentError = e?.error?.message || 'Failed to load recent movements.';
         this.cdr.markForCheck();
       }
     });
@@ -730,6 +782,29 @@ export class WarehouseModalsComponent implements OnDestroy {
     this.deleteItem(this.detailItem);
   }
 
+  movementLink(m: StockMovement): MovementReferenceLink | null {
+    return resolveMovementReferenceLink(m);
+  }
+
+  navigateToMovementRef(m: StockMovement, ev?: Event): void {
+    const link = resolveMovementReferenceLink(m);
+    if (!link) return;
+    ev?.stopPropagation();
+    this.detailItem = null;
+    this.showHistoryModal = false;
+    this.cdr.markForCheck();
+    this.router.navigate(link.commands, { queryParams: link.queryParams });
+  }
+
+  navigateToDevice(simId?: number | null, ev?: Event): void {
+    if (!simId) return;
+    ev?.stopPropagation();
+    this.detailItem = null;
+    this.showHistoryModal = false;
+    this.cdr.markForCheck();
+    this.router.navigate(['/test-devices'], { queryParams: { id: simId, tab: 'subsystems' } });
+  }
+
   // ── Item History Modal ─────────────────────────────────────────────────────
   openHistoryModal(item: InventoryItem): void {
     const seq = ++this.historySeq;
@@ -740,7 +815,7 @@ export class WarehouseModalsComponent implements OnDestroy {
     this.historyLoading = true;
     this.cdr.markForCheck();
 
-    this.api.get<any>(`/warehouse/${item.id}/movements`).pipe(takeUntil(this.destroy$)).subscribe({
+    this.api.get<any>(`/warehouse/${item.id}/movements`, {}, { from: null, to: null }).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         if (seq !== this.historySeq) return;
         this.itemHistory = r?.data || [];
@@ -786,8 +861,8 @@ export class WarehouseModalsComponent implements OnDestroy {
   stockBadgeBg(item: Partial<InventoryItem> | null): string { return getStockBadgeBg(item); }
   stockProgress(item: Partial<InventoryItem> | null): number { return getStockProgressPercent(item); }
   effectiveThreshold(item: Partial<InventoryItem> | null): number { return getEffectiveThreshold(item); }
-  totalValue(item: Partial<InventoryItem> | null): string { return formatMoney(getItemTotalValue(item)); }
-  money(val: any): string { return formatMoney(val); }
+  totalValue(item: Partial<InventoryItem> | null): string { return formatMoney(getItemTotalValue(item), item?.currency); }
+  money(val: any, currency?: CurrencyCode | string | null): string { return formatMoney(val, currency); }
   movementMeta(type: MovementType) { return getMovementTypeMeta(type); }
   movementDelta(m: StockMovement): string { return formatMovementDelta(m); }
   movementUser(m: StockMovement): string { return formatMovementUser(m); }

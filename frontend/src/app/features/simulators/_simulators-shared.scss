@@ -781,6 +781,174 @@ app-dropdown.sim-card-status-dd {
   text-align: right;
 }
 
+/* ── Fleet Replaced Components Tracker Drawer ─────────────────────────── */
+.rep-tracker-drawer {
+  padding-top: 10px;
+  border-top: 1px dashed var(--border);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rep-tracker-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  flex-wrap: wrap;
+
+  strong {
+    font-size: 0.84rem;
+    color: var(--blue-950);
+    margin-right: 8px;
+  }
+
+  span {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+  }
+}
+
+.rep-empty-note {
+  font-size: 0.8rem;
+  color: var(--text-muted);
+  padding: 6px 0;
+}
+
+.rep-tracker-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.rep-comp-card {
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  background: var(--surface-raised);
+  overflow: hidden;
+}
+
+.rep-comp-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+  padding: 9px 12px;
+  cursor: pointer;
+
+  &:hover {
+    background: var(--blue-50);
+  }
+}
+
+.rep-comp-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  strong {
+    font-size: 0.85rem;
+    color: var(--blue-950);
+  }
+}
+
+.rep-comp-counts {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+
+  .mat-i {
+    font-size: 18px;
+    color: var(--text-muted);
+  }
+}
+
+.rep-ratio-pill {
+  padding: 2px 9px;
+  border-radius: 999px;
+  background: var(--blue-50);
+  border: 1px solid var(--blue-200);
+  color: var(--primary);
+  font-size: 0.74rem;
+}
+
+.rep-orig-pill {
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #F1F5F9;
+  color: #475569;
+  font-size: 0.72rem;
+  font-weight: 700;
+}
+
+.rep-comp-detail {
+  padding: 10px 12px;
+  border-top: 1px solid var(--border);
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.rep-chips-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.rep-group-lbl {
+  font-size: 0.71rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+}
+
+.rep-station-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.rep-st-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 9px;
+  border-radius: 7px;
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  font-family: var(--font-sans);
+  font-size: 0.73rem;
+  cursor: pointer;
+
+  &.is-replaced {
+    background: #ECFDF5;
+    border-color: #A7F3D0;
+    color: #065F46;
+  }
+
+  &.is-original {
+    background: #F8FAFC;
+    border-color: #CBD5E1;
+    color: #475569;
+  }
+
+  &:hover {
+    border-color: var(--primary);
+  }
+}
+
+.rep-x-tag {
+  padding: 0 5px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  color: #B45309;
+  font-size: 0.66rem;
+  font-weight: 800;
+}
+
 @media (max-width: 768px) {
   app-dropdown.sim-filter-select {
     min-width: 135px;

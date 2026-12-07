@@ -201,6 +201,12 @@ function sanitizeInventoryPayload(body = {}, { isCreate = false } = {}) {
     payload.unit_cost = null;
   }
 
+  if (body.currency !== undefined && body.currency !== null && body.currency !== '') {
+    const cur = String(body.currency).trim().toUpperCase();
+    if (cur !== 'EUR' && cur !== 'USD') return { error: 'Currency must be EUR or USD.' };
+    payload.currency = cur;
+  }
+
   if (body.supplier !== undefined) {
     const sup = String(body.supplier ?? '').trim();
     if (sup.length > 200) return { error: 'Supplier max 200 characters.' };

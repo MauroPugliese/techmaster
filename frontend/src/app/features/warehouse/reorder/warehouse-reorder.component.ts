@@ -19,6 +19,7 @@ import { AuthService } from '../../../core/services/auth.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { InventoryItem, WarehouseReorderItem } from '../../../core/models/interfaces';
 import { formatMoney } from '../warehouse-helpers';
+import { CurrencyCode, currencyChanges$ } from '../../../shared/utils/currency.util';
 
 export interface ReorderSupplierGroup {
   supplier: string;
@@ -76,6 +77,9 @@ export class WarehouseReorderComponent implements OnInit, OnChanges, OnDestroy {
       this.search = this.externalSearch;
     }
     this.initialized = true;
+    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.cdr.markForCheck();
+    });
     this.loadQueue();
   }
 
@@ -229,7 +233,7 @@ export class WarehouseReorderComponent implements OnInit, OnChanges, OnDestroy {
     });
   }
 
-  money(val: number | null | undefined): string {
-    return formatMoney(val);
+  money(val: number | null | undefined, currency?: CurrencyCode | string | null): string {
+    return formatMoney(val, currency);
   }
 }

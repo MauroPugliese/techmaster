@@ -140,20 +140,6 @@
   }
 }
 
-.quick-delta-chips {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 6px;
-}
-
-.chips-label {
-  font-family: var(--font-sans);
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--text-muted);
-}
-
 .delta-chip {
   padding: 4px 10px;
   border-radius: 999px;
@@ -171,57 +157,6 @@
     border-color: var(--primary);
     background: var(--blue-50);
   }
-
-  &.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #FFFFFF;
-  }
-
-  &.ot {
-    color: #6D28D9;
-  }
-
-  &.early {
-    color: #B45309;
-  }
-
-  &.reset {
-    color: var(--text-muted);
-  }
-}
-
-.hm-input-pair {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 8px;
-}
-
-.hm-unit-box {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  min-width: 0;
-}
-
-.hm-input {
-  text-align: center;
-  padding-left: 8px;
-  padding-right: 8px;
-  font-variant-numeric: tabular-nums;
-}
-
-input[type="time"] {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-}
-
-.hm-unit {
-  font-family: var(--font-sans);
-  font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  flex-shrink: 0;
 }
 
 .date-header-row {

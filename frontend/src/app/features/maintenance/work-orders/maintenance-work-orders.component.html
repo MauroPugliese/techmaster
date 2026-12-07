@@ -308,7 +308,7 @@
         </td>
 
         <td class="mnt-col-num" *ngIf="showTableField('cost')">
-          <div class="mnt-primary-val">{{money(r.cost)}}</div>
+          <div class="mnt-primary-val">{{money(r.cost, r.currency)}}</div>
           <div class="mnt-subtext">{{downtime(r.downtime_hours)}}</div>
         </td>
 

@@ -208,15 +208,14 @@ export function formatDowntimeHours(rawHours?: number | null): string {
   return formatDurationMinutes(Math.round(hrs * 60));
 }
 
-export function formatCurrency(value?: number | null): string {
+import { CurrencyCode, currencySymbol, formatCurrencyAmount } from '../../shared/utils/currency.util';
+
+export function formatCurrency(value?: number | null, currency?: CurrencyCode | string | null): string {
   const num = Number(value ?? 0);
-  if (!Number.isFinite(num)) return '$0';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: Math.abs(num) >= 100 || Number.isInteger(num) ? 0 : 2,
-    maximumFractionDigits: Math.abs(num) >= 100 || Number.isInteger(num) ? 0 : 2
-  }).format(num);
+  return formatCurrencyAmount(num, currency, {
+    compactLarge: true,
+    empty: `${currencySymbol(currency)}0`
+  });
 }
 
 export function formatEnumLabel(value?: string | null): string {

@@ -1,10 +1,10 @@
 <div class="sim-ws fade-in" *ngIf="dossier || loading">
 
-  <!-- Top Bay Switcher & Breadcrumb Bar -->
+  <!-- Top Station Switcher & Breadcrumb Bar -->
   <div class="sim-ws-topbar">
     <div class="sim-ws-left">
       <button type="button" class="btn btn-secondary btn-sm" (click)="closeWorkspace.emit()">
-        <span class="btn-icon">arrow_back</span> All Simulators
+        <span class="btn-icon">arrow_back</span> All Test Devices
       </button>
 
       <div class="sim-switcher-group" *ngIf="fleet.length > 0">
@@ -13,7 +13,7 @@
           class="btn btn-ghost btn-sm sw-step-btn"
           [disabled]="fleet.length <= 1"
           (click)="stepSimulator(-1)"
-          title="Previous station">
+          title="Previous device">
           <span class="btn-icon">chevron_left</span>
         </button>
 
@@ -21,9 +21,9 @@
           class="form-control sim-ws-dropdown"
           [ngModel]="dossier?.id ?? simulatorId"
           (ngModelChange)="onSwitcherSelect($event)"
-          placeholder="Switch station…">
+          placeholder="Switch device…">
           <app-dropdown-option *ngFor="let s of fleet" [ngValue]="s.id">
-            {{ s.bay_code }} · {{ s.name }}
+            {{ s.code }} · {{ s.name }}
           </app-dropdown-option>
         </app-dropdown>
 
@@ -32,7 +32,7 @@
           class="btn btn-ghost btn-sm sw-step-btn"
           [disabled]="fleet.length <= 1"
           (click)="stepSimulator(1)"
-          title="Next station">
+          title="Next device">
           <span class="btn-icon">chevron_right</span>
         </button>
 
@@ -43,28 +43,23 @@
     </div>
 
     <div class="sim-ws-actions" *ngIf="dossier">
-      <app-export-menu
-        [endpoint]="'simulators/' + dossier.id"
-        [filename]="'station_dossier_' + dossier.bay_code.toLowerCase()"
-        [includeDateRange]="false"
-        label="Export Dossier">
-      </app-export-menu>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="triggerMntModal()">
+        <span class="btn-icon">history</span> MNT History
+      </button>
       <a
-        *ngIf="auth.canWrite && schedulingModeOf(dossier) === 'SORTIES'"
-        class="btn btn-secondary btn-sm"
-        routerLink="/operations"
-        [queryParams]="{ action: 'new', simulatorId: dossier.id }">
-        <span class="btn-icon">flight_takeoff</span> Schedule Sortie
-      </a>
-      <a
-        *ngIf="schedulingModeOf(dossier) === 'SHIFTS'"
         class="btn btn-secondary btn-sm"
         routerLink="/simulators"
         [queryParams]="{ view: dailyShiftsViewFor(dossier), id: null, tab: null }">
         <span class="btn-icon">schedule</span> Daily Shifts
       </a>
+      <app-export-menu
+        [endpoint]="'simulators/' + dossier.id"
+        [filename]="'device_dossier_' + dossier.code.toLowerCase()"
+        [includeDateRange]="false"
+        label="Export">
+      </app-export-menu>
       <button *ngIf="auth.canManage" type="button" class="btn btn-primary btn-sm" (click)="editSimulatorRequested.emit(dossier)">
-        <span class="btn-icon">edit</span> Edit Simulator
+        <span class="btn-icon">edit</span> Edit Device
       </button>
     </div>
   </div>
@@ -73,615 +68,541 @@
 
   <ng-container *ngIf="!loading && dossier as d">
 
-    <!-- Hero Header Card -->
+    <!-- Hero Header Card (Test Device Hours + Replaced Components) -->
     <div class="card sim-ws-hero">
       <div class="sim-ws-hero-main">
         <div class="sim-ws-badges">
           <span class="sim-bay-badge sim-num">{{ d.bay_code }}</span>
           <span class="sim-code-pill sim-num">{{ d.code }}</span>
+          <span class="sim-cat-pill">{{ stationKindLabel(d.station_kind) }}</span>
           <span class="badge" [style.background]="simStatusMeta(d.status).bg" [style.color]="simStatusMeta(d.status).color">
             {{ simStatusMeta(d.status).label }}
           </span>
-          <span
-            class="badge"
-            [style.background]="schedulingModeMeta(d).bg"
-            [style.color]="schedulingModeMeta(d).color"
-            [style.border]="'1px solid ' + schedulingModeMeta(d).border">
-            {{ schedulingModeMeta(d).label }} · {{ operatingWindowLabel(d) }}
-          </span>
-          <span class="sim-cat-pill">{{ categoryLabel(d.platform_category) }}</span>
-          <span class="sim-cert-pill" [ngClass]="'tone-' + certBadge(d).tone">
-            {{ d.authority || 'EASA' }} · {{ d.qualification_level || 'Level D' }} · {{ certBadge(d).label }}
+          <span class="sim-cat-pill sim-num">
+            {{ powerScheduleBadgeLabel }}
           </span>
         </div>
 
         <h2>{{ d.name }}</h2>
         <p class="sim-ws-sub">
-          <span>{{ d.aircraft_type }}</span>
+          <span>Active since {{ (d.hours_summary?.start_date || d.created_at) | date:'dd MMM yyyy' }}</span>
           <span>·</span>
-          <span>{{ d.manufacturer || 'OEM' }}</span>
-          <span *ngIf="d.software_load">· {{ d.software_load }}</span>
-          <span *ngIf="d.airac_cycle">· {{ d.airac_cycle }}</span>
+          <span class="sim-num">{{ d.hours_summary?.operating_days_count ?? 0 }} operating days</span>
+          <ng-container *ngIf="d.notes">
+            <span>·</span>
+            <span>{{ d.notes }}</span>
+          </ng-container>
         </p>
-
-        <div class="sim-mel-alert" *ngIf="d.limitations_mel">
-          <span class="mat-i">warning</span>
-          <span><strong>Active MEL / Limitation:</strong> {{ d.limitations_mel }}</span>
-        </div>
       </div>
 
-      <!-- Mini KPIs -->
+      <!-- 4 Core KPIs -->
       <div class="sim-ws-hero-kpis sim-num">
         <div class="hero-stat">
-          <div class="hs-val">{{ d.telemetry?.dispatchReliabilityPct ?? 100 }}%</div>
-          <div class="hs-lbl">Dispatch Reliability</div>
+          <div class="hs-val">{{ d.hours_summary?.effective_power_on_hours ?? 0 | number:'1.0-1' }} h</div>
+          <div class="hs-lbl">Powered-On ({{ powerScheduleShortLabel }})</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val">{{ d.telemetry?.todayFlightHours ?? 0 }}h / {{ d.telemetry?.dailyAvailableHours ?? 20 }}h</div>
-          <div class="hs-lbl">Today Utilization ({{ d.telemetry?.bayUtilizationPct ?? 0 }}%)</div>
+          <div class="hs-val" style="color: var(--primary)">{{ d.hours_summary?.testing_hours ?? 0 | number:'1.0-1' }} h</div>
+          <div class="hs-lbl">Actual Testing ({{ d.hours_summary?.testing_utilization_pct ?? 0 }}%)</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val" [style.color]="(d.telemetry?.openSnagsCount ?? 0) > 0 ? '#D97706' : '#15803D'">
-            {{ d.telemetry?.openSnagsCount ?? 0 }}
+          <div class="hs-val" [style.color]="(d.hours_summary?.offline_hours ?? 0) > 0 ? '#DC2626' : '#15803D'">
+            {{ d.hours_summary?.offline_hours ?? 0 | number:'1.0-1' }} h
           </div>
-          <div class="hs-lbl">Open DRs / Snags</div>
+          <div class="hs-lbl">Offline / NA ({{ d.hours_summary?.na_shifts_count ?? 0 }} shifts)</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val">{{ d.telemetry?.qtgSummary?.completionPct ?? 100 }}%</div>
-          <div class="hs-lbl">QTG Compliance</div>
+          <div class="hs-val">{{ replacedSubsystems.length }}</div>
+          <div class="hs-lbl">Replaced Components</div>
         </div>
       </div>
     </div>
 
-    <!-- 5 Sub-Section Tabs -->
+    <!-- 2 Focused Tabs: Overview & Config | Subsystems (Replaced Components) -->
     <div class="sim-subtabs" role="tablist">
       <button type="button" class="sim-subtab" [class.active]="activeTab === 'overview'" (click)="selectTab('overview')">
         <span class="mat-i">dashboard</span> Overview &amp; Config
       </button>
       <button type="button" class="sim-subtab" [class.active]="activeTab === 'subsystems'" (click)="selectTab('subsystems')">
-        <span class="mat-i">memory</span> Subsystems ({{ d.subsystems?.length ?? 0 }})
-      </button>
-      <button type="button" class="sim-subtab" [class.active]="activeTab === 'qtg'" (click)="selectTab('qtg')">
-        <span class="mat-i">fact_check</span> QTG Compliance ({{ d.telemetry?.qtgSummary?.completionPct ?? 0 }}%)
-      </button>
-      <button type="button" class="sim-subtab" [class.active]="activeTab === 'maintenance'" (click)="selectTab('maintenance')">
-        <span class="mat-i">build_circle</span> Snags &amp; DRs ({{ d.telemetry?.openSnagsCount ?? 0 }})
-      </button>
-      <button type="button" class="sim-subtab" [class.active]="activeTab === 'sorties'" (click)="selectTab('sorties')">
-        <span class="mat-i">flight_takeoff</span> Sorties &amp; Spares ({{ d.sorties?.length ?? 0 }})
+        <span class="mat-i">swap_horiz</span> Subsystems &amp; Replacements ({{ replacedSubsystems.length }})
       </button>
     </div>
 
-    <!-- TAB 1: Overview & Quick Status Control -->
+    <!-- TAB 1: Overview & Power Config -->
     <div *ngIf="activeTab === 'overview'" class="sim-tab-grid">
       <div class="card sim-panel">
-        <div class="card-header"><h3>Hardware, Visual &amp; Avionics Baseline</h3></div>
+        <div class="card-header">
+          <h3>Operating Hours Breakdown ({{ powerScheduleBadgeLabel }})</h3>
+        </div>
         <div class="card-body">
-          <div class="spec-grid">
-            <div class="spec-item"><span class="spec-lbl">Engine &amp; Avionics</span><span class="spec-val">{{ d.engine_avionics || '—' }}</span></div>
-            <div class="spec-item"><span class="spec-lbl">Visual System</span><span class="spec-val">{{ d.visual_system || '—' }}</span></div>
-            <div class="spec-item"><span class="spec-lbl">Motion Platform</span><span class="spec-val">{{ d.motion_system || '—' }}</span></div>
-            <div class="spec-item"><span class="spec-lbl">Control Loading</span><span class="spec-val">{{ d.control_loading || '—' }}</span></div>
-            <div class="spec-item"><span class="spec-lbl">IOS Console</span><span class="spec-val">{{ d.ios_config || '—' }}</span></div>
-            <div class="spec-item"><span class="spec-lbl">Host Software Load</span><span class="spec-val sim-num">{{ d.software_load || '—' }}</span></div>
-            <div class="spec-item"><span class="spec-lbl">AIRAC / NavDB</span><span class="spec-val sim-num">{{ d.airac_cycle || '—' }}</span></div>
-            <div class="spec-item"><span class="spec-lbl">Device S/N</span><span class="spec-val sim-num">{{ d.serial_number || '—' }}</span></div>
+          <!-- Stacked Hours Allocation Bar -->
+          <div class="hrs-bar-wrap" *ngIf="d.hours_summary">
+            <div class="hrs-bar-track" [title]="'Testing vs Standby Idle vs Offline (NA)'">
+              <div class="hrs-seg is-testing" [style.width.%]="testingBarPct"></div>
+              <div class="hrs-seg is-standby" [style.width.%]="standbyBarPct"></div>
+              <div class="hrs-seg is-offline" [style.width.%]="offlineBarPct"></div>
+            </div>
+            <div class="hrs-legend sim-num">
+              <span><i class="dot is-testing"></i> Testing {{ d.hours_summary.testing_hours }}h</span>
+              <span><i class="dot is-standby"></i> Standby On {{ d.hours_summary.standby_hours }}h</span>
+              <span><i class="dot is-offline"></i> Offline NA {{ d.hours_summary.offline_hours }}h</span>
+              <span style="margin-left:auto">Uptime <strong>{{ d.hours_summary.uptime_pct }}%</strong></span>
+            </div>
           </div>
 
-          <div class="meters-strip sim-num">
+          <div class="meters-strip-4 sim-num" *ngIf="d.hours_summary as hs">
             <div class="meter-box">
-              <span class="meter-val">{{ d.power_on_hours || 0 | number:'1.1-1' }} h</span>
-              <span class="meter-lbl">Total Power-On Hours</span>
+              <span class="meter-val">{{ hs.effective_power_on_hours | number:'1.0-1' }} h</span>
+              <span class="meter-lbl">Effective Power-On</span>
             </div>
-            <div class="meter-box">
-              <span class="meter-val">{{ d.motion_hours || 0 | number:'1.1-1' }} h</span>
-              <span class="meter-lbl">Motion Actuation Hours</span>
+            <div class="meter-box is-test">
+              <span class="meter-val">{{ hs.testing_hours | number:'1.0-1' }} h</span>
+              <span class="meter-lbl">Actual Testing</span>
             </div>
-            <div class="meter-box">
-              <span class="meter-val">{{ d.visual_lamp_hours || 0 | number:'1.1-1' }} h</span>
-              <span class="meter-lbl">Visual Projector Hours</span>
+            <div class="meter-box is-idle">
+              <span class="meter-val">{{ hs.standby_hours | number:'1.0-1' }} h</span>
+              <span class="meter-lbl">Standby Idle</span>
             </div>
+            <div class="meter-box is-off">
+              <span class="meter-val">{{ hs.offline_hours | number:'1.0-1' }} h</span>
+              <span class="meter-lbl">Offline (NA Flagged)</span>
+            </div>
+          </div>
+
+          <div class="spec-grid" style="margin-top: 14px">
+            <div class="spec-item"><span class="spec-lbl">Device Code</span><span class="spec-val sim-num">{{ d.code }}</span></div>
+            <div class="spec-item"><span class="spec-lbl">Bay / Location</span><span class="spec-val sim-num">{{ d.bay_code }}</span></div>
+            <div class="spec-item"><span class="spec-lbl">Device Type</span><span class="spec-val">{{ stationKindLabel(d.station_kind) }}</span></div>
+            <div class="spec-item"><span class="spec-lbl">Delivery / Start Date</span><span class="spec-val sim-num">{{ d.hours_summary?.start_date | date:'dd MMM yyyy' }}</span></div>
+            <div class="spec-item"><span class="spec-lbl">Scheduled Power Base</span><span class="spec-val sim-num">{{ d.hours_summary?.scheduled_power_hours ?? 0 }} h ({{ d.hours_summary?.operating_days_count ?? 0 }}d)</span></div>
+            <div class="spec-item"><span class="spec-lbl">Testing Sessions Logged</span><span class="spec-val sim-num">{{ d.hours_summary?.testing_sessions_count ?? 0 }}</span></div>
           </div>
         </div>
       </div>
 
       <div class="card sim-panel">
-        <div class="card-header"><h3>Live Bay Status &amp; MEL Control</h3></div>
+        <div class="card-header"><h3>Device Status &amp; Power Schedule Config</h3></div>
         <div class="card-body">
           <div class="form-group">
-            <label class="form-label">Bay Operational Status</label>
-            <app-dropdown class="form-control" [(ngModel)]="quickStatus" [disabled]="!auth.canWrite">
-              <app-dropdown-option value="READY">Ready</app-dropdown-option>
-              <app-dropdown-option value="IN_SORTIE">In Sortie</app-dropdown-option>
-              <app-dropdown-option value="PRE_FLIGHT">Pre-Flight</app-dropdown-option>
-              <app-dropdown-option value="DEGRADED">Degraded (MEL)</app-dropdown-option>
-              <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
-              <app-dropdown-option value="AOG">AOG / Grounded</app-dropdown-option>
+            <label class="form-label">Current Operational Status</label>
+            <app-dropdown class="form-control" [(ngModel)]="configStatus" [disabled]="!auth.canWrite">
+              <app-dropdown-option *ngFor="let st of deviceStatusOptions" [value]="st.value">{{ st.label }}</app-dropdown-option>
             </app-dropdown>
           </div>
+
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Delivery / Commission Date</label>
+              <app-datetime-picker
+                class="form-control"
+                mode="date"
+                [disabled]="!auth.canWrite"
+                [(ngModel)]="configCommissionDate"
+                placeholder="Select start date">
+              </app-datetime-picker>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Power Schedule</label>
+              <app-dropdown class="form-control sim-nowrap-dd" [(ngModel)]="configPowerSchedule" [disabled]="!auth.canWrite">
+                <app-dropdown-option value="24x5">24h · 5/7 (Mon–Fri)</app-dropdown-option>
+                <app-dropdown-option value="24x7">24h · 7/7 Continuous</app-dropdown-option>
+                <app-dropdown-option value="custom">Custom Schedule…</app-dropdown-option>
+              </app-dropdown>
+            </div>
+          </div>
+
+          <div class="ws-custom-sched-box" *ngIf="configPowerSchedule === 'custom'">
+            <div class="ws-custom-sched-row">
+              <div class="form-group">
+                <label class="form-label">Hours / Day</label>
+                <input type="number"
+                       class="form-control sim-num"
+                       [(ngModel)]="configCustomHours"
+                       [readonly]="!auth.canWrite"
+                       min="0.5"
+                       max="24"
+                       step="0.5">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Label (optional)</label>
+                <input class="form-control"
+                       [(ngModel)]="configCustomLabel"
+                       [readonly]="!auth.canWrite"
+                       maxlength="40"
+                       placeholder="e.g. 12h · 5/7 Lab">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom: 0">
+              <label class="form-label">Active Days</label>
+              <div class="ws-day-chips">
+                <button *ngFor="let wd of weekDayOptions"
+                        type="button"
+                        class="ws-day-chip"
+                        [disabled]="!auth.canWrite"
+                        [class.active]="isConfigCustomDayActive(wd.day)"
+                        (click)="toggleConfigCustomDay(wd.day)">
+                  {{ wd.label }}
+                </button>
+              </div>
+            </div>
+          </div>
+
           <div class="form-group">
-            <label class="form-label">Active MEL Limitation / Operations Advisory</label>
-            <textarea class="form-control" rows="3" [(ngModel)]="quickMel" [readonly]="!auth.canWrite" placeholder="Clear when aircraft sim returns to full Level D availability…"></textarea>
+            <label class="form-label">Station / Hardware Notes</label>
+            <textarea class="form-control" rows="3" [(ngModel)]="configNotes" [readonly]="!auth.canWrite" placeholder="Rack notes, IP, hardware observations…"></textarea>
           </div>
-          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [disabled]="savingQuickStatus" (click)="saveQuickStatus()">
-            <span class="btn-icon">save</span> {{ savingQuickStatus ? 'Updating…' : 'Apply Bay Status' }}
+
+          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [disabled]="savingConfig" (click)="saveOverviewConfig()">
+            <span class="btn-icon">save</span> {{ savingConfig ? 'Saving…' : 'Save Config & Status' }}
           </button>
-
-          <div class="cert-card sim-num">
-            <div>
-              <div class="cert-lbl">Qualification Certificate</div>
-              <div class="cert-code">{{ d.certificate_code || 'Unassigned' }}</div>
-              <div class="cert-dates">
-                Expiry: {{ d.certificate_expiry ? (d.certificate_expiry | date:'dd MMM yyyy') : 'Not set' }}
-                <span *ngIf="d.last_eval_date"> · Last Eval: {{ d.last_eval_date | date:'dd MMM yyyy' }}</span>
-              </div>
-            </div>
-            <span class="sim-cert-pill" [ngClass]="'tone-' + certBadge(d).tone">{{ certBadge(d).label }}</span>
-          </div>
-
-          <!-- Active MEL / Deferred Defects List -->
-          <div class="mel-deferred-box" *ngIf="activeMelRecords.length > 0">
-            <div class="mel-box-head">
-              <span class="mat-i">gpp_maybe</span>
-              <strong>Active MEL / Deferred Defects ({{ activeMelRecords.length }})</strong>
-            </div>
-            <div class="mel-item" *ngFor="let mel of activeMelRecords">
-              <div class="mel-item-top">
-                <span class="mel-cat-badge">{{ mel.mel_category }}</span>
-                <span class="mel-title">{{ mel.title }}</span>
-                <span class="mel-exp sim-num" [class.is-urgent]="mel.days_remaining !== null && mel.days_remaining <= 5">
-                  {{ mel.days_remaining !== null ? (mel.days_remaining < 0 ? 'EXPIRED' : (mel.days_remaining + 'd left')) : 'No expiry' }}
-                </span>
-              </div>
-              <a *ngIf="mel.wikiArticle" class="mel-sop-link" [routerLink]="['/wiki']" [queryParams]="{ slug: mel.wikiArticle.slug }">
-                <span class="mat-i">menu_book</span> SOP: {{ mel.wikiArticle.title }}
-              </a>
-            </div>
-          </div>
         </div>
       </div>
     </div>
 
-    <!-- TAB 2: Subsystems & LRUs -->
+    <!-- TAB 2: Subsystems & Replaced Components (Non-original parts only + automatic hours) -->
     <div *ngIf="activeTab === 'subsystems'" class="card sim-panel">
       <div class="card-header sim-panel-head">
         <div>
-          <h3>Simulator Subsystems &amp; LRU Configuration</h3>
-          <p class="card-sub">Track health, firmware load, P/N and operating hours across every simulator rack.</p>
+          <h3>Replaced Components &amp; Subsystems Log</h3>
+          <p class="card-sub">
+            Lists only components replaced since delivery (everything else is assumed original). Linked directly to Warehouse &amp; Maintenance.
+          </p>
         </div>
-        <button *ngIf="auth.canWrite" type="button" class="btn btn-primary btn-sm" (click)="openAddSubsystem()">
-          <span class="btn-icon">add</span> Add Subsystem
-        </button>
-      </div>
-
-      <div class="sim-inline-form" *ngIf="auth.canWrite && showSubForm">
-        <div class="sim-inline-grid">
-          <div class="form-group">
-            <label class="form-label">Subsystem Type</label>
-            <app-dropdown class="form-control" [(ngModel)]="subForm.subsystem_code">
-              <app-dropdown-option *ngFor="let o of subsystemOptions" [value]="o.code">{{ o.label }}</app-dropdown-option>
-            </app-dropdown>
+        <div class="sub-head-actions">
+          <div class="sub-search-wrap" *ngIf="replacedSubsystems.length > 0">
+            <span class="mat-i">search</span>
+            <input type="text"
+                   class="form-control sub-search-input"
+                   [(ngModel)]="componentSearchQuery"
+                   placeholder="Filter by component, P/N, or S/N…" />
+            <button *ngIf="componentSearchQuery" type="button" class="sub-search-clear" (click)="componentSearchQuery = ''" title="Clear">
+              <span class="mat-i">close</span>
+            </button>
           </div>
-          <div class="form-group">
-            <label class="form-label">Display Name *</label>
-            <input class="form-control" [(ngModel)]="subForm.name" placeholder="e.g. Tropos 6000XR Projector Array">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Health Status</label>
-            <app-dropdown class="form-control" [(ngModel)]="subForm.status">
-              <app-dropdown-option value="NOMINAL">Nominal</app-dropdown-option>
-              <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
-              <app-dropdown-option value="FAULT">Fault</app-dropdown-option>
-              <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
-            </app-dropdown>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Firmware / SW</label>
-            <input class="form-control sim-num" [(ngModel)]="subForm.firmware_version" placeholder="v8.4.2">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Part Number</label>
-            <input class="form-control sim-num" [(ngModel)]="subForm.part_number" placeholder="PN-xxxx">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Serial Number</label>
-            <input class="form-control sim-num" [(ngModel)]="subForm.serial_number" placeholder="S/N">
-          </div>
-        </div>
-        <div class="sim-inline-actions">
-          <button type="button" class="btn btn-ghost btn-sm" (click)="showSubForm = false">Cancel</button>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="savingSub" (click)="saveSubsystem()">
-            {{ savingSub ? 'Saving…' : (editingSub ? 'Update Subsystem' : 'Save Subsystem') }}
+          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary btn-sm" (click)="openLogReplacement()">
+            <span class="btn-icon">swap_horiz</span> Replace Part
           </button>
         </div>
       </div>
 
-      <div class="table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Subsystem</th>
-              <th>Firmware / Part No.</th>
-              <th>Operating Hrs</th>
-              <th>Status</th>
-              <th *ngIf="auth.canWrite">Actions</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let sub of d.subsystems">
-              <td>
-                <div class="sub-name-cell">
-                  <span class="mat-i sub-ic">{{ subMeta(sub.subsystem_code).icon }}</span>
-                  <div>
-                    <div class="font-bold">{{ sub.name }}</div>
-                    <div class="text-xs text-muted">{{ sub.subsystem_code }}</div>
-                  </div>
-                </div>
-              </td>
-              <td class="sim-num text-sm">
-                <div>{{ sub.firmware_version || '—' }}</div>
-                <div class="text-xs text-muted" *ngIf="sub.part_number || sub.serial_number">
-                  {{ sub.part_number || '—' }} · {{ sub.serial_number || '—' }}
-                </div>
-              </td>
-              <td class="sim-num text-sm">{{ sub.operating_hours || 0 | number:'1.1-1' }} h</td>
-              <td>
-                <app-dropdown *ngIf="auth.canWrite; else roSubStatusTpl" class="form-control sim-compact-dd" [ngModel]="sub.status" (ngModelChange)="changeSubsystemStatus(sub, $event)">
-                  <app-dropdown-option value="NOMINAL">Nominal</app-dropdown-option>
-                  <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
-                  <app-dropdown-option value="FAULT">Fault</app-dropdown-option>
-                  <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
-                </app-dropdown>
-                <ng-template #roSubStatusTpl>
-                  <span class="badge" [style.background]="subStatusMeta(sub.status).bg" [style.color]="subStatusMeta(sub.status).color">
-                    {{ subStatusMeta(sub.status).label }}
-                  </span>
-                </ng-template>
-              </td>
-              <td *ngIf="auth.canWrite">
-                <div class="sim-row-btns">
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditSubsystem(sub)" title="Edit">
-                    <span class="btn-icon">edit</span>
-                  </button>
-                  <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="deleteSubsystem(sub)" title="Delete">
-                    <span class="btn-icon" style="color:#DC2626">delete</span>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- TAB 3: QTG & Qualification -->
-    <div *ngIf="activeTab === 'qtg'" class="card sim-panel">
-      <div class="card-header sim-panel-head">
-        <div>
-          <h3>QTG Compliance &amp; Quarterly Qualification</h3>
-          <p class="card-sub">Quarterly Objective Test Guide verification required for EASA / FAA Level D retention.</p>
-        </div>
-        <div class="sim-row-btns" *ngIf="auth.canWrite">
-          <button
-            *ngIf="auth.canManage"
-            type="button"
-            class="btn btn-secondary btn-sm"
-            [disabled]="cloningQtg"
-            (click)="cloneQtgToNextYear()"
-            title="Clone existing QTG tests into next calendar year as PENDING">
-            <span class="btn-icon">content_copy</span> {{ cloningQtg ? 'Cloning…' : ('Clone to ' + cloneTargetYear) }}
-          </button>
-          <button type="button" class="btn btn-primary btn-sm" (click)="showQtgForm = !showQtgForm">
-            <span class="btn-icon">add</span> Add QTG Test
-          </button>
-        </div>
-      </div>
-
-      <div class="qtg-quarter-strip sim-num">
-        <button *ngFor="let q of (['Q1','Q2','Q3','Q4'] )"
+      <!-- Fleet Benchmark Strip: e.g. Camera PSU (PoE) 14 / 16 Test Places -->
+      <div class="fleet-bench-bar" *ngIf="fleetBenchmarks.length > 0">
+        <div class="bench-title">Fleet-wide Replaced Components ({{ stationKindLabel(d.station_kind) }}s):</div>
+        <div class="bench-pills">
+          <div class="bench-chip sim-num" *ngFor="let b of fleetBenchmarks" [class.is-missing]="!b.onThisStation">
+            <strong>{{ b.stat.component_name }}</strong>
+            <span class="bench-ratio">{{ b.stat.stations_replaced_count }} / {{ b.stat.total_stations_in_scope }}</span>
+            <span *ngIf="b.onThisStation" class="bench-status is-done">
+              On this unit · {{ b.onThisStation.component_hours?.effective_power_on_hours ?? 0 }}h ({{ formatElapsedSince(b.onThisStation) }})
+            </span>
+            <ng-container *ngIf="!b.onThisStation">
+              <span class="bench-status is-orig">Original</span>
+              <button
+                *ngIf="auth.canWrite"
                 type="button"
-                class="qtg-q-card"
-                [class.active]="qtgFilterQuarter === q"
-                (click)="qtgFilterQuarter = (qtgFilterQuarter === q ? '' : q)">
-          <span class="qtg-q-name">{{ q }}</span>
-          <span class="qtg-q-val">{{ quarterSummary($any(q)).done }} / {{ quarterSummary($any(q)).total }}</span>
-        </button>
-      </div>
-
-      <div class="sim-inline-form" *ngIf="auth.canWrite && showQtgForm">
-        <div class="sim-inline-grid">
-          <div class="form-group">
-            <label class="form-label">QTG Test Code *</label>
-            <input class="form-control sim-num" [(ngModel)]="qtgForm.test_code" placeholder="QTG-1.B.2">
+                class="bench-quick-btn"
+                (click)="openLogReplacement({ name: b.stat.component_name, subsystem_code: $any(b.stat.subsystem_code), partNumber: b.stat.stations_replaced[0]?.part_number || '' })">
+                + Log here
+              </button>
+            </ng-container>
           </div>
-          <div class="form-group">
-            <label class="form-label">Title *</label>
-            <input class="form-control" [(ngModel)]="qtgForm.title" placeholder="Climb Performance All Engines">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Quarter</label>
-            <app-dropdown class="form-control" [(ngModel)]="qtgForm.quarter">
-              <app-dropdown-option value="Q1">Q1</app-dropdown-option>
-              <app-dropdown-option value="Q2">Q2</app-dropdown-option>
-              <app-dropdown-option value="Q3">Q3</app-dropdown-option>
-              <app-dropdown-option value="Q4">Q4</app-dropdown-option>
-            </app-dropdown>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Category</label>
-            <app-dropdown class="form-control" [(ngModel)]="qtgForm.category">
-              <app-dropdown-option value="PERFORMANCE">Performance</app-dropdown-option>
-              <app-dropdown-option value="HANDLING">Handling Qualities</app-dropdown-option>
-              <app-dropdown-option value="MOTION_CUEING">Motion Cueing</app-dropdown-option>
-              <app-dropdown-option value="VISUAL_SYSTEM">Visual System</app-dropdown-option>
-              <app-dropdown-option value="SOUND">Sound</app-dropdown-option>
-              <app-dropdown-option value="IOS_NAV">IOS / Nav</app-dropdown-option>
-            </app-dropdown>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Status</label>
-            <app-dropdown class="form-control" [(ngModel)]="qtgForm.status">
-              <app-dropdown-option value="PENDING">Pending</app-dropdown-option>
-              <app-dropdown-option value="PASSED">Passed</app-dropdown-option>
-              <app-dropdown-option value="TOLERANCE_WARN">Tolerance Warn</app-dropdown-option>
-              <app-dropdown-option value="FAILED">Failed</app-dropdown-option>
-            </app-dropdown>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Measured Delta / Note</label>
-            <input class="form-control sim-num" [(ngModel)]="qtgForm.measured_delta" placeholder="±1.1 kt nominal">
-          </div>
-        </div>
-        <div class="sim-inline-actions">
-          <button type="button" class="btn btn-ghost btn-sm" (click)="showQtgForm = false">Cancel</button>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="savingQtg" (click)="saveQtgRecord()">
-            {{ savingQtg ? 'Saving…' : 'Save QTG Test' }}
-          </button>
         </div>
       </div>
 
-      <div class="table-container">
-        <table class="data-table">
-          <thead>
-            <tr>
-              <th>Code</th>
-              <th>Test Title</th>
-              <th>Quarter</th>
-              <th>Delta / Measured</th>
-              <th>Status</th>
-              <th *ngIf="auth.canWrite">Quick Sign-off</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let q of filteredQtg">
-              <td class="sim-num font-bold">{{ q.test_code }}</td>
-              <td>
-                <div class="font-bold text-sm">{{ q.title }}</div>
-                <div class="text-xs text-muted">{{ q.category }} · {{ q.mode }}</div>
-              </td>
-              <td class="sim-num font-bold">{{ q.quarter }} {{ q.year }}</td>
-              <td class="sim-num text-sm">{{ q.measured_delta || '—' }}</td>
-              <td>
-                <span class="badge" [style.background]="qtgStatusMeta(q.status).bg" [style.color]="qtgStatusMeta(q.status).color">
-                  {{ qtgStatusMeta(q.status).label }}
-                </span>
-              </td>
-              <td *ngIf="auth.canWrite">
-                <div class="sim-row-btns">
-                  <button type="button" class="btn btn-secondary btn-sm" (click)="setQtgStatus(q, 'PASSED')">Pass</button>
-                  <button type="button" class="btn btn-ghost btn-sm" (click)="setQtgStatus(q, 'TOLERANCE_WARN')">Warn</button>
-                  <button type="button" class="btn btn-ghost btn-sm" style="color:#DC2626" (click)="setQtgStatus(q, 'FAILED')">Fail</button>
-                  <button
-                    *ngIf="q.status === 'FAILED'"
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    style="color:#B91C1C;border-color:#FCA5A5;background:#FEF2F2"
-                    (click)="openWoFromFailedQtg(q)"
-                    title="Open a Corrective Maintenance Work Order for this QTG failure">
-                    <span class="btn-icon">build_circle</span> Open WO
-                  </button>
-                  <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="deleteQtgRecord(q)">
-                    <span class="btn-icon" style="color:#DC2626">delete</span>
-                  </button>
-                </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
+      <!-- Elevated Polished Replacement Card Form -->
+      <div class="sim-inline-form" *ngIf="auth.canWrite && showSubForm">
+        <div class="sim-repl-card">
+          <div class="repl-card-head">
+            <div class="repl-card-title-wrap">
+              <span class="mat-i">{{ editingSub ? 'edit_note' : 'swap_horiz' }}</span>
+              <div>
+                <h4>{{ editingSub ? ('Edit Component · ' + editingSub.name) : ('Replace Part · ' + d.code) }}</h4>
+                <p>Select from Warehouse or type manually to auto-fill P/N, category and serial numbers.</p>
+              </div>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="showSubForm = false" title="Close form">
+              <span class="btn-icon">close</span>
+            </button>
+          </div>
 
-    <!-- TAB 4: Snags (DRs) & Maintenance -->
-    <div *ngIf="activeTab === 'maintenance'" class="card sim-panel">
-      <div class="card-header sim-panel-head">
-        <div>
-          <h3>Discrepancy Reports (Snags) &amp; Work Orders</h3>
-          <p class="card-sub">Hardware/software anomalies linked to {{ d.code }} ({{ d.bay_code }}).</p>
-        </div>
-        <div class="sim-row-btns">
-          <a class="btn btn-secondary btn-sm" routerLink="/maintenance" [queryParams]="{ simulatorId: d.id }">Open in Maintenance</a>
-          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary btn-sm" (click)="showSnagForm = !showSnagForm">
-            <span class="btn-icon">report_problem</span> Log Simulator DR
-          </button>
+          <!-- Warehouse Spare Picker Bar -->
+          <div class="repl-warehouse-bar">
+            <div class="repl-wh-label">
+              <span class="mat-i">inventory_2</span>
+              <span>Warehouse Spare</span>
+            </div>
+            <div class="repl-wh-control">
+              <app-dropdown
+                class="form-control sim-nowrap-dd"
+                [ngModel]="subForm.warehouse_item_id"
+                (ngModelChange)="onWarehouseItemSelected($event)"
+                [searchable]="true"
+                searchPlaceholder="Search warehouse spare by Name, P/N, SKU, or S/N…"
+                placeholder="— Select from Warehouse (auto-fills fields) —">
+                <app-dropdown-option [ngValue]="null">— Manual Entry / Not linked to Warehouse —</app-dropdown-option>
+                <app-dropdown-option
+                  *ngFor="let w of warehouseItems"
+                  [ngValue]="w.id"
+                  [searchText]="(w.name || '') + ' ' + (w.part_number || '') + ' ' + (w.sku || '') + ' ' + (w.serial_number || '')">
+                  {{ w.name }} · P/N: {{ w.part_number || w.sku }}{{ w.serial_number ? (' · S/N: ' + w.serial_number) : '' }} ({{ w.quantity }} {{ w.unit || 'pcs' }})
+                </app-dropdown-option>
+              </app-dropdown>
+            </div>
+            <span class="wh-avail-pill sim-num" *ngIf="selectedWarehouseItem as wh" [class.is-empty]="(wh.quantity || 0) <= 0">
+              {{ wh.quantity }} {{ wh.unit || 'pcs' }} in stock
+            </span>
+            <label class="wh-deduct-check" *ngIf="!editingSub && selectedWarehouseItem && (selectedWarehouseItem.quantity || 0) > 0">
+              <input type="checkbox" [(ngModel)]="subForm.deduct_stock" />
+              <span>Deduct 1 from stock</span>
+            </label>
+          </div>
+
+          <!-- Balanced 3-Column Fields Grid -->
+          <div class="sim-repl-grid">
+            <div class="form-group">
+              <label class="form-label">Component Name *</label>
+              <app-dropdown
+                class="form-control sim-nowrap-dd"
+                [ngModel]="subForm.name"
+                (ngModelChange)="onComponentNameSelected($event)"
+                [searchable]="true"
+                [creatable]="true"
+                createLabel="Add component"
+                createPlaceholder="e.g. Camera PSU (PoE)"
+                searchPlaceholder="Select or type component…"
+                (createOption)="onCreateKnownComponentName($event)"
+                placeholder="e.g. Camera PSU (PoE)">
+                <app-dropdown-option *ngFor="let cname of knownComponentNames" [value]="cname">{{ cname }}</app-dropdown-option>
+              </app-dropdown>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Part Number (P/N)</label>
+              <app-dropdown
+                class="form-control sim-nowrap-dd sim-num"
+                [ngModel]="subForm.part_number"
+                (ngModelChange)="onPartNumberSelectedOrTyped($event)"
+                [searchable]="true"
+                [creatable]="true"
+                createLabel="Use Part Number"
+                createPlaceholder="e.g. POE-48V-60W"
+                searchPlaceholder="Select or type P/N…"
+                (createOption)="onCreatePartNumber($event)"
+                placeholder="— Select or type P/N —">
+                <app-dropdown-option [value]="''">— None —</app-dropdown-option>
+                <app-dropdown-option *ngFor="let pn of knownPartNumbers" [value]="pn">{{ pn }}</app-dropdown-option>
+              </app-dropdown>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Category</label>
+              <app-dropdown class="form-control sim-nowrap-dd" [(ngModel)]="subForm.subsystem_code">
+                <app-dropdown-option *ngFor="let o of subsystemOptions" [value]="o.code">{{ o.label }}</app-dropdown-option>
+              </app-dropdown>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Replacement Date &amp; Time *</label>
+              <app-datetime-picker
+                class="form-control"
+                mode="datetime"
+                [minuteStep]="1"
+                [clearable]="false"
+                [(ngModel)]="subForm.installed_date"
+                placeholder="Select date & time">
+              </app-datetime-picker>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Removed S/N (Old)</label>
+              <input class="form-control sim-num" [(ngModel)]="subForm.previous_serial_number" placeholder="Faulty / removed S/N">
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Installed S/N (New)</label>
+              <input class="form-control sim-num" [(ngModel)]="subForm.serial_number" placeholder="New installed S/N">
+            </div>
+
+            <div class="form-group" [class.span-2]="editingSub" [class.span-full]="!editingSub">
+              <label class="form-label">Reason / Technical Note</label>
+              <input class="form-control" [(ngModel)]="subForm.notes" placeholder="e.g. Replaced failed camera PSU with PoE injector unit">
+            </div>
+
+            <div class="form-group" *ngIf="editingSub">
+              <label class="form-label">Health Status</label>
+              <app-dropdown class="form-control sim-nowrap-dd" [(ngModel)]="subForm.status">
+                <app-dropdown-option value="NOMINAL">Nominal</app-dropdown-option>
+                <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
+                <app-dropdown-option value="FAULT">Fault</app-dropdown-option>
+                <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
+              </app-dropdown>
+            </div>
+          </div>
+
+          <div class="repl-card-footer">
+            <span class="repl-sync-hint" *ngIf="!editingSub">
+              <span class="mat-i">auto_awesome</span>
+              Creates 1 Maintenance Work Order &amp; starts exact component hours from the selected date &amp; time.
+            </span>
+            <span class="repl-sync-hint" *ngIf="editingSub">
+              Updating timestamp recalculates accumulated power &amp; testing hours automatically.
+            </span>
+            <div class="repl-footer-btns">
+              <button type="button" class="btn btn-ghost btn-sm" (click)="showSubForm = false">Cancel</button>
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="savingSub || !subForm.name.trim()" (click)="saveSubsystem()">
+                {{ savingSub ? 'Saving…' : (editingSub ? 'Update Component' : 'Save Replacement') }}
+              </button>
+            </div>
+          </div>
         </div>
       </div>
 
-      <div class="sim-inline-form" *ngIf="auth.canWrite && showSnagForm">
-        <div class="sim-inline-grid">
-          <div class="form-group">
-            <label class="form-label">DR Summary *</label>
-            <input class="form-control" [(ngModel)]="snagForm.title" placeholder="e.g. Visual Ch.2 edge blend drift">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Affected Subsystem</label>
-            <app-dropdown class="form-control" [(ngModel)]="snagForm.subsystem_code">
-              <app-dropdown-option *ngFor="let o of subsystemOptions" [value]="o.code">{{ o.label }}</app-dropdown-option>
-            </app-dropdown>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Severity</label>
-            <app-dropdown class="form-control" [(ngModel)]="snagForm.severity">
-              <app-dropdown-option value="MINOR">Minor (No Impact)</app-dropdown-option>
-              <app-dropdown-option value="DEGRADED">Degraded (MEL)</app-dropdown-option>
-              <app-dropdown-option value="AOG">AOG (Bay Down)</app-dropdown-option>
-            </app-dropdown>
-          </div>
-          <div class="form-group">
-            <label class="form-label">Lost Training Hours</label>
-            <input type="number" class="form-control sim-num" [(ngModel)]="snagForm.lost_training_hours" min="0" step="0.25">
-          </div>
-        </div>
-        <div class="form-group" style="margin-top:8px">
-          <label class="form-label">Technical Description *</label>
-          <textarea class="form-control" rows="2" [(ngModel)]="snagForm.description" placeholder="Detailed symptoms, fault codes, or instructor observations…"></textarea>
-        </div>
-        <div class="sim-inline-actions">
-          <button type="button" class="btn btn-ghost btn-sm" (click)="showSnagForm = false">Cancel</button>
-          <button type="button" class="btn btn-primary btn-sm" [disabled]="savingSnag" (click)="saveSnag()">
-            {{ savingSnag ? 'Submitting…' : 'Submit DR Work Order' }}
-          </button>
-        </div>
-      </div>
-
-      <div class="empty-state" *ngIf="!d.maintenanceRecords?.length">
+      <div class="empty-state" *ngIf="replacedSubsystems.length === 0">
         <span class="empty-icon">verified</span>
-        <h3>Clean snag log on {{ d.bay_code }}</h3>
-        <p>No discrepancy reports or maintenance records recorded for this simulator.</p>
+        <h3>All components are original from delivery</h3>
+        <p>No component replacements have been logged on {{ d.code }} yet.</p>
       </div>
 
-      <div class="table-container" *ngIf="d.maintenanceRecords?.length">
+      <div class="empty-state" *ngIf="replacedSubsystems.length > 0 && filteredReplacedSubsystems.length === 0">
+        <span class="empty-icon">search_off</span>
+        <h3>No matching components</h3>
+        <p>No replaced component on {{ d.code }} matches "{{ componentSearchQuery }}".</p>
+      </div>
+
+      <div class="table-container" *ngIf="filteredReplacedSubsystems.length > 0">
         <table class="data-table">
           <thead>
             <tr>
-              <th>Title &amp; Subsystem</th>
-              <th>Severity</th>
+              <th>Replaced Component</th>
+              <th>Installed</th>
+              <th>P/N &amp; Serial Swap</th>
+              <th>Component Hours ({{ powerScheduleShortLabel }})</th>
               <th>Status</th>
-              <th>Lost Hrs</th>
-              <th>Scheduled</th>
+              <th>Actions</th>
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let m of d.maintenanceRecords">
-              <td>
-                <div class="font-bold text-sm">
-                  {{ m.title }}
-                  <span *ngIf="m.mel_category && m.mel_category !== 'NONE'" class="mel-inline-pill">{{ m.mel_category }}</span>
-                </div>
-                <div class="text-xs text-muted sim-num">
-                  {{ m.subsystem_code || m.type }}
-                  <ng-container *ngIf="m.part_number"> · P/N {{ m.part_number }}</ng-container>
-                  <ng-container *ngIf="m.broken_serial_number || m.new_serial_number">
-                    · S/N {{ m.broken_serial_number || '—' }} &rarr; {{ m.new_serial_number || '—' }}
-                  </ng-container>
-                  <a *ngIf="m.wikiArticle" class="mel-sop-inline" [routerLink]="['/wiki']" [queryParams]="{ slug: m.wikiArticle.slug }">
-                    · SOP: {{ m.wikiArticle.title }}
-                  </a>
-                </div>
-              </td>
-              <td>
-                <span class="badge" [ngClass]="m.severity === 'AOG' ? 'badge-cancelled' : (m.severity === 'DEGRADED' ? 'badge-on-hold' : 'badge-in-progress')">
-                  {{ m.severity || 'MINOR' }}
-                </span>
-              </td>
-              <td class="text-sm font-bold">{{ m.status }}</td>
-              <td class="sim-num text-sm">{{ m.lost_training_hours || 0 }} h</td>
-              <td class="sim-num text-sm">{{ m.scheduled_date | date:'dd MMM, HH:mm' }}</td>
-            </tr>
+            <ng-container *ngFor="let sub of filteredReplacedSubsystems">
+              <tr>
+                <td>
+                  <div class="sub-name-cell">
+                    <span class="mat-i sub-ic">{{ subMeta(sub.subsystem_code).icon }}</span>
+                    <div>
+                      <div class="font-bold">
+                        {{ sub.name }}
+                        <span class="rep-new-pill" *ngIf="sub.is_recent">NEW</span>
+                        <span class="rep-cnt-pill sim-num" *ngIf="(sub.replacement_count || 1) > 1">×{{ sub.replacement_count }}</span>
+                      </div>
+                      <div class="text-xs text-muted">
+                        {{ subMeta(sub.subsystem_code).label }}
+                        <ng-container *ngIf="sub.replacement_reason"> · {{ sub.replacement_reason }}</ng-container>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+                <td class="sim-num text-sm">
+                  <div>{{ (sub.installed_at || sub.last_calibrated_at) ? ((sub.installed_at || sub.last_calibrated_at) | date:'dd MMM yyyy · HH:mm') : '—' }}</div>
+                  <div class="text-xs text-muted">{{ formatElapsedSince(sub) }}</div>
+                </td>
+                <td class="sim-num text-sm">
+                  <div>{{ sub.part_number || '—' }}</div>
+                  <div class="text-xs text-muted" *ngIf="sub.previous_serial_number || sub.serial_number">
+                    {{ sub.previous_serial_number || 'Orig' }} &rarr; <strong>{{ sub.serial_number || '—' }}</strong>
+                  </div>
+                </td>
+                <td class="sim-num text-sm">
+                  <div><strong>{{ sub.component_hours?.effective_power_on_hours ?? 0 }} h</strong> power-on</div>
+                  <div class="text-xs text-muted">{{ sub.component_hours?.testing_hours ?? 0 }} h actual testing</div>
+                </td>
+                <td>
+                  <app-dropdown *ngIf="auth.canWrite; else roSubStatusTpl" class="form-control sim-compact-dd" [ngModel]="sub.status" (ngModelChange)="changeSubsystemStatus(sub, $event)">
+                    <app-dropdown-option value="NOMINAL">Nominal</app-dropdown-option>
+                    <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
+                    <app-dropdown-option value="FAULT">Fault</app-dropdown-option>
+                    <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
+                  </app-dropdown>
+                  <ng-template #roSubStatusTpl>
+                    <span class="badge" [style.background]="subStatusMeta(sub.status).bg" [style.color]="subStatusMeta(sub.status).color">
+                      {{ subStatusMeta(sub.status).label }}
+                    </span>
+                  </ng-template>
+                </td>
+                <td>
+                  <div class="sim-row-btns">
+                    <button
+                      type="button"
+                      class="btn btn-secondary btn-sm sim-hist-btn sim-num"
+                      [class.active]="isSubHistoryExpanded(sub.id)"
+                      (click)="toggleSubHistory(sub.id)"
+                      title="Show replacement history & serial timeline for this component">
+                      <span class="btn-icon">history</span>
+                      History<ng-container *ngIf="(sub.history?.length || sub.replacement_count || 1) > 1"> ({{ sub.history?.length || sub.replacement_count }})</ng-container>
+                    </button>
+                    <button
+                      *ngIf="auth.canWrite"
+                      type="button"
+                      class="btn btn-secondary btn-sm"
+                      (click)="openReplaceAgain(sub)"
+                      title="Log another replacement for this component">
+                      Replace
+                    </button>
+                    <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditSubsystem(sub)" title="Edit">
+                      <span class="btn-icon">edit</span>
+                    </button>
+                    <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="deleteSubsystem(sub)" title="Delete">
+                      <span class="btn-icon" style="color:#DC2626">delete</span>
+                    </button>
+                  </div>
+                </td>
+              </tr>
+
+              <!-- Expandable Per-Component Replacement History Row -->
+              <tr class="sub-history-row" *ngIf="isSubHistoryExpanded(sub.id)">
+                <td colspan="6">
+                  <div class="sub-history-panel">
+                    <div class="sub-history-head">
+                      <span class="mat-i">timeline</span>
+                      <strong>{{ sub.name }} · Replacement History ({{ subHistoryEntries(sub).length }})</strong>
+                      <span class="text-xs text-muted sim-num">Current P/N: {{ sub.part_number || '—' }} · Current S/N: {{ sub.serial_number || '—' }}</span>
+                    </div>
+                    <div class="sub-history-timeline">
+                      <div class="sub-hist-item" *ngFor="let h of subHistoryEntries(sub); let i = index" [class.is-current]="h.is_current">
+                        <div class="hist-badge-col sim-num">
+                          <span class="hist-step-pill" [class.current]="h.is_current">
+                            {{ h.is_current ? 'CURRENT' : '#' + (subHistoryEntries(sub).length - i) }}
+                          </span>
+                        </div>
+                        <div class="hist-body">
+                          <div class="hist-top sim-num">
+                            <span class="hist-date">{{ h.replaced_at ? (h.replaced_at | date:'dd MMM yyyy · HH:mm') : '—' }}</span>
+                            <span class="hist-sn" *ngIf="h.previous_serial_number || h.serial_number">
+                              S/N: {{ h.previous_serial_number || 'Orig' }} &rarr; <strong>{{ h.serial_number || '—' }}</strong>
+                            </span>
+                            <span class="hist-pn" *ngIf="h.part_number">P/N: {{ h.part_number }}</span>
+                            <span class="hist-runtime">
+                              {{ h.is_current ? 'Running' : 'Lasted' }}: <strong>{{ h.runtime_hours | number:'1.0-1' }} h</strong>
+                            </span>
+                          </div>
+                          <div class="hist-meta">
+                            <span>{{ h.title }}</span>
+                            <ng-container *ngIf="h.notes && h.notes !== h.title"> · {{ h.notes }}</ng-container>
+                            <ng-container *ngIf="h.technician_name"> · By {{ h.technician_name }}</ng-container>
+                          </div>
+                        </div>
+                        <a *ngIf="h.maintenance_id"
+                           class="btn btn-secondary btn-sm sim-num"
+                           routerLink="/maintenance"
+                           [queryParams]="{ recordId: h.maintenance_id }">
+                          WO #{{ h.maintenance_id }}
+                        </a>
+                      </div>
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            </ng-container>
           </tbody>
         </table>
-      </div>
-    </div>
-
-    <!-- TAB 5: Sorties & Compatible Warehouse Spares -->
-    <div *ngIf="activeTab === 'sorties'" class="sim-tab-grid">
-      <div class="card sim-panel">
-        <div class="card-header sim-panel-head">
-          <div>
-            <h3>Recent &amp; Upcoming Sorties ({{ d.sorties?.length ?? 0 }})</h3>
-            <p class="card-sub">Flight training slots assigned specifically to {{ d.bay_code }}.</p>
-          </div>
-          <a *ngIf="auth.canWrite && schedulingModeOf(d) === 'SORTIES'" class="btn btn-primary btn-sm" routerLink="/operations" [queryParams]="{ action: 'new', simulatorId: d.id }">
-            <span class="btn-icon">add</span> Schedule Sortie
-          </a>
-        </div>
-
-        <div class="empty-state" *ngIf="!d.sorties?.length">
-          <span class="empty-icon">flight_takeoff</span>
-          <h3>No sorties logged yet</h3>
-          <p>{{ schedulingModeOf(d) === 'SHIFTS' ? 'This station is configured in Shifts mode.' : ('Schedule the next training sortie directly in ' + d.bay_code + '.') }}</p>
-        </div>
-
-        <div class="table-container" *ngIf="d.sorties?.length">
-          <table class="data-table">
-            <thead>
-              <tr>
-                <th>Sortie</th>
-                <th>Customer / Crew</th>
-                <th>Slot</th>
-                <th>Status / Outcome</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let s of d.sorties">
-                <td>
-                  <div class="font-bold text-sm sim-num">{{ s.sortie_code || ('#' + s.id) }} · {{ s.title }}</div>
-                  <div class="text-xs text-muted">
-                    {{ s.mission_name || s.type?.name || 'Sortie' }}
-                    <ng-container *ngIf="s.scenario_code"> · {{ s.scenario_code }}</ng-container>
-                  </div>
-                </td>
-                <td class="text-sm">
-                  <div>{{ s.customer_operator || 'Internal' }}</div>
-                  <div class="text-xs text-muted" *ngIf="s.instructor_name || s.pilot_name || s.copilot_name">
-                    <ng-container *ngIf="s.instructor_name">Instr: {{ s.instructor_name }}</ng-container>
-                    <ng-container *ngIf="s.instructor_name && (s.pilot_name || s.copilot_name)"> · </ng-container>
-                    <ng-container *ngIf="s.pilot_name || s.copilot_name">Pilot: {{ s.pilot_name || '' }}{{ s.pilot_name && s.copilot_name ? ' / ' : '' }}{{ s.copilot_name || '' }}</ng-container>
-                  </div>
-                </td>
-                <td class="sim-num text-xs">
-                  <div>{{ s.start_date | date:'dd MMM, HH:mm' }}</div>
-                  <div class="text-muted">{{ s.scheduled_hours || 2 }}h · Lost {{ s.lost_training_minutes || 0 }}m</div>
-                </td>
-                <td>
-                  <span class="badge" [ngClass]="s.status === 'COMPLETED' ? 'badge-completed' : (s.status === 'IN_PROGRESS' ? 'badge-in-progress' : 'badge-planned')">
-                    {{ s.status }}
-                  </span>
-                </td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-
-      <div class="card sim-panel">
-        <div class="card-header sim-panel-head">
-          <div>
-            <h3>Compatible Spares &amp; LRUs ({{ d.compatibleSpares?.length ?? 0 }})</h3>
-            <p class="card-sub">Warehouse items tagged for {{ d.code }} / {{ d.aircraft_type }}.</p>
-          </div>
-          <a class="btn btn-secondary btn-sm" routerLink="/warehouse">Open Warehouse</a>
-        </div>
-
-        <div class="empty-state" *ngIf="!d.compatibleSpares?.length">
-          <span class="empty-icon">inventory_2</span>
-          <h3>No model-tagged spares</h3>
-          <p>Tag compatible models ({{ d.code }}) on Warehouse items to surface them here automatically.</p>
-        </div>
-
-        <div class="spares-list" *ngIf="d.compatibleSpares?.length">
-          <a class="spare-row" *ngFor="let item of d.compatibleSpares" routerLink="/warehouse" [queryParams]="{ search: item.sku }">
-            <div>
-              <div class="font-bold text-sm">{{ item.name }}</div>
-              <div class="text-xs text-muted sim-num">{{ item.sku }} · {{ item.part_classification || 'CONSUMABLE' }}</div>
-            </div>
-            <div class="spare-qty-col sim-num">
-              <span class="badge" [ngClass]="item.quantity <= (item.reorder_point || 0) ? 'badge-cancelled' : 'badge-completed'">
-                {{ item.quantity }} {{ item.unit }}
-              </span>
-              <span class="aog-flag" *ngIf="item.aog_critical">AOG CRITICAL</span>
-            </div>
-          </a>
-        </div>
       </div>
     </div>
 

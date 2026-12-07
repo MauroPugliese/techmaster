@@ -226,6 +226,7 @@ router.get('/movements', parseDateFilter, async (req, res, next) => {
         include: [
           { model: InventoryItem, as: 'item', attributes: ['id', 'sku', 'name', 'unit', 'is_active'], paranoid: false },
           { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'code', 'name'], required: false },
+          { model: MaintenanceRecord, as: 'maintenanceRecord', attributes: ['id', 'title', 'status', 'type', 'simulator_id'], required: false },
           { model: User, as: 'user', attributes: ['id', 'first_name', 'last_name', 'username'] }
         ],
         order: [['movement_date', 'DESC'], ['id', 'DESC']],
@@ -455,7 +456,47 @@ router.get('/', async (req, res, next) => {
       order
     });
 
-    res.json({ success: true, data: { items: rows, total: count } });
+    const itemIds = rows.map(r => Number(r.id)).filter(Boolean);
+    const latestMaintByItem = new Map();
+    if (itemIds.length > 0) {
+      const maintMovements = await StockMovement.findAll({
+        where: {
+          item_id: { [Op.in]: itemIds },
+          maintenance_record_id: { [Op.ne]: null }
+        },
+        include: [
+          { model: MaintenanceRecord, as: 'maintenanceRecord', attributes: ['id', 'title', 'status', 'type'], required: false },
+          { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'code', 'name'], required: false }
+        ],
+        order: [['movement_date', 'DESC'], ['id', 'DESC']]
+      });
+      for (const mv of maintMovements) {
+        const iid = Number(mv.item_id);
+        if (latestMaintByItem.has(iid)) continue;
+        latestMaintByItem.set(iid, {
+          id: Number(mv.id),
+          maintenance_record_id: Number(mv.maintenance_record_id),
+          maintenance_title: mv.maintenanceRecord?.title || null,
+          maintenance_status: mv.maintenanceRecord?.status || null,
+          simulator_id: mv.simulator_id ? Number(mv.simulator_id) : null,
+          simulator_bay_code: mv.simulator?.bay_code || null,
+          simulator_code: mv.simulator?.code || null,
+          movement_date: mv.movement_date,
+          quantity: mv.quantity,
+          reference: mv.reference || null
+        });
+      }
+    }
+
+    const enrichedItems = rows.map(r => {
+      const plain = r.get({ plain: true });
+      return {
+        ...plain,
+        last_maintenance_movement: latestMaintByItem.get(Number(plain.id)) || null
+      };
+    });
+
+    res.json({ success: true, data: { items: enrichedItems, total: count } });
   } catch (err) { next(err); }
 });
 
@@ -749,6 +790,7 @@ router.get('/:id/movements', validateIdParam, parseDateFilter, async (req, res, 
       limit,
       include: [
         { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'code', 'name'], required: false },
+        { model: MaintenanceRecord, as: 'maintenanceRecord', attributes: ['id', 'title', 'status', 'type', 'simulator_id'], required: false },
         { model: User, as: 'user', attributes: ['id', 'first_name', 'last_name', 'username'] }
       ]
     });

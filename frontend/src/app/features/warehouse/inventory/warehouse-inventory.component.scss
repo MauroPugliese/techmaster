@@ -27,52 +27,31 @@
   display: flex;
   align-items: center;
   gap: 6px;
+}
+
+.wh-item-subline {
+  display: flex;
+  align-items: center;
+  gap: 6px;
   flex-wrap: wrap;
 }
 
-.wh-aog-badge {
+.wh-wo-link {
   display: inline-flex;
   align-items: center;
   padding: 1px 6px;
-  border-radius: 5px;
-  background: #dc2626;
-  color: #fff;
-  font-size: 0.65rem;
-  font-weight: 800;
-  letter-spacing: 0.03em;
-}
-
-.wh-cls-pill {
-  display: inline-flex;
-  align-items: center;
-  padding: 1px 6px;
-  border-radius: 5px;
-  background: #eff6ff;
-  border: 1px solid #bfdbfe;
-  color: #1d4ed8;
-  font-size: 0.65rem;
-  font-weight: 700;
-
-  &.is-tool {
-    background: #f0fdf4;
-    border-color: #bbf7d0;
-    color: #15803d;
-  }
-}
-
-.wh-us-tag {
-  color: #b45309;
-  font-weight: 600;
-}
-
-.wh-compat-chip {
-  display: inline-flex;
-  align-items: center;
-  margin-left: 5px;
-  padding: 1px 5px;
   border-radius: 4px;
-  background: #f1f5f9;
-  color: #334155;
-  font-size: 0.67rem;
-  font-weight: 600;
+  background: #fef3c7;
+  color: #92400e;
+  border: 1px solid #fcd34d;
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-decoration: none;
+  transition: var(--transition);
+
+  &:hover {
+    background: #fde68a;
+    border-color: #f59e0b;
+    color: #78350f;
+  }
 }

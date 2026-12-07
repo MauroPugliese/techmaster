@@ -10,7 +10,7 @@ import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
-import { ApiService, AuthService, SocketService, UiCustomizationService, UiSectionPreferences } from '../../core/services/services';
+import { ApiService, AuthService, SocketService, ToastService, UiCustomizationService, UiSectionPreferences } from '../../core/services/services';
 import {
   Asset,
   AssetCategory,
@@ -63,12 +63,14 @@ export class MaintenanceComponent implements OnInit, OnDestroy {
   externalSearch = '';
   externalSimulatorId: number | null = null;
   private actionHandled = false;
+  private openedRecordId: number | null = null;
 
   constructor(
     public auth: AuthService,
     private api: ApiService,
     private socketService: SocketService,
     private uiCustomization: UiCustomizationService,
+    private toast: ToastService,
     private route: ActivatedRoute,
     private router: Router,
     private cdr: ChangeDetectorRef
@@ -105,6 +107,15 @@ export class MaintenanceComponent implements OnInit, OnDestroy {
         this.externalSearch = String(qp['search'] || '');
       } else {
         this.externalSearch = '';
+      }
+      const rawRecId = qp['recordId'];
+      const recId = rawRecId ? Number(rawRecId) : null;
+      if (!recId || !Number.isInteger(recId) || recId <= 0) {
+        this.openedRecordId = null;
+      } else if (recId !== this.openedRecordId) {
+        this.openedRecordId = recId;
+        this.activeTab = 'work-orders';
+        this.openWorkOrderById(recId);
       }
       if (qp['action'] !== 'new') {
         this.actionHandled = false;
@@ -148,6 +159,36 @@ export class MaintenanceComponent implements OnInit, OnDestroy {
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  private openWorkOrderById(id: number): void {
+    this.api.get<any>(`/maintenance/${id}`).pipe(takeUntil(this.destroy$)).subscribe({
+      next: res => {
+        if (res?.data) {
+          setTimeout(() => {
+            this.modals?.openDetailModal(res.data);
+            this.cdr.markForCheck();
+          }, 0);
+        } else {
+          this.toast.warning(`Maintenance WO #${id} not found.`);
+        }
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { recordId: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true
+        });
+      },
+      error: () => {
+        this.toast.warning(`Maintenance WO #${id} not found.`);
+        this.router.navigate([], {
+          relativeTo: this.route,
+          queryParams: { recordId: null },
+          queryParamsHandling: 'merge',
+          replaceUrl: true
+        });
+      }
+    });
   }
 
   loadReferenceData(): void {

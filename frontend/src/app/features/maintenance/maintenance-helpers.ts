@@ -5,6 +5,7 @@ import {
   Priority,
   RepeatTaskType
 } from '../../core/models/interfaces';
+import { CurrencyCode, formatCurrencyAmount } from '../../shared/utils/currency.util';
 
 const OPEN_STATUSES = new Set<MaintenanceStatus>(['SCHEDULED', 'IN_PROGRESS', 'DEFERRED']);
 
@@ -52,11 +53,8 @@ export function combineDowntimeHours(hours: number | null | undefined, minutes: 
   return Number((totalMinutes / 60).toFixed(2));
 }
 
-export function formatMoney(value: number | string | null | undefined): string {
-  if (value === null || value === undefined || value === '') return '—';
-  const num = Number(value);
-  if (!Number.isFinite(num)) return '—';
-  return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function formatMoney(value: number | string | null | undefined, currency?: CurrencyCode | string | null): string {
+  return formatCurrencyAmount(value, currency);
 }
 
 export function isMaintenanceOverdue(record: Partial<MaintenanceRecord> | null | undefined): boolean {

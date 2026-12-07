@@ -31,18 +31,18 @@
         </div>
 
         <div class="form-group">
-          <label class="form-label">Flight Simulator Bay</label>
+          <label class="form-label">Test Device</label>
           <app-dropdown class="form-control"
                         [(ngModel)]="recordForm.simulator_id"
                         [searchable]="true"
                         [creatable]="auth.canManage"
-                        searchPlaceholder="Search bay code, name, or aircraft…"
-                        createLabel="Create new simulator bay"
-                        createPlaceholder="e.g. BAY-09 · A320 FFS"
+                        searchPlaceholder="Search device code, name, or type…"
+                        createLabel="Create new test device"
+                        createPlaceholder="e.g. TP-09 · Test Place"
                         (createOption)="quickCreateSimulator($event)"
-                        placeholder="— Select FSTD Bay —">
+                        placeholder="— Select Test Device —">
             <app-dropdown-option [ngValue]="null">— None / Facility Asset —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let s of simulators"
+            <app-dropdown-option *ngFor="let s of testDevices"
                                  [ngValue]="s.id"
                                  [searchText]="(s.bay_code || '') + ' ' + (s.code || '') + ' ' + (s.name || '') + ' ' + (s.aircraft_type || '')">
               {{s.bay_code}} · {{s.code}} ({{s.aircraft_type}})
@@ -182,25 +182,47 @@
                 </button>
               </div>
 
-              <!-- Auto-populated Part Number, Broken Serial Number & New Serial Number -->
+              <!-- Replaced Component & P/N / Serial Numbers (clean 2x2 grid) -->
               <div class="mnt-serial-grid">
+                <div class="form-group">
+                  <label class="form-label">Replaced Component Name <span class="text-muted">(auto-tracks)</span></label>
+                  <app-dropdown class="form-control"
+                                [(ngModel)]="recordForm.component_name"
+                                [searchable]="true"
+                                [creatable]="true"
+                                searchPlaceholder="Search or type replaced component (e.g. Camera PSU (PoE))…"
+                                createLabel="Track component"
+                                createPlaceholder="e.g. Camera PSU (PoE)"
+                                (createOption)="onCreateComponentName($event)"
+                                placeholder="— Optional: select or type component —">
+                    <app-dropdown-option [ngValue]="''">— None (do not log replacement) —</app-dropdown-option>
+                    <app-dropdown-option *ngFor="let cName of knownComponentNames"
+                                         [ngValue]="cName"
+                                         [searchText]="cName">
+                      {{cName}}
+                    </app-dropdown-option>
+                  </app-dropdown>
+                </div>
+
                 <div class="form-group">
                   <label class="form-label">Part Number (P/N)</label>
                   <input class="form-control mnt-num"
                          [(ngModel)]="recordForm.part_number"
-                         placeholder="Auto-filled from spare part or enter P/N">
+                         placeholder="Auto-filled from spare or enter P/N">
                 </div>
+
                 <div class="form-group">
-                  <label class="form-label">Broken Serial Number (Removed S/N)</label>
+                  <label class="form-label">Broken S/N (Removed)</label>
                   <input class="form-control mnt-num"
                          [(ngModel)]="recordForm.broken_serial_number"
-                         placeholder="Auto-filled from installed LRU / Asset or scan">
+                         placeholder="Auto-filled from installed LRU or scan">
                 </div>
+
                 <div class="form-group">
-                  <label class="form-label">New Serial Number (Installed S/N)</label>
+                  <label class="form-label">New S/N (Installed)</label>
                   <input class="form-control mnt-num"
                          [(ngModel)]="recordForm.new_serial_number"
-                         placeholder="Auto-filled from Warehouse spare or scan">
+                         placeholder="Auto-filled from Warehouse or scan">
                 </div>
               </div>
               <div class="mnt-serial-hint" *ngIf="selectedWarehouseItemId">
@@ -299,55 +321,42 @@
               </div>
 
               <div class="form-group" *ngIf="showFormField('downtime_hours')">
-                <label class="form-label">{{fieldLabel('form','downtime_hours','Downtime Duration')}}</label>
-                <div class="mnt-downtime-inputs">
-                  <div class="mnt-unit-input">
-                    <input type="number" class="form-control" [(ngModel)]="downtimeHoursPart" min="0" placeholder="0">
-                    <span>hrs</span>
-                  </div>
-                  <div class="mnt-unit-input">
-                    <input type="number" class="form-control" [(ngModel)]="downtimeMinutesPart" min="0" max="59" placeholder="0">
-                    <span>min</span>
-                  </div>
-                </div>
-              </div>
-
-              <div class="form-group" *ngIf="showFormField('next_scheduled')">
-                <label class="form-label">{{fieldLabel('form','next_scheduled','Next Scheduled Cycle')}}</label>
-                <app-datetime-picker class="form-control"
-                                     mode="datetime"
-                                     [(ngModel)]="recordForm.next_scheduled"
-                                     placeholder="Optional recurring next date">
-                </app-datetime-picker>
-                <div class="mnt-quick-presets">
-                  <button *ngFor="let p of nextCyclePresets"
-                          type="button"
-                          class="mnt-preset-btn"
-                          (click)="applyNextCyclePreset(p.days)">
-                    {{p.label}}
-                  </button>
-                  <button *ngIf="recordForm.next_scheduled"
-                          type="button"
-                          class="mnt-preset-btn"
-                          (click)="clearNextCycle()">
-                    Clear
-                  </button>
-                </div>
+                <label class="form-label">{{fieldLabel('form','downtime_hours','Downtime Duration (HH:MM)')}}</label>
+                <app-time-picker
+                  class="form-control"
+                  [(ngModel)]="downtimeTime"
+                  [minuteStep]="5"
+                  [allowReset]="true"
+                  [dimZero]="true"
+                  ariaLabel="Downtime Duration">
+                </app-time-picker>
               </div>
 
               <div class="form-group" *ngIf="showFormField('cost')">
                 <label class="form-label">
-                  {{fieldLabel('form','cost','Total Cost ($)')}}
+                  Total Cost ({{recordCurrencySymbol}})
                   <span class="text-muted mnt-num" *ngIf="estimatedPartsCost > 0" style="font-weight:600;margin-left:6px">
-                    (Parts: {{money(estimatedPartsCost)}})
+                    (Parts: {{money(estimatedPartsCost, recordForm.currency)}})
                   </span>
                 </label>
-                <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.cost" min="0" step="0.01" placeholder="Auto = Parts + Labor">
+                <div class="mnt-cost-input-group">
+                  <div class="mnt-currency-switch" role="group" aria-label="Currency">
+                    <button type="button" [class.active]="recordForm.currency === 'EUR'" (click)="setRecordCurrency('EUR')" title="Euro (€)">€</button>
+                    <button type="button" [class.active]="recordForm.currency === 'USD'" (click)="setRecordCurrency('USD')" title="US Dollar ($)">$</button>
+                  </div>
+                  <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.cost" min="0" step="0.01" placeholder="Auto = Parts + Labor">
+                </div>
               </div>
 
               <div class="form-group">
-                <label class="form-label">Labor Cost ($)</label>
-                <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.labor_cost" min="0" step="0.01" placeholder="0.00">
+                <label class="form-label">Labor Cost ({{recordCurrencySymbol}})</label>
+                <div class="mnt-cost-input-group">
+                  <div class="mnt-currency-switch" role="group" aria-label="Currency">
+                    <button type="button" [class.active]="recordForm.currency === 'EUR'" (click)="setRecordCurrency('EUR')" title="Euro (€)">€</button>
+                    <button type="button" [class.active]="recordForm.currency === 'USD'" (click)="setRecordCurrency('USD')" title="US Dollar ($)">$</button>
+                  </div>
+                  <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.labor_cost" min="0" step="0.01" placeholder="0.00">
+                </div>
               </div>
 
               <div class="form-group">
@@ -442,9 +451,10 @@
 
       <div class="detail-grid">
         <div class="detail-field" *ngIf="detailRecord.simulator">
-          <span class="detail-label">Simulator Bay</span>
+          <span class="detail-label">Test Device</span>
           <span class="detail-value mnt-num">{{detailRecord.simulator.bay_code}} · {{detailRecord.simulator.code}}</span>
           <span class="detail-sub" *ngIf="detailRecord.subsystem_code">Subsystem: {{detailRecord.subsystem_code}}</span>
+          <span class="detail-sub" *ngIf="detailRecord.component_name">Component: {{detailRecord.component_name}}</span>
         </div>
 
         <div class="detail-field">
@@ -481,9 +491,9 @@
 
         <div class="detail-field">
           <span class="detail-label">Cost Breakdown</span>
-          <span class="detail-value mnt-num">{{money(detailRecord.cost)}}</span>
+          <span class="detail-value mnt-num">{{money(detailRecord.cost, detailRecord.currency)}}</span>
           <span class="detail-sub mnt-num" *ngIf="detailRecord.parts_cost || detailRecord.labor_cost">
-            Parts: {{money(detailRecord.parts_cost)}} · Labor: {{money(detailRecord.labor_cost)}}
+            Parts: {{money(detailRecord.parts_cost, detailRecord.currency)}} · Labor: {{money(detailRecord.labor_cost, detailRecord.currency)}}
           </span>
         </div>
 

@@ -256,4 +256,11 @@ test('sanitizeInventoryPayload validates LRU/RMA, subsystem, serial number, on_o
 
   const badEta = sanitizeInventoryPayload({ expected_delivery_date: '15/12/2026' }, { isCreate: false });
   assert.match(badEta.error, /YYYY-MM-DD/i);
+
+  const eurRes = sanitizeInventoryPayload({ category_id: 1, sku: 'PSU-POE-01', name: 'PoE PSU', currency: 'usd' }, { isCreate: true });
+  assert.equal(eurRes.error, undefined);
+  assert.equal(eurRes.data.currency, 'USD');
+
+  const badCurr = sanitizeInventoryPayload({ currency: 'GBP' }, { isCreate: false });
+  assert.match(badCurr.error, /EUR or USD/i);
 });

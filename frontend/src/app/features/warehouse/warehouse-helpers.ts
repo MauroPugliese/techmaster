@@ -4,6 +4,7 @@ import {
   StockMovement,
   WarehouseStockStatus
 } from '../../core/models/interfaces';
+import { CurrencyCode, formatCurrencyAmount } from '../../shared/utils/currency.util';
 
 export interface MovementTypeOption {
   value: MovementType;
@@ -100,11 +101,8 @@ export function getItemTotalValue(item: Partial<InventoryItem> | null | undefine
   return Number(((Number(item.quantity) || 0) * cost).toFixed(2));
 }
 
-export function formatMoney(value: number | string | null | undefined): string {
-  if (value === null || value === undefined || value === '') return '—';
-  const num = Number(value);
-  if (!Number.isFinite(num)) return '—';
-  return '$' + num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+export function formatMoney(value: number | string | null | undefined, currency?: CurrencyCode | string | null): string {
+  return formatCurrencyAmount(value, currency);
 }
 
 export function formatMovementDelta(m: StockMovement): string {
@@ -269,4 +267,65 @@ export function printBinLabel(item: InventoryItem): boolean {
   popup.document.write(html);
   popup.document.close();
   return true;
+}
+
+export interface MovementReferenceLink {
+  commands: string[];
+  queryParams: Record<string, any>;
+  label: string;
+  title: string;
+  kind: 'maintenance' | 'device';
+}
+
+export function resolveMovementReferenceLink(m: StockMovement | null | undefined): MovementReferenceLink | null {
+  if (!m) return null;
+
+  if (m.maintenance_record_id) {
+    return {
+      commands: ['/maintenance'],
+      queryParams: { recordId: m.maintenance_record_id },
+      label: `WO #${m.maintenance_record_id}`,
+      title: m.maintenanceRecord?.title
+        ? `Open WO #${m.maintenance_record_id} — ${m.maintenanceRecord.title}`
+        : `Open Maintenance WO #${m.maintenance_record_id}`,
+      kind: 'maintenance'
+    };
+  }
+
+  const refText = String(m.reference || '').trim();
+  const woMatch = refText.match(/\b(?:WO|MNT)[-\s#]*(\d+)\b/i);
+  if (woMatch) {
+    const woId = Number(woMatch[1]);
+    return {
+      commands: ['/maintenance'],
+      queryParams: { recordId: woId },
+      label: `WO #${woId}`,
+      title: `Open Maintenance WO #${woId}`,
+      kind: 'maintenance'
+    };
+  }
+
+  const simId = m.simulator?.id || m.simulator_id;
+  if (simId) {
+    const devLabel = m.simulator?.bay_code || m.simulator?.code || `Device #${simId}`;
+    return {
+      commands: ['/test-devices'],
+      queryParams: { id: simId, tab: 'subsystems' },
+      label: devLabel,
+      title: `Open ${devLabel} · Subsystems & Replacements`,
+      kind: 'device'
+    };
+  }
+
+  if (m.type === 'OUT' && refText) {
+    return {
+      commands: ['/maintenance'],
+      queryParams: { search: refText },
+      label: refText,
+      title: `Search "${refText}" in Maintenance`,
+      kind: 'maintenance'
+    };
+  }
+
+  return null;
 }

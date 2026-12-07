@@ -204,6 +204,14 @@ function sanitizeMaintenancePayload(body = {}, { isCreate = false } = {}) {
   if (laborCostParsed.error) return { error: `Labor cost ${laborCostParsed.error.toLowerCase()}` };
   if (laborCostParsed.provided) payload.labor_cost = laborCostParsed.value;
 
+  if (body.currency !== undefined && body.currency !== null && body.currency !== '') {
+    const cur = String(body.currency).trim().toUpperCase();
+    if (cur !== 'EUR' && cur !== 'USD') return { error: 'Currency must be EUR or USD.' };
+    payload.currency = cur;
+  } else if (isCreate) {
+    payload.currency = 'EUR';
+  }
+
   if (body.mel_category !== undefined) {
     const mel = String(body.mel_category || 'NONE').trim().toUpperCase();
     if (!VALID_MEL_CATEGORIES.has(mel)) return { error: 'Invalid MEL category.' };
@@ -272,6 +280,11 @@ function sanitizeMaintenancePayload(body = {}, { isCreate = false } = {}) {
   if (body.subsystem_code !== undefined) {
     const sc = String(body.subsystem_code ?? '').trim().toUpperCase().slice(0, 60);
     payload.subsystem_code = sc || null;
+  }
+
+  if (body.component_name !== undefined) {
+    const cn = String(body.component_name ?? '').trim().slice(0, 150);
+    payload.component_name = cn || null;
   }
 
   if (body.severity !== undefined) {

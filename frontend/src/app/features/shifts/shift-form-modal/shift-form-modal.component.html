@@ -91,10 +91,10 @@
         </div>
       </div>
 
-      <!-- Custom Hours, Overtime & Early Leave Controls -->
+      <!-- Custom Hours & Overtime Controls -->
       <div class="custom-time-box" *ngIf="formMode === 'CUSTOM' && showFormField('custom_hours')">
         <div class="custom-time-box-head">
-          <span class="custom-time-title">Custom Hours / Overtime / Early Leave</span>
+          <span class="custom-time-title">Custom Hours &amp; Overtime</span>
           <span class="custom-delta-badge"
                 [class.positive]="previewEffectiveTiming.deltaHours > 0"
                 [class.negative]="previewEffectiveTiming.deltaHours < 0">
@@ -109,7 +109,7 @@
         </div>
 
         <div class="form-row">
-          <div class="form-group" style="margin-bottom:10px">
+          <div class="form-group">
             <label class="form-label">Start Time *</label>
             <app-time-picker
               [(ngModel)]="form.custom_start_time"
@@ -118,7 +118,7 @@
               ariaLabel="Custom Shift Start Time">
             </app-time-picker>
           </div>
-          <div class="form-group" style="margin-bottom:10px">
+          <div class="form-group">
             <label class="form-label">End Time *</label>
             <app-time-picker
               [(ngModel)]="form.custom_end_time"
@@ -129,66 +129,27 @@
           </div>
         </div>
 
-        <div class="quick-delta-chips">
-          <span class="chips-label">Quick adjust:</span>
-          <button type="button" class="delta-chip ot" (click)="applyQuickAdjustment(15)">+15 min</button>
-          <button type="button" class="delta-chip ot" (click)="applyQuickAdjustment(30)">+30 min</button>
-          <button type="button" class="delta-chip ot" (click)="applyQuickAdjustment(60)">+1h</button>
-          <button type="button" class="delta-chip ot" (click)="applyQuickAdjustment(120)">+2h</button>
-          <button type="button" class="delta-chip early" (click)="applyQuickAdjustment(-15)">-15 min</button>
-          <button type="button" class="delta-chip early" (click)="applyQuickAdjustment(-30)">-30 min</button>
-          <button type="button" class="delta-chip early" (click)="applyQuickAdjustment(-60)">-1h</button>
-          <button type="button" class="delta-chip early" (click)="applyQuickAdjustment(-120)">-2h</button>
-          <button type="button" class="delta-chip reset" (click)="applyQuickAdjustment(0)">Reset</button>
-        </div>
-
-        <div class="form-row mt-3">
+        <div class="form-row">
           <div class="form-group" style="margin-bottom:0" *ngIf="showFormField('overtime_hours')">
-            <label class="form-label">Overtime Duration</label>
-            <div class="hm-input-pair">
-              <div class="hm-unit-box">
-                <input type="number"
-                       class="form-control hm-input"
-                       [(ngModel)]="form.ot_hours_part"
-                       (ngModelChange)="onOvertimePartsChange()"
-                       min="0"
-                       max="24"
-                       aria-label="Overtime hours">
-                <span class="hm-unit">h</span>
-              </div>
-              <div class="hm-unit-box">
-                <input type="number"
-                       class="form-control hm-input"
-                       [(ngModel)]="form.ot_minutes_part"
-                       (ngModelChange)="onOvertimePartsChange()"
-                       min="0"
-                       max="59"
-                       step="5"
-                       aria-label="Overtime minutes">
-                <span class="hm-unit">min</span>
-              </div>
-            </div>
+            <label class="form-label">Overtime Duration (HH:MM)</label>
+            <app-time-picker
+              [(ngModel)]="form.overtime_hhmm"
+              (valueChange)="onOvertimeTimeChange($event)"
+              [allowReset]="true"
+              [dimZero]="true"
+              [minuteStep]="5"
+              ariaLabel="Overtime Duration">
+            </app-time-picker>
           </div>
 
           <div class="form-group" style="margin-bottom:0" *ngIf="showFormField('adjustment_reason')">
-            <label class="form-label">Adjustment Reason</label>
+            <label class="form-label">Reason</label>
             <input type="text"
                    class="form-control"
                    [(ngModel)]="form.adjustment_reason"
-                   placeholder="e.g. Overtime, Early Leave, Coverage"
+                   placeholder="Optional reason…"
                    maxlength="120">
           </div>
-        </div>
-
-        <div class="quick-delta-chips mt-2" *ngIf="showFormField('adjustment_reason')">
-          <span class="chips-label">Reason preset:</span>
-          <button *ngFor="let r of reasonPresets"
-                  type="button"
-                  class="delta-chip"
-                  [class.active]="form.adjustment_reason === r"
-                  (click)="form.adjustment_reason = r">
-            {{r}}
-          </button>
         </div>
       </div>
 
@@ -313,30 +274,15 @@
         </div>
 
         <div class="form-group" *ngIf="formMode === 'WORK' && showFormField('overtime_hours')">
-          <label class="form-label">Overtime (Optional)</label>
-          <div class="hm-input-pair">
-            <div class="hm-unit-box">
-              <input type="number"
-                     class="form-control hm-input"
-                     [(ngModel)]="form.ot_hours_part"
-                     (ngModelChange)="onOvertimePartsChange()"
-                     min="0"
-                     max="24"
-                     aria-label="Overtime hours">
-              <span class="hm-unit">h</span>
-            </div>
-            <div class="hm-unit-box">
-              <input type="number"
-                     class="form-control hm-input"
-                     [(ngModel)]="form.ot_minutes_part"
-                     (ngModelChange)="onOvertimePartsChange()"
-                     min="0"
-                     max="59"
-                     step="5"
-                     aria-label="Overtime minutes">
-              <span class="hm-unit">min</span>
-            </div>
-          </div>
+          <label class="form-label">Overtime Duration (Optional)</label>
+          <app-time-picker
+            [(ngModel)]="form.overtime_hhmm"
+            (valueChange)="onOvertimeTimeChange($event)"
+            [allowReset]="true"
+            [dimZero]="true"
+            [minuteStep]="5"
+            ariaLabel="Overtime Duration">
+          </app-time-picker>
         </div>
       </div>
 

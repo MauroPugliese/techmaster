@@ -62,17 +62,6 @@
         <span>Proc. Devices</span>
         <span class="tab-count">{{ procDeviceCount }}</span>
       </button>
-
-      <button
-        type="button"
-        class="sim-top-tab"
-        *ngIf="ffsShiftCount > 0"
-        [class.active]="activeView === 'ffs-shifts'"
-        (click)="setTopView('ffs-shifts')">
-        <span class="mat-i">schedule</span>
-        <span>FFS Shifts</span>
-        <span class="tab-count">{{ ffsShiftCount }}</span>
-      </button>
     </nav>
 
     <!-- TAB 1: TEST PLACES UNIFIED OVERVIEW -->
@@ -111,18 +100,6 @@
       (sheetUpdated)="onDailySheetUpdated()">
     </app-station-daily-ops>
 
-    <!-- TAB 3B: FFS SHIFTS DAILY OVERVIEW (only when FFS bays use Shifts mode) -->
-    <app-station-daily-ops
-      *ngIf="pageMode === 'environment' && activeView === 'ffs-shifts'"
-      stationKind="FFS_BAY"
-      [initialDate]="dailyInitialDate"
-      [refreshTick]="dailyRefreshTick"
-      (openMntRecords)="onOpenMntRecords($event)"
-      (openWorkspace)="openWorkspace($event)"
-      (addStationRequested)="openCreateModal($event)"
-      (sheetUpdated)="onDailySheetUpdated()">
-    </app-station-daily-ops>
-
     <!-- PAGE MODE: TEST DEVICES REGISTRY & TECHNICAL DOSSIERS -->
     <ng-container *ngIf="pageMode === 'devices'">
 
@@ -136,7 +113,7 @@
                 type="text"
                 [(ngModel)]="searchQuery"
                 (ngModelChange)="applyFilters()"
-                placeholder="Search bay, code, aircraft..." />
+                placeholder="Search code, station name, bay..." />
               <button
                 type="button"
                 class="sim-search-clear"
@@ -152,7 +129,7 @@
             class="form-control sim-filter-select"
             [(ngModel)]="stationKindFilter"
             (ngModelChange)="applyFilters()">
-            <app-dropdown-option value="ALL">All Kinds</app-dropdown-option>
+            <app-dropdown-option value="ALL">All Types</app-dropdown-option>
             <app-dropdown-option *ngFor="let opt of stationKindOptions" [value]="opt.value">
               {{ opt.label }}
             </app-dropdown-option>
@@ -160,19 +137,10 @@
 
           <app-dropdown
             class="form-control sim-filter-select"
-            [(ngModel)]="schedulingModeFilter"
-            (ngModelChange)="applyFilters()">
-            <app-dropdown-option value="ALL">All Modes</app-dropdown-option>
-            <app-dropdown-option value="SORTIES">Sorties Mode</app-dropdown-option>
-            <app-dropdown-option value="SHIFTS">Shifts Mode</app-dropdown-option>
-          </app-dropdown>
-
-          <app-dropdown
-            class="form-control sim-filter-select"
             [(ngModel)]="statusFilter"
             (ngModelChange)="applyFilters()">
             <app-dropdown-option value="ALL">All Statuses</app-dropdown-option>
-            <app-dropdown-option value="READY_GROUP">Ready / Active</app-dropdown-option>
+            <app-dropdown-option value="READY_GROUP">Ready / Operational</app-dropdown-option>
             <app-dropdown-option value="ATTENTION_GROUP">Degraded / AOG</app-dropdown-option>
             <app-dropdown-option *ngFor="let st of statusOptions" [value]="st.value">
               {{ st.label }}
@@ -185,6 +153,19 @@
             *ngIf="hasActiveFleetFilters"
             (click)="resetFilters()">
             Reset
+          </button>
+
+          <button
+            type="button"
+            class="ux-filter-toggle"
+            style="height:36px"
+            [class.active]="showReplacementTracker"
+            [class.has-active]="(fleetReplacements?.items?.length || 0) > 0"
+            (click)="showReplacementTracker = !showReplacementTracker"
+            title="Track which components were replaced across all Test Places & Devices and their hours">
+            <span class="mat-i">swap_horiz</span>
+            <span>Replaced Parts ({{ fleetReplacements?.total_replacements || 0 }})</span>
+            <span class="mat-i">{{ showReplacementTracker ? 'expand_less' : 'expand_more' }}</span>
           </button>
 
           <div class="sim-view-toggle" role="group" aria-label="View layout">
@@ -207,34 +188,102 @@
           </div>
         </div>
 
-        <!-- Inline Quick Summary Pills (Replaces 5 Tall KPI Boxes) -->
+        <!-- Inline Quick Summary Pills (24/5 Hours + Fleet Health) -->
         <div class="sim-inline-stats">
           <button type="button" class="sim-stat-chip" [class.active]="statusFilter === 'ALL'" (click)="applyKpiFilter('ALL')">
-            All <strong class="sim-num">{{ summary.total_simulators }}</strong>
+            All <strong class="sim-num">{{ deviceStats.total }}</strong>
           </button>
           <button type="button" class="sim-stat-chip tone-ok" [class.active]="statusFilter === 'READY_GROUP'" (click)="applyKpiFilter('READY_GROUP')">
             <span class="dot"></span>
-            <strong class="sim-num">{{ summary.ready_count + summary.in_sortie_count }}</strong> Ready
+            <strong class="sim-num">{{ deviceStats.ready }}</strong> Ready
           </button>
           <button
             type="button"
             class="sim-stat-chip tone-alert"
             [class.active]="statusFilter === 'ATTENTION_GROUP'"
-            [class.has-alert]="(summary.degraded_count + summary.aog_or_maint_count) > 0"
+            [class.has-alert]="deviceStats.attention > 0"
             (click)="applyKpiFilter('ATTENTION_GROUP')">
             <span class="dot"></span>
-            <strong class="sim-num">{{ summary.degraded_count + summary.aog_or_maint_count }}</strong> Attention
+            <strong class="sim-num">{{ deviceStats.attention }}</strong> Attention
           </button>
 
           <span class="sim-stat-meta sim-num">
-            Dispatch <strong>{{ summary.avg_dispatch_reliability_pct }}%</strong>
+            Power-On (24/5) <strong>{{ deviceStats.powerOnHours | number:'1.0-1' }}h</strong>
           </span>
           <span class="sim-stat-meta sim-num">
-            QTG <strong>{{ summary.qtg_compliance_pct }}%</strong>
+            Testing <strong>{{ deviceStats.testingHours | number:'1.0-1' }}h</strong>
           </span>
-          <span class="sim-stat-meta sim-num" *ngIf="summary.open_snags_count > 0" style="color: #B91C1C">
-            <strong>{{ summary.open_snags_count }}</strong> Open DR
+          <span class="sim-stat-meta sim-num" *ngIf="deviceStats.offlineHours > 0" style="color: #B91C1C">
+            Offline (NA) <strong>{{ deviceStats.offlineHours | number:'1.0-1' }}h</strong>
           </span>
+          <span class="sim-stat-meta sim-num">
+            Replaced Parts <strong>{{ deviceStats.replacedParts }}</strong>
+          </span>
+        </div>
+
+        <!-- Collapsible Fleet Replaced Components Tracker -->
+        <div class="rep-tracker-drawer" *ngIf="showReplacementTracker">
+          <div class="rep-tracker-head">
+            <div>
+              <strong>Fleet Replaced Components Tracker</strong>
+              <span>Cross-station count &amp; hours since replacement (remaining stations still use original delivery hardware)</span>
+            </div>
+          </div>
+
+          <div class="rep-empty-note" *ngIf="!(fleetReplacements?.items?.length)">
+            No component replacements logged yet. Log a replacement in any Work Order, Quick MNT record, or inside a device's Subsystems tab.
+          </div>
+
+          <div class="rep-tracker-grid" *ngIf="fleetReplacements?.items?.length">
+            <div class="rep-comp-card" *ngFor="let item of fleetReplacements!.items">
+              <div class="rep-comp-top" (click)="toggleExpandedComponent(item.component_name)">
+                <div class="rep-comp-title">
+                  <strong>{{ item.component_name }}</strong>
+                  <span class="cat-chip">{{ item.subsystem_code }}</span>
+                </div>
+                <div class="rep-comp-counts sim-num">
+                  <span class="rep-ratio-pill">
+                    Replaced: <strong>{{ item.stations_replaced_count }} / {{ item.total_stations_in_scope }}</strong>
+                  </span>
+                  <span class="rep-orig-pill" *ngIf="item.stations_original.length > 0">
+                    Original: {{ item.stations_original.length }}
+                  </span>
+                  <span class="mat-i">{{ expandedComponentName === item.component_name ? 'expand_less' : 'expand_more' }}</span>
+                </div>
+              </div>
+
+              <div class="rep-comp-detail" *ngIf="expandedComponentName === item.component_name">
+                <div class="rep-chips-group">
+                  <span class="rep-group-lbl">Replaced On ({{ item.stations_replaced.length }}) — click to open Subsystems:</span>
+                  <div class="rep-station-chips">
+                    <button
+                      type="button"
+                      class="rep-st-chip is-replaced sim-num"
+                      *ngFor="let st of item.stations_replaced"
+                      (click)="openWorkspace(st.simulator_id, 'subsystems')"
+                      [title]="'Click to open ' + st.code + ' Subsystems'">
+                      <strong>{{ st.code }}</strong>
+                      <span>{{ st.power_on_hours }}h on · {{ st.days_since_install }}d</span>
+                      <span *ngIf="st.replacement_count > 1" class="rep-x-tag">×{{ st.replacement_count }}</span>
+                    </button>
+                  </div>
+                </div>
+
+                <div class="rep-chips-group" *ngIf="item.stations_original.length > 0">
+                  <span class="rep-group-lbl">Still Original From Delivery ({{ item.stations_original.length }}):</span>
+                  <div class="rep-station-chips">
+                    <button
+                      type="button"
+                      class="rep-st-chip is-original sim-num"
+                      *ngFor="let ost of item.stations_original"
+                      (click)="openWorkspace(ost.simulator_id, 'subsystems')">
+                      {{ ost.code }}
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
         </div>
       </div>
 
@@ -242,7 +291,7 @@
       <div *ngIf="loadError && !loading" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:12px 16px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">
         <div style="display:flex;align-items:center;gap:8px">
           <span class="mat-i">error_outline</span>
-          <span>Could not load simulator fleet data. Please check your connection and try again.</span>
+          <span>Could not load Test Devices data. Please check your connection and try again.</span>
         </div>
         <button type="button" class="btn btn-secondary btn-sm" (click)="loadData()">
           <span class="btn-icon">refresh</span> Retry
@@ -252,7 +301,7 @@
       <!-- Loading -->
       <div class="sim-loading-box" *ngIf="loading && simulators.length === 0">
         <div class="spinner"></div>
-        <p>Loading fleet...</p>
+        <p>Loading Test Devices...</p>
       </div>
 
       <!-- Empty State -->
@@ -270,7 +319,7 @@
         </div>
       </div>
 
-      <!-- Lean High-Signal Fleet Cards Grid -->
+      <!-- Lean High-Signal Device Cards Grid -->
       <div class="sim-cards-grid" *ngIf="!loading && filtered.length > 0 && viewMode === 'cards'">
         <article
           class="sim-card"
@@ -287,13 +336,7 @@
                 <div class="sim-code-line">
                   <strong class="sim-code sim-num">{{ sim.code }}</strong>
                   <span class="cat-chip">{{ stationKindLabel(sim.station_kind) }}</span>
-                  <span
-                    class="cat-chip"
-                    [style.background]="schedulingModeMeta(sim).bg"
-                    [style.color]="schedulingModeMeta(sim).color"
-                    [style.border]="'1px solid ' + schedulingModeMeta(sim).border">
-                    {{ schedulingModeMeta(sim).label }}
-                  </span>
+                  <span class="cat-chip sim-num">{{ powerScheduleLabel(sim) }}</span>
                 </div>
                 <div class="sim-name">{{ sim.name }}</div>
               </div>
@@ -308,41 +351,29 @@
             </span>
           </div>
 
-          <!-- 2. Essential 3-Metric Strip -->
-          <div class="sim-lean-metrics">
-            <div class="lean-metric">
-              <span class="tel-lbl">Type</span>
-              <strong class="lean-val">{{ sim.aircraft_type }}</strong>
+          <!-- 2. Essential 4-Metric Strip (24/5 Power-On · Testing · Offline NA · Replaced Parts) -->
+          <div class="tel-metrics">
+            <div class="tel-metric">
+              <span class="tel-lbl">Power-On</span>
+              <strong class="tel-val sim-num">{{ sim.hours_summary?.effective_power_on_hours ?? 0 }}h</strong>
             </div>
-            <div class="lean-metric">
-              <span class="tel-lbl">Hours · Window</span>
-              <strong class="lean-val sim-num">
-                {{ operatingWindowLabel(sim) }}
+            <div class="tel-metric">
+              <span class="tel-lbl">Testing</span>
+              <strong class="tel-val sim-num" style="color: var(--primary)">{{ sim.hours_summary?.testing_hours ?? 0 }}h</strong>
+            </div>
+            <div class="tel-metric">
+              <span class="tel-lbl">Offline (NA)</span>
+              <strong class="tel-val sim-num" [class.text-danger]="(sim.hours_summary?.offline_hours ?? 0) > 0">
+                {{ sim.hours_summary?.offline_hours ?? 0 }}h
               </strong>
             </div>
-            <div class="lean-metric align-end">
-              <span class="tel-lbl">Open DR</span>
-              <strong class="lean-val sim-num" [class.text-danger]="(sim.telemetry?.openSnagsCount ?? 0) > 0">
-                {{ sim.telemetry?.openSnagsCount ?? 0 }}
-              </strong>
+            <div class="tel-metric" style="text-align:right">
+              <span class="tel-lbl">Replaced</span>
+              <strong class="tel-val sim-num">{{ sim.replaced_components_count ?? 0 }}</strong>
             </div>
           </div>
 
-          <!-- 3. Exception / Live Activity Only When Relevant -->
-          <div class="sim-live-banner" *ngIf="sim.telemetry?.activeSortie">
-            <span class="live-dot"></span>
-            <span class="banner-tag">IN BAY</span>
-            <span class="banner-text">
-              {{ sim.telemetry?.activeSortie?.customer_operator || sim.telemetry?.activeSortie?.title }}
-            </span>
-          </div>
-
-          <div class="sim-mel-banner" *ngIf="sim.limitations_mel">
-            <span class="mel-icon">report_problem</span>
-            <span class="mel-text">MEL: {{ sim.limitations_mel }}</span>
-          </div>
-
-          <!-- 4. Clean Action Footer -->
+          <!-- 3. Clean Action Footer -->
           <div class="sim-card-footer" (click)="$event.stopPropagation()">
             <app-dropdown
               *ngIf="auth.canWrite"
@@ -360,24 +391,15 @@
                 type="button"
                 class="btn btn-secondary btn-sm"
                 (click)="onOpenMntRecords({ simulatorId: sim.id, stationName: sim.name }, $event)"
-                title="MNT Records">
+                title="Quick MNT Records">
                 MNT
               </button>
               <button
-                *ngIf="auth.canWrite && schedulingModeOf(sim) === 'SORTIES'"
                 type="button"
                 class="btn btn-secondary btn-sm"
-                (click)="scheduleSortie(sim, $event)"
-                title="Schedule Sortie">
-                Sortie
-              </button>
-              <button
-                *ngIf="schedulingModeOf(sim) === 'SHIFTS'"
-                type="button"
-                class="btn btn-secondary btn-sm"
-                (click)="openStationDailyShifts(sim, $event)"
-                title="Open Daily Shifts">
-                Shifts
+                (click)="openWorkspace(sim.id, 'subsystems', $event)"
+                title="View Replaced Components &amp; Component Hours">
+                Parts ({{ sim.replaced_components_count ?? 0 }})
               </button>
               <span class="sim-card-hover-icons" *ngIf="auth.canManage">
                 <button
@@ -400,18 +422,19 @@
         </article>
       </div>
 
-      <!-- Fleet Table View -->
+      <!-- Devices Table View -->
       <div class="table-container" *ngIf="!loading && filtered.length > 0 && viewMode === 'table'">
         <table class="data-table">
           <thead>
             <tr>
               <th>Bay</th>
               <th>Station</th>
-              <th>Kind</th>
-              <th>Mode</th>
-              <th>Window</th>
+              <th>Type</th>
+              <th>Power-On (24/5)</th>
+              <th>Testing</th>
+              <th>Offline (NA)</th>
               <th>Status</th>
-              <th>Open DR</th>
+              <th>Replaced Parts</th>
               <th class="text-right">Actions</th>
             </tr>
           </thead>
@@ -425,16 +448,9 @@
                 </button>
               </td>
               <td><span class="cat-chip">{{ stationKindLabel(sim.station_kind) }}</span></td>
-              <td>
-                <span
-                  class="cat-chip"
-                  [style.background]="schedulingModeMeta(sim).bg"
-                  [style.color]="schedulingModeMeta(sim).color"
-                  [style.border]="'1px solid ' + schedulingModeMeta(sim).border">
-                  {{ schedulingModeMeta(sim).label }}
-                </span>
-              </td>
-              <td class="sim-num">{{ operatingWindowLabel(sim) }}</td>
+              <td class="sim-num">{{ sim.hours_summary?.effective_power_on_hours ?? 0 }}h</td>
+              <td class="sim-num" style="color: var(--primary); font-weight: 700">{{ sim.hours_summary?.testing_hours ?? 0 }}h</td>
+              <td class="sim-num" [style.color]="(sim.hours_summary?.offline_hours ?? 0) > 0 ? '#DC2626' : ''">{{ sim.hours_summary?.offline_hours ?? 0 }}h</td>
               <td>
                 <span
                   class="status-pill"
@@ -445,9 +461,14 @@
                 </span>
               </td>
               <td>
-                <span class="dr-count sim-num" [class.has-dr]="(sim.telemetry?.openSnagsCount ?? 0) > 0">
-                  {{ sim.telemetry?.openSnagsCount ?? 0 }}
-                </span>
+                <button
+                  type="button"
+                  class="dr-count sim-num"
+                  style="border:none;cursor:pointer"
+                  (click)="openWorkspace(sim.id, 'subsystems', $event)"
+                  title="Open Subsystems &amp; Replaced Components">
+                  {{ sim.replaced_components_count ?? 0 }} parts
+                </button>
               </td>
               <td class="text-right">
                 <div class="tbl-actions">
@@ -491,7 +512,7 @@
 
   </ng-container>
 
-  <!-- ══ SIMULATOR FULL TECHNICAL DOSSIER WORKSPACE ═══════════════════ -->
+  <!-- ══ DEVICE OVERVIEW & REPLACED COMPONENTS WORKSPACE ═══════════════════ -->
   <app-simulator-workspace
     *ngIf="selectedSimId !== null"
     [simulatorId]="selectedSimId"
@@ -500,6 +521,7 @@
     (closeWorkspace)="closeWorkspace()"
     (switchSimulator)="openWorkspace($event, workspaceTab)"
     (tabChanged)="onWorkspaceTabChanged($event)"
+    (openMntRecords)="onOpenMntRecords($event)"
     (editSimulatorRequested)="openEditModal($event)"
     (fleetChanged)="loadData()">
   </app-simulator-workspace>

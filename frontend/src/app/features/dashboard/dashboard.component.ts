@@ -32,6 +32,7 @@ import { DashboardChartsComponent } from './charts/dashboard-charts.component';
 import { DashboardUrgentCenterComponent } from './urgent-center/dashboard-urgent-center.component';
 import { DashboardTodayRadarComponent } from './today-radar/dashboard-today-radar.component';
 import { DashboardActivityPanelComponent } from './activity-panel/dashboard-activity-panel.component';
+import { currencyChanges$ } from '../../shared/utils/currency.util';
 import {
   formatCurrency,
   formatEnumLabel,
@@ -99,6 +100,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
     this.uiCustomization.load('dashboard').pipe(takeUntil(this.destroy$)).subscribe(p => {
       this.uiPrefs = p;
+      this.cdr.markForCheck();
+    });
+
+    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
       this.cdr.markForCheck();
     });
 

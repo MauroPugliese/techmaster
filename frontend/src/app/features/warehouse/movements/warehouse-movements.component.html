@@ -49,7 +49,10 @@
       </tr>
     </thead>
     <tbody>
-      <tr *ngFor="let m of movements">
+      <tr *ngFor="let m of movements"
+          [class.row-clickable]="!!movementLink(m)"
+          [title]="movementLink(m)?.title || ''"
+          (click)="onMovementRowClick(m)">
         <td class="text-sm wh-num" style="white-space:nowrap">{{m.movement_date | date:'MMM d, y, HH:mm'}}</td>
         <td>
           <div class="wh-item-name">{{m.item?.name || ('Item #' + m.item_id)}}</div>
@@ -70,24 +73,40 @@
           </span>
           <div class="wh-subtext" *ngIf="m.item?.unit">{{m.item?.unit}}</div>
         </td>
-        <td style="max-width:260px">
+        <td style="max-width:290px">
           <div class="font-bold text-sm" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <a *ngIf="m.simulator"
-               [routerLink]="['/simulators']"
-               [queryParams]="{ id: m.simulator.id }"
-               style="padding:1px 6px;border-radius:5px;background:var(--blue-50);color:var(--primary);border:1px solid var(--blue-200);font-size:0.72rem;text-decoration:none;font-variant-numeric:tabular-nums">
+               class="wh-ref-chip is-device"
+               [routerLink]="['/test-devices']"
+               [queryParams]="{ id: m.simulator.id, tab: 'subsystems' }"
+               (click)="$event.stopPropagation()"
+               [title]="'Open ' + m.simulator.bay_code + ' · Subsystems & Replacements'">
               {{m.simulator.bay_code}}
             </a>
             <a *ngIf="m.maintenance_record_id"
+               class="wh-ref-chip is-maint"
                [routerLink]="['/maintenance']"
-               [queryParams]="{ simulatorId: m.simulator_id || '' }"
-               style="padding:1px 6px;border-radius:5px;background:#FEF3C7;color:#92400E;border:1px solid #FCD34D;font-size:0.72rem;text-decoration:none;font-variant-numeric:tabular-nums">
+               [queryParams]="{ recordId: m.maintenance_record_id }"
+               (click)="$event.stopPropagation()"
+               [title]="m.maintenanceRecord?.title ? ('Open WO #' + m.maintenance_record_id + ' — ' + m.maintenanceRecord?.title) : ('Open Maintenance WO #' + m.maintenance_record_id)">
               WO #{{m.maintenance_record_id}}
+              <span class="mat-i">open_in_new</span>
             </a>
-            <span *ngIf="m.reference">Ref: {{m.reference}}</span>
+            <ng-container *ngIf="!m.maintenance_record_id && m.reference">
+              <a *ngIf="movementLink(m)?.kind === 'maintenance'; else plainRefTpl"
+                 class="wh-ref-chip is-maint"
+                 [routerLink]="movementLink(m)!.commands"
+                 [queryParams]="movementLink(m)!.queryParams"
+                 (click)="$event.stopPropagation()"
+                 [title]="movementLink(m)!.title">
+                Ref: {{m.reference}}
+                <span class="mat-i">open_in_new</span>
+              </a>
+              <ng-template #plainRefTpl><span>Ref: {{m.reference}}</span></ng-template>
+            </ng-container>
           </div>
-          <div class="wh-subtext truncate" [title]="m.reason || m.destination || '—'">
-            {{m.reason || m.destination || '—'}}
+          <div class="wh-subtext truncate" [title]="m.maintenanceRecord?.title || m.reason || m.destination || '—'">
+            {{m.maintenanceRecord?.title || m.reason || m.destination || '—'}}
           </div>
         </td>
         <td class="text-sm">{{movementUser(m)}}</td>

@@ -372,3 +372,188 @@ test('PROC_DEVICE defaults to SHIFTS mode and buildTimelineShiftBlocks preserves
   assert.equal(blocks[0].test_program, 'PMT');
   assert.equal(blocks[0].test_leader_name, 'External Leader A');
 });
+
+test('computeStationHoursSummary computes 24/5 power-on, actual testing, and NA offline hours', () => {
+  const {
+    computeStationHoursSummary,
+    extractReplacedComponentsFromMaintenance,
+    aggregateFleetReplacedComponents
+  } = require('../../services/simulator-helpers.service');
+
+  const station = {
+    id: 1,
+    code: 'TP-01',
+    name: 'Test Place 1',
+    station_kind: 'TEST_PLACE',
+    status: 'READY',
+    schedule_config: {
+      commission_date: '2026-12-01', // Tuesday
+      power_schedule: '24x5'
+    }
+  };
+
+  // Range: Tue 2026-12-01 00:00 -> Mon 2026-12-07 12:00 UTC
+  // Mon-Fri full days in window: Tue(24) + Wed(24) + Thu(24) + Fri(24) + Mon(12) = 108h
+  // Sat(0) + Sun(0) skipped under 24x5!
+  const entries = [
+    { log_date: '2026-12-02', simulator_id: 1, usage_status: 'IN_USE', sim_testing_start: '08:00', sim_testing_end: '14:30' },
+    { log_date: '2026-12-02', simulator_id: 1, usage_status: 'NA' }, // 1/2 shifts NA on Wed -> 12h offline
+    { log_date: '2026-12-03', simulator_id: 1, usage_status: 'NA' }  // 1/1 shifts NA on Thu -> 24h offline
+  ];
+
+  const summary = computeStationHoursSummary(station, entries, {
+    now: new Date('2026-12-07T12:00:00Z')
+  });
+
+  assert.equal(summary.power_schedule, '24x5');
+  assert.equal(summary.scheduled_power_hours, 108);
+  assert.equal(summary.offline_hours, 36);
+  assert.equal(summary.effective_power_on_hours, 72);
+  assert.equal(summary.testing_hours, 6.5);
+  assert.equal(summary.standby_hours, 65.5);
+
+  // Under 24x7, Sat(24) + Sun(24) also count (+48h = 156h scheduled)
+  const summary247 = computeStationHoursSummary(
+    { ...station, schedule_config: { commission_date: '2026-12-01', power_schedule: '24x7' } },
+    entries,
+    { now: new Date('2026-12-07T12:00:00Z') }
+  );
+  assert.equal(summary247.scheduled_power_hours, 156);
+  assert.equal(summary247.effective_power_on_hours, 120);
+
+  // Replaced component extraction & fleet aggregation
+  const extracted = extractReplacedComponentsFromMaintenance({
+    id: 40,
+    title: 'Camera PSU swapped to PoE',
+    component_name: 'Camera PSU (PoE)',
+    subsystem_code: 'POWER_POE',
+    part_number: 'POE-PSU-48V',
+    broken_serial_number: 'OLD-001',
+    new_serial_number: 'NEW-999'
+  });
+  assert.equal(extracted.length, 1);
+  assert.equal(extracted[0].name, 'Camera PSU (PoE)');
+  assert.equal(extracted[0].serial_number, 'NEW-999');
+  assert.equal(extracted[0].previous_serial_number, 'OLD-001');
+
+  const extractedExplicit = extractReplacedComponentsFromMaintenance(
+    { id: 41, title: 'Fallback WO title' },
+    [
+      {
+        name: 'PoE Injector Canonical',
+        subsystem_code: 'POWER_POE',
+        previous_serial_number: 'OLD-CAN',
+        serial_number: 'NEW-CAN',
+        replacement_reason: 'Upgraded to PoE'
+      },
+      {
+        name: 'PoE Injector Alias',
+        subsystem_code: 'POWER_POE',
+        broken_serial_number: 'OLD-ALIAS',
+        new_serial_number: 'NEW-ALIAS',
+        reason: 'PSU shorted'
+      }
+    ]
+  );
+  assert.equal(extractedExplicit.length, 2);
+  assert.equal(extractedExplicit[0].previous_serial_number, 'OLD-CAN');
+  assert.equal(extractedExplicit[0].serial_number, 'NEW-CAN');
+  assert.equal(extractedExplicit[0].replacement_reason, 'Upgraded to PoE');
+  assert.equal(extractedExplicit[1].previous_serial_number, 'OLD-ALIAS');
+  assert.equal(extractedExplicit[1].serial_number, 'NEW-ALIAS');
+  assert.equal(extractedExplicit[1].replacement_reason, 'PSU shorted');
+
+  const fleet = aggregateFleetReplacedComponents(
+    [
+      { id: 1, bay_code: 'TP-01', code: 'TP-01', name: 'Test Place 1', station_kind: 'TEST_PLACE' },
+      { id: 2, bay_code: 'TP-02', code: 'TP-02', name: 'Test Place 2', station_kind: 'TEST_PLACE' },
+      { id: 3, bay_code: 'BAY-01', code: 'FFS-01', name: 'Legacy FFS', station_kind: 'FFS_BAY' }
+    ],
+    [
+      {
+        id: 101,
+        simulator_id: 1,
+        name: 'Camera PSU (PoE)',
+        subsystem_code: 'POWER_POE',
+        is_replaced: true,
+        replacement_count: 1,
+        installed_at: '2026-12-05T10:00:00Z',
+        serial_number: 'NEW-999',
+        previous_serial_number: 'OLD-001'
+      }
+    ],
+    new Map([[1, entries]]),
+    new Date('2026-12-07T12:00:00Z')
+  );
+
+  assert.equal(fleet.total_stations, 2); // FFS_BAY excluded
+  assert.equal(fleet.total_component_types, 1);
+  assert.equal(fleet.items.length, 1);
+  assert.equal(fleet.items[0].component_name, 'Camera PSU (PoE)');
+  assert.equal(fleet.items[0].stations_replaced_count, 1);
+  assert.equal(fleet.items[0].total_stations_in_scope, 2);
+  assert.equal(fleet.items[0].stations_original.length, 1);
+  assert.equal(fleet.items[0].stations_original[0].code, 'TP-02');
+  assert.deepEqual(fleet.known_component_names, ['Camera PSU (PoE)']);
+});
+
+test('custom power schedule & exact install-timestamp clipping work accurately', () => {
+  const {
+    sanitizeScheduleConfig,
+    computeStationHoursSummary
+  } = require('../../services/simulator-helpers.service');
+
+  const cfgRes = sanitizeScheduleConfig({
+    power_schedule: 'custom',
+    custom_power_hours_per_day: 12,
+    custom_power_days: [1, 3, 5],
+    custom_power_label: '12h MWF'
+  }, 'SHIFTS');
+  assert.equal(cfgRes.error, undefined);
+  assert.equal(cfgRes.value.power_schedule, 'custom');
+  assert.equal(cfgRes.value.custom_power_hours_per_day, 12);
+  assert.deepEqual(cfgRes.value.custom_power_days, [1, 3, 5]);
+  assert.equal(cfgRes.value.custom_power_label, '12h MWF');
+
+  assert.ok(sanitizeScheduleConfig({ power_schedule: 'custom', custom_power_days: [] }, 'SHIFTS').error);
+  assert.ok(sanitizeScheduleConfig({ power_schedule: 'custom', custom_power_hours_per_day: 30 }, 'SHIFTS').error);
+
+  // Mon 2026-12-07 00:00 -> Fri 2026-12-11 24:00 (or Sat 2026-12-12 00:00Z, 3 active days: Mon/Wed/Fri)
+  const customStation = {
+    id: 10,
+    code: 'TP-10',
+    schedule_config: {
+      commission_date: '2026-12-07',
+      power_schedule: 'custom',
+      custom_power_hours_per_day: 12,
+      custom_power_days: [1, 3, 5],
+      custom_power_label: '12h MWF'
+    }
+  };
+  const customSum = computeStationHoursSummary(customStation, [], {
+    now: new Date('2026-12-12T00:00:00Z') // Mon(12) + Wed(12) + Fri(12) = 36h; Sat = 0h
+  });
+  assert.equal(customSum.power_schedule, 'custom');
+  assert.equal(customSum.power_schedule_label, '12h MWF');
+  assert.equal(customSum.operating_days_count, 3);
+  assert.equal(customSum.scheduled_power_hours, 36);
+
+  // Exact install timestamp clipping under 24x5: 2026-12-02T14:00:00Z -> 2026-12-03T14:00:00Z
+  const tpStation = {
+    id: 11,
+    code: 'TP-11',
+    schedule_config: { commission_date: '2026-12-01', power_schedule: '24x5' }
+  };
+  const shiftEntries = [
+    { log_date: '2026-12-02', simulator_id: 11, usage_status: 'IN_USE', sim_testing_start: '08:00', sim_testing_end: '12:00' }, // Pre-install -> 0h
+    { log_date: '2026-12-02', simulator_id: 11, usage_status: 'IN_USE', sim_testing_start: '13:00', sim_testing_end: '16:00' }, // Straddles 14:00 -> 2h
+    { log_date: '2026-12-03', simulator_id: 11, usage_status: 'IN_USE', sim_testing_start: '09:00', sim_testing_end: '11:00' }  // Full -> 2h
+  ];
+  const compSum = computeStationHoursSummary(tpStation, shiftEntries, {
+    fromDate: '2026-12-02T14:00:00Z',
+    now: new Date('2026-12-03T14:00:00Z')
+  });
+  assert.equal(compSum.effective_power_on_hours, 24);
+  assert.equal(compSum.testing_hours, 4);
+  assert.equal(compSum.testing_sessions_count, 2);
+});

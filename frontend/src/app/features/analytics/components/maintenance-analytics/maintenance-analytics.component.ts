@@ -1,6 +1,7 @@
 import {
   AfterViewInit,
   ChangeDetectionStrategy,
+  ChangeDetectorRef,
   Component,
   ElementRef,
   Input,
@@ -10,8 +11,11 @@ import {
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Subject } from 'rxjs';
+import { takeUntil } from 'rxjs/operators';
 import { Chart, registerables } from 'chart.js';
 import { UiCustomizationService, UiSectionPreferences } from '../../../../core/services/ui-customization.service';
+import { currencyChanges$, currencySymbol } from '../../../../shared/utils/currency.util';
 import {
   AnalyticsMaintSummaryRow,
   AnalyticsTopAsset,
@@ -51,16 +55,25 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
   sortBy: MaintSortCol = 'total_cost';
   sortDir: 'ASC' | 'DESC' = 'DESC';
 
+  private readonly destroy$ = new Subject<void>();
   private viewReady = false;
   private costChart: Chart | null = null;
   private assetsChart: Chart | null = null;
 
-  constructor(private uiCustomization: UiCustomizationService) {}
+  constructor(
+    private uiCustomization: UiCustomizationService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngAfterViewInit(): void {
     this.viewReady = true;
     this.initCharts();
     this.renderCharts();
+
+    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.rebuildChartsForCurrency();
+      this.cdr.markForCheck();
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -71,8 +84,19 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
   }
 
   ngOnDestroy(): void {
+    this.destroy$.next();
+    this.destroy$.complete();
     this.costChart?.destroy();
     this.assetsChart?.destroy();
+  }
+
+  private rebuildChartsForCurrency(): void {
+    this.costChart?.destroy();
+    this.assetsChart?.destroy();
+    this.costChart = null;
+    this.assetsChart = null;
+    this.initCharts();
+    this.renderCharts();
   }
 
   get hasSummaryData(): boolean {
@@ -180,7 +204,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
               beginAtZero: true,
               position: 'left',
               grid: { color: SMART_CHART_GRID_COLOR },
-              ticks: { font: tickFont, callback: v => `$${v}` }
+              ticks: { font: tickFont, callback: v => `${currencySymbol()}${v}` }
             },
             y1: {
               beginAtZero: true,
@@ -221,7 +245,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
             x: {
               beginAtZero: true,
               grid: { color: SMART_CHART_GRID_COLOR },
-              ticks: { font: tickFont, callback: v => `$${v}` }
+              ticks: { font: tickFont, callback: v => `${currencySymbol()}${v}` }
             },
             y: { grid: { display: false }, ticks: { font: tickFont, color: SMART_CHART_TEXT_COLOR } }
           }
@@ -236,7 +260,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
       this.costChart.data.labels = rows.map(r => formatEnumLabel(r.type));
       this.costChart.data.datasets = [
         {
-          label: 'Total Cost ($)',
+          label: `Total Cost (${currencySymbol()})`,
           data: rows.map(r => r.total_cost),
           backgroundColor: 'rgba(21, 101, 192, 0.72)',
           borderColor: '#1565C0',

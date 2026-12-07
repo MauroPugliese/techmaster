@@ -89,7 +89,7 @@
         <td class="wh-num font-bold text-primary" style="white-space:nowrap">
           +{{item.reorder_metrics.deficit}} {{item.unit}}
         </td>
-        <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost)}}</td>
+        <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost, item.currency)}}</td>
         <td *ngIf="auth.canWrite" class="wh-col-actions" (click)="$event.stopPropagation()">
           <div class="wh-row-actions">
             <button *ngIf="item.on_order_qty && item.on_order_qty > 0"
@@ -184,7 +184,7 @@
             <td class="wh-num font-bold text-primary" style="white-space:nowrap">
               +{{item.reorder_metrics.deficit}} {{item.unit}}
             </td>
-            <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost)}}</td>
+            <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost, item.currency)}}</td>
             <td *ngIf="auth.canWrite" class="wh-col-actions" (click)="$event.stopPropagation()">
               <div class="wh-row-actions">
                 <button *ngIf="item.on_order_qty && item.on_order_qty > 0"

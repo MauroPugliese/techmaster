@@ -306,4 +306,43 @@ test('sanitizeMaintenancePayload normalizes part_number, broken_serial_number, a
   assert.equal(explicit.data.part_number, 'PN-CUSTOM-1');
   assert.equal(explicit.data.broken_serial_number, 'BROKEN-01');
   assert.equal(explicit.data.new_serial_number, 'NEW-02');
+  assert.equal(explicit.data.currency, 'EUR');
+
+  const usdRes = sanitizeMaintenancePayload({
+    simulator_id: 2,
+    title: 'USD Spare',
+    description: 'Ordered from US OEM.',
+    scheduled_date: '2026-11-26T10:00:00Z',
+    currency: 'usd'
+  }, { isCreate: true });
+  assert.equal(usdRes.error, undefined);
+  assert.equal(usdRes.data.currency, 'USD');
+
+  const badCurr = sanitizeMaintenancePayload({ currency: 'GBP' }, { isCreate: false });
+  assert.match(badCurr.error, /EUR or USD/i);
+});
+
+test('all backend migrations expose valid positional up(queryInterface, Sequelize) handlers', async () => {
+  const { Sequelize } = require('sequelize');
+  const { MIGRATIONS } = require('../../config/migrate');
+
+  assert.ok(Array.isArray(MIGRATIONS) && MIGRATIONS.length > 0);
+  for (const m of MIGRATIONS) {
+    assert.ok(m.name && typeof m.name === 'string');
+    assert.ok(m.description && typeof m.description === 'string', `${m.name} missing description`);
+    assert.equal(typeof m.up, 'function', `${m.name} missing up()`);
+  }
+
+  const m014 = MIGRATIONS.find(m => m.name === '014_cost_currency');
+  assert.ok(m014);
+  const added = [];
+  const mockQi = {
+    async describeTable() { return {}; },
+    async addColumn(table, col, def) { added.push({ table, col, def }); }
+  };
+  await m014.up(mockQi, Sequelize);
+  assert.deepEqual(
+    added.map(x => `${x.table}.${x.col}`),
+    ['maintenance_records.currency', 'inventory_items.currency']
+  );
 });

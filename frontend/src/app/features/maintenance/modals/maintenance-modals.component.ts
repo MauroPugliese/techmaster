@@ -36,7 +36,9 @@ import {
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd } from '../../../shared/components/datetime-picker/datetime-picker.utils';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
-import { SUBSYSTEM_OPTIONS } from '../../simulators/simulator-helpers';
+import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
+import { CurrencyCode, currencySymbol, getPreferredCurrency, normalizeCurrency, setPreferredCurrency } from '../../../shared/utils/currency.util';
+import { DEVICE_SUBSYSTEM_OPTIONS } from '../../simulators/simulator-helpers';
 import {
   combineDowntimeHours,
   computeNextCycleDate,
@@ -54,7 +56,7 @@ import {
 @Component({
   selector: 'app-maintenance-modals',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
   templateUrl: './maintenance-modals.component.html',
   styleUrls: ['./maintenance-modals.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -68,7 +70,11 @@ export class MaintenanceModalsComponent implements OnDestroy {
   @Input() warehouseItems: InventoryItem[] = [];
   @Input() uiPrefs: UiSectionPreferences | null = null;
 
-  readonly subsystemOptions = SUBSYSTEM_OPTIONS;
+  readonly subsystemOptions = DEVICE_SUBSYSTEM_OPTIONS;
+
+  get testDevices(): Simulator[] {
+    return (this.simulators || []).filter(s => s.station_kind !== 'FFS_BAY');
+  }
 
   @Output() mutated = new EventEmitter<void>();
   @Output() assetsMutated = new EventEmitter<void>();
@@ -79,8 +85,7 @@ export class MaintenanceModalsComponent implements OnDestroy {
   recordError = '';
   savingRecord = false;
   recordForm: any = this.emptyRecordForm();
-  downtimeHoursPart = 0;
-  downtimeMinutesPart = 0;
+  downtimeTime = '00:00';
   partsList: MaintenancePartUsage[] = [];
   selectedWarehouseItemId: number | null = null;
   selectedPartQty = 1;
@@ -89,6 +94,8 @@ export class MaintenanceModalsComponent implements OnDestroy {
   showAdvancedSection = false;
   wikiArticles: Array<{ id: number; title: string; slug: string }> = [];
   private wikiLoaded = false;
+  knownComponentNames: string[] = [];
+  private knownComponentsLoaded = false;
 
   // ── Work Order Detail Modal ────────────────────────────────────────────────
   detailRecord: MaintenanceRecord | null = null;
@@ -167,13 +174,44 @@ export class MaintenanceModalsComponent implements OnDestroy {
       cost: null as number | null,
       parts_cost: null as number | null,
       labor_cost: null as number | null,
+      currency: getPreferredCurrency(),
       mel_category: 'NONE' as MelCategory,
       mel_expiry_date: null as Date | null,
       wiki_article_id: null as number | null,
       part_number: '',
       broken_serial_number: '',
-      new_serial_number: ''
+      new_serial_number: '',
+      component_name: ''
     };
+  }
+
+  private ensureKnownComponentsLoaded(): void {
+    if (this.knownComponentsLoaded) return;
+    this.knownComponentsLoaded = true;
+    this.api.get<{ data?: { known_component_names?: string[] }; known_component_names?: string[] }>(
+      '/simulators/replaced-components/summary'
+    ).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (res) => {
+        const names = res?.data?.known_component_names || res?.known_component_names || [];
+        if (Array.isArray(names)) {
+          this.knownComponentNames = names;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {
+        this.knownComponentsLoaded = false;
+      }
+    });
+  }
+
+  onCreateComponentName(rawName: string): void {
+    const clean = rawName.trim();
+    if (!clean) return;
+    if (!this.knownComponentNames.some(k => k.toLowerCase() === clean.toLowerCase())) {
+      this.knownComponentNames = [clean, ...this.knownComponentNames];
+    }
+    this.recordForm.component_name = clean;
+    this.cdr.markForCheck();
   }
 
   private ensureWikiLoaded(): void {
@@ -208,13 +246,24 @@ export class MaintenanceModalsComponent implements OnDestroy {
       return `${this.partsList.length} part${this.partsList.length > 1 ? 's' : ''}`;
     }
     if (
+      String(this.recordForm.component_name || '').trim() ||
       String(this.recordForm.part_number || '').trim() ||
       String(this.recordForm.broken_serial_number || '').trim() ||
       String(this.recordForm.new_serial_number || '').trim()
     ) {
-      return 'Serials set';
+      return 'Component / S/N';
     }
     return '';
+  }
+
+  get recordCurrencySymbol(): '€' | '$' {
+    return currencySymbol(this.recordForm?.currency);
+  }
+
+  setRecordCurrency(code: CurrencyCode): void {
+    this.recordForm.currency = code;
+    setPreferredCurrency(code);
+    this.cdr.markForCheck();
   }
 
   get advancedSectionBadge(): string {
@@ -222,11 +271,10 @@ export class MaintenanceModalsComponent implements OnDestroy {
     if (this.recordForm.subsystem_code) count++;
     if (this.recordForm.is_snag) count++;
     if (Number(this.recordForm.lost_training_hours) > 0) count++;
-    if (this.downtimeHoursPart > 0 || this.downtimeMinutesPart > 0) count++;
+    if (this.downtimeTime && this.downtimeTime !== '00:00') count++;
     if (this.recordForm.mel_category && this.recordForm.mel_category !== 'NONE') count++;
     if (this.recordForm.cost !== null && this.recordForm.cost !== '') count++;
     if (this.recordForm.labor_cost !== null && this.recordForm.labor_cost !== '') count++;
-    if (this.recordForm.next_scheduled) count++;
     if (this.recordForm.wiki_article_id) count++;
     if (String(this.recordForm.findings || '').trim()) count++;
     return count > 0 ? `${count} set` : '';
@@ -234,6 +282,7 @@ export class MaintenanceModalsComponent implements OnDestroy {
 
   openRecordModal(record?: MaintenanceRecord, prefill?: Partial<MaintenanceRecord>): void {
     this.ensureWikiLoaded();
+    this.ensureKnownComponentsLoaded();
     this.recordError = '';
     this.selectedWarehouseItemId = null;
     this.selectedPartQty = 1;
@@ -259,19 +308,23 @@ export class MaintenanceModalsComponent implements OnDestroy {
         cost: record.cost ?? null,
         parts_cost: record.parts_cost ?? null,
         labor_cost: record.labor_cost ?? null,
+        currency: normalizeCurrency(record.currency),
         mel_category: (record.mel_category || 'NONE') as MelCategory,
         mel_expiry_date: record.mel_expiry_date ? new Date(`${String(record.mel_expiry_date).slice(0, 10)}T00:00:00`) : null,
         wiki_article_id: record.wiki_article_id ?? record.wikiArticle?.id ?? null,
         part_number: record.part_number ?? (Array.isArray(record.parts_used) && record.parts_used[0]?.part_number) ?? '',
         broken_serial_number: record.broken_serial_number ?? (Array.isArray(record.parts_used) && record.parts_used[0]?.broken_serial_number) ?? '',
-        new_serial_number: record.new_serial_number ?? (Array.isArray(record.parts_used) && record.parts_used[0]?.new_serial_number) ?? ''
+        new_serial_number: record.new_serial_number ?? (Array.isArray(record.parts_used) && record.parts_used[0]?.new_serial_number) ?? '',
+        component_name: record.component_name ?? ''
       };
       const split = splitDowntimeHours(record.downtime_hours);
-      this.downtimeHoursPart = split.hours;
-      this.downtimeMinutesPart = split.minutes;
+      const hh = Math.min(23, Math.max(0, split.hours));
+      const mm = Math.min(59, Math.max(0, split.minutes));
+      this.downtimeTime = `${String(hh).padStart(2, '0')}:${String(mm).padStart(2, '0')}`;
       this.partsList = Array.isArray(record.parts_used) ? record.parts_used.map(p => ({ ...p })) : [];
       this.showPartsSection = Boolean(
         this.partsList.length > 0 ||
+        this.recordForm.component_name ||
         this.recordForm.part_number ||
         this.recordForm.broken_serial_number ||
         this.recordForm.new_serial_number
@@ -298,17 +351,18 @@ export class MaintenanceModalsComponent implements OnDestroy {
         cost: prefill?.cost ?? null,
         parts_cost: prefill?.parts_cost ?? null,
         labor_cost: prefill?.labor_cost ?? null,
+        currency: normalizeCurrency(prefill?.currency),
         mel_category: (prefill?.mel_category || 'NONE') as MelCategory,
         mel_expiry_date: prefill?.mel_expiry_date ? new Date(`${String(prefill.mel_expiry_date).slice(0, 10)}T00:00:00`) : null,
         wiki_article_id: prefill?.wiki_article_id ?? null,
         part_number: prefill?.part_number ?? '',
         broken_serial_number: prefill?.broken_serial_number ?? '',
-        new_serial_number: prefill?.new_serial_number ?? ''
+        new_serial_number: prefill?.new_serial_number ?? '',
+        component_name: prefill?.component_name ?? ''
       };
-      this.downtimeHoursPart = 0;
-      this.downtimeMinutesPart = 0;
+      this.downtimeTime = '00:00';
       this.partsList = [];
-      this.showPartsSection = Boolean(prefill?.part_number || prefill?.broken_serial_number || prefill?.new_serial_number);
+      this.showPartsSection = Boolean(prefill?.component_name || prefill?.part_number || prefill?.broken_serial_number || prefill?.new_serial_number);
       this.showAdvancedSection = Boolean(prefill?.is_snag || (prefill?.mel_category && prefill.mel_category !== 'NONE') || prefill?.subsystem_code);
     }
 
@@ -384,6 +438,9 @@ export class MaintenanceModalsComponent implements OnDestroy {
       }
     }
 
+    if (!String(this.recordForm.component_name || '').trim() && item.name) {
+      this.recordForm.component_name = item.name;
+    }
     if (resolvedPn) {
       this.recordForm.part_number = resolvedPn;
     }
@@ -429,6 +486,9 @@ export class MaintenanceModalsComponent implements OnDestroy {
       ];
     }
 
+    if (!String(this.recordForm.component_name || '').trim() && item.name) {
+      this.recordForm.component_name = item.name;
+    }
     if (!this.recordForm.part_number && pn) this.recordForm.part_number = pn;
     if (!this.recordForm.broken_serial_number && brokenSn) this.recordForm.broken_serial_number = brokenSn;
     if (!this.recordForm.new_serial_number && newSn) this.recordForm.new_serial_number = newSn;
@@ -442,12 +502,16 @@ export class MaintenanceModalsComponent implements OnDestroy {
   quickCreateSimulator(rawLabel: string): void {
     const label = rawLabel.trim();
     if (!label) return;
-    const cleanCode = label.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 16) || `SIM-${Date.now().toString().slice(-4)}`;
+    const cleanCode = label.toUpperCase().replace(/[^A-Z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 16) || `TP-${Date.now().toString().slice(-4)}`;
     this.api.post<any>('/simulators', {
       code: cleanCode,
       name: label,
       bay_code: cleanCode.slice(0, 12),
-      station_kind: 'FFS_BAY',
+      station_kind: 'TEST_PLACE',
+      aircraft_type: 'Test Place',
+      scheduling_mode: 'SHIFTS',
+      scaffold_subsystems: false,
+      scaffold_qtg: false,
       status: 'READY'
     }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
@@ -455,12 +519,12 @@ export class MaintenanceModalsComponent implements OnDestroy {
         if (created) {
           this.simulators = [...this.simulators, created];
           this.recordForm.simulator_id = created.id;
-          this.toast.success(`Simulator "${created.name}" created and selected.`);
+          this.toast.success(`Test Device "${created.name}" created and selected.`);
           this.assetsMutated.emit();
           this.cdr.markForCheck();
         }
       },
-      error: (e: any) => this.toast.error(e?.error?.message || 'Unable to create simulator bay.')
+      error: (e: any) => this.toast.error(e?.error?.message || 'Unable to create test device.')
     });
   }
 
@@ -616,7 +680,8 @@ export class MaintenanceModalsComponent implements OnDestroy {
       return;
     }
 
-    const downtime = combineDowntimeHours(this.downtimeHoursPart, this.downtimeMinutesPart);
+    const [dh, dm] = String(this.downtimeTime || '00:00').split(':').map(n => Number(n) || 0);
+    const downtime = combineDowntimeHours(dh, dm);
     const payload: Record<string, any> = {
       ...this.recordForm,
       simulator_id: this.recordForm.simulator_id ? Number(this.recordForm.simulator_id) : null,
@@ -626,10 +691,12 @@ export class MaintenanceModalsComponent implements OnDestroy {
       is_snag: Boolean(this.recordForm.is_snag),
       downtime_hours: downtime,
       parts_used: this.partsList,
+      component_name: String(this.recordForm.component_name || '').trim() || null,
       part_number: String(this.recordForm.part_number || '').trim() || null,
       broken_serial_number: String(this.recordForm.broken_serial_number || '').trim() || null,
       new_serial_number: String(this.recordForm.new_serial_number || '').trim() || null,
       labor_cost: this.recordForm.labor_cost !== null && this.recordForm.labor_cost !== '' ? Number(this.recordForm.labor_cost) : null,
+      currency: normalizeCurrency(this.recordForm.currency),
       mel_category: this.recordForm.mel_category || 'NONE',
       mel_expiry_date: this.recordForm.mel_expiry_date ? formatLocalYmd(new Date(this.recordForm.mel_expiry_date)) : null,
       wiki_article_id: this.recordForm.wiki_article_id ? Number(this.recordForm.wiki_article_id) : null,
@@ -821,7 +888,9 @@ export class MaintenanceModalsComponent implements OnDestroy {
   // ── Exposed Formatting Helpers ─────────────────────────────────────────────
   label(val?: string | null): string { return formatEnumLabel(val); }
   downtime(val?: number | null): string { return formatDowntime(val); }
-  money(val?: number | null): string { return formatMoney(val); }
+  money(val?: number | null, currency?: CurrencyCode | string | null): string {
+    return formatMoney(val, currency ?? this.recordForm?.currency);
+  }
   overdue(r: MaintenanceRecord | null): boolean { return isMaintenanceOverdue(r); }
   statusBadge(s?: string | null): string { return getStatusBadgeClass(s); }
   priorityBadge(p?: string | null): string { return getPriorityBadgeClass(p); }

@@ -27,15 +27,15 @@ export function formatRelativeTime(input?: string | Date | null, now: Date = new
   return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
 }
 
-export function formatCurrency(value?: number | null): string {
+import { CurrencyCode, currencySymbol, formatCurrencyAmount } from '../../shared/utils/currency.util';
+
+export function formatCurrency(value?: number | null, currency?: CurrencyCode | string | null): string {
   const num = Number(value ?? 0);
-  if (!Number.isFinite(num)) return '$0';
-  return new Intl.NumberFormat('en-US', {
-    style: 'currency',
-    currency: 'USD',
-    minimumFractionDigits: num >= 1000 ? 0 : 2,
-    maximumFractionDigits: num >= 1000 ? 0 : 2
-  }).format(num);
+  const compact = Math.abs(num) >= 1000;
+  return formatCurrencyAmount(num, currency, {
+    compactLarge: compact,
+    empty: `${currencySymbol(currency)}0`
+  });
 }
 
 export function formatShortTime(timeStr?: string | null): string {

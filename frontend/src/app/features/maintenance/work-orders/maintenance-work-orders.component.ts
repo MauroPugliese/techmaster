@@ -32,6 +32,7 @@ import {
 } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { SUBSYSTEM_META } from '../../simulators/simulator-helpers';
+import { CurrencyCode, currencyChanges$ } from '../../../shared/utils/currency.util';
 import {
   formatDowntime,
   formatEnumLabel,
@@ -152,6 +153,9 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
       });
 
     this.initialized = true;
+    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+      this.cdr.markForCheck();
+    });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -495,7 +499,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
   label(v?: string | null): string { return formatEnumLabel(v); }
   statusBadge(s: string): string { return getStatusBadgeClass(s); }
   priorityBadge(p: string): string { return getPriorityBadgeClass(p); }
-  money(v?: number | null): string { return formatMoney(v); }
+  money(v?: number | null, currency?: CurrencyCode | string | null): string { return formatMoney(v, currency); }
   downtime(v?: number | null): string { return formatDowntime(v); }
   techName(r: MaintenanceRecord): string { return formatTechnicianName(r.technician); }
 }

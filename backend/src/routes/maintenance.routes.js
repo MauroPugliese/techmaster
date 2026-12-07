@@ -30,6 +30,9 @@ const {
   computePartsStockDelta,
   computeReliabilityMetrics
 } = require('../services/maintenance-helpers.service');
+const {
+  extractReplacedComponentsFromMaintenance
+} = require('../services/simulator-helpers.service');
 const { broadcastOperationalAlert } = require('../services/proactive-alerts.service');
 const { emitDomainUpdate } = require('../config/socket');
 
@@ -253,6 +256,97 @@ async function syncSimulatorAndSubsystemHealth({ rec, previousStatus = null, pre
   }
 
   return { triggeredAogAlert, simulator: sim.get({ plain: true }) };
+}
+
+/**
+ * Automatically creates or updates replaced component entries on SimulatorSubsystem
+ * from a single Maintenance Work Order (parts_used, component_name, or replaced_components).
+ * Updating the same WO is idempotent; a newer WO on the same component increments replacement_count.
+ */
+async function syncReplacedComponentsFromMaintenance({
+  rec,
+  explicitComponents = null,
+  syncToSubsystems = true,
+  userId = null,
+  transaction
+}) {
+  if (!rec?.simulator_id || syncToSubsystems === false) return [];
+  const extracted = extractReplacedComponentsFromMaintenance(rec, explicitComponents);
+  if (!extracted.length) return [];
+
+  if (!rec.component_name && extracted[0]?.name) {
+    await rec.update({ component_name: extracted[0].name }, { transaction });
+  }
+
+  const existingSubs = await SimulatorSubsystem.findAll({
+    where: { simulator_id: rec.simulator_id },
+    transaction
+  });
+  const byLowerName = new Map(
+    existingSubs.map(s => [String(s.name || '').trim().toLowerCase(), s])
+  );
+
+  const synced = [];
+  for (const comp of extracted) {
+    const key = comp.name.toLowerCase();
+    const existing = byLowerName.get(key);
+
+    if (existing) {
+      const sameWorkOrder = Number(existing.last_maintenance_id) === Number(rec.id);
+      const nextCount = sameWorkOrder
+        ? Math.max(1, Number(existing.replacement_count) || 1)
+        : (Math.max(1, Number(existing.replacement_count) || 1) + 1);
+      const prevSerial = sameWorkOrder
+        ? (comp.previous_serial_number ?? existing.previous_serial_number ?? null)
+        : (comp.previous_serial_number || existing.serial_number || existing.previous_serial_number || null);
+      const prevPart = sameWorkOrder
+        ? (comp.previous_part_number ?? existing.previous_part_number ?? null)
+        : (comp.previous_part_number || existing.part_number || existing.previous_part_number || null);
+
+      await existing.update({
+        subsystem_code: comp.subsystem_code || existing.subsystem_code || 'COMPONENT',
+        part_number: comp.part_number ?? existing.part_number ?? null,
+        previous_part_number: prevPart,
+        serial_number: comp.serial_number ?? existing.serial_number ?? null,
+        previous_serial_number: prevSerial,
+        installed_at: comp.installed_at || existing.installed_at || new Date(),
+        replacement_count: nextCount,
+        last_maintenance_id: rec.id,
+        is_replaced: true,
+        replacement_reason: comp.replacement_reason || rec.title || existing.replacement_reason || null,
+        status: 'NOMINAL',
+        operating_hours: sameWorkOrder ? (existing.operating_hours || 0) : 0,
+        notes: comp.notes ?? existing.notes ?? null,
+        last_checked_at: new Date(),
+        updated_by: userId || existing.updated_by || null
+      }, { transaction });
+      synced.push(existing);
+    } else {
+      const created = await SimulatorSubsystem.create({
+        simulator_id: rec.simulator_id,
+        subsystem_code: comp.subsystem_code || 'COMPONENT',
+        name: comp.name,
+        part_number: comp.part_number,
+        previous_part_number: comp.previous_part_number,
+        serial_number: comp.serial_number,
+        previous_serial_number: comp.previous_serial_number,
+        status: 'NOMINAL',
+        operating_hours: 0,
+        installed_at: comp.installed_at || new Date(),
+        replacement_count: 1,
+        last_maintenance_id: rec.id,
+        is_replaced: true,
+        replacement_reason: comp.replacement_reason || rec.title || null,
+        notes: comp.notes,
+        last_checked_at: new Date(),
+        updated_by: userId || null
+      }, { transaction });
+      byLowerName.set(key, created);
+      synced.push(created);
+    }
+  }
+
+  return synced;
 }
 
 const ASSET_INCLUDES = [
@@ -550,6 +644,10 @@ router.patch('/bulk', authorize('admin', 'manager'), async (req, res, next) => {
           transaction
         });
       }
+      await SimulatorSubsystem.destroy({
+        where: { last_maintenance_id: { [Op.in]: ids }, replacement_count: { [Op.lte]: 1 } },
+        transaction
+      });
     }
 
     await transaction.commit();
@@ -708,6 +806,14 @@ router.post('/', authorize('admin', 'manager', 'tech'), async (req, res, next) =
       transaction
     });
 
+    await syncReplacedComponentsFromMaintenance({
+      rec,
+      explicitComponents: req.body?.replaced_components,
+      syncToSubsystems: req.body?.sync_to_subsystems !== false,
+      userId: req.user.id,
+      transaction
+    });
+
     await transaction.commit();
     emitDomainUpdate({ domain: 'maintenance', action: 'created', id: rec.id, simulatorId: rec.simulator_id || null, actorId: req.user?.id || null });
     if (rec.simulator_id) {
@@ -794,6 +900,14 @@ router.put('/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async
       rec,
       previousStatus,
       previousSeverity,
+      userId: req.user.id,
+      transaction
+    });
+
+    await syncReplacedComponentsFromMaintenance({
+      rec,
+      explicitComponents: req.body?.replaced_components,
+      syncToSubsystems: req.body?.sync_to_subsystems !== false,
       userId: req.user.id,
       transaction
     });
@@ -907,6 +1021,10 @@ router.delete('/:id', authorize('admin', 'manager'), validateIdParam, async (req
 
     const simId = rec.simulator_id;
     const subCode = rec.subsystem_code;
+    await SimulatorSubsystem.destroy({
+      where: { last_maintenance_id: rec.id, replacement_count: { [Op.lte]: 1 } },
+      transaction
+    });
     await rec.destroy({ transaction });
 
     if (simId) {

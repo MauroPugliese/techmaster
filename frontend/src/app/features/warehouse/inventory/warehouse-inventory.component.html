@@ -182,7 +182,7 @@
                  aria-label="Select all items on page">
         </th>
 
-        <th *ngIf="showTableField('name') || showTableField('sku') || showTableField('part_number') || showTableField('supplier')">
+        <th *ngIf="showTableField('name') || showTableField('sku') || showTableField('part_number')">
           <button type="button" class="wh-sort-btn" [class.active]="sortBy === 'name'" (click)="toggleSort('name')">
             <span>{{fieldLabel('table','name','Item')}}</span>
             <span class="mat-i">{{sortIcon('name')}}</span>
@@ -234,25 +234,20 @@
                  [attr.aria-label]="'Select ' + item.name">
         </td>
 
-        <td *ngIf="showTableField('name') || showTableField('sku') || showTableField('part_number') || showTableField('supplier')">
+        <td *ngIf="showTableField('name') || showTableField('sku') || showTableField('part_number')">
           <div class="wh-item-title-line" *ngIf="showTableField('name')">
-            <span class="wh-aog-badge" *ngIf="item.aog_critical">AOG</span>
-            <span class="wh-cls-pill" *ngIf="item.part_classification === 'ROTATABLE_LRU'">LRU</span>
-            <span class="wh-cls-pill is-tool" *ngIf="item.part_classification === 'TOOL_CALIBRATED'">CAL TOOL</span>
-            <span class="wh-cls-pill" *ngIf="item.lru_status === 'IN_REPAIR_RMA'" style="background:#FEF3C7;color:#92400E;border-color:#FCD34D">IN RMA</span>
-            <span class="wh-cls-pill" *ngIf="item.on_order_qty && item.on_order_qty > 0" style="background:#E0F2FE;color:#0369A1;border-color:#7DD3FC">
-              +{{item.on_order_qty}} ON ORDER
-            </span>
             <span class="wh-item-name">{{item.name}}</span>
           </div>
-          <div class="wh-subtext" *ngIf="itemSubline(item) || item.compatible_models?.length || (item.unserviceable_qty && item.unserviceable_qty > 0) || item.installedSimulator || item.expected_delivery_date || item.rma_reference">
-            <span *ngIf="itemSubline(item)">{{itemSubline(item)}}</span>
-            <span *ngIf="item.installedSimulator" class="wh-num" style="color:var(--primary);font-weight:700"> · On {{item.installedSimulator.bay_code}}</span>
-            <span *ngIf="item.rma_reference" class="wh-num"> · {{item.rma_reference}}</span>
-            <span *ngIf="item.expected_delivery_date" class="wh-num"> · ETA {{item.expected_delivery_date | date:'dd MMM'}}</span>
-            <span *ngIf="item.lead_time_days" class="wh-num"> · {{item.lead_time_days}}d lead</span>
-            <span *ngIf="item.unserviceable_qty && item.unserviceable_qty > 0" class="wh-us-tag wh-num"> · U/S: {{item.unserviceable_qty}}</span>
-            <span *ngFor="let m of item.compatible_models?.slice(0, 3)" class="wh-compat-chip">{{m}}</span>
+          <div class="wh-subtext wh-item-subline" *ngIf="itemSubline(item) || item.last_maintenance_movement">
+            <span *ngIf="itemSubline(item)" class="wh-num">{{itemSubline(item)}}</span>
+            <a *ngIf="item.last_maintenance_movement as lm"
+               class="wh-wo-link wh-num"
+               [routerLink]="['/maintenance']"
+               [queryParams]="{ recordId: lm.maintenance_record_id }"
+               (click)="$event.stopPropagation()"
+               [title]="'Last used in WO #' + lm.maintenance_record_id + (lm.simulator_bay_code ? ' (' + lm.simulator_bay_code + ')' : '') + (lm.maintenance_title ? ' — ' + lm.maintenance_title : '')">
+              WO #{{lm.maintenance_record_id}}
+            </a>
           </div>
         </td>
 

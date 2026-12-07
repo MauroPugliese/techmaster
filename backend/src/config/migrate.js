@@ -916,6 +916,65 @@ const MIGRATIONS = [
         });
       }
     }
+  },
+  {
+    name: '013_replaced_components_tracking',
+    description: 'Track replaced components cleanly on simulator_subsystems and auto-sync from maintenance_records',
+    async up(queryInterface, Sequelize) {
+      await sequelize.query(`
+        ALTER TABLE simulator_subsystems
+        MODIFY COLUMN subsystem_code VARCHAR(60) NOT NULL DEFAULT 'COMPONENT';
+      `);
+
+      const subCols = await queryInterface.describeTable('simulator_subsystems').catch(() => ({}));
+      const subAdditions = [
+        ['installed_at', { type: Sequelize.DATE, allowNull: true, after: 'operating_hours' }],
+        ['previous_part_number', { type: Sequelize.STRING(100), allowNull: true, after: 'part_number' }],
+        ['previous_serial_number', { type: Sequelize.STRING(100), allowNull: true, after: 'serial_number' }],
+        ['replacement_count', { type: Sequelize.INTEGER.UNSIGNED, allowNull: false, defaultValue: 1, after: 'previous_serial_number' }],
+        ['last_maintenance_id', { type: Sequelize.INTEGER.UNSIGNED, allowNull: true, after: 'replacement_count' }],
+        ['is_replaced', { type: Sequelize.BOOLEAN, allowNull: false, defaultValue: true, after: 'last_maintenance_id' }],
+        ['replacement_reason', { type: Sequelize.STRING(200), allowNull: true, after: 'is_replaced' }]
+      ];
+      for (const [colName, def] of subAdditions) {
+        if (!subCols[colName]) {
+          await queryInterface.addColumn('simulator_subsystems', colName, def);
+        }
+      }
+
+      const maintCols = await queryInterface.describeTable('maintenance_records').catch(() => ({}));
+      if (!maintCols.component_name) {
+        await queryInterface.addColumn('maintenance_records', 'component_name', {
+          type: Sequelize.STRING(150),
+          allowNull: true,
+          after: 'subsystem_code'
+        });
+      }
+    }
+  },
+  {
+    name: '014_cost_currency',
+    description: 'Add EUR/USD currency column to maintenance_records and inventory_items',
+    async up(queryInterface, Sequelize) {
+      const maintCols = await queryInterface.describeTable('maintenance_records').catch(() => ({}));
+      if (!maintCols.currency) {
+        await queryInterface.addColumn('maintenance_records', 'currency', {
+          type: Sequelize.STRING(3),
+          allowNull: false,
+          defaultValue: 'EUR',
+          after: 'labor_cost'
+        });
+      }
+      const invCols = await queryInterface.describeTable('inventory_items').catch(() => ({}));
+      if (!invCols.currency) {
+        await queryInterface.addColumn('inventory_items', 'currency', {
+          type: Sequelize.STRING(3),
+          allowNull: false,
+          defaultValue: 'EUR',
+          after: 'unit_cost'
+        });
+      }
+    }
   }
 ];
 

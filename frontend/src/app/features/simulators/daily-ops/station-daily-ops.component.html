@@ -684,14 +684,11 @@
           </app-dropdown>
         </div>
         <div class="form-group">
-          <label class="form-label">Affected Subsystem</label>
-          <app-dropdown class="form-control" [(ngModel)]="faultWoForm.subsystem_code" ariaLabel="Affected Subsystem">
-            <app-dropdown-option value="HOST_COMPUTE">Host Compute / Workstation</app-dropdown-option>
-            <app-dropdown-option value="IOS">IOS Console / Display</app-dropdown-option>
-            <app-dropdown-option value="VISUAL">Visual / Monitors</app-dropdown-option>
-            <app-dropdown-option value="AVIONICS_COCKPIT">Cockpit / Controls</app-dropdown-option>
-            <app-dropdown-option value="HVAC_POWER">Power / PSU / PDU</app-dropdown-option>
-            <app-dropdown-option value="SOUND">Audio / Comms / Headsets</app-dropdown-option>
+          <label class="form-label">Affected Category</label>
+          <app-dropdown class="form-control" [(ngModel)]="faultWoForm.subsystem_code" ariaLabel="Affected Category">
+            <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.value">
+              {{ opt.label }}
+            </app-dropdown-option>
           </app-dropdown>
         </div>
       </div>
@@ -699,6 +696,44 @@
         <label class="form-label">Technical Symptoms &amp; Handover Context</label>
         <textarea class="form-control" rows="3" [(ngModel)]="faultWoForm.description"></textarea>
       </div>
+      <div class="form-group" style="margin-top: 6px;">
+        <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;cursor:pointer;">
+          <input type="checkbox" [(ngModel)]="faultWoForm.component_replaced" />
+          <span>Component replaced now (syncs Subsystems, MNT Overview &amp; Fleet Tracker)</span>
+        </label>
+      </div>
+      <ng-container *ngIf="faultWoForm.component_replaced">
+        <div class="form-group">
+          <label class="form-label">Replaced Component Name *</label>
+          <app-dropdown class="form-control"
+                        [(ngModel)]="faultWoForm.component_name"
+                        [searchable]="true"
+                        [creatable]="true"
+                        searchPlaceholder="Search or type component (e.g. Camera PSU (PoE))…"
+                        createLabel="Track component"
+                        createPlaceholder="e.g. Camera PSU (PoE)"
+                        (createOption)="onCreateFaultComponentName($event)"
+                        placeholder="— Select or type replaced component —">
+            <app-dropdown-option *ngFor="let name of knownComponentNames" [ngValue]="name" [searchText]="name">
+              {{ name }}
+            </app-dropdown-option>
+          </app-dropdown>
+        </div>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Part Number (P/N)</label>
+            <input class="form-control" [(ngModel)]="faultWoForm.part_number" placeholder="Optional P/N" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Removed S/N</label>
+            <input class="form-control" [(ngModel)]="faultWoForm.broken_serial_number" placeholder="Old S/N" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">New S/N</label>
+            <input class="form-control" [(ngModel)]="faultWoForm.new_serial_number" placeholder="New S/N" />
+          </div>
+        </div>
+      </ng-container>
     </div>
 
     <div class="modal-footer">
@@ -706,7 +741,7 @@
       <button
         type="button"
         class="btn btn-primary"
-        [disabled]="savingFaultWo || !faultWoForm.title.trim()"
+        [disabled]="savingFaultWo || !faultWoForm.title.trim() || (faultWoForm.component_replaced && !faultWoForm.component_name.trim())"
         (click)="submitFaultWo()">
         <span class="btn-icon">build_circle</span>
         {{ savingFaultWo ? 'Creating WO…' : 'Create Maintenance WO' }}

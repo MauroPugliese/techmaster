@@ -23,12 +23,14 @@ import {
   SimulatorDailyShift,
   SimulatorShiftEntry,
   SimulatorShiftPreset,
-  SimulatorStationKind
+  SimulatorStationKind,
+  SimulatorSubsystemCode
 } from '../../../core/models/interfaces';
 import { ApiService, AuthService, ConfirmService, SocketService, ToastService } from '../../../core/services/services';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   DEFAULT_TEST_PROGRAMS,
+  DEVICE_SUBSYSTEM_OPTIONS,
   STATION_KIND_LABELS,
   formatMinutesHhMm,
   SHIFT_USAGE_STATUS_META
@@ -152,12 +154,20 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   signingOff = false;
 
   // Quick Fault -> Maintenance WO Modal for NA rows
+  readonly deviceSubsystemOptions = DEVICE_SUBSYSTEM_OPTIONS;
+  knownComponentNames: string[] = [];
+  private knownComponentsLoaded = false;
   faultWoEntry: SimulatorShiftEntry | null = null;
   faultWoForm = {
     title: '',
     severity: 'AOG' as 'MINOR' | 'DEGRADED' | 'AOG',
-    subsystem_code: 'HOST_COMPUTE',
-    description: ''
+    subsystem_code: 'COMPONENT' as SimulatorSubsystemCode,
+    description: '',
+    component_replaced: false,
+    component_name: '',
+    part_number: '',
+    broken_serial_number: '',
+    new_serial_number: ''
   };
   savingFaultWo = false;
 
@@ -519,16 +529,51 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
       });
   }
 
+  private ensureKnownComponentsLoaded(): void {
+    if (this.knownComponentsLoaded) return;
+    this.knownComponentsLoaded = true;
+    this.api.get<{ data?: { known_component_names?: string[] }; known_component_names?: string[] }>(
+      '/simulators/replaced-components/summary'
+    ).pipe(takeUntil(this.destroy$)).subscribe({
+      next: (res) => {
+        const names = res?.data?.known_component_names || res?.known_component_names || [];
+        if (Array.isArray(names)) {
+          this.knownComponentNames = names;
+          this.cdr.markForCheck();
+        }
+      },
+      error: () => {
+        this.knownComponentsLoaded = false;
+      }
+    });
+  }
+
+  onCreateFaultComponentName(label: string): void {
+    const clean = label.trim();
+    if (!clean) return;
+    if (!this.knownComponentNames.some(k => k.toLowerCase() === clean.toLowerCase())) {
+      this.knownComponentNames = [clean, ...this.knownComponentNames];
+    }
+    this.faultWoForm.component_name = clean;
+    this.cdr.markForCheck();
+  }
+
   openFaultWoModal(entry: SimulatorShiftEntry, ev?: Event): void {
     ev?.stopPropagation();
+    this.ensureKnownComponentsLoaded();
     const note = (this.noteDrafts[entry.id] ?? entry.notes ?? '').trim();
     const stName = entry.station?.name || entry.station?.code || `Station #${entry.simulator_id}`;
     this.faultWoEntry = entry;
     this.faultWoForm = {
       title: note ? note.slice(0, 120) : `${stName} — Not Available (NA) Fault`,
       severity: 'AOG',
-      subsystem_code: this.stationKind === 'IOS_CONSOLE' ? 'IOS' : 'HOST_COMPUTE',
-      description: note || `Logged from Daily Station Operations (${this.selectedDate} · ${this.activeShift?.shift_name || 'SHIFT 1'}). Station marked NA.`
+      subsystem_code: this.stationKind === 'IOS_CONSOLE' ? 'DISPLAY' : 'COMPONENT',
+      description: note || `Logged from Daily Station Operations (${this.selectedDate} · ${this.activeShift?.shift_name || 'SHIFT 1'}). Station marked NA.`,
+      component_replaced: false,
+      component_name: '',
+      part_number: '',
+      broken_serial_number: '',
+      new_serial_number: ''
     };
     this.cdr.markForCheck();
   }
@@ -544,6 +589,11 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     this.savingFaultWo = true;
     this.cdr.markForCheck();
 
+    const replacedName = this.faultWoForm.component_replaced ? this.faultWoForm.component_name.trim() : '';
+    const partNumber = this.faultWoForm.part_number.trim() || null;
+    const brokenSerial = this.faultWoForm.broken_serial_number.trim() || null;
+    const newSerial = this.faultWoForm.new_serial_number.trim() || null;
+
     this.api
       .post<any>('/maintenance', {
         simulator_id: entry.simulator_id,
@@ -554,8 +604,22 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
         severity: this.faultWoForm.severity,
         subsystem_code: this.faultWoForm.subsystem_code,
         priority: this.faultWoForm.severity === 'AOG' ? 'CRITICAL' : 'HIGH',
-        status: 'IN_PROGRESS',
-        scheduled_date: new Date().toISOString()
+        status: replacedName ? 'COMPLETED' : 'IN_PROGRESS',
+        scheduled_date: new Date().toISOString(),
+        ...(replacedName ? {
+          component_name: replacedName,
+          part_number: partNumber,
+          broken_serial_number: brokenSerial,
+          new_serial_number: newSerial,
+          replaced_components: [{
+            name: replacedName,
+            subsystem_code: this.faultWoForm.subsystem_code,
+            part_number: partNumber,
+            previous_serial_number: brokenSerial,
+            serial_number: newSerial,
+            replacement_reason: this.faultWoForm.description.trim() || this.faultWoForm.title.trim()
+          }]
+        } : {})
       })
       .subscribe({
         next: (res) => {

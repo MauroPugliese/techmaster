@@ -13,7 +13,8 @@ import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ApiService, AuthService, ToastService } from '../../../core/services/services';
-import { SimulatorMntRecord, SimulatorMntRecordsResponse } from '../../../core/models/interfaces';
+import { SimulatorMntRecord, SimulatorMntRecordsResponse, SimulatorSubsystemCode } from '../../../core/models/interfaces';
+import { DEVICE_SUBSYSTEM_OPTIONS } from '../simulator-helpers';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
@@ -43,6 +44,13 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
             </app-export-menu>
             <a *ngIf="simulatorId"
                class="btn btn-secondary btn-sm"
+               [routerLink]="['/test-devices']"
+               [queryParams]="{ id: simulatorId, tab: 'overview' }"
+               (click)="close()">
+              <span class="btn-icon">devices</span> Open Device
+            </a>
+            <a *ngIf="simulatorId"
+               class="btn btn-secondary btn-sm"
                [routerLink]="['/maintenance']"
                [queryParams]="{ simulatorId: simulatorId }"
                (click)="close()">
@@ -55,6 +63,53 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
         </div>
 
         <div class="modal-body">
+          <!-- Rapid Device Hours & Replaced Components Overview -->
+          <div class="mr-overview-box" *ngIf="data && !loading">
+            <div class="mr-hours-strip mr-num" *ngIf="data.hours_summary as hs">
+              <div class="mr-hours-cell">
+                <span class="mr-hours-lbl">Power-On ({{ hs.power_schedule_label || '24/5' }})</span>
+                <strong class="mr-hours-val">{{ hs.effective_power_on_hours | number:'1.0-1' }}h</strong>
+              </div>
+              <div class="mr-hours-cell">
+                <span class="mr-hours-lbl">Actual Testing</span>
+                <strong class="mr-hours-val is-test">{{ hs.testing_hours | number:'1.0-1' }}h</strong>
+              </div>
+              <div class="mr-hours-cell">
+                <span class="mr-hours-lbl">Standby</span>
+                <strong class="mr-hours-val">{{ hs.standby_hours | number:'1.0-1' }}h</strong>
+              </div>
+              <div class="mr-hours-cell">
+                <span class="mr-hours-lbl">Offline (NA)</span>
+                <strong class="mr-hours-val is-off">{{ hs.offline_hours | number:'1.0-1' }}h</strong>
+              </div>
+            </div>
+
+            <div class="mr-repl-strip" *ngIf="data.replaced_components as comps">
+              <div class="mr-repl-head">
+                <span class="mr-repl-title">REPLACED COMPONENTS SINCE DELIVERY ({{ comps.length }})</span>
+                <span class="mr-repl-note">Unlisted hardware is assumed original</span>
+              </div>
+              <div class="mr-repl-chips" *ngIf="comps.length > 0">
+                <div class="mr-repl-chip" *ngFor="let c of comps">
+                  <span class="mr-repl-name">{{ c.name }}</span>
+                  <span class="mr-badge-new" *ngIf="c.is_recent">NEW</span>
+                  <span class="mr-badge-cnt mr-num" *ngIf="(c.replacement_count || 1) > 1">×{{ c.replacement_count }}</span>
+                  <span class="mr-repl-hrs mr-num">
+                    {{ (c.component_hours?.effective_power_on_hours || 0) | number:'1.0-0' }}h on
+                    · {{ (c.component_hours?.testing_hours || 0) | number:'1.0-1' }}h test
+                    <ng-container *ngIf="c.days_since_install !== null && c.days_since_install !== undefined"> · {{ c.days_since_install }}d ago</ng-container>
+                  </span>
+                  <span class="mr-repl-sn mr-num" *ngIf="c.previous_serial_number || c.serial_number">
+                    S/N {{ c.previous_serial_number || '—' }} &rarr; {{ c.serial_number || '—' }}
+                  </span>
+                </div>
+              </div>
+              <div class="mr-repl-empty" *ngIf="comps.length === 0">
+                All components remain original from delivery — log a component replacement below or via Maintenance WO.
+              </div>
+            </div>
+          </div>
+
           <!-- Controls & Year Filter + Summary Pills -->
           <div class="mr-toolbar">
             <div class="mr-year-chips">
@@ -121,9 +176,57 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
               <label class="form-label">Notes / Resolution</label>
               <textarea class="form-control" rows="2" [(ngModel)]="quickForm.description" placeholder="Action performed, replaced LRU, or corrective findings..."></textarea>
             </div>
+            <label class="mr-repl-toggle">
+              <input type="checkbox" [(ngModel)]="quickForm.component_replaced" />
+              <span>Component replaced (auto-updates Subsystems &amp; Fleet tracker + resets component hours)</span>
+            </label>
+            <div class="mr-repl-fields" *ngIf="quickForm.component_replaced">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Replaced Component Name *</label>
+                  <app-dropdown class="form-control"
+                                [(ngModel)]="quickForm.component_name"
+                                [searchable]="true"
+                                [creatable]="true"
+                                searchPlaceholder="Search or type component (e.g. Camera PSU (PoE))…"
+                                createLabel="Add component name"
+                                createPlaceholder="e.g. Camera PSU (PoE)"
+                                (createOption)="onCreateQuickComponentName($event)"
+                                placeholder="— Select or type component —">
+                    <app-dropdown-option *ngFor="let name of (data?.known_component_names || [])"
+                                         [ngValue]="name"
+                                         [searchText]="name">
+                      {{ name }}
+                    </app-dropdown-option>
+                  </app-dropdown>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Subsystem Category</label>
+                  <app-dropdown class="form-control" [(ngModel)]="quickForm.subsystem_code" ariaLabel="Subsystem Category">
+                    <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.value">
+                      {{ opt.label }}
+                    </app-dropdown-option>
+                  </app-dropdown>
+                </div>
+              </div>
+              <div class="mr-sn-row">
+                <div class="form-group">
+                  <label class="form-label">Part Number (P/N)</label>
+                  <input class="form-control mr-num" [(ngModel)]="quickForm.part_number" placeholder="Optional P/N" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Removed S/N (Old)</label>
+                  <input class="form-control mr-num" [(ngModel)]="quickForm.broken_serial_number" placeholder="Failed unit S/N" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Installed S/N (New)</label>
+                  <input class="form-control mr-num" [(ngModel)]="quickForm.new_serial_number" placeholder="New unit S/N" />
+                </div>
+              </div>
+            </div>
             <div class="mr-quick-actions">
               <button type="button" class="btn btn-ghost btn-sm" (click)="showQuickForm = false">Cancel</button>
-              <button type="button" class="btn btn-primary btn-sm" [disabled]="savingQuick || !quickForm.title.trim()" (click)="submitQuickMnt()">
+              <button type="button" class="btn btn-primary btn-sm" [disabled]="savingQuick || !quickForm.title.trim() || (quickForm.component_replaced && !quickForm.component_name.trim())" (click)="submitQuickMnt()">
                 {{ savingQuick ? 'Saving…' : 'Save Maintenance Entry' }}
               </button>
             </div>
@@ -153,6 +256,9 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
                   </span>
                   <span class="mr-dt-pill mr-num" *ngIf="rec.downtime_hours && rec.downtime_hours > 0">
                     {{ rec.downtime_hours }}h down
+                  </span>
+                  <span class="mr-comp-pill" *ngIf="$any(rec).component_name">
+                    Replaced: {{ $any(rec).component_name }}
                   </span>
                   <span class="mr-status-tag">{{ rec.status }}</span>
                 </div>
@@ -247,6 +353,90 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       margin-bottom: 14px;
     }
     .mr-quick-actions { display: flex; justify-content: flex-end; gap: 8px; }
+    .mr-overview-box {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      margin-bottom: 12px;
+      padding: 10px 12px;
+      border-radius: var(--radius-md);
+      background: var(--surface-raised);
+      border: 1px solid var(--border);
+    }
+    .mr-hours-strip {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .mr-hours-cell {
+      padding: 6px 8px;
+      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+    .mr-hours-lbl { font-size: 0.67rem; font-weight: 700; color: var(--text-muted); text-transform: uppercase; letter-spacing: 0.03em; }
+    .mr-hours-val { font-size: 0.92rem; font-weight: 800; color: var(--blue-950); }
+    .mr-hours-val.is-test { color: #059669; }
+    .mr-hours-val.is-off { color: #B91C1C; }
+    .mr-repl-strip { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
+    .mr-repl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
+    .mr-repl-title { font-size: 0.7rem; font-weight: 800; color: var(--blue-900); letter-spacing: 0.04em; }
+    .mr-repl-note { font-size: 0.7rem; color: var(--text-muted); }
+    .mr-repl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .mr-repl-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+      padding: 4px 8px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid var(--blue-200);
+      font-size: 0.74rem;
+    }
+    .mr-repl-name { font-weight: 700; color: var(--blue-950); }
+    .mr-badge-new { padding: 1px 5px; border-radius: 4px; background: #DCFCE7; color: #166534; font-size: 0.64rem; font-weight: 800; }
+    .mr-badge-cnt { padding: 1px 5px; border-radius: 4px; background: var(--blue-100); color: var(--blue-900); font-size: 0.66rem; font-weight: 800; }
+    .mr-repl-hrs { color: var(--text-secondary); font-size: 0.72rem; }
+    .mr-repl-sn { color: var(--text-muted); font-size: 0.71rem; }
+    .mr-repl-empty { font-size: 0.76rem; color: var(--text-muted); font-style: italic; }
+    .mr-repl-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: var(--blue-950);
+      margin-bottom: 8px;
+      cursor: pointer;
+    }
+    .mr-repl-fields {
+      padding: 10px 12px;
+      border-radius: 6px;
+      background: #fff;
+      border: 1px solid var(--blue-200);
+      margin-bottom: 10px;
+    }
+    .mr-sn-row {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+    }
+    .mr-comp-pill {
+      padding: 1px 6px;
+      border-radius: 5px;
+      background: #DBEAFE;
+      color: #1E40AF;
+      font-size: 0.7rem;
+      font-weight: 700;
+    }
+    @media (max-width: 640px) {
+      .mr-hours-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mr-sn-row { grid-template-columns: 1fr; }
+    }
     .mr-state { padding: 36px; text-align: center; color: var(--text-muted); font-size: 0.88rem; }
     .mr-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
     .mr-row {
@@ -321,6 +511,7 @@ export class StationMntRecordsModalComponent implements OnDestroy {
 
   showQuickForm = false;
   savingQuick = false;
+  readonly deviceSubsystemOptions = DEVICE_SUBSYSTEM_OPTIONS;
   quickForm = this.emptyQuickForm();
 
   constructor(
@@ -349,8 +540,27 @@ export class StationMntRecordsModalComponent implements OnDestroy {
       title: '',
       scheduledDate: new Date() as Date | null,
       downtime_hours: 1,
-      description: ''
+      description: '',
+      component_replaced: false,
+      component_name: '',
+      subsystem_code: 'COMPONENT' as SimulatorSubsystemCode,
+      part_number: '',
+      broken_serial_number: '',
+      new_serial_number: ''
     };
+  }
+
+  onCreateQuickComponentName(label: string): void {
+    const clean = label.trim();
+    if (!clean) return;
+    if (this.data) {
+      const existing = this.data.known_component_names || [];
+      if (!existing.some(k => k.toLowerCase() === clean.toLowerCase())) {
+        this.data = { ...this.data, known_component_names: [clean, ...existing] };
+      }
+    }
+    this.quickForm.component_name = clean;
+    this.cdr.markForCheck();
   }
 
   open(simulatorId: number, stationLabel?: string): void {
@@ -432,7 +642,11 @@ export class StationMntRecordsModalComponent implements OnDestroy {
     this.cdr.markForCheck();
 
     const isCorr = this.quickForm.type === 'CORRECTIVE';
-    const payload = {
+    const replacedName = this.quickForm.component_replaced ? this.quickForm.component_name.trim() : '';
+    const partNumber = this.quickForm.part_number.trim() || null;
+    const brokenSerial = this.quickForm.broken_serial_number.trim() || null;
+    const newSerial = this.quickForm.new_serial_number.trim() || null;
+    const payload: Record<string, any> = {
       simulator_id: this.simulatorId,
       type: this.quickForm.type,
       title: this.quickForm.title.trim(),
@@ -442,7 +656,22 @@ export class StationMntRecordsModalComponent implements OnDestroy {
       severity: isCorr ? 'DEGRADED' : 'MINOR',
       is_snag: isCorr,
       scheduled_date: (this.quickForm.scheduledDate || new Date()).toISOString(),
-      downtime_hours: Number(this.quickForm.downtime_hours || 0)
+      downtime_hours: Number(this.quickForm.downtime_hours || 0),
+      ...(replacedName ? {
+        subsystem_code: this.quickForm.subsystem_code || 'COMPONENT',
+        component_name: replacedName,
+        part_number: partNumber,
+        broken_serial_number: brokenSerial,
+        new_serial_number: newSerial,
+        replaced_components: [{
+          name: replacedName,
+          subsystem_code: this.quickForm.subsystem_code || 'COMPONENT',
+          part_number: partNumber,
+          previous_serial_number: brokenSerial,
+          serial_number: newSerial,
+          replacement_reason: this.quickForm.description.trim() || this.quickForm.title.trim()
+        }]
+      } : {})
     };
 
     this.api.post<any>('/maintenance', payload).pipe(takeUntil(this.destroy$)).subscribe({

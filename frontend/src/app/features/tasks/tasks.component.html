@@ -25,18 +25,6 @@
   <!-- ── Clean Unified Search, Core Filters & View Switcher ────────────────── -->
   <div class="filters-strip" style="flex-direction:column;align-items:stretch">
     <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
-      <div class="view-switcher" role="group" aria-label="Task view mode">
-        <button type="button" class="view-btn" [class.active]="viewMode==='kanban'" (click)="setViewMode('kanban')">
-          <span class="mat-i">view_kanban</span> Kanban
-        </button>
-        <button type="button" class="view-btn" [class.active]="viewMode==='list'" (click)="setViewMode('list')">
-          <span class="mat-i">table_rows</span> List
-        </button>
-        <button type="button" class="view-btn" [class.active]="viewMode==='swimlanes'" (click)="setViewMode('swimlanes')">
-          <span class="mat-i">view_agenda</span> Swimlanes
-        </button>
-      </div>
-
       <div class="search-box">
         <span class="mat-i">search</span>
         <input #searchInput
@@ -98,6 +86,18 @@
               (click)="clearFilters()">
         <span class="mat-i">filter_alt_off</span> Clear ({{activeFilterCount}})
       </button>
+
+      <div class="view-switcher" role="group" aria-label="Task view mode">
+        <button type="button" class="view-btn" [class.active]="viewMode==='kanban'" (click)="setViewMode('kanban')">
+          <span class="mat-i">view_kanban</span> Kanban
+        </button>
+        <button type="button" class="view-btn" [class.active]="viewMode==='list'" (click)="setViewMode('list')">
+          <span class="mat-i">table_rows</span> List
+        </button>
+        <button type="button" class="view-btn" [class.active]="viewMode==='swimlanes'" (click)="setViewMode('swimlanes')">
+          <span class="mat-i">view_agenda</span> Swimlanes
+        </button>
+      </div>
     </div>
 
     <!-- Collapsible Secondary Filters, Cadence & Display Controls -->

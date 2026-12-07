@@ -13,9 +13,8 @@ import { Subject, forkJoin, of } from 'rxjs';
 import { catchError, debounceTime, filter, takeUntil } from 'rxjs/operators';
 import { ApiService, AuthService, ConfirmService, SocketService, ToastService } from '../../core/services/services';
 import {
+  FleetReplacedComponentsResponse,
   Simulator,
-  SimulatorPlatformCategory,
-  SimulatorSchedulingMode,
   SimulatorStationKind,
   SimulatorStatus
 } from '../../core/models/interfaces';
@@ -26,12 +25,9 @@ import { StationMntRecordsModalComponent } from './modals/station-mnt-records-mo
 import { StationDailyOpsComponent } from './daily-ops/station-daily-ops.component';
 import { SimulatorWorkspaceComponent, SimulatorWorkspaceTab } from './workspace/simulator-workspace.component';
 import {
-  SCHEDULING_MODE_META,
-  SIM_CATEGORY_LABELS,
   SIM_STATUS_META,
   STATION_KIND_LABELS,
-  formatCertExpiryBadge,
-  resolveSimulatorSchedulingMode
+  TEST_DEVICE_STATUS_OPTIONS
 } from './simulator-helpers';
 
 export interface FleetApiSummary {
@@ -47,10 +43,10 @@ export interface FleetApiSummary {
   open_snags_count: number;
 }
 
-export type SimulatorTopView = 'test-places' | 'ios-consoles' | 'proc-devices' | 'ffs-shifts' | 'fleet';
+export type SimulatorTopView = 'test-places' | 'ios-consoles' | 'proc-devices' | 'fleet';
 
-const VALID_TABS: SimulatorWorkspaceTab[] = ['overview', 'subsystems', 'qtg', 'maintenance', 'sorties'];
-const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'proc-devices', 'ffs-shifts', 'fleet'];
+const VALID_TABS: SimulatorWorkspaceTab[] = ['overview', 'subsystems'];
+const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'proc-devices', 'fleet'];
 
 @Component({
   selector: 'app-simulators',
@@ -86,11 +82,12 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
 
   simulators: Simulator[] = [];
   filtered: Simulator[] = [];
+  fleetReplacements: FleetReplacedComponentsResponse | null = null;
+  showReplacementTracker = false;
+  expandedComponentName: string | null = null;
   testPlaceCount = 0;
   iosConsoleCount = 0;
   procDeviceCount = 0;
-  ffsBayCount = 0;
-  ffsShiftCount = 0;
   fleetExportParams: Record<string, string> = {};
   loadError = false;
   summary: FleetApiSummary = {
@@ -110,8 +107,6 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   viewMode: 'cards' | 'table' = 'cards';
   searchQuery = '';
   stationKindFilter: 'ALL' | SimulatorStationKind = 'ALL';
-  schedulingModeFilter: 'ALL' | SimulatorSchedulingMode = 'ALL';
-  categoryFilter: 'ALL' | SimulatorPlatformCategory = 'ALL';
   statusFilter: 'ALL' | 'READY_GROUP' | 'ATTENTION_GROUP' | SimulatorStatus = 'ALL';
 
   selectedSimId: number | null = null;
@@ -119,27 +114,12 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   private pendingCreateAction = false;
 
   readonly stationKindOptions: Array<{ value: SimulatorStationKind; label: string }> = [
-    { value: 'FFS_BAY', label: STATION_KIND_LABELS.FFS_BAY },
     { value: 'TEST_PLACE', label: STATION_KIND_LABELS.TEST_PLACE },
     { value: 'IOS_CONSOLE', label: STATION_KIND_LABELS.IOS_CONSOLE },
     { value: 'PROC_DEVICE', label: STATION_KIND_LABELS.PROC_DEVICE }
   ];
 
-  readonly categoryOptions: Array<{ value: SimulatorPlatformCategory; label: string }> = [
-    { value: 'COMMERCIAL_FIXED_WING', label: SIM_CATEGORY_LABELS.COMMERCIAL_FIXED_WING },
-    { value: 'ROTORCRAFT', label: SIM_CATEGORY_LABELS.ROTORCRAFT },
-    { value: 'DEFENSE_FMS', label: SIM_CATEGORY_LABELS.DEFENSE_FMS },
-    { value: 'FTD_FNPT', label: SIM_CATEGORY_LABELS.FTD_FNPT }
-  ];
-
-  readonly statusOptions: Array<{ value: SimulatorStatus; label: string }> = [
-    { value: 'READY', label: 'Ready' },
-    { value: 'IN_SORTIE', label: 'In Sortie' },
-    { value: 'PRE_FLIGHT', label: 'Pre-Flight' },
-    { value: 'DEGRADED', label: 'Degraded' },
-    { value: 'MAINTENANCE', label: 'Maintenance' },
-    { value: 'AOG', label: 'AOG / Down' }
-  ];
+  readonly statusOptions = TEST_DEVICE_STATUS_OPTIONS;
 
   constructor(
     public auth: AuthService,
@@ -227,7 +207,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
 
   get activeViewDescription(): string {
     if (this.pageMode === 'devices') {
-      return 'Manage Test Places, IOS Consoles, Proc. Devices and Simulator bays, scheduling modes (Sorties vs Shifts) and technical dossiers.';
+      return 'Manage Test Places, IOS Consoles & Proc. Devices, 24h power hours, actual testing hours and replaced components.';
     }
     if (this.activeView === 'test-places') {
       return 'Monitor daily shift status across Test Places in Shifts mode, set session hours, Test Programs and MNT history.';
@@ -238,9 +218,6 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     if (this.activeView === 'proc-devices') {
       return 'Monitor daily shift status across Proc. Devices in Shifts mode, set session hours, Test Programs and MNT history.';
     }
-    if (this.activeView === 'ffs-shifts') {
-      return 'Monitor daily shift status across Full Flight Simulator bays configured in Shifts mode.';
-    }
     return 'Manage Test Environment daily operations across Test Places, IOS Consoles and Proc. Devices.';
   }
 
@@ -248,47 +225,62 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     return (
       this.searchQuery.trim() !== '' ||
       this.stationKindFilter !== 'ALL' ||
-      this.schedulingModeFilter !== 'ALL' ||
-      this.categoryFilter !== 'ALL' ||
       this.statusFilter !== 'ALL'
     );
+  }
+
+  get deviceStats(): {
+    total: number;
+    ready: number;
+    attention: number;
+    powerOnHours: number;
+    testingHours: number;
+    offlineHours: number;
+    replacedParts: number;
+  } {
+    let ready = 0;
+    let attention = 0;
+    let powerOnHours = 0;
+    let testingHours = 0;
+    let offlineHours = 0;
+    let replacedParts = 0;
+    for (const s of this.simulators) {
+      if (['READY', 'IN_SORTIE', 'PRE_FLIGHT'].includes(s.status)) ready += 1;
+      else attention += 1;
+      powerOnHours += Number(s.hours_summary?.effective_power_on_hours) || 0;
+      testingHours += Number(s.hours_summary?.testing_hours) || 0;
+      offlineHours += Number(s.hours_summary?.offline_hours) || 0;
+      replacedParts += Number(s.replaced_components_count) || 0;
+    }
+    return {
+      total: this.simulators.length,
+      ready,
+      attention,
+      powerOnHours: Math.round(powerOnHours * 10) / 10,
+      testingHours: Math.round(testingHours * 10) / 10,
+      offlineHours: Math.round(offlineHours * 10) / 10,
+      replacedParts
+    };
   }
 
   private recomputeStationCounts(): void {
     let tp = 0;
     let ios = 0;
     let pd = 0;
-    let ffs = 0;
-    let ffsShifts = 0;
     for (const s of this.simulators) {
-      const k = s.station_kind || 'FFS_BAY';
-      const mode = resolveSimulatorSchedulingMode(s);
-      if (k === 'TEST_PLACE') {
-        if (mode === 'SHIFTS') tp += 1;
-      } else if (k === 'IOS_CONSOLE') {
-        if (mode === 'SHIFTS') ios += 1;
-      } else if (k === 'PROC_DEVICE') {
-        if (mode === 'SHIFTS') pd += 1;
-      } else {
-        ffs += 1;
-        if (mode === 'SHIFTS') ffsShifts += 1;
-      }
+      const k = s.station_kind || 'TEST_PLACE';
+      if (k === 'TEST_PLACE') tp += 1;
+      else if (k === 'IOS_CONSOLE') ios += 1;
+      else if (k === 'PROC_DEVICE') pd += 1;
     }
     this.testPlaceCount = tp;
     this.iosConsoleCount = ios;
     this.procDeviceCount = pd;
-    this.ffsBayCount = ffs;
-    this.ffsShiftCount = ffsShifts;
-    if (this.pageMode === 'environment' && this.activeView === 'ffs-shifts' && ffsShifts === 0) {
-      this.activeView = 'test-places';
-    }
   }
 
   private syncFleetExportParams(): void {
     const p: Record<string, string> = {};
     if (this.stationKindFilter !== 'ALL') p['station_kind'] = this.stationKindFilter;
-    if (this.schedulingModeFilter !== 'ALL') p['scheduling_mode'] = this.schedulingModeFilter;
-    if (this.categoryFilter !== 'ALL') p['platform_category'] = this.categoryFilter;
     if (this.statusFilter !== 'ALL') p['status'] = this.statusFilter;
     if (this.searchQuery.trim()) p['search'] = this.searchQuery.trim();
     this.fleetExportParams = p;
@@ -303,19 +295,26 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
 
     forkJoin({
       list: this.api.get<any>('/simulators').pipe(catchError(() => of({ __error: true, data: [] }))),
-      sum: this.api.get<any>('/simulators/summary').pipe(catchError(() => of({ __error: true, data: null })))
+      sum: this.api.get<any>('/simulators/summary').pipe(catchError(() => of({ __error: true, data: null }))),
+      reps: this.api.get<any>('/simulators/replaced-components/summary').pipe(catchError(() => of({ data: null })))
     }).pipe(takeUntil(this.destroy$)).subscribe({
-      next: ({ list, sum }) => {
+      next: ({ list, sum, reps }) => {
         if (seq !== this.loadSeq) return;
         if (list?.__error) {
           this.loadError = true;
-          this.toast.error('Failed to load simulator fleet.');
+          this.toast.error('Failed to load Test Devices.');
         } else {
           this.loadError = false;
-          this.simulators = list?.data || [];
+          this.simulators = (list?.data || []).filter((s: Simulator) => (s.station_kind || 'FFS_BAY') !== 'FFS_BAY');
         }
         if (sum?.data) {
           this.summary = sum.data;
+        }
+        if (reps?.data) {
+          this.fleetReplacements = reps.data;
+          if (!this.expandedComponentName && reps.data.items?.length > 0) {
+            this.expandedComponentName = reps.data.items[0].component_name;
+          }
         }
         this.recomputeStationCounts();
         this.applyFilters();
@@ -327,10 +326,18 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
         if (seq !== this.loadSeq) return;
         this.loading = false;
         this.loadError = true;
-        this.toast.error('Failed to load simulator fleet.');
+        this.toast.error('Failed to load Test Devices.');
         this.cdr.markForCheck();
       }
     });
+  }
+
+  toggleExpandedComponent(name: string): void {
+    this.expandedComponentName = this.expandedComponentName === name ? null : name;
+  }
+
+  powerScheduleLabel(sim: Simulator): string {
+    return sim?.schedule_config?.power_schedule === '24x7' ? '24h · 7/7' : '24h · 5/7';
   }
 
   setTopView(view: SimulatorTopView): void {
@@ -348,13 +355,11 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
       this.pendingCreateAction = false;
       this.selectedSimId = null;
       const defaultKind: SimulatorStationKind =
-        this.activeView === 'test-places'
-          ? 'TEST_PLACE'
-          : this.activeView === 'ios-consoles'
-            ? 'IOS_CONSOLE'
-            : this.activeView === 'proc-devices'
-              ? 'PROC_DEVICE'
-              : 'FFS_BAY';
+        this.activeView === 'ios-consoles'
+          ? 'IOS_CONSOLE'
+          : this.activeView === 'proc-devices'
+            ? 'PROC_DEVICE'
+            : 'TEST_PLACE';
       this.formModal.open(null, defaultKind, this.simulators);
       this.cdr.markForCheck();
     }
@@ -363,17 +368,9 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   applyFilters(): void {
     const q = this.searchQuery.trim().toLowerCase();
     this.filtered = this.simulators.filter((sim) => {
-      const kind = sim.station_kind || 'FFS_BAY';
+      const kind = sim.station_kind || 'TEST_PLACE';
+      if (kind === 'FFS_BAY') return false;
       if (this.stationKindFilter !== 'ALL' && kind !== this.stationKindFilter) {
-        return false;
-      }
-
-      const mode = resolveSimulatorSchedulingMode(sim);
-      if (this.schedulingModeFilter !== 'ALL' && mode !== this.schedulingModeFilter) {
-        return false;
-      }
-
-      if (this.categoryFilter !== 'ALL' && sim.platform_category !== this.categoryFilter) {
         return false;
       }
 
@@ -390,10 +387,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
           sim.code,
           sim.name,
           sim.bay_code,
-          sim.aircraft_type,
-          sim.certificate_code,
-          sim.authority,
-          sim.manufacturer
+          sim.aircraft_type
         ]
           .filter(Boolean)
           .join(' ')
@@ -415,44 +409,8 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   resetFilters(): void {
     this.searchQuery = '';
     this.stationKindFilter = 'ALL';
-    this.schedulingModeFilter = 'ALL';
-    this.categoryFilter = 'ALL';
     this.statusFilter = 'ALL';
     this.applyFilters();
-  }
-
-  schedulingModeOf(sim: Simulator): SimulatorSchedulingMode {
-    return resolveSimulatorSchedulingMode(sim);
-  }
-
-  schedulingModeMeta(sim: Simulator) {
-    return SCHEDULING_MODE_META[resolveSimulatorSchedulingMode(sim)];
-  }
-
-  operatingWindowLabel(sim: Simulator): string {
-    const cfg = sim.schedule_config;
-    if (cfg?.operating_start && cfg?.operating_end) {
-      return `${cfg.operating_start}–${cfg.operating_end}`;
-    }
-    return resolveSimulatorSchedulingMode(sim) === 'SHIFTS' ? '06:30–18:00' : '06:00–22:00';
-  }
-
-  openStationDailyShifts(sim: Simulator, event?: Event): void {
-    event?.stopPropagation();
-    const k = sim.station_kind || 'FFS_BAY';
-    const view =
-      k === 'IOS_CONSOLE'
-        ? 'ios-consoles'
-        : k === 'PROC_DEVICE'
-          ? 'proc-devices'
-          : k === 'FFS_BAY'
-            ? 'ffs-shifts'
-            : 'test-places';
-    if (this.pageMode === 'environment') {
-      this.setTopView(view);
-    } else {
-      this.router.navigate(['/simulators'], { queryParams: { view } });
-    }
   }
 
   openCreateModal(kind?: SimulatorStationKind): void {
@@ -461,20 +419,18 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
       kind ||
       (this.pageMode === 'devices'
         ? 'TEST_PLACE'
-        : this.activeView === 'test-places'
-          ? 'TEST_PLACE'
-          : this.activeView === 'ios-consoles'
-            ? 'IOS_CONSOLE'
-            : this.activeView === 'proc-devices'
-              ? 'PROC_DEVICE'
-              : 'FFS_BAY');
+        : this.activeView === 'ios-consoles'
+          ? 'IOS_CONSOLE'
+          : this.activeView === 'proc-devices'
+            ? 'PROC_DEVICE'
+            : 'TEST_PLACE');
     this.formModal?.open(null, resolved, this.simulators);
   }
 
   openEditModal(sim: Simulator, event?: Event): void {
     event?.stopPropagation();
     if (!this.auth.canManage) return;
-    this.formModal?.open(sim, sim.station_kind || 'FFS_BAY', this.simulators);
+    this.formModal?.open(sim, sim.station_kind || 'TEST_PLACE', this.simulators);
   }
 
   onSimulatorSaved(saved: Simulator): void {
@@ -588,20 +544,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   }
 
   stationKindLabel(kind?: SimulatorStationKind): string {
-    return STATION_KIND_LABELS[kind || 'FFS_BAY'] || 'FFS Simulator Bay';
-  }
-
-  categoryLabel(cat?: SimulatorPlatformCategory): string {
-    return SIM_CATEGORY_LABELS[cat || 'COMMERCIAL_FIXED_WING'] || cat || 'FFS';
-  }
-
-  certBadge(sim: Simulator) {
-    return formatCertExpiryBadge(sim.telemetry?.certificate || null);
-  }
-
-  utilizationWidth(sim: Simulator): number {
-    const pct = sim.telemetry?.bayUtilizationPct ?? 0;
-    return Math.min(100, Math.max(0, pct));
+    return STATION_KIND_LABELS[kind || 'TEST_PLACE'] || 'Test Place';
   }
 
   trackBySimId(_: number, s: Simulator): number {
