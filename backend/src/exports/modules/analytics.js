@@ -15,8 +15,8 @@ module.exports = {
   key: 'analytics',
   docCode: 'CAE-BI-02',
   theme: 'analytics',
-  title: 'Executive Operational Intelligence Report',
-  subtitle: 'Cross-module KPIs, cost & downtime drivers, stock velocity and workforce attendance',
+  title: 'Executive Intelligence Report',
+  subtitle: 'Cross-module KPIs, testing hours, maintenance cost & downtime, stock velocity and workforce attendance',
   category: 'BUSINESS INTELLIGENCE',
   orientation: 'portrait',
 
@@ -56,7 +56,12 @@ module.exports = {
     }
 
     const range = { ...parsedRange, from, to };
+    const rawKind = String(req?.query?.station_kind || '').trim().toUpperCase();
+    const stationKind = ['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE'].includes(rawKind) ? rawKind : null;
     const replacements = {};
+    if (stationKind) replacements.stationKind = stationKind;
+    const maintKindJoin = stationKind ? 'JOIN simulators s ON mr.simulator_id = s.id' : '';
+    const maintKindCond = stationKind ? 'AND s.station_kind = :stationKind' : '';
     const dateCond = (colName) => {
       let sql = '';
       if (range.from) { sql += ` AND ${colName} >= :startDate`; replacements.startDate = range.from; }
@@ -98,9 +103,10 @@ module.exports = {
           SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) as completedOps
         FROM operations WHERE 1=1 ${dateCond('start_date')}`, { replacements }),
       sequelize.query(`
-        SELECT COALESCE(SUM(cost), 0) as totalCost,
-          COALESCE(SUM(downtime_hours), 0) as totalDowntime
-        FROM maintenance_records WHERE deleted_at IS NULL ${dateCond('scheduled_date')}`, { replacements }),
+        SELECT COALESCE(SUM(mr.cost), 0) as totalCost,
+          COALESCE(SUM(mr.downtime_hours), 0) as totalDowntime
+        FROM maintenance_records mr ${maintKindJoin}
+        WHERE mr.deleted_at IS NULL ${dateCond('mr.scheduled_date')} ${maintKindCond}`, { replacements }),
       sequelize.query(`
         SELECT COALESCE(SUM(CASE WHEN type IN ('IN','RETURN') THEN quantity ELSE 0 END), 0) as stockIn,
           COALESCE(SUM(CASE WHEN type IN ('OUT','TRANSFER') THEN quantity ELSE 0 END), 0) as stockOut
@@ -125,11 +131,12 @@ module.exports = {
         FROM operations WHERE 1=1 ${dateCond('start_date')}
         GROUP BY status`, { replacements }),
       sequelize.query(`
-        SELECT type, status, COUNT(*) as count,
-          COALESCE(SUM(downtime_hours), 0) as sum_downtime,
-          COALESCE(SUM(cost), 0) as total_cost
-        FROM maintenance_records WHERE deleted_at IS NULL ${dateCond('scheduled_date')}
-        GROUP BY type, status ORDER BY count DESC`, { replacements }),
+        SELECT mr.type, mr.status, COUNT(*) as count,
+          COALESCE(SUM(mr.downtime_hours), 0) as sum_downtime,
+          COALESCE(SUM(mr.cost), 0) as total_cost
+        FROM maintenance_records mr ${maintKindJoin}
+        WHERE mr.deleted_at IS NULL ${dateCond('mr.scheduled_date')} ${maintKindCond}
+        GROUP BY mr.type, mr.status ORDER BY count DESC`, { replacements }),
       sequelize.query(`
         SELECT DATE(movement_date) as date,
           SUM(CASE WHEN type IN ('IN','RETURN') THEN quantity ELSE 0 END) as qty_in,
@@ -222,7 +229,7 @@ module.exports = {
     const costSpotlights = [
       {
         eyebrow: 'COST DRIVER',
-        metric: topCostType ? fmtMoney(topCostType.total_cost) : '$0.00',
+        metric: topCostType ? fmtMoney(topCostType.total_cost) : '€0.00',
         title: topCostType ? `${topCostType.type} Maintenance` : 'No Spend Logged',
         detail: topCostType ? `${topCostType.count} work orders · ${fmtPercent(topCostType.completion_rate, 1)} closed.` : 'Zero maintenance spend.',
         tone: topCostType?.failed > 0 ? 'warning' : 'info'
@@ -262,7 +269,7 @@ module.exports = {
         { header: 'Completed', key: 'completed', width: 12, type: 'number', align: 'right', total: 'sum', printHidden: true },
         { header: 'Failed', key: 'failed', width: 10, type: 'number', align: 'right', total: 'sum' },
         { header: 'Avg Down (h)', key: 'avg_downtime', width: 14, type: 'number', decimals: 2, align: 'right', total: 'avg' },
-        { header: 'Total Cost ($)', key: 'total_cost', width: 16, type: 'currency', align: 'right', total: 'sum', dataBar: true },
+        { header: 'Total Cost (€)', key: 'total_cost', width: 16, type: 'currency', align: 'right', total: 'sum', dataBar: true },
         { header: 'Comp. (%)', key: 'completion_rate', width: 13, type: 'percent', decimals: 1, align: 'right' }
       ],
       rows: maintSummaryRows
@@ -302,7 +309,7 @@ module.exports = {
             type: 'kpis',
             variant: 'compact-row',
             items: [
-              { label: 'Maint. Spend', value: fmtMoney(maintCost), rawValue: Number(maintCost.toFixed(2)), numFmt: '$#,##0.00', sublabel: `${fmtHours(maintDowntime)} down`, tone: 'primary' },
+              { label: 'Maint. Spend', value: fmtMoney(maintCost), rawValue: Number(maintCost.toFixed(2)), numFmt: '€#,##0.00', sublabel: `${fmtHours(maintDowntime)} down`, tone: 'primary' },
               { label: 'Ops Delivery', value: fmtPercent(opsRate, 1), rawValue: opsRate, numFmt: '0.0"%"', sublabel: `${opsComp}/${opsTotal} closed`, tone: opsRate >= 75 ? 'success' : 'warning' },
               { label: 'Task Delivery', value: fmtPercent(taskRate, 1), rawValue: taskRate, numFmt: '0.0"%"', sublabel: `${tasksComp}/${tasksTotal} done`, tone: taskRate >= 70 ? 'success' : 'warning' },
               { label: 'Attendance', value: fmtPercent(attendanceRate, 1), rawValue: attendanceRate, numFmt: '0.0"%"', sublabel: `${shiftsAbs} absences`, tone: attendanceRate >= 95 ? 'success' : 'danger' }
@@ -313,7 +320,7 @@ module.exports = {
             height: 220,
             chart: {
               type: 'lollipop',
-              title: 'Maintenance Cost Ranking by Type ($)',
+              title: 'Maintenance Cost Ranking by Type (€)',
               subtitle: 'Expenditure concentration across intervention categories',
               valueFormat: 'currency',
               labels: maintSummaryRows.map((r) => r.type),
@@ -389,6 +396,7 @@ module.exports = {
       ],
       filters: [
         { label: 'Analysis Period', value: rangeLabel(range) },
+        ...(stationKind ? [{ label: 'Device Class', value: stationKind }] : []),
         { label: 'Operations', value: fmtNumber(opsTotal) },
         { label: 'Tasks', value: fmtNumber(tasksTotal) },
         { label: 'Shifts', value: fmtNumber(shiftsTotal) }

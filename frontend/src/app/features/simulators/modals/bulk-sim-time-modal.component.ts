@@ -61,6 +61,16 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
                   </app-time-picker>
                   <button type="button" class="btn btn-secondary btn-sm" (click)="setNow('start')">Now</button>
                 </div>
+                <div class="bt-presets">
+                  <span class="bt-preset-lbl">Quick:</span>
+                  <button *ngFor="let t of startTimePresets"
+                          type="button"
+                          class="bt-preset-chip bt-num"
+                          [class.active]="startTime === t"
+                          (click)="applyPreset('start', t)">
+                    {{ t === '00:00' ? 'Reset' : t }}
+                  </button>
+                </div>
               </div>
 
               <div class="form-group" *ngIf="mode === 'end' || mode === 'both'">
@@ -73,17 +83,17 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
                   </app-time-picker>
                   <button type="button" class="btn btn-secondary btn-sm" (click)="setNow('end')">Now</button>
                 </div>
+                <div class="bt-presets">
+                  <span class="bt-preset-lbl">Quick:</span>
+                  <button *ngFor="let t of endTimePresets"
+                          type="button"
+                          class="bt-preset-chip bt-num"
+                          [class.active]="endTime === t"
+                          (click)="applyPreset('end', t)">
+                    {{ t === '00:00' ? 'Reset' : t }}
+                  </button>
+                </div>
               </div>
-            </div>
-
-            <div class="bt-presets">
-              <span class="bt-preset-lbl">Quick times:</span>
-              <button *ngFor="let t of timePresets"
-                      type="button"
-                      class="bt-preset-chip bt-num"
-                      (click)="applyPreset(t)">
-                {{ t === '00:00' ? '00:00 (Reset)' : t }}
-              </button>
             </div>
           </div>
 
@@ -183,19 +193,20 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
       .form-group { margin-bottom: 10px; }
     }
     .bt-input-row { display: flex; align-items: center; gap: 8px; }
-    .bt-presets { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .bt-preset-lbl { font-size: 0.74rem; font-weight: 700; color: var(--text-muted); }
+    .bt-presets { display: flex; align-items: center; gap: 4px; flex-wrap: wrap; margin-top: 6px; }
+    .bt-preset-lbl { font-size: 0.7rem; font-weight: 700; color: var(--text-muted); margin-right: 2px; }
     .bt-preset-chip {
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--blue-900);
       border-radius: 999px;
-      padding: 3px 9px;
+      padding: 2px 7px;
       font-family: var(--font-sans);
-      font-size: 0.74rem;
+      font-size: 0.7rem;
       font-weight: 600;
       cursor: pointer;
       &:hover { border-color: var(--primary); color: var(--primary); background: var(--blue-50); }
+      &.active { border-color: var(--primary); background: var(--primary); color: #fff; }
     }
     .bt-sec-head {
       display: flex;
@@ -269,7 +280,8 @@ export class BulkSimTimeModalComponent {
   endTime = '16:30';
   selectedIds = new Set<number>();
 
-  readonly timePresets = ['06:45', '07:00', '08:00', '12:30', '13:15', '16:30', '17:00', '00:00'];
+  readonly startTimePresets = ['07:00', '08:00', '13:00', '00:00'];
+  readonly endTimePresets = ['12:30', '16:30', '17:00', '00:00'];
 
   constructor(
     private api: ApiService,
@@ -323,18 +335,11 @@ export class BulkSimTimeModalComponent {
     this.cdr.markForCheck();
   }
 
-  applyPreset(val: string): void {
-    if (this.mode === 'start') {
+  applyPreset(target: 'start' | 'end', val: string): void {
+    if (target === 'start') {
       this.startTime = val;
-    } else if (this.mode === 'end') {
-      this.endTime = val;
     } else {
-      if (val === '00:00') {
-        this.startTime = '00:00';
-        this.endTime = '00:00';
-      } else {
-        this.startTime = val;
-      }
+      this.endTime = val;
     }
     this.cdr.markForCheck();
   }

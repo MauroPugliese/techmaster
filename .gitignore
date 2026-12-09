@@ -4,6 +4,18 @@ node_modules/
 # Environment secrets
 .env
 .env.*
+!.env.example
+
+# Database backups, dumps & private keys
+backups/
+smart_backup_*.sql
+*.sql.gz
+*.dump
+*.bak
+*.pem
+*.key
+*.p12
+*.pfx
 
 # Logs
 logs/
@@ -23,6 +35,8 @@ frontend/dist/
 frontend/coverage/
 dist/
 coverage/
+docker/prebuilt-frontend/html/
+docker/prebuilt-frontend/nginx.conf
 
 # Docker temporary
 tmp/

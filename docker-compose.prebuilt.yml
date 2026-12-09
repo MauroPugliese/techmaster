@@ -1,0 +1,10 @@
+# =============================================================================
+# docker-compose.prebuilt.yml
+# Overrides only the frontend build context to use static files prebuilt on PC:
+#   docker compose -f docker-compose.yml -f docker-compose.prebuilt.yml up -d --build
+# =============================================================================
+services:
+  frontend:
+    build:
+      context: ./docker/prebuilt-frontend
+      dockerfile: Dockerfile

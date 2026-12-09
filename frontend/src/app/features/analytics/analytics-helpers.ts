@@ -30,16 +30,42 @@ export interface AnalyticsOverviewKpis {
   workShifts: number;
   totalAbsences: number;
   shiftAttendanceRate: number;
+  scheduledTestingHours?: number;
+  actualTestingHours?: number;
+  testingUtilizationPct?: number;
+  activeTestSessions?: number;
+  totalTestDevices?: number;
+  operationalTestDevices?: number;
+  deviceReadinessPct?: number;
 }
 
 export interface AnalyticsPeriodDeltas {
   totalOperations: number | null;
   operationCompletionRate: number | null;
+  actualTestingHours?: number | null;
+  scheduledTestingHours?: number | null;
+  testingUtilizationPct?: number | null;
   totalMaintenanceCost: number | null;
   totalDowntimeHours: number | null;
   netStockFlow: number | null;
   taskCompletionRate: number | null;
   shiftAttendanceRate: number | null;
+}
+
+export interface TestingHoursKindRow {
+  kind: string;
+  label: string;
+  color: string;
+  scheduledHours: number;
+  actualHours: number;
+  sessions: number;
+}
+
+export interface TestingHoursTrendRow {
+  date: string;
+  scheduledHours: number;
+  actualHours: number;
+  sessions: number;
 }
 
 export interface AnalyticsInsight {
@@ -120,9 +146,19 @@ export interface AnalyticsOverview {
   activityTrend: {
     dates: string[];
     operations: number[];
+    testSessions?: number[];
+    testingHours?: number[];
     maintenance: number[];
     tasks: number[];
   };
+  testingHoursTrend?: {
+    dates: string[];
+    scheduledHours: number[];
+    actualHours: number[];
+    sessions: number[];
+  };
+  testingHoursByKind?: TestingHoursKindRow[];
+  shiftUsageBreakdown?: AnalyticsStatusBucket[];
   maintSummary: AnalyticsMaintSummaryRow[];
   topAssets: AnalyticsTopAsset[];
   stockFlow: {
@@ -160,6 +196,23 @@ export interface OperationsMetricsPayload {
     overdueCount: number;
     overdueRate: number;
     completionRate: number;
+  };
+  testingMetrics?: {
+    totalScheduledHours: number;
+    totalActualHours: number;
+    utilizationPct: number;
+    totalSessions: number;
+    avgSessionMinutes: number;
+    naEventsCount: number;
+    totalDowntimeHours: number;
+    peakDay: string;
+    peakDayHours: number;
+    mostActiveKind: string;
+  };
+  testingCharts?: {
+    trend: TestingHoursTrendRow[];
+    byKind: TestingHoursKindRow[];
+    usageBreakdown: AnalyticsStatusBucket[];
   };
   charts: {
     trend: Array<{ date: string; count: number; avgDuration: number }>;

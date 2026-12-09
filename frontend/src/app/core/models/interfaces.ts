@@ -73,6 +73,11 @@ export interface DashboardKPIs {
   shiftsToday?: number;
   shiftsLiveNow?: number;
   plannedDueToday?: number;
+  todayScheduledTestingHours?: number;
+  todayActualTestingHours?: number;
+  todayTestingUtilizationPct?: number;
+  totalTestDevices?: number;
+  operationalTestDevices?: number;
 }
 
 export interface DashboardUrgentAlerts {
@@ -157,8 +162,29 @@ export interface DashboardPlannedDueItem extends PlannedMaintenanceTask {
   isToday?: boolean;
 }
 
+export interface DashboardTestShiftItem {
+  id: number;
+  simulator_id: number;
+  bay_code?: string | null;
+  simulator_code?: string | null;
+  simulator_name?: string | null;
+  station_kind: SimulatorStationKind;
+  shift_name: string;
+  shift_number?: number;
+  log_date?: string;
+  usage_status: ShiftUsageStatus;
+  start_time: string;
+  end_time: string;
+  actual_hours: number;
+  scheduled_hours?: number;
+  mission_name?: string | null;
+  notes?: string | null;
+  updated_at?: string;
+}
+
 export interface DashboardTodaySchedule {
   operations: Operation[];
+  testShifts?: DashboardTestShiftItem[];
   upcomingWorkOrders: MaintenanceRecord[];
   plannedDue: {
     todayTotal: number;
@@ -182,6 +208,7 @@ export interface DashboardShiftSummary {
 
 export interface DashboardRecentActivity {
   operations: Operation[];
+  testShifts?: DashboardTestShiftItem[];
   maintenance: MaintenanceRecord[];
   tasks: Task[];
   movements: StockMovement[];
@@ -193,10 +220,13 @@ export interface StationLiveSummary {
   ready: number;
   na: number;
   todayShiftHours: number;
+  todayScheduledHours?: number;
 }
 
 export interface SimulatorDashboardSummary {
   totalSimulators: number;
+  totalTestDevices?: number;
+  operationalTestDevices?: number;
   ffsTotal?: number;
   readyBays: number;
   inSortieBays: number;
@@ -204,6 +234,9 @@ export interface SimulatorDashboardSummary {
   aogBays: number;
   todayFlightHours: number;
   todayStationHours?: number;
+  todayScheduledTestingHours?: number;
+  todayActualTestingHours?: number;
+  todayTestingUtilizationPct?: number;
   dispatchReliabilityPct: number;
   openSnagsCount: number;
   qtgCompliancePct: number;
@@ -212,6 +245,7 @@ export interface SimulatorDashboardSummary {
   aogSparesLowCount?: number;
   testPlaces?: StationLiveSummary;
   iosConsoles?: StationLiveSummary;
+  procDevices?: StationLiveSummary;
 }
 
 export interface DashboardOverview {
@@ -426,6 +460,10 @@ export interface SimulatorQtgRecord {
 export interface SimulatorTelemetry {
   totalSorties: number;
   todayFlightHours: number;
+  todayActualHours?: number;
+  todayScheduledHours?: number;
+  todayShiftStatus?: ShiftUsageStatus;
+  activeShiftLabel?: string | null;
   dailyAvailableHours: number;
   bayUtilizationPct: number;
   scheduledHoursTotal: number;
@@ -449,6 +487,21 @@ export interface SimulatorTelemetry {
     status: 'VALID' | 'EXPIRING_SOON' | 'EXPIRED' | 'UNSET';
     daysRemaining: number | null;
   };
+}
+
+export interface TimelineHoursSummary {
+  scheduledHours: number;
+  actualHours: number;
+  utilizationPct: number;
+  activeSessionsCount: number;
+  readySlotsCount: number;
+  naCount: number;
+  operationalDevicesCount: number;
+  totalDevicesCount: number;
+  plannedSubjectsFlgDst?: number;
+  plannedSubjectsJtac?: number;
+  dailyPlanNote?: string | null;
+  bySimulator?: Record<number, { scheduledHours: number; actualHours: number; utilizationPct: number }>;
 }
 
 export interface Simulator {
@@ -541,10 +594,67 @@ export interface SimulatorDailyShift {
   entries: SimulatorShiftEntry[];
 }
 
+export type TestPlaceDayStatus = 'SCHEDULED' | 'NO_TESTING' | 'VACATION' | 'ABSENT' | 'HOLIDAY';
+
+export interface TestPlaceDailyPlan {
+  id?: number;
+  plan_date: string;
+  original_date?: string;
+  date_corrected?: boolean;
+  calendar_week?: number | null;
+  weekday_en?: string | null;
+  full_test_subjects: number;
+  jtac_subjects: number;
+  ffd_subjects?: number;
+  rpa_subjects?: number;
+  wsop_subjects?: number;
+  total_subjects?: number;
+  day_status: TestPlaceDayStatus;
+  day_status_label?: string;
+  notes?: string | null;
+  source_file?: string | null;
+  imported_by?: number | null;
+  importer?: Partial<User> | null;
+}
+
+export interface TestPlaceScheduleSummary {
+  total_days: number;
+  active_days: number;
+  scheduled_full_days: number;
+  scheduled_jtac_days: number;
+  no_testing_days: number;
+  vacation_days: number;
+  absent_days: number;
+  total_full_test_subjects: number;
+  total_jtac_subjects: number;
+  max_full_per_day: number;
+  max_jtac_per_day: number;
+  max_subjects_per_day: number;
+  date_from?: string | null;
+  date_to?: string | null;
+  years: number[];
+  sheets_scanned?: number;
+  blocks_detected?: number;
+  skipped_empty_rows?: number;
+}
+
+export interface TestPlaceScheduleImportPreview {
+  dry_run: boolean;
+  filename: string;
+  configured_test_places: number;
+  summary: TestPlaceScheduleSummary;
+  warnings: string[];
+  entries?: TestPlaceDailyPlan[];
+  imported_days?: number;
+  synced_days?: number;
+  skipped_locked_shifts?: number;
+}
+
 export interface SimulatorDailySheetResponse {
   log: SimulatorDailyLog;
   shifts: SimulatorDailyShift[];
   stations: Simulator[];
+  schedule_plan?: TestPlaceDailyPlan | null;
   summary: {
     total_stations: number;
     in_use_count: number;
@@ -995,6 +1105,7 @@ export interface ShiftType {
   color: string;
   category?: ShiftTypeCategory;
   description?: string | null;
+  is_standard?: boolean;
 }
 
 export interface ShiftEmployee {

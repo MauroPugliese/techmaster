@@ -68,6 +68,27 @@ export function buildWeekDays(weekStart: Date): Date[] {
   return Array.from({ length: 7 }, (_, i) => addDays(weekStart, i));
 }
 
+export function getFirstOfMonth(referenceDate: Date = new Date(), monthOffset = 0): Date {
+  const d = new Date(referenceDate.getFullYear(), referenceDate.getMonth() + monthOffset, 1);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+export function getLastOfMonth(monthStart: Date): Date {
+  const d = new Date(monthStart.getFullYear(), monthStart.getMonth() + 1, 0);
+  d.setHours(0, 0, 0, 0);
+  return d;
+}
+
+export function buildMonthDays(monthStart: Date): Date[] {
+  const daysInMonth = getLastOfMonth(monthStart).getDate();
+  return Array.from({ length: daysInMonth }, (_, i) => {
+    const d = new Date(monthStart.getFullYear(), monthStart.getMonth(), i + 1);
+    d.setHours(0, 0, 0, 0);
+    return d;
+  });
+}
+
 export function formatTimeShort(time?: string | null): string {
   if (!time) return '';
   const trimmed = String(time).trim();

@@ -54,7 +54,6 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
 
   readonly windowOptions: Array<7 | 30 | 90> = [7, 30, 90];
   visibleSeries = {
-    operations: true,
     maintenance: true,
     tasks: true
   };
@@ -97,7 +96,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     this.trendDaysChange.emit(days);
   }
 
-  toggleSeries(key: 'operations' | 'maintenance' | 'tasks'): void {
+  toggleSeries(key: 'maintenance' | 'tasks'): void {
     const activeCount = Object.values(this.visibleSeries).filter(Boolean).length;
     if (this.visibleSeries[key] && activeCount === 1) return;
     this.visibleSeries = {
@@ -207,19 +206,12 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     const labels = dates.map(d => this.formatShortDateLabel(d));
 
     const seriesDefs: Array<{
-      key: 'operations' | 'maintenance' | 'tasks';
+      key: 'maintenance' | 'tasks';
       label: string;
       color: string;
       fill: string;
       data: number[];
     }> = [
-      {
-        key: 'operations',
-        label: 'Operations',
-        color: '#1565C0',
-        fill: 'rgba(21, 101, 192, 0.10)',
-        data: this.trends?.operations || []
-      },
       {
         key: 'maintenance',
         label: 'Maintenance',
@@ -276,38 +268,29 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
         color: o.color
       }));
     } else {
-      const opsMap = new Map<string, number>();
-      for (const b of this.breakdowns?.opsByStatus || []) {
-        opsMap.set(String(b.label), Number(b.count) || 0);
-      }
       const maintMap = new Map<string, number>();
       for (const b of this.breakdowns?.maintByStatus || []) {
         maintMap.set(String(b.label), Number(b.count) || 0);
       }
       rawItems = [
         {
-          label: 'Ops Active / Hold',
-          count: (opsMap.get('IN_PROGRESS') || 0) + (opsMap.get('ON_HOLD') || 0),
-          color: '#0288D1'
-        },
-        {
-          label: 'Ops Planned',
-          count: opsMap.get('PLANNED') || 0,
+          label: 'Scheduled',
+          count: maintMap.get('SCHEDULED') || 0,
           color: '#5C6BC0'
         },
         {
-          label: 'Maint Open',
-          count: (maintMap.get('SCHEDULED') || 0) + (maintMap.get('IN_PROGRESS') || 0),
-          color: '#D97706'
+          label: 'In Progress',
+          count: maintMap.get('IN_PROGRESS') || 0,
+          color: '#0288D1'
         },
         {
-          label: 'Maint Issues',
+          label: 'Failed / Deferred',
           count: (maintMap.get('FAILED') || 0) + (maintMap.get('DEFERRED') || 0),
           color: '#DC2626'
         },
         {
-          label: 'Completed Total',
-          count: (opsMap.get('COMPLETED') || 0) + (maintMap.get('COMPLETED') || 0),
+          label: 'Completed',
+          count: maintMap.get('COMPLETED') || 0,
           color: '#16A34A'
         }
       ];

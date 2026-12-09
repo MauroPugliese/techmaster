@@ -419,7 +419,7 @@ module.exports = {
         variant: 'strips',
         items: [
           { label: 'Tracked SKUs', value: fmtNumber(items.length), rawValue: items.length, sublabel: `${fmtNumber(stats.totalUnits)} units · ${fmtNumber(stats.onOrderUnits)} on order`, tone: 'primary' },
-          { label: 'Total Stock Valuation', value: fmtMoney(stats.totalValue), rawValue: stats.totalValue, numFmt: '$#,##0.00', sublabel: `${catTop.length} categories valued`, tone: 'info' },
+          { label: 'Total Stock Valuation', value: fmtMoney(stats.totalValue), rawValue: stats.totalValue, numFmt: '€#,##0.00', sublabel: `${catTop.length} categories valued`, tone: 'info' },
           { label: 'AOG Critical / At-Risk', value: `${stats.aogCriticalLowCount} / ${atRisk}`, rawValue: atRisk, sublabel: `${stats.outCount} zero · ${stats.inRmaCount} in RMA`, tone: stats.aogCriticalLowCount > 0 || atRisk > 0 ? 'danger' : 'success' },
           { label: 'Net Period Flow', value: `${netFlow >= 0 ? '+' : ''}${fmtNumber(netFlow)} u`, rawValue: netFlow, sublabel: `${fmtNumber(totalIn)} in / ${fmtNumber(totalOut)} out`, tone: netFlow >= 0 ? 'success' : 'warning' }
         ]

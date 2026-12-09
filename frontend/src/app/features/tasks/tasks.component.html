@@ -129,8 +129,8 @@
                     class="form-control control-md"
                     [(ngModel)]="simulatorFilter"
                     (ngModelChange)="onClientFilterChange()"
-                    placeholder="All Simulator Bays">
-        <app-dropdown-option [ngValue]="''">All Simulator Bays</app-dropdown-option>
+                    placeholder="All Test Devices">
+        <app-dropdown-option [ngValue]="''">All Test Devices</app-dropdown-option>
         <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">
           {{s.bay_code || s.code}} · {{s.name}}
         </app-dropdown-option>

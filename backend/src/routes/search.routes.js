@@ -2,6 +2,10 @@ const router = require('express').Router();
 const { Op, col, fn, where } = require('sequelize');
 const {
   Simulator,
+  SimulatorDailyLog,
+  SimulatorDailyShift,
+  SimulatorShiftEntry,
+  Shift,
   Operation,
   MaintenanceRecord,
   Asset,
@@ -41,6 +45,7 @@ router.get('/', async (req, res, next) => {
     const [simulators, operations, maintenance, assets, inventory, tasks, wiki] = await Promise.all([
       canSee('simulators') ? Simulator.findAll({
         where: {
+          station_kind: { [Op.ne]: 'FFS_BAY' },
           [Op.or]: [
             { code: { [Op.like]: pattern } },
             { name: { [Op.like]: pattern } },
@@ -55,25 +60,7 @@ router.get('/', async (req, res, next) => {
         order: [['bay_code', 'ASC']],
         limit
       }) : Promise.resolve([]),
-      canSee('operations') ? Operation.findAll({
-        where: {
-          [Op.or]: [
-            { title: { [Op.like]: pattern } },
-            { sortie_code: { [Op.like]: pattern } },
-            { customer_operator: { [Op.like]: pattern } },
-            { mission_name: { [Op.like]: pattern } },
-            { instructor_name: { [Op.like]: pattern } },
-            { pilot_name: { [Op.like]: pattern } },
-            { copilot_name: { [Op.like]: pattern } },
-            { scenario_code: { [Op.like]: pattern } },
-            { location: { [Op.like]: pattern } },
-            { description: { [Op.like]: pattern } }
-          ]
-        },
-        attributes: ['id', 'sortie_code', 'title', 'customer_operator', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'scenario_code', 'status', 'priority', 'location'],
-        order: [['updated_at', 'DESC']],
-        limit
-      }) : Promise.resolve([]),
+      Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
         where: {
           [Op.or]: [
@@ -176,16 +163,61 @@ router.get('/nav-badges', async (req, res, next) => {
 
     const hiddenSections = await getHiddenSectionKeysForUser(req.user);
     const canSee = (key) => !hiddenSections.has(key);
+    const isViewer = req.user?.role?.name === 'viewer';
+    const now = new Date();
+    const canSeeTestEnvOrOps = canSee('simulators') || canSee('operations');
 
-    const [simulators, operations, maintenance, plannedTodayTasks, warehouse, tasks, notifications] = await Promise.all([
+    const [
+      simulators,
+      todayStationLogs,
+      shifts,
+      maintenance,
+      urgentMaintCount,
+      plannedTodayTasks,
+      warehouse,
+      outOfStockCount,
+      tasks,
+      urgentTasksCount,
+      wiki,
+      notifications
+    ] = await Promise.all([
       canSee('simulators') ? Simulator.count({
-        where: { status: { [Op.in]: ['AOG', 'DEGRADED'] } }
+        where: {
+          station_kind: { [Op.ne]: 'FFS_BAY' },
+          status: { [Op.in]: ['AOG', 'DEGRADED'] }
+        }
       }) : Promise.resolve(0),
-      canSee('operations') ? Operation.count({
-        where: { status: { [Op.in]: ['PLANNED', 'IN_PROGRESS'] } }
+      canSeeTestEnvOrOps ? SimulatorDailyLog.findAll({
+        where: {
+          log_date: todayStr,
+          station_kind: { [Op.ne]: 'FFS_BAY' }
+        },
+        include: [{
+          model: SimulatorDailyShift,
+          as: 'shifts',
+          include: [{ model: SimulatorShiftEntry, as: 'entries' }]
+        }]
+      }).catch(() => []) : Promise.resolve([]),
+      canSee('shifts') ? Shift.count({
+        where: {
+          date: todayStr,
+          entry_kind: { [Op.ne]: 'LEAVE' },
+          status: { [Op.notIn]: ['ABSENT', 'ON_LEAVE'] }
+        }
       }) : Promise.resolve(0),
       canSee('maintenance') ? MaintenanceRecord.count({
         where: { status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } }
+      }) : Promise.resolve(0),
+      (canSee('dashboard') && canSee('maintenance')) ? MaintenanceRecord.count({
+        where: {
+          status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'FAILED'] },
+          [Op.or]: [
+            { priority: { [Op.in]: ['HIGH', 'CRITICAL'] } },
+            { severity: 'AOG' },
+            { status: 'FAILED' },
+            { status: 'SCHEDULED', scheduled_date: { [Op.lt]: now } }
+          ]
+        }
       }) : Promise.resolve(0),
       canSee('maintenance') ? getTasksForDate(todayStr).catch(() => []) : Promise.resolve([]),
       canSee('warehouse') ? InventoryItem.count({
@@ -194,27 +226,64 @@ router.get('/nav-badges', async (req, res, next) => {
           [Op.and]: [where(col('quantity'), '<=', fn('GREATEST', fn('COALESCE', col('reorder_point'), 0), fn('COALESCE', col('min_stock'), 0)))]
         }
       }) : Promise.resolve(0),
+      (canSee('dashboard') && canSee('warehouse')) ? InventoryItem.count({
+        where: { is_active: true, quantity: { [Op.lte]: 0 } }
+      }) : Promise.resolve(0),
       canSee('tasks') ? Task.count({
         where: { status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] } }
+      }) : Promise.resolve(0),
+      (canSee('dashboard') && canSee('tasks')) ? Task.count({
+        where: {
+          status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
+          [Op.or]: [
+            { due_date: { [Op.lt]: now } },
+            { priority: 'CRITICAL' }
+          ]
+        }
+      }) : Promise.resolve(0),
+      (canSee('wiki') && !isViewer) ? WikiArticle.count({
+        where: { status: { [Op.in]: ['REVIEW', 'DRAFT'] } }
       }) : Promise.resolve(0),
       Notification.count({
         where: { user_id: req.user.id, is_read: false }
       })
     ]);
 
+    const activeDevicesSet = new Set();
+    let activeShiftSessions = 0;
+    for (const log of (todayStationLogs || [])) {
+      for (const sh of (log.shifts || [])) {
+        for (const e of (sh.entries || [])) {
+          if (String(e.usage_status || '').toUpperCase() === 'IN_USE') {
+            activeShiftSessions += 1;
+            if (e.simulator_id) activeDevicesSet.add(Number(e.simulator_id));
+          }
+        }
+      }
+    }
+
+    const testEnvironment = canSee('simulators') ? activeDevicesSet.size : 0;
+    const operations = canSee('operations') ? activeShiftSessions : 0;
     const plannedMaintenance = (plannedTodayTasks || []).filter(
       (occ) => String(occ.status || 'TODO').toUpperCase() !== 'DONE'
     ).length;
+    const dashboard = canSee('dashboard')
+      ? (Number(simulators) || 0) + (Number(urgentMaintCount) || 0) + (Number(urgentTasksCount) || 0) + (Number(outOfStockCount) || 0)
+      : 0;
 
     res.json({
       success: true,
       data: normalizeNavBadges({
+        dashboard,
         simulators,
+        testEnvironment,
         operations,
+        shifts,
         maintenance,
         plannedMaintenance,
         warehouse,
         tasks,
+        wiki,
         notifications
       })
     });

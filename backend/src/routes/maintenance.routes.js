@@ -517,11 +517,33 @@ router.get('/mel', async (req, res, next) => {
 router.get('/summary', parseDateFilter, async (req, res, next) => {
   try {
     const { from, to } = req.dateRange;
+    const validKinds = new Set(['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE']);
+    const rawKind = String(req.query.station_kind || '').trim().toUpperCase();
+    const stationKind = validKinds.has(rawKind) ? rawKind : null;
+    const simIdRaw = req.query.simulator_id;
+    const hasExplicitSim = simIdRaw && Number.isInteger(Number(simIdRaw)) && Number(simIdRaw) > 0;
+
     const where = {};
     if (from || to) {
       where.scheduled_date = {};
       if (from) where.scheduled_date[Op.gte] = from;
       if (to) where.scheduled_date[Op.lte] = to;
+    }
+    if (stationKind) {
+      const kindSims = await Simulator.findAll({
+        where: { station_kind: stationKind },
+        attributes: ['id'],
+        raw: true
+      });
+      const kindSimIds = kindSims.map(s => Number(s.id));
+      if (hasExplicitSim) {
+        const sid = Number(simIdRaw);
+        where.simulator_id = kindSimIds.includes(sid) ? sid : -1;
+      } else {
+        where.simulator_id = kindSimIds.length ? { [Op.in]: kindSimIds } : -1;
+      }
+    } else if (hasExplicitSim) {
+      where.simulator_id = Number(simIdRaw);
     }
 
     const rows = await MaintenanceRecord.findAll({
@@ -673,6 +695,7 @@ router.get('/', parseDateFilter, async (req, res, next) => {
       type,
       asset_id,
       simulator_id,
+      station_kind,
       subsystem_code,
       severity,
       is_snag,
@@ -711,7 +734,24 @@ router.get('/', parseDateFilter, async (req, res, next) => {
     if (asset_id && Number.isInteger(Number(asset_id)) && Number(asset_id) > 0) {
       where.asset_id = Number(asset_id);
     }
-    if (simulator_id && Number.isInteger(Number(simulator_id)) && Number(simulator_id) > 0) {
+    const validKinds = new Set(['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE']);
+    const rawKind = String(station_kind || '').trim().toUpperCase();
+    const stationKind = validKinds.has(rawKind) ? rawKind : null;
+    const hasExplicitSim = simulator_id && Number.isInteger(Number(simulator_id)) && Number(simulator_id) > 0;
+    if (stationKind) {
+      const kindSims = await Simulator.findAll({
+        where: { station_kind: stationKind },
+        attributes: ['id'],
+        raw: true
+      });
+      const kindSimIds = kindSims.map(s => Number(s.id));
+      if (hasExplicitSim) {
+        const sid = Number(simulator_id);
+        where.simulator_id = kindSimIds.includes(sid) ? sid : -1;
+      } else {
+        where.simulator_id = kindSimIds.length ? { [Op.in]: kindSimIds } : -1;
+      }
+    } else if (hasExplicitSim) {
       where.simulator_id = Number(simulator_id);
     }
     if (subsystem_code && String(subsystem_code).trim()) {

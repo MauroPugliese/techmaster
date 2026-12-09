@@ -1,129 +1,106 @@
 <div class="ops-page fade-in">
 
-  <!-- ── Balanced Page Header (Consistent with other SMaRT sections) ──── -->
+  <!-- ── Page Header ───────────────────────────────────────────────────────── -->
   <div class="ops-page-head">
     <div>
-      <h2>Sorties &amp; Dispatch</h2>
-      <p>Schedule simulator training sorties, filter live bays and track 24-hour bay utilization.</p>
+      <h2>Test Shift Schedule</h2>
+      <p>24-hour Test Devices shift timeline, scheduled vs actual testing hours &amp; daily shift log.</p>
     </div>
 
     <div class="ops-head-actions">
-      <app-export-menu endpoint="operations"
-                       filename="Sorties-Dispatch"
-                       [params]="exportParams">
-      </app-export-menu>
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openModal()">
-        <span class="btn-icon">add</span> Schedule Sortie
+      <a class="btn btn-secondary btn-sm" routerLink="/simulators">
+        <span class="btn-icon">fact_check</span> Daily Sheet
+      </a>
+      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openQuickShiftEntry()">
+        <span class="btn-icon">add</span> Log Shift Entry
       </button>
     </div>
   </div>
 
-  <!-- ── Compact DB KPI Strip (Clickable Quick Filters) ──────────────────── -->
+  <!-- ── Testing Hours & Device Readiness KPI Strip ────────────────────────── -->
   <div class="ops-kpi-grid">
-    <button type="button"
-            class="kpi-card ops-kpi-card ops-kpi-clickable"
-            [class.active]="statusFilter === 'PLANNED'"
-            style="--kpi-color:#5C6BC0"
-            (click)="filterByKpi('PLANNED')">
-      <div class="kpi-icon-wrap">event</div>
+    <div class="kpi-card ops-kpi-card" style="--kpi-color:#5C6BC0">
+      <div class="kpi-icon-wrap">event_available</div>
       <div class="ops-kpi-body">
-        <div class="ops-kpi-value">{{summary?.planned_count ?? 0}}</div>
-        <div class="kpi-label">Planned</div>
-      </div>
-    </button>
-
-    <button type="button"
-            class="kpi-card ops-kpi-card ops-kpi-clickable"
-            [class.active]="statusFilter === 'IN_PROGRESS'"
-            style="--kpi-color:#0288D1"
-            (click)="filterByKpi('IN_PROGRESS')">
-      <div class="kpi-icon-wrap">flight_takeoff</div>
-      <div class="ops-kpi-body">
-        <div class="ops-kpi-value">{{summary?.in_progress_count ?? 0}}</div>
-        <div class="kpi-label">In Sim Now</div>
-      </div>
-    </button>
-
-    <button type="button"
-            class="kpi-card ops-kpi-card ops-kpi-clickable"
-            [class.active]="statusFilter === 'COMPLETED'"
-            style="--kpi-color:#16A34A"
-            (click)="filterByKpi('COMPLETED')">
-      <div class="kpi-icon-wrap">verified</div>
-      <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{summary?.dispatch_reliability_pct ?? summary?.completion_rate ?? 100}}%</div>
-        <div class="kpi-label ops-num">Reliability · {{summary?.completed_count ?? 0}} flown</div>
-      </div>
-    </button>
-
-    <div class="kpi-card ops-kpi-card" style="--kpi-color:#0f766e">
-      <div class="kpi-icon-wrap">schedule</div>
-      <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{totalHoursText()}}</div>
-        <div class="kpi-label ops-num">Hours · Avg {{avgDurationText()}}</div>
+        <div class="ops-kpi-value ops-num">{{hoursSummary?.scheduledHours ?? 0}}h</div>
+        <div class="ops-kpi-title">Scheduled Testing Hours</div>
+        <div class="ops-kpi-sub ops-num" *ngIf="(hoursSummary?.plannedSubjectsFlgDst ?? 0) > 0 || (hoursSummary?.plannedSubjectsJtac ?? 0) > 0; else schedDevicesSub">
+          Plan: {{hoursSummary?.plannedSubjectsFlgDst ?? 0}} FlgDst · {{hoursSummary?.plannedSubjectsJtac ?? 0}} JTAC
+        </div>
+        <ng-template #schedDevicesSub>
+          <div class="ops-kpi-sub ops-num">{{hoursSummary?.operationalDevicesCount ?? simulators.length}} scheduled devices</div>
+        </ng-template>
       </div>
     </div>
 
-    <button type="button"
-            class="kpi-card ops-kpi-card ops-kpi-clickable"
-            [class.active]="outcomeFilter === 'COMPLETED_WITH_SNAGS'"
-            style="--kpi-color:#D97706"
-            (click)="filterBySnags()">
-      <div class="kpi-icon-wrap">report_problem</div>
+    <div class="kpi-card ops-kpi-card" style="--kpi-color:#0288D1">
+      <div class="kpi-icon-wrap">schedule</div>
       <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{summary?.snag_sorties_count ?? summary?.overdue_count ?? 0}}</div>
-        <div class="kpi-label ops-num">Snags · {{summary?.total_lost_minutes ?? 0}}m lost</div>
+        <div class="ops-kpi-value ops-num">{{hoursSummary?.actualHours ?? 0}}h</div>
+        <div class="ops-kpi-title">Actual Testing Hours</div>
+        <div class="ops-kpi-sub ops-num">{{hoursSummary?.utilizationPct ?? 0}}% of scheduled</div>
       </div>
-    </button>
+    </div>
+
+    <div class="kpi-card ops-kpi-card" style="--kpi-color:#0f766e">
+      <div class="kpi-icon-wrap">play_circle</div>
+      <div class="ops-kpi-body">
+        <div class="ops-kpi-value ops-num">{{hoursSummary?.activeSessionsCount ?? 0}}</div>
+        <div class="ops-kpi-title">Active Testing Sessions</div>
+        <div class="ops-kpi-sub ops-num">{{hoursSummary?.readySlotsCount ?? 0}} ready shift slots</div>
+      </div>
+    </div>
+
+    <div class="kpi-card ops-kpi-card" style="--kpi-color:#16A34A">
+      <div class="kpi-icon-wrap">devices</div>
+      <div class="ops-kpi-body">
+        <div class="ops-kpi-value ops-num">{{hoursSummary?.operationalDevicesCount ?? 0}} / {{hoursSummary?.totalDevicesCount ?? simulators.length}}</div>
+        <div class="ops-kpi-title">Devices Operational</div>
+        <div class="ops-kpi-sub ops-num">{{hoursSummary?.naCount ?? 0}} NA / offline</div>
+      </div>
+    </div>
+
+    <div class="kpi-card ops-kpi-card" style="--kpi-color:#D97706">
+      <div class="kpi-icon-wrap">build_circle</div>
+      <div class="ops-kpi-body">
+        <div class="ops-kpi-value ops-num">{{timelineMaintenanceBlocks.length}}</div>
+        <div class="ops-kpi-title">Maintenance Windows</div>
+        <div class="ops-kpi-sub ops-num">{{timelineDate}}</div>
+      </div>
+    </div>
   </div>
 
-  <!-- ── Compact 1-Row Live Bay Strip (Expandable Details on Demand) ─────── -->
+  <!-- ── Compact Device Class Filter Strip & Expandable Cards ──────────────── -->
   <div class="ops-fleet-deck" *ngIf="simulators.length > 0">
     <div class="ops-fleet-compact-bar">
-      <div class="ops-deck-kind-pills" role="group" aria-label="Filter deck by station kind">
+      <div class="ops-deck-kind-pills" role="group" aria-label="Filter by Test Device class">
         <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'ALL'" (click)="setDeckKindFilter('ALL')">
           All {{simulators.length}}
         </button>
-        <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'FFS_BAY'" (click)="setDeckKindFilter('FFS_BAY')">
-          FFS {{ffsBayCount}}
-        </button>
         <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'TEST_PLACE'" (click)="setDeckKindFilter('TEST_PLACE')">
-          TP {{testPlaceCount}}
+          Test Places {{testPlaceCount}}
         </button>
         <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'IOS_CONSOLE'" (click)="setDeckKindFilter('IOS_CONSOLE')">
-          IOS {{iosConsoleCount}}
+          IOS Consoles {{iosConsoleCount}}
         </button>
         <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'PROC_DEVICE'" (click)="setDeckKindFilter('PROC_DEVICE')">
-          PD {{procDeviceCount}}
+          Proc. Devices {{procDeviceCount}}
         </button>
       </div>
 
-      <div class="ops-deck-kind-pills" role="group" aria-label="Filter by scheduling mode">
-        <button type="button" class="ops-kind-pill" [class.active]="deckModeFilter === 'ALL'" (click)="setDeckModeFilter('ALL')">
-          All Modes
-        </button>
-        <button type="button" class="ops-kind-pill" [class.active]="deckModeFilter === 'SORTIES'" (click)="setDeckModeFilter('SORTIES')">
-          Sorties {{sortiesModeCount}}
-        </button>
-        <button type="button" class="ops-kind-pill" [class.active]="deckModeFilter === 'SHIFTS'" (click)="setDeckModeFilter('SHIFTS')">
-          Shifts {{shiftsModeCount}}
-        </button>
-      </div>
-
-      <!-- Compact Station Scope Summary (Bay cards expand on demand) -->
-      <div class="ops-bay-chip-strip" role="group" aria-label="Active station filter">
+      <div class="ops-bay-chip-strip" role="group" aria-label="Active device filter">
         <span class="text-sm text-muted ops-num" *ngIf="simulatorFilter === ''">
-          Showing {{deckSimulators.length}} station{{deckSimulators.length === 1 ? '' : 's'}}
+          Showing {{deckSimulators.length}} device{{deckSimulators.length === 1 ? '' : 's'}}
         </span>
 
         <button *ngIf="simulatorFilter !== ''"
                 type="button"
                 class="ops-bay-clear-btn"
                 (click)="simulatorFilter = ''; applyFilters()"
-                title="Clear bay filter"
+                title="Clear device filter"
                 style="width:auto;padding:0 10px;gap:4px">
           <span class="mat-i">close</span>
-          <span class="text-xs font-bold">Clear bay filter</span>
+          <span class="text-xs font-bold">Clear device filter</span>
         </button>
       </div>
 
@@ -131,7 +108,7 @@
         <a *ngIf="todayPlantLog"
            class="ops-plant-hours-pill ops-num"
            routerLink="/simulators"
-           [queryParams]="{ view: 'test-places' }"
+           [queryParams]="{ view: 'test-places', date: timelineDate }"
            [title]="'Operating Hours · Readiness ' + todayPlantLog.system_readiness_time + ' · Post-Test ' + todayPlantLog.post_testing_time + ' · Logout ' + todayPlantLog.logout_time">
           <span class="mat-i">schedule</span>
           <span>{{todayPlantLog.system_readiness_time}}–{{todayPlantLog.logout_time}}</span>
@@ -139,7 +116,7 @@
 
         <button type="button" class="btn btn-ghost btn-sm" (click)="showFleetDeck = !showFleetDeck">
           <span class="btn-icon">{{showFleetDeck ? 'expand_less' : 'expand_more'}}</span>
-          {{showFleetDeck ? 'Hide Bay Cards' : 'Bay Cards'}}
+          {{showFleetDeck ? 'Hide Device Cards' : 'Device Cards'}}
         </button>
       </div>
     </div>
@@ -149,7 +126,7 @@
         class="ops-deck-card"
         *ngFor="let sim of deckSimulators; trackBy: trackBySimId"
         [class.active]="simulatorFilter === sim.id"
-        [class.deck-aog]="sim.status === 'AOG'"
+        [class.deck-aog]="sim.status === 'AOG' || timelineShiftStatuses[sim.id] === 'NA'"
         [class.deck-degraded]="sim.status === 'DEGRADED' || sim.status === 'MAINTENANCE'"
         (click)="selectDeckSimulator(sim.id)">
         <div class="deck-card-top">
@@ -158,25 +135,25 @@
             class="ops-sim-st-pill"
             [style.background]="simModeMeta(sim).bg"
             [style.color]="simModeMeta(sim).color">
-            {{simModeMeta(sim).label}}
+            {{simModeMeta(sim).short}}
           </span>
           <span
             class="ops-sim-st-pill"
-            [style.background]="simStatusMeta(sim.status).bg"
-            [style.color]="simStatusMeta(sim.status).color">
-            {{simStatusMeta(sim.status).label}}
+            [style.background]="deckChipDotColor(sim) + '18'"
+            [style.color]="deckChipDotColor(sim)">
+            {{deckChipStatusLabel(sim)}}
           </span>
         </div>
         <div class="deck-sim-code">{{sim.code}}</div>
-        <div class="deck-sim-aircraft">{{sim.aircraft_type}} · {{sim.qualification_level || 'Level D'}}</div>
+        <div class="deck-sim-aircraft">{{sim.name}}</div>
         <div class="deck-card-foot">
-          <span>{{sim.telemetry?.todayFlightHours ?? 0}}h today · {{sim.telemetry?.dispatchReliabilityPct ?? 100}}% rel</span>
+          <span class="ops-num">Actual {{deviceActualHours(sim)}}h / Sched {{deviceScheduledHours(sim)}}h</span>
           <span class="deck-foot-links">
-            <button type="button" class="deck-link-btn" (click)="openStationMnt(sim, $event)" title="Rapid MNT Records">
+            <button type="button" class="deck-link-btn" (click)="openStationMnt(sim, $event)" title="Maintenance Records">
               MNT
             </button>
             <button type="button" class="deck-link-btn" (click)="openSimulatorWorkspace(sim.id, $event)">
-              Dossier
+              Overview
             </button>
           </span>
         </div>
@@ -184,7 +161,7 @@
     </div>
   </div>
 
-  <!-- ── Single-Row Filter Toolbar + View Switcher ───────────────────────── -->
+  <!-- ── Search & View Switcher Toolbar ────────────────────────────────────── -->
   <div class="ops-toolbar-card">
     <div class="ops-filter-row">
       <div class="ops-search-wrap">
@@ -193,8 +170,8 @@
           <input #searchInput
                  [ngModel]="searchQuery"
                  (ngModelChange)="onSearchModelChange($event)"
-                 placeholder="Search sortie code, customer, scenario, ICAO… ( / )"
-                 aria-label="Search sorties">
+                 placeholder="Search device code, shift, test program, notes… ( / )"
+                 aria-label="Search test shifts">
           <button *ngIf="searchQuery"
                   type="button"
                   class="ops-search-clear"
@@ -205,502 +182,113 @@
         </div>
       </div>
 
-      <app-dropdown class="form-control ops-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Bays">
-        <app-dropdown-option [ngValue]="''">All Simulators</app-dropdown-option>
-        <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
+      <app-dropdown class="form-control ops-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Devices">
+        <app-dropdown-option [ngValue]="''">All {{deckKindFilter === 'ALL' ? 'Test Devices' : (deckKindFilter === 'TEST_PLACE' ? 'Test Places' : (deckKindFilter === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}}</app-dropdown-option>
+        <app-dropdown-option *ngFor="let s of kindScopedSimulators" [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
       </app-dropdown>
 
-      <app-dropdown class="form-control ops-filter-select" [(ngModel)]="statusFilter" (change)="applyFilters()" placeholder="All Statuses">
-        <app-dropdown-option value="">All Statuses</app-dropdown-option>
-        <app-dropdown-option value="OVERDUE">Overdue</app-dropdown-option>
-        <app-dropdown-option value="PLANNED">Planned</app-dropdown-option>
-        <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
-        <app-dropdown-option value="ON_HOLD">On Hold</app-dropdown-option>
-        <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
-        <app-dropdown-option value="CANCELLED">Cancelled</app-dropdown-option>
-      </app-dropdown>
-
-      <button type="button"
-              class="ux-filter-toggle"
-              [class.active]="showAdvancedFilters"
-              [class.has-active]="advancedFilterCount > 0"
-              [attr.aria-expanded]="showAdvancedFilters"
-              (click)="showAdvancedFilters = !showAdvancedFilters">
-        <span class="mat-i">tune</span>
-        <span>Filters</span>
-        <span class="ux-count-pill" *ngIf="advancedFilterCount > 0">{{advancedFilterCount}}</span>
-      </button>
-
-      <button *ngIf="hasActiveFilters" type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
+      <button *ngIf="hasActiveFilters || deckKindFilter !== 'ALL'" type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
         <span class="btn-icon">filter_alt_off</span> Reset
       </button>
 
       <div class="ops-view-toggle" role="group" aria-label="View mode">
         <button type="button" class="ops-view-btn" [class.active]="viewMode === 'timeline'" (click)="viewMode = 'timeline'">
-          <span class="mat-i">view_timeline</span> Bay Timeline
+          <span class="mat-i">view_timeline</span> 24h Timeline
         </button>
-        <button type="button" class="ops-view-btn" [class.active]="viewMode === 'table'" (click)="viewMode = 'table'">
-          <span class="mat-i">table_rows</span> Table
-        </button>
-        <button type="button" class="ops-view-btn" [class.active]="viewMode === 'cards'" (click)="viewMode = 'cards'">
-          <span class="mat-i">grid_view</span> Cards
-        </button>
-        <button type="button" class="ops-view-btn" [class.active]="viewMode === 'board'" (click)="viewMode = 'board'">
-          <span class="mat-i">view_kanban</span> Board
+        <button type="button" class="ops-view-btn" [class.active]="viewMode === 'log'" (click)="viewMode = 'log'">
+          <span class="mat-i">table_rows</span> Shift Log
         </button>
       </div>
     </div>
-
-    <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters">
-      <span class="ux-drawer-label">More Filters</span>
-
-      <app-dropdown class="form-control ops-filter-select" [(ngModel)]="outcomeFilter" (change)="applyFilters()" placeholder="All Outcomes">
-        <app-dropdown-option value="">All Outcomes</app-dropdown-option>
-        <app-dropdown-option *ngFor="let o of outcomeOptions" [value]="o.value">{{o.label}}</app-dropdown-option>
-      </app-dropdown>
-
-      <app-dropdown class="form-control ops-filter-select" [(ngModel)]="typeFilter" (change)="applyFilters()" placeholder="All Sortie Types">
-        <app-dropdown-option [ngValue]="''">All Profiles</app-dropdown-option>
-        <app-dropdown-option *ngFor="let t of opTypes" [ngValue]="t.id">{{t.name}}</app-dropdown-option>
-      </app-dropdown>
-
-      <app-dropdown class="form-control ops-filter-select" [(ngModel)]="priorityFilter" (change)="applyFilters()" placeholder="All Priorities">
-        <app-dropdown-option value="">All Priorities</app-dropdown-option>
-        <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
-        <app-dropdown-option value="HIGH">High</app-dropdown-option>
-        <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
-        <app-dropdown-option value="LOW">Low</app-dropdown-option>
-      </app-dropdown>
-    </div>
   </div>
 
-  <!-- ── Contextual Bulk Action Bar ──────────────────────────────────────── -->
-  <div class="ops-bulk-bar" *ngIf="auth.canManage && selectedIds.size > 0 && viewMode === 'table'">
-    <div class="ops-head-actions">
-      <span class="mat-i">checklist</span>
-      <strong>{{selectedIds.size}} operation{{selectedIds.size > 1 ? 's' : ''}} selected</strong>
-    </div>
-
-    <div class="ops-bulk-controls">
-      <app-dropdown class="form-control ops-bulk-select" [(ngModel)]="bulkStatus" placeholder="Set status…">
-        <app-dropdown-option value="">Set status…</app-dropdown-option>
-        <app-dropdown-option value="PLANNED">Planned</app-dropdown-option>
-        <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
-        <app-dropdown-option value="ON_HOLD">On Hold</app-dropdown-option>
-        <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
-        <app-dropdown-option value="CANCELLED">Cancelled</app-dropdown-option>
-      </app-dropdown>
-      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkStatus || bulkBusy" (click)="applyBulkStatus()">
-        Apply
-      </button>
-
-      <app-dropdown class="form-control ops-bulk-select" [(ngModel)]="bulkPriority" placeholder="Set priority…">
-        <app-dropdown-option value="">Set priority…</app-dropdown-option>
-        <app-dropdown-option value="LOW">Low</app-dropdown-option>
-        <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
-        <app-dropdown-option value="HIGH">High</app-dropdown-option>
-        <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
-      </app-dropdown>
-      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkPriority || bulkBusy" (click)="applyBulkPriority()">
-        Apply
-      </button>
-
-      <button type="button" class="btn btn-danger btn-sm" [disabled]="bulkBusy" (click)="applyBulkDelete()">
-        <span class="btn-icon">delete</span> Delete
-      </button>
-
-      <button type="button" class="btn btn-ghost btn-sm" style="color:#fff" (click)="clearSelection()">
-        Clear
-      </button>
-    </div>
-  </div>
-
-  <!-- ── VIEW 0: 24-Hour FSTD Bay Gantt Timeline ─────────────────────────── -->
+  <!-- ── VIEW 0: 24-Hour Test Devices Shift Schedule ───────────────────────── -->
   <app-sortie-bay-timeline
     *ngIf="viewMode === 'timeline'"
     [simulators]="deckSimulators"
-    [operations]="timelineOps"
+    [operations]="[]"
     [shiftBlocks]="timelineShiftBlocks"
     [maintenanceBlocks]="timelineMaintenanceBlocks"
     [shiftStatusBySimulator]="timelineShiftStatuses"
+    [hoursSummary]="hoursSummary"
     [selectedDate]="timelineDate"
     [canWrite]="auth.canWrite"
     (dateChange)="onTimelineDateChange($event)"
-    (selectSortie)="openDetail($event)"
     (selectShiftBlock)="openShiftBlockInSimulators($event)"
     (selectMaintenance)="openMaintenanceBlock($event)"
     (scheduleSlot)="onTimelineScheduleSlot($event)"
     (openSimulator)="openSimulatorWorkspace($event)">
   </app-sortie-bay-timeline>
 
-  <!-- ── Main Content Surface ────────────────────────────────────────────── -->
-  <div class="table-container ops-table-wrap" *ngIf="viewMode !== 'timeline'">
-
-    <div *ngIf="loading" class="flex items-center" style="justify-content:center;padding:48px">
-      <div class="spinner"></div>
-    </div>
-
-    <!-- VIEW 1: Compact 7-Column Table (Zero Horizontal Scroll) -->
-    <table class="data-table ops-table" *ngIf="!loading && viewMode === 'table' && operations.length > 0">
+  <!-- ── VIEW 1: Daily Shift Log Table ─────────────────────────────────────── -->
+  <div class="table-container ops-table-wrap" *ngIf="viewMode === 'log'">
+    <table class="data-table ops-table" *ngIf="filteredShiftLogBlocks.length > 0">
       <thead>
         <tr>
-          <th style="width:36px" *ngIf="auth.canManage">
-            <input type="checkbox"
-                   class="ops-checkbox"
-                   [checked]="allVisibleSelected"
-                   (change)="toggleSelectAll($any($event.target).checked)"
-                   aria-label="Select all operations on page">
-          </th>
-
-          <th *ngIf="showTableField('title') || showTableField('type') || showTableField('location')">
-            <button type="button" class="ops-sort-btn" [class.active]="sortBy === 'title'" (click)="toggleSort('title')">
-              <span>{{fieldLabel('table','title','Operation')}}</span>
-              <span class="mat-i">{{sortIcon('title')}}</span>
-            </button>
-          </th>
-
-          <th *ngIf="showTableField('priority')">
-            <button type="button" class="ops-sort-btn" [class.active]="sortBy === 'priority'" (click)="toggleSort('priority')">
-              <span>{{fieldLabel('table','priority','Priority')}}</span>
-              <span class="mat-i">{{sortIcon('priority')}}</span>
-            </button>
-          </th>
-
-          <th *ngIf="showTableField('status')">
-            <button type="button" class="ops-sort-btn" [class.active]="sortBy === 'status'" (click)="toggleSort('status')">
-              <span>{{fieldLabel('table','status','Status')}}</span>
-              <span class="mat-i">{{sortIcon('status')}}</span>
-            </button>
-          </th>
-
-          <th *ngIf="showTableField('start_date')">
-            <button type="button" class="ops-sort-btn" [class.active]="sortBy === 'start_date'" (click)="toggleSort('start_date')">
-              <span>{{fieldLabel('table','start_date','Schedule')}}</span>
-              <span class="mat-i">{{sortIcon('start_date')}}</span>
-            </button>
-          </th>
-
-          <th *ngIf="showTableField('creator')">
-            <button type="button" class="ops-sort-btn" [class.active]="sortBy === 'creator'" (click)="toggleSort('creator')">
-              <span>{{fieldLabel('table','creator','Lead / Crew')}}</span>
-              <span class="mat-i">{{sortIcon('creator')}}</span>
-            </button>
-          </th>
-
-          <th class="ops-col-actions">Actions</th>
+          <th>Device</th>
+          <th>Class</th>
+          <th>Shift</th>
+          <th>Status</th>
+          <th>Time Window</th>
+          <th>Actual Hours</th>
+          <th>Test Program / Notes</th>
+          <th>Actions</th>
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let op of operations; let idx = index; trackBy: trackByOpId" class="row-clickable" (click)="openDetail(op)">
-          <td *ngIf="auth.canManage" (click)="$event.stopPropagation()">
-            <input type="checkbox"
-                   class="ops-checkbox"
-                   [checked]="selectedIds.has(op.id)"
-                   (change)="toggleSelection(op, $any($event.target).checked)"
-                   [attr.aria-label]="'Select ' + op.title">
-          </td>
-
-          <td *ngIf="showTableField('title') || showTableField('type') || showTableField('location')">
-            <div class="ops-title-line" *ngIf="showTableField('title')">
-              <span class="ops-bay-pill" *ngIf="op.simulator?.bay_code">{{op.simulator?.bay_code}}</span>
-              <span class="ops-sim-st-pill" *ngIf="op.sortie_code" style="background:#f1f5f9;color:#334155">{{op.sortie_code}}</span>
-              <span class="ops-title-main">{{op.title}}</span>
+        <tr *ngFor="let block of filteredShiftLogBlocks; trackBy: trackByBlockId"
+            class="ops-row-clickable"
+            (click)="openShiftBlockInSimulators(block)">
+          <td>
+            <div class="font-bold ops-num">
+              <span class="ops-bay-pill" *ngIf="blockDevice(block)?.bay_code">{{blockDevice(block)?.bay_code}}</span>
+              {{blockDevice(block)?.code || ('Device #' + block.simulator_id)}}
             </div>
-            <div class="ops-subtext ops-sub-inline">
-              <span *ngIf="op.simulator?.code">{{op.simulator?.code}}</span>
-              <span *ngIf="op.simulator?.code && (op.type || opSubline(op))">·</span>
-              <ng-container *ngIf="showTableField('type') && op.type">
-                <span class="ops-dot" [style.background]="op.type.color || '#1565C0'"></span>
-                <span>{{op.type.name}}</span>
-                <span *ngIf="opSubline(op)">·</span>
-              </ng-container>
-              <span *ngIf="opSubline(op)">{{opSubline(op)}}</span>
-            </div>
+            <div class="ops-subtext" *ngIf="blockDevice(block)?.name">{{blockDevice(block)?.name}}</div>
           </td>
-
-          <td *ngIf="showTableField('priority')">
-            <span class="badge" [ngClass]="priorityBadge(op.priority)">{{label(op.priority)}}</span>
+          <td>{{blockKindLabel(block)}}</td>
+          <td class="ops-num font-bold">{{block.shift_name}}</td>
+          <td>
+            <span class="ops-sim-st-pill"
+                  [style.background]="blockStatusMeta(block).bg"
+                  [style.color]="blockStatusMeta(block).color">
+              {{blockStatusMeta(block).label}}
+            </span>
           </td>
-
-          <td *ngIf="showTableField('status')">
-            <div class="ops-status-stack">
-              <span class="badge" [ngClass]="statusBadge(op.status)">{{label(op.status)}}</span>
-              <span
-                class="ops-outcome-pill"
-                *ngIf="op.outcome && op.outcome !== 'PENDING'"
-                [style.background]="outcomeMeta(op.outcome).bg"
-                [style.color]="outcomeMeta(op.outcome).color">
-                {{outcomeMeta(op.outcome).label}}
-              </span>
-              <span class="ops-overdue-tag" *ngIf="overdue(op)">Overdue</span>
-            </div>
+          <td class="ops-num">
+            {{block.usage_status === 'NA' ? 'Not Available' : (block.start_time + ' – ' + block.end_time)}}
           </td>
-
-          <td *ngIf="showTableField('start_date')">
-            <div class="ops-num">{{op.start_date | date:'MMM d, y · HH:mm'}}</div>
-            <div class="ops-subtext">
-              {{durationText(op)}}
-              <ng-container *ngIf="op.lost_training_minutes && op.lost_training_minutes > 0"> · {{op.lost_training_minutes}}m lost</ng-container>
-            </div>
+          <td class="ops-num font-bold">{{blockDurationLabel(block)}}</td>
+          <td>
+            <span *ngIf="block.test_program || block.mission_name" class="font-bold">
+              {{block.test_program || block.mission_name}}
+            </span>
+            <span *ngIf="block.notes" class="ops-subtext">
+              {{(block.test_program || block.mission_name) ? ' · ' : ''}}{{block.notes}}
+            </span>
+            <span *ngIf="!block.test_program && !block.mission_name && !block.notes" class="text-muted">—</span>
           </td>
-
-          <td *ngIf="showTableField('creator')">
-            <div class="ops-owner-cell" *ngIf="opCrewLine(op); else fallbackCreatorTbl">
-              <div>
-                <div class="text-sm font-bold" *ngIf="op.instructor_name">Instr: {{op.instructor_name}}</div>
-                <div class="ops-subtext" *ngIf="op.pilot_name || op.copilot_name">
-                  Pilot: {{op.pilot_name || ''}}{{op.pilot_name && op.copilot_name ? ' / ' : ''}}{{op.copilot_name || ''}}
-                </div>
-              </div>
-            </div>
-            <ng-template #fallbackCreatorTbl>
-              <div class="ops-owner-cell">
-                <span class="ops-avatar">{{creatorInitials(op)}}</span>
-                <div>
-                  <div class="text-sm font-bold">{{creatorName(op)}}</div>
-                  <div class="ops-subtext" *ngIf="(op.members?.length ?? 0) > 0">
-                    +{{op.members?.length}} crew assigned
-                  </div>
-                </div>
-              </div>
-            </ng-template>
-          </td>
-
-          <td class="ops-col-actions" (click)="$event.stopPropagation()">
-            <div class="ops-row-actions">
-              <button *ngIf="auth.canWrite && (op.status === 'PLANNED' || op.status === 'ON_HOLD')"
-                      type="button"
-                      class="btn btn-ghost btn-icon-only btn-sm"
-                      (click)="setStatus(op, 'IN_PROGRESS')"
-                      title="Start Operation">
-                <span class="btn-icon text-primary">play_circle</span>
-              </button>
-              <button *ngIf="auth.canWrite && op.status === 'IN_PROGRESS'"
-                      type="button"
-                      class="btn btn-ghost btn-icon-only btn-sm"
-                      (click)="setStatus(op, 'COMPLETED')"
-                      title="Mark Completed">
-                <span class="btn-icon" style="color:#16A34A">check_circle</span>
-              </button>
-
-              <button *ngIf="auth.canWrite"
-                      type="button"
-                      class="btn btn-ghost btn-icon-only btn-sm"
-                      (click)="openModal(op)"
-                      title="Edit">
-                <span class="btn-icon">edit</span>
-              </button>
-
-              <div class="ops-menu-wrap">
-                <button type="button"
-                        class="btn btn-ghost btn-icon-only btn-sm"
-                        [attr.aria-expanded]="openMenuOpId === op.id"
-                        (click)="toggleRowMenu(op.id, $event)"
-                        title="More actions">
-                  <span class="btn-icon">more_vert</span>
-                </button>
-
-                <div class="ops-row-menu"
-                     *ngIf="openMenuOpId === op.id"
-                     [class.open-up]="operations.length > 2 && idx >= operations.length - 2"
-                     (click)="$event.stopPropagation()">
-                  <button type="button" class="ops-menu-item" (click)="closeRowMenu(); openDetail(op)">
-                    <span class="mat-i text-muted">assignment</span>
-                    <span>Mission Brief &amp; Log</span>
-                  </button>
-                  <button *ngIf="auth.canWrite && op.status === 'IN_PROGRESS'"
-                          type="button"
-                          class="ops-menu-item"
-                          (click)="setStatus(op, 'ON_HOLD')">
-                    <span class="mat-i" style="color:#D97706">pause_circle</span>
-                    <span>Put On Hold</span>
-                  </button>
-                  <button *ngIf="auth.canWrite && op.status !== 'COMPLETED' && op.status !== 'CANCELLED'"
-                          type="button"
-                          class="ops-menu-item"
-                          (click)="setStatus(op, 'COMPLETED')">
-                    <span class="mat-i" style="color:#16A34A">check_circle</span>
-                    <span>Mark Completed</span>
-                  </button>
-                  <button *ngIf="auth.canWrite" type="button" class="ops-menu-item" (click)="duplicate(op)">
-                    <span class="mat-i text-primary">content_copy</span>
-                    <span>Duplicate Operation</span>
-                  </button>
-                  <ng-container *ngIf="auth.canManage">
-                    <div class="ops-menu-divider"></div>
-                    <button type="button" class="ops-menu-item danger" (click)="deleteOp(op)">
-                      <span class="mat-i">delete</span>
-                      <span>Delete</span>
-                    </button>
-                  </ng-container>
-                </div>
-              </div>
-            </div>
+          <td (click)="$event.stopPropagation()">
+            <button *ngIf="auth.canWrite"
+                    type="button"
+                    class="btn btn-ghost btn-sm"
+                    (click)="openShiftBlockInSimulators(block)"
+                    title="Edit shift entry">
+              <span class="btn-icon">edit</span> Edit
+            </button>
           </td>
         </tr>
       </tbody>
     </table>
 
-    <!-- VIEW 2: Clean Cards View -->
-    <div class="ops-cards-grid" *ngIf="!loading && viewMode === 'cards' && operations.length > 0">
-      <div class="ops-card"
-           *ngFor="let op of operations; trackBy: trackByOpId"
-           [style.border-left-color]="op.type?.color || 'var(--primary)'"
-           (click)="openDetail(op)">
-        <div class="ops-card-top">
-          <div class="ops-status-stack">
-            <span class="ops-bay-pill" *ngIf="op.simulator?.bay_code">{{op.simulator?.bay_code}} · {{op.simulator?.code}}</span>
-            <span class="badge" [ngClass]="statusBadge(op.status)">{{label(op.status)}}</span>
-            <span
-              class="ops-outcome-pill"
-              *ngIf="op.outcome && op.outcome !== 'PENDING'"
-              [style.background]="outcomeMeta(op.outcome).bg"
-              [style.color]="outcomeMeta(op.outcome).color">
-              {{outcomeMeta(op.outcome).label}}
-            </span>
-            <span class="ops-overdue-tag" *ngIf="overdue(op)">Overdue</span>
-          </div>
-          <span class="badge" [ngClass]="priorityBadge(op.priority)">{{label(op.priority)}}</span>
-        </div>
-
-        <h4 class="ops-card-title">{{op.sortie_code ? (op.sortie_code + ' · ') : ''}}{{op.title}}</h4>
-        <p class="ops-card-desc">{{opSubline(op) || op.description || 'No brief notes provided.'}}</p>
-
-        <div class="ops-card-meta">
-          <div class="ops-card-meta-row" *ngIf="op.type">
-            <span class="ops-dot" [style.background]="op.type.color || '#1565C0'"></span>
-            <span>{{op.type.name}}</span>
-          </div>
-          <div class="ops-card-meta-row">
-            <span class="mat-i">flight_takeoff</span>
-            <span>{{op.simulator?.name || op.location || 'Simulator Bay Unassigned'}}<ng-container *ngIf="op.weather_profile"> · {{op.weather_profile}}</ng-container></span>
-          </div>
-          <div class="ops-card-meta-row ops-num">
-            <span class="mat-i">calendar_today</span>
-            <span>{{op.start_date | date:'MMM d, y · HH:mm'}} · {{durationText(op)}}</span>
-          </div>
-        </div>
-
-        <div class="ops-card-foot" (click)="$event.stopPropagation()">
-          <span class="ops-subtext">
-            {{opCrewLine(op) || creatorName(op)}}
-          </span>
-          <div class="ops-row-actions" *ngIf="auth.canWrite">
-            <button *ngIf="op.status === 'PLANNED' || op.status === 'ON_HOLD'"
-                    type="button"
-                    class="btn btn-ghost btn-icon-only btn-sm"
-                    (click)="setStatus(op, 'IN_PROGRESS')"
-                    title="Start Sortie">
-              <span class="btn-icon text-primary">play_circle</span>
-            </button>
-            <button *ngIf="op.status === 'IN_PROGRESS'"
-                    type="button"
-                    class="btn btn-ghost btn-icon-only btn-sm"
-                    (click)="setStatus(op, 'COMPLETED')"
-                    title="Complete Sortie">
-              <span class="btn-icon" style="color:#16A34A">check_circle</span>
-            </button>
-            <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openModal(op)" title="Edit">
-              <span class="btn-icon">edit</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <!-- VIEW 3: Status Board (Kanban) -->
-    <div class="ops-board-grid" *ngIf="!loading && viewMode === 'board' && operations.length > 0">
-      <div class="ops-board-col" *ngFor="let col of boardColumns">
-        <div class="ops-board-head">
-          <span class="ops-head-actions">
-            <span class="ops-dot" [style.background]="col.color"></span>
-            <span>{{col.label}}</span>
-          </span>
-          <span class="ops-board-count">{{operationsByStatus(col.status).length}}</span>
-        </div>
-
-        <div class="ops-board-card"
-             *ngFor="let op of operationsByStatus(col.status); trackBy: trackByOpId"
-             [style.border-left-color]="op.type?.color || col.color"
-             (click)="openDetail(op)">
-          <div class="ops-card-top">
-            <span class="ops-bay-pill" *ngIf="op.simulator?.bay_code">{{op.simulator?.bay_code}}</span>
-            <span class="badge" [ngClass]="priorityBadge(op.priority)">{{label(op.priority)}}</span>
-            <span class="ops-overdue-tag" *ngIf="overdue(op)">Overdue</span>
-          </div>
-          <div class="ops-title-main">{{op.title}}</div>
-          <div class="ops-subtext">
-            {{op.mission_name || op.customer_operator || op.type?.name || 'Sortie'}} · {{op.simulator?.code || op.location || 'No bay'}}
-          </div>
-          <div class="ops-subtext">
-            {{op.start_date | date:'MMM d, HH:mm'}}<ng-container *ngIf="opCrewLine(op)"> · {{opCrewLine(op)}}</ng-container>
-          </div>
-          <div class="ops-row-actions" *ngIf="auth.canWrite" style="justify-content:flex-start;margin-top:4px" (click)="$event.stopPropagation()">
-            <button *ngIf="op.status === 'PLANNED' || op.status === 'ON_HOLD'"
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    (click)="setStatus(op, 'IN_PROGRESS')">
-              Start
-            </button>
-            <button *ngIf="op.status === 'IN_PROGRESS'"
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    (click)="setStatus(op, 'ON_HOLD')">
-              Hold
-            </button>
-            <button *ngIf="op.status === 'IN_PROGRESS' || op.status === 'PLANNED'"
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    (click)="setStatus(op, 'COMPLETED')">
-              Complete
-            </button>
-          </div>
-        </div>
-
-        <div class="ops-subtext text-center" *ngIf="operationsByStatus(col.status).length === 0" style="padding:18px 8px">
-          No operations
-        </div>
-      </div>
-    </div>
-
-    <!-- Empty State (non-timeline views) -->
-    <div class="empty-state" *ngIf="!loading && viewMode !== 'timeline' && operations.length === 0">
-      <span class="empty-icon">flight_takeoff</span>
-      <h3>No flight sorties found</h3>
-      <p *ngIf="hasActiveFilters">Try clearing one or more filters to view all simulator sorties.</p>
-      <button *ngIf="!hasActiveFilters && auth.canWrite" type="button" class="btn btn-primary" (click)="openModal()">
-        <span class="btn-icon">add</span> Schedule Sortie
-      </button>
-      <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary" (click)="resetFilters()">
-        Reset Filters
+    <div class="ops-empty" *ngIf="filteredShiftLogBlocks.length === 0">
+      <span class="mat-i">event_note</span>
+      <h3>No shift entries for {{timelineDate}}</h3>
+      <p>Click on any hour slot in the 24h Timeline or use Log Shift Entry to record testing hours.</p>
+      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openQuickShiftEntry()">
+        <span class="btn-icon">add</span> Log Shift Entry
       </button>
     </div>
-
-    <!-- Paginator -->
-    <div class="ops-pagination-bar" *ngIf="!loading && viewMode !== 'timeline' && total > 0">
-      <div class="table-page-size-control">
-        <span class="text-sm text-muted ops-num">
-          Showing {{(page - 1) * pageSize + 1}}–{{Math.min(page * pageSize, total)}} of {{total}}
-        </span>
-        <app-dropdown class="form-control table-page-size-select"
-                      [(ngModel)]="pageSize"
-                      (change)="onPageSizeChange()"
-                      ariaLabel="Rows per page">
-          <app-dropdown-option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-        </app-dropdown>
-      </div>
-
-      <div class="flex items-center gap-2">
-        <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
-          <span class="btn-icon">chevron_left</span>
-        </button>
-        <span class="ops-page-indicator">{{page}} / {{totalPages}}</span>
-        <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
-          <span class="btn-icon">chevron_right</span>
-        </button>
-      </div>
-    </div>
-
   </div>
 </div>
 
@@ -708,6 +296,7 @@
 <app-operation-modals
   [opTypes]="opTypes"
   [simulators]="simulators"
+  [shiftsByKind]="timelineShiftsByKind"
   [staffUsers]="staffUsers"
   [crewSuggestions]="crewSuggestions"
   [uiPrefs]="uiPrefs"

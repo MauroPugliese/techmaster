@@ -41,6 +41,7 @@ import {
   BulkTimeMode
 } from '../modals/bulk-sim-time-modal.component';
 import { BulkTestProgramModalComponent } from '../modals/bulk-test-program-modal.component';
+import { TestPlaceImportModalComponent } from '../modals/test-place-import-modal.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
@@ -80,6 +81,7 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
     FormsModule,
     BulkSimTimeModalComponent,
     BulkTestProgramModalComponent,
+    TestPlaceImportModalComponent,
     DateTimePickerComponent,
     TimePickerComponent,
     DropdownComponent,
@@ -114,6 +116,8 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
 
   showDailyNote = false;
   showDaySettings = false;
+  showScheduleModal = false;
+  scheduleModalTab: 'import' | 'schedule' = 'import';
   openStatusMenuEntryId: number | null = null;
   noteModalEntry: SimulatorShiftEntry | null = null;
   noteModalText = '';
@@ -312,7 +316,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   get preFlightTooltip(): string {
     if (this.stationKind === 'IOS_CONSOLE') return 'Pre-Flight Test of IOS Consoles';
     if (this.stationKind === 'PROC_DEVICE') return 'Pre-Flight Test of Proc. Devices';
-    if (this.stationKind === 'FFS_BAY') return 'Pre-Flight Readiness of FFS Bays';
+    if (this.stationKind === 'FFS_BAY') return 'System Readiness Check';
     return 'Pre-Flight Test of TPs';
   }
 
@@ -322,6 +326,44 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
 
   get isIosConsole(): boolean {
     return this.stationKind === 'IOS_CONSOLE';
+  }
+
+  get isTestPlace(): boolean {
+    return this.stationKind === 'TEST_PLACE';
+  }
+
+  get schedulePlanCapacityGap(): number {
+    const plan = this.sheet?.schedule_plan;
+    if (!plan) return 0;
+    const needed = (Number(plan.full_test_subjects) || 0) + (Number(plan.jtac_subjects) || 0);
+    const configured = Number(this.sheet?.stations?.length || 0);
+    return needed > configured ? needed - configured : 0;
+  }
+
+  openScheduleModal(tab: 'import' | 'schedule' = 'import'): void {
+    this.scheduleModalTab = tab;
+    this.showScheduleModal = true;
+    this.cdr.markForCheck();
+  }
+
+  closeScheduleModal(): void {
+    this.showScheduleModal = false;
+    this.cdr.markForCheck();
+  }
+
+  onScheduleImported(): void {
+    this.loadSheet();
+    this.loadCrewSuggestions();
+    this.sheetUpdated.emit();
+  }
+
+  onScheduleDateSelected(dateStr: string): void {
+    if (!dateStr) return;
+    if (dateStr === this.selectedDate) {
+      this.loadSheet();
+      return;
+    }
+    this.onDateChange(dateStr);
   }
 
   get tableColCount(): number {

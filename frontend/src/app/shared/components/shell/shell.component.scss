@@ -48,6 +48,16 @@
   color: rgba(255, 255, 255, 0.85);
 }
 
+.nav-item .nav-badge.nav-badge-live {
+  background: #10B981;
+  color: #FFFFFF;
+}
+
+.nav-item .nav-badge.nav-badge-info {
+  background: #38BDF8;
+  color: #0A1628;
+}
+
 .nav-badge[data-tooltip] {
   position: relative;
   cursor: help;
@@ -101,6 +111,11 @@
     opacity: 1;
     transform: translateY(-50%) translateX(0);
   }
+}
+
+.sidebar.collapsed .nav-badge[data-tooltip]::before,
+.sidebar.collapsed .nav-badge[data-tooltip]::after {
+  display: none;
 }
 
 /* ── Topbar Breadcrumb ───────────────────────────────────────────────────── */
@@ -520,7 +535,7 @@
 }
 
 
-/* ── Live Aviation UTC / Local Clock Pill ────────────────────────────────── */
+/* ── Live Local Clock Pill ──────────────────────────────────────────────── */
 .aviation-clock-pill {
   display: inline-flex;
   align-items: center;
@@ -542,15 +557,6 @@
     font-family: 'Material Icons Round';
     font-size: 16px;
     color: var(--primary);
-  }
-
-  .clock-sep {
-    color: var(--text-subtle);
-  }
-
-  .is-local {
-    color: var(--text-muted);
-    font-weight: 600;
   }
 }
 

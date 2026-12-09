@@ -10,10 +10,6 @@ const UI_SECTION_CATALOG = {
     table: ['code', 'name', 'bay_code', 'station_kind', 'scheduling_mode', 'aircraft_type', 'qualification_level', 'certificate_expiry', 'status'],
     form: ['code', 'name', 'bay_code', 'station_kind', 'scheduling_mode', 'schedule_config', 'daily_available_hours', 'platform_category', 'aircraft_type', 'manufacturer', 'authority', 'qualification_level', 'certificate_code', 'certificate_expiry', 'visual_system', 'motion_system', 'airac_cycle', 'status', 'limitations_mel']
   },
-  operations: {
-    table: ['sortie_code', 'title', 'mission_name', 'simulator', 'instructor_name', 'pilot_name', 'customer_operator', 'type', 'status', 'priority', 'start_date', 'creator'],
-    form: ['title', 'sortie_code', 'mission_name', 'simulator_id', 'type_id', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'scenario_code', 'weather_profile', 'motion_required', 'priority', 'status', 'location', 'start_date', 'end_date', 'scheduled_hours', 'actual_flight_hours', 'lost_training_minutes', 'outcome', 'description', 'notes']
-  },
   maintenance: {
     table: ['title', 'simulator', 'asset', 'part_number', 'broken_serial_number', 'new_serial_number', 'type', 'status', 'priority', 'scheduled_date', 'technician', 'cost'],
     form: ['title', 'simulator_id', 'subsystem_code', 'severity', 'asset_id', 'part_number', 'broken_serial_number', 'new_serial_number', 'type', 'priority', 'status', 'scheduled_date', 'downtime_hours', 'labor_cost', 'cost', 'next_scheduled', 'parts_used', 'description', 'findings']
@@ -58,31 +54,31 @@ const NAV_SECTION_CATALOG = {
   simulators: {
     path: '/simulators',
     label: 'Test Environment',
-    group: 'Operations',
-    icon: 'flight'
+    group: 'Test Lab',
+    icon: 'devices'
   },
   operations: {
     path: '/operations',
-    label: 'Sorties & Dispatch',
-    group: 'Operations',
-    icon: 'flight_takeoff'
+    label: 'Test Schedule',
+    group: 'Test Lab',
+    icon: 'calendar_month'
   },
   maintenance: {
     path: '/maintenance',
     label: 'Maintenance',
-    group: 'Operations',
+    group: 'Maintenance & Stock',
     icon: 'build_circle'
   },
   warehouse: {
     path: '/warehouse',
     label: 'Warehouse',
-    group: 'Operations',
+    group: 'Maintenance & Stock',
     icon: 'inventory_2'
   },
   shifts: {
     path: '/shifts',
     label: 'Shifts',
-    group: 'Operations',
+    group: 'Test Lab',
     icon: 'schedule'
   },
   analytics: {
@@ -90,12 +86,6 @@ const NAV_SECTION_CATALOG = {
     label: 'Analytics & Reports',
     group: 'Intelligence',
     icon: 'insights'
-  },
-  operations_analytics: {
-    path: '/analytics/operations',
-    label: 'Sorties Analytics',
-    group: 'Intelligence',
-    icon: 'analytics'
   },
   tasks: {
     path: '/tasks',

@@ -24,7 +24,6 @@ import { AdminCatalogsComponent, CatalogTab } from './catalogs/admin-catalogs.co
 import { AdminCustomizationComponent } from './customization/admin-customization.component';
 
 const CATALOG_TABS = new Set<string>([
-  'operation-types',
   'shift-types',
   'asset-categories',
   'item-categories',
@@ -150,7 +149,6 @@ export class AdminComponent implements OnInit, OnDestroy {
           ...this.sidebarCounts,
           users: Number(counts.users) || 0,
           roles: this.roles.length || this.sidebarCounts['roles'] || 0,
-          operation_types: Number(catalogs.operation_types) || 0,
           shift_types: Number(catalogs.shift_types) || 0,
           asset_categories: Number(catalogs.asset_categories) || 0,
           item_categories: Number(catalogs.item_categories) || 0,

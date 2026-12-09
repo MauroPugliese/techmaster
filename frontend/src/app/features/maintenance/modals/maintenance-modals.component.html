@@ -334,29 +334,17 @@
 
               <div class="form-group" *ngIf="showFormField('cost')">
                 <label class="form-label">
-                  Total Cost ({{recordCurrencySymbol}})
+                  Total Cost (€)
                   <span class="text-muted mnt-num" *ngIf="estimatedPartsCost > 0" style="font-weight:600;margin-left:6px">
-                    (Parts: {{money(estimatedPartsCost, recordForm.currency)}})
+                    (Parts: {{money(estimatedPartsCost, 'EUR')}})
                   </span>
                 </label>
-                <div class="mnt-cost-input-group">
-                  <div class="mnt-currency-switch" role="group" aria-label="Currency">
-                    <button type="button" [class.active]="recordForm.currency === 'EUR'" (click)="setRecordCurrency('EUR')" title="Euro (€)">€</button>
-                    <button type="button" [class.active]="recordForm.currency === 'USD'" (click)="setRecordCurrency('USD')" title="US Dollar ($)">$</button>
-                  </div>
-                  <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.cost" min="0" step="0.01" placeholder="Auto = Parts + Labor">
-                </div>
+                <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.cost" min="0" step="0.01" placeholder="Auto = Parts + Labor">
               </div>
 
               <div class="form-group">
-                <label class="form-label">Labor Cost ({{recordCurrencySymbol}})</label>
-                <div class="mnt-cost-input-group">
-                  <div class="mnt-currency-switch" role="group" aria-label="Currency">
-                    <button type="button" [class.active]="recordForm.currency === 'EUR'" (click)="setRecordCurrency('EUR')" title="Euro (€)">€</button>
-                    <button type="button" [class.active]="recordForm.currency === 'USD'" (click)="setRecordCurrency('USD')" title="US Dollar ($)">$</button>
-                  </div>
-                  <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.labor_cost" min="0" step="0.01" placeholder="0.00">
-                </div>
+                <label class="form-label">Labor Cost (€)</label>
+                <input type="number" class="form-control mnt-num" [(ngModel)]="recordForm.labor_cost" min="0" step="0.01" placeholder="0.00">
               </div>
 
               <div class="form-group">

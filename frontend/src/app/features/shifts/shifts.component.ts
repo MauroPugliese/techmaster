@@ -39,6 +39,7 @@ import { ShiftTypesModalComponent } from './shift-types-modal/shift-types-modal.
 import { ShiftHandoverModalComponent } from './shift-handover-modal/shift-handover-modal.component';
 import {
   addDays,
+  buildMonthDays,
   buildWeekDays,
   computeDayCoverage,
   computeEmployeeSummaries,
@@ -48,6 +49,8 @@ import {
   emptyShiftKpis,
   formatHours,
   formatTimeShort,
+  getFirstOfMonth,
+  getLastOfMonth,
   getLeaveMeta,
   getMondayOfWeek,
   getShiftEffectiveInfo,
@@ -58,7 +61,7 @@ import {
   ShiftWeekKpis,
 } from './shift-helpers';
 
-export type ShiftViewMode = 'grid' | 'list';
+export type ShiftViewMode = 'grid' | 'month';
 
 @Component({
   selector: 'app-shifts',
@@ -100,12 +103,16 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   viewMode: ShiftViewMode = 'grid';
   uiPrefs: UiSectionPreferences | null = null;
 
-  // Week navigation
+  // Week & Month navigation
   referenceDate: Date = new Date();
   weekOffset = 0;
   weekStart: Date = getMondayOfWeek(new Date(), 0);
   weekEnd: Date = addDays(this.weekStart, 6);
   weekDays: Date[] = buildWeekDays(this.weekStart);
+  monthOffset = 0;
+  monthStart: Date = getFirstOfMonth(new Date(), 0);
+  monthEnd: Date = getLastOfMonth(this.monthStart);
+  monthDays: Date[] = buildMonthDays(this.monthStart);
   jumpPickerDate: Date | null = new Date(this.weekStart);
   exportParams: Record<string, string> = {};
 
@@ -346,8 +353,10 @@ export class ShiftsComponent implements OnInit, OnDestroy {
 
   loadShifts(): void {
     const seq = ++this.shiftsReqSeq;
-    const from = formatLocalYmd(this.weekStart);
-    const to = formatLocalYmd(this.weekEnd);
+    const rangeStart = this.viewMode === 'month' ? this.monthStart : this.weekStart;
+    const rangeEnd = this.viewMode === 'month' ? this.monthEnd : this.weekEnd;
+    const from = formatLocalYmd(rangeStart);
+    const to = formatLocalYmd(rangeEnd);
     this.loading = true;
 
     this.api
@@ -366,7 +375,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
       });
 
     this.api
-      .get<any>('/shifts', { from, to, limit: 1000 })
+      .get<any>('/shifts', { from, to, limit: 2000 })
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: r => {
@@ -379,7 +388,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
         error: () => {
           if (seq !== this.shiftsReqSeq) return;
           this.loading = false;
-          this.toast.error('Failed to load weekly shifts.');
+          this.toast.error('Failed to load shifts.');
           this.cdr.markForCheck();
         },
       });
@@ -396,23 +405,55 @@ export class ShiftsComponent implements OnInit, OnDestroy {
     this.loadShifts();
   }
 
-  // ── Week Navigation ───────────────────────────────────────────────────────
-  prevWeek(): void {
-    this.weekOffset -= 1;
-    this.rebuildWeekState();
+  setViewMode(mode: ShiftViewMode): void {
+    if (this.viewMode === mode) return;
+    this.viewMode = mode;
+    if (mode === 'month') {
+      this.referenceDate = new Date(this.weekStart);
+      this.monthOffset = 0;
+    } else {
+      this.referenceDate = new Date(this.monthStart);
+      this.weekOffset = 0;
+    }
+    this.rebuildPeriodState();
+    this.loadShifts();
+    this.cdr.markForCheck();
+  }
+
+  // ── Week / Month Navigation ───────────────────────────────────────────────
+  prevPeriod(): void {
+    if (this.viewMode === 'month') {
+      this.monthOffset -= 1;
+    } else {
+      this.weekOffset -= 1;
+    }
+    this.rebuildPeriodState();
     this.loadShifts();
   }
 
-  nextWeek(): void {
-    this.weekOffset += 1;
-    this.rebuildWeekState();
+  nextPeriod(): void {
+    if (this.viewMode === 'month') {
+      this.monthOffset += 1;
+    } else {
+      this.weekOffset += 1;
+    }
+    this.rebuildPeriodState();
     this.loadShifts();
+  }
+
+  prevWeek(): void {
+    this.prevPeriod();
+  }
+
+  nextWeek(): void {
+    this.nextPeriod();
   }
 
   goToday(): void {
     this.referenceDate = new Date();
     this.weekOffset = 0;
-    this.rebuildWeekState();
+    this.monthOffset = 0;
+    this.rebuildPeriodState();
     this.loadShifts();
   }
 
@@ -420,22 +461,34 @@ export class ShiftsComponent implements OnInit, OnDestroy {
     if (!picked) return;
     this.referenceDate = new Date(picked.getFullYear(), picked.getMonth(), picked.getDate());
     this.weekOffset = 0;
-    this.rebuildWeekState();
+    this.monthOffset = 0;
+    this.rebuildPeriodState();
     this.loadShifts();
+  }
+
+  private rebuildPeriodState(): void {
+    this.rebuildWeekState();
   }
 
   private rebuildWeekState(): void {
     this.weekStart = getMondayOfWeek(this.referenceDate, this.weekOffset);
     this.weekEnd = addDays(this.weekStart, 6);
     this.weekDays = buildWeekDays(this.weekStart);
-    this.jumpPickerDate = new Date(this.weekStart);
+
+    this.monthStart = getFirstOfMonth(this.referenceDate, this.monthOffset);
+    this.monthEnd = getLastOfMonth(this.monthStart);
+    this.monthDays = buildMonthDays(this.monthStart);
+
+    this.jumpPickerDate = new Date(this.viewMode === 'month' ? this.monthStart : this.weekStart);
     this.updateExportParams();
   }
 
   private updateExportParams(): void {
+    const rangeStart = this.viewMode === 'month' ? this.monthStart : this.weekStart;
+    const rangeEnd = this.viewMode === 'month' ? this.monthEnd : this.weekEnd;
     const params: Record<string, string> = {
-      from: formatLocalYmd(this.weekStart),
-      to: formatLocalYmd(this.weekEnd),
+      from: formatLocalYmd(rangeStart),
+      to: formatLocalYmd(rangeEnd),
     };
     if (this.selectedDepartment) params['department'] = this.selectedDepartment;
     if (this.selectedStatus) params['status'] = this.selectedStatus;
@@ -592,10 +645,23 @@ export class ShiftsComponent implements OnInit, OnDestroy {
     }
     this.updatePagedShiftsList();
 
+    const activeDays = this.viewMode === 'month' ? this.monthDays : this.weekDays;
     this.kpis = computeWeekKpis(weekShiftsInScope, this.shiftTypes);
-    this.employeeSummaries = computeEmployeeSummaries(this.filteredEmployees, this.weekDays, lookup, this.shiftTypes);
-    this.dayCoverages = this.weekDays.map(day => computeDayCoverage(day, this.filteredEmployees, lookup, this.shiftTypes));
+    this.employeeSummaries = computeEmployeeSummaries(this.filteredEmployees, activeDays, lookup, this.shiftTypes);
+    this.dayCoverages = activeDays.map(day => computeDayCoverage(day, this.filteredEmployees, lookup, this.shiftTypes));
     this.updateExportParams();
+  }
+
+  monthShiftTooltip(shift: Shift, info: ShiftEffectiveInfo): string {
+    const dateLabel = shift.date || '';
+    const who = this.getPersonName(shift.employee);
+    if (info.isLeave) {
+      const leaveLbl = this.getLeaveInfo(shift).label;
+      return `${who} · ${dateLabel}: ${leaveLbl}${shift.notes ? ' — ' + shift.notes : ''}`;
+    }
+    const statusLbl = this.getStatusInfo(shift.status).label;
+    const ot = shift.overtime_hours > 0 ? ` · ${this.formatSignedHours(shift.overtime_hours)} OT` : '';
+    return `${who} · ${dateLabel}: ${info.name} (${info.start}–${info.end})${ot} · ${statusLbl}${shift.notes ? ' — ' + shift.notes : ''}`;
   }
 
   private shiftMatchesAttributeFilters(shift: Shift): boolean {

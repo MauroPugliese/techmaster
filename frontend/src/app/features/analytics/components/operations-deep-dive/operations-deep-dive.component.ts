@@ -28,6 +28,7 @@ import {
   formatEnumLabel,
   formatShortDateLabel
 } from '../../analytics-helpers';
+import { DeviceClassFilter, STATION_KIND_LABELS, sortByDeviceClass } from '../../../simulators/simulator-helpers';
 import {
   applySmartChartDefaults,
   SMART_CHART_FONT_FAMILY,
@@ -52,6 +53,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   @ViewChild('statusCanvas') statusCanvas?: ElementRef<HTMLCanvasElement>;
 
   @Input() period: AnalyticsPeriod = 'all';
+  @Input() stationKind: DeviceClassFilter = 'ALL';
   @Input() embedded = true;
   @Output() payloadLoaded = new EventEmitter<OperationsMetricsPayload | null>();
 
@@ -92,14 +94,18 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
           this.loading = true;
           this.cdr.markForCheck();
           const apiPeriod = this.period === 'custom' ? 'all' : this.period;
+          const queryParams: Record<string, string> = {
+            period: apiPeriod,
+            granularity: this.granularity
+          };
+          if (this.stationKind !== 'ALL') {
+            queryParams['station_kind'] = this.stationKind;
+          }
           return this.api
-            .get<any>('/analytics/operations-metrics', {
-              period: apiPeriod,
-              granularity: this.granularity
-            }, this.dateFilter.effectiveRange)
+            .get<any>('/analytics/operations-metrics', queryParams, this.dateFilter.effectiveRange)
             .pipe(
               catchError(err => {
-                this.toast.error(err?.error?.message || 'Failed to load operations metrics.');
+                this.toast.error(err?.error?.message || 'Failed to load test devices metrics.');
                 return of(null);
               })
             );
@@ -133,7 +139,9 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (this.initialized && changes['period'] && !changes['period'].firstChange) {
+    const periodChanged = changes['period'] && !changes['period'].firstChange;
+    const kindChanged = changes['stationKind'] && !changes['stationKind'].firstChange;
+    if (this.initialized && (periodChanged || kindChanged)) {
       this.reload$.next();
     }
   }
@@ -156,6 +164,14 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     return this.payload?.metrics;
   }
 
+  get testingMetrics() {
+    return this.payload?.testingMetrics;
+  }
+
+  get testingCharts() {
+    return this.payload?.testingCharts;
+  }
+
   get insights() {
     return this.payload?.insights;
   }
@@ -164,6 +180,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     bySimulator: Array<{
       simulator_id: number;
       simulator_code: string;
+      simulator_name?: string;
       bay_code: string;
       station_kind?: string;
       scheduling_mode?: string;
@@ -173,10 +190,17 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
       scheduled_hours: number;
       actual_hours: number;
       shift_hours?: number;
+      scheduled_testing_hours?: number;
+      actual_testing_hours?: number;
+      utilization_pct?: number;
+      sessions_count?: number;
+      downtime_hours?: number;
+      availability_pct?: number;
       lost_minutes: number;
       reliability_pct: number;
     }>;
     totalShiftHours?: number;
+    totalScheduledHours?: number;
     reliability?: {
       correctiveCount: number;
       preventiveCount: number;
@@ -189,7 +213,21 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     snagsBySubsystem: Array<{ subsystem: string; count: number; aog_count: number; lost_hours: number }>;
     hoursByCustomer: Array<{ customer: string; sorties: number; scheduled_hours: number; lost_minutes: number }>;
   } {
-    return (this.payload as any)?.simulatorMetrics || { bySimulator: [], snagsBySubsystem: [], hoursByCustomer: [] };
+    const raw = (this.payload as any)?.simulatorMetrics || { bySimulator: [], snagsBySubsystem: [], hoursByCustomer: [] };
+    const filteredSims = (raw.bySimulator || []).filter((r: any) => {
+      const kind = r.station_kind || 'TEST_PLACE';
+      if (kind === 'FFS_BAY') return false;
+      if (this.stationKind !== 'ALL' && kind !== this.stationKind) return false;
+      return true;
+    });
+    return {
+      ...raw,
+      bySimulator: sortByDeviceClass(filteredSims)
+    };
+  }
+
+  stationKindLabel(kind?: string): string {
+    return STATION_KIND_LABELS[(kind || 'TEST_PLACE') as keyof typeof STATION_KIND_LABELS] || 'Test Place';
   }
 
   get maxSubSnags(): number {
@@ -197,21 +235,16 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     return Math.max(1, ...arr.map(x => Number(x.count) || 0));
   }
 
-  get maxCustomerHours(): number {
-    const arr = this.simulatorMetrics.hoursByCustomer;
-    return Math.max(1, ...arr.map(x => Number(x.scheduled_hours) || 0));
-  }
-
   get hasTrendData(): boolean {
-    return (this.payload?.charts?.trend || []).some(r => Number(r.count) > 0);
+    return (this.testingCharts?.trend || []).some(r => Number(r.scheduledHours) > 0 || Number(r.actualHours) > 0);
   }
 
   get hasTimeDistData(): boolean {
-    return (this.payload?.charts?.timeDistribution || []).length > 0;
+    return (this.testingCharts?.byKind || []).some(r => Number(r.scheduledHours) > 0 || Number(r.actualHours) > 0);
   }
 
   get hasStatusData(): boolean {
-    return (this.payload?.charts?.statusBreakdown || []).some(r => Number(r.count) > 0);
+    return (this.testingCharts?.usageBreakdown || []).some(r => Number(r.count) > 0);
   }
 
   dur(mins?: number | null): string {
@@ -246,13 +279,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
           },
           scales: {
             x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: tickFont, color: SMART_CHART_TEXT_COLOR } },
-            y: { beginAtZero: true, position: 'left', grid: { color: SMART_CHART_GRID_COLOR }, ticks: { precision: 0, font: tickFont } },
-            y1: {
-              beginAtZero: true,
-              position: 'right',
-              grid: { drawOnChartArea: false },
-              ticks: { precision: 0, font: tickFont, callback: val => `${val}m` }
-            }
+            y: { beginAtZero: true, grid: { color: SMART_CHART_GRID_COLOR }, ticks: { font: tickFont, callback: val => `${val}h` } }
           },
           elements: { line: { tension: 0.35, borderWidth: 2.2 } }
         }
@@ -268,19 +295,19 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
-            legend: { display: false },
+            legend: { position: 'top', labels: { usePointStyle: true, padding: 12, font: tickFont } },
             tooltip: {
               backgroundColor: '#0A1628',
               padding: 10,
               cornerRadius: 8,
               callbacks: {
-                label: ctx => ` ${formatDurationMinutes(Number(ctx.raw))}`
+                label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}h`
               }
             }
           },
           scales: {
             x: { grid: { display: false }, ticks: { font: tickFont } },
-            y: { beginAtZero: true, grid: { color: SMART_CHART_GRID_COLOR }, ticks: { font: tickFont, callback: v => formatDurationMinutes(Number(v)) } }
+            y: { beginAtZero: true, grid: { color: SMART_CHART_GRID_COLOR }, ticks: { font: tickFont, callback: v => `${v}h` } }
           }
         }
       });
@@ -308,68 +335,74 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   }
 
   private computeStatusLegend(): void {
-    const statusColors: Record<string, string> = {
-      COMPLETED: '#10B981',
-      IN_PROGRESS: '#0288D1',
-      PLANNED: '#5C6BC0',
-      ON_HOLD: '#D97706',
-      CANCELLED: '#DC2626'
+    const statusColors: Record<string, { label: string; color: string }> = {
+      IN_USE: { label: 'In Use', color: '#0288D1' },
+      READY:  { label: 'Ready',  color: '#10B981' },
+      NA:     { label: 'NA / Offline', color: '#DC2626' }
     };
-    const rows = (this.payload?.charts?.statusBreakdown || []).filter(r => Number(r.count) > 0);
+    const rows = (this.testingCharts?.usageBreakdown || []).filter(r => Number(r.count) > 0);
     const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
     this.statusTotal = total;
     this.statusLegend = rows.map(r => ({
-      label: formatEnumLabel(r.status),
+      label: statusColors[r.status]?.label || formatEnumLabel(r.status),
       count: Number(r.count) || 0,
       pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
-      color: statusColors[r.status] || '#94A3B8'
+      color: statusColors[r.status]?.color || '#94A3B8'
     }));
   }
 
   private renderAllCharts(): void {
-    const charts = this.payload?.charts;
-    if (!charts) return;
+    const tCharts = this.testingCharts;
+    if (!tCharts) return;
 
     if (this.trendChart) {
-      const trend = charts.trend || [];
+      const trend = tCharts.trend || [];
       const pointR = trend.length > 35 ? 0 : 3;
       this.trendChart.data.labels = trend.map(r => formatShortDateLabel(r.date, this.granularity));
       this.trendChart.data.datasets = [
         {
-          label: 'Operations Count',
-          data: trend.map(r => Number(r.count) || 0),
-          borderColor: '#1565C0',
-          backgroundColor: 'rgba(21, 101, 192, 0.12)',
-          fill: true,
-          pointRadius: pointR,
-          pointHoverRadius: 5,
-          yAxisID: 'y'
-        },
-        {
-          label: 'Avg Duration (min)',
-          data: trend.map(r => Math.round(Number(r.avgDuration) || 0)),
-          borderColor: '#D97706',
-          backgroundColor: 'rgba(217, 119, 6, 0.08)',
+          label: 'Scheduled Hours',
+          data: trend.map(r => Number(r.scheduledHours) || 0),
+          borderColor: '#5C6BC0',
+          backgroundColor: 'rgba(92, 107, 192, 0.10)',
           fill: false,
           pointRadius: pointR,
-          pointHoverRadius: 5,
-          yAxisID: 'y1'
+          pointHoverRadius: 5
+        },
+        {
+          label: 'Actual Testing Hours',
+          data: trend.map(r => Number(r.actualHours) || 0),
+          borderColor: '#0288D1',
+          backgroundColor: 'rgba(2, 136, 209, 0.14)',
+          fill: true,
+          pointRadius: pointR,
+          pointHoverRadius: 5
         }
       ];
       this.trendChart.update('none');
     }
 
     if (this.timeChart) {
-      const dist = charts.timeDistribution || [];
-      this.timeChart.data.labels = dist.map(d => d.type);
-      this.timeChart.data.datasets = [{
-        label: 'Total Mission Time',
-        data: dist.map(d => Number(d.totalMinutes) || 0),
-        backgroundColor: dist.map(d => (d.color || '#1565C0') + 'B8'),
-        borderColor: dist.map(d => d.color || '#1565C0'),
-        borderWidth: 1.5,
-        borderRadius: 6
-      }];
+      const dist = tCharts.byKind || [];
+      this.timeChart.data.labels = dist.map(d => d.label);
+      this.timeChart.data.datasets = [
+        {
+          label: 'Scheduled Hours',
+          data: dist.map(d => Number(d.scheduledHours) || 0),
+          backgroundColor: '#93C5FD',
+          borderColor: '#3B82F6',
+          borderWidth: 1.5,
+          borderRadius: 6
+        },
+        {
+          label: 'Actual Testing Hours',
+          data: dist.map(d => Number(d.actualHours) || 0),
+          backgroundColor: '#0288D1',
+          borderColor: '#0369A1',
+          borderWidth: 1.5,
+          borderRadius: 6
+        }
+      ];
       this.timeChart.update('none');
     }
 

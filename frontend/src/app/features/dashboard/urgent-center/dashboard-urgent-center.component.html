@@ -14,9 +14,6 @@
       <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'ALL'" (click)="setTab('ALL')">
         All <span class="dash-seg-count">{{totalCount}}</span>
       </button>
-      <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'OPS'" (click)="setTab('OPS')">
-        Ops <span class="dash-seg-count">{{opsCount}}</span>
-      </button>
       <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'MAINT'" (click)="setTab('MAINT')">
         Maint <span class="dash-seg-count">{{maintCount}}</span>
       </button>
@@ -53,6 +50,6 @@
   <div class="dash-empty-box ok" *ngIf="visibleRows.length === 0 && !loading">
     <span class="mat-i">check_circle</span>
     <h4>{{activeTab === 'ALL' ? 'Zero Critical Escalations' : 'No Urgent Items Here'}}</h4>
-    <p>{{activeTab === 'ALL' ? 'No overdue sorties, critical maintenance, past-due tasks, or zero-stock SKUs.' : 'Everything in this domain is currently clear.'}}</p>
+    <p>{{activeTab === 'ALL' ? 'No critical maintenance, past-due tasks, or depleted stock items.' : 'Everything in this domain is currently clear.'}}</p>
   </div>
 </div>

@@ -53,6 +53,7 @@ DROP TABLE IF EXISTS
   operation_members,
   operations,
   operation_types,
+  test_place_daily_plans,
   simulator_shift_entries,
   simulator_daily_shifts,
   simulator_daily_logs,
@@ -287,6 +288,26 @@ CREATE TABLE IF NOT EXISTS simulator_shift_entries (
     CONSTRAINT fk_sim_entry_shift   FOREIGN KEY (shift_id)     REFERENCES simulator_daily_shifts(id) ON DELETE CASCADE,
     CONSTRAINT fk_sim_entry_sim     FOREIGN KEY (simulator_id) REFERENCES simulators(id) ON DELETE CASCADE,
     CONSTRAINT fk_sim_entry_updater FOREIGN KEY (updated_by)   REFERENCES users(id) ON DELETE SET NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+CREATE TABLE IF NOT EXISTS test_place_daily_plans (
+    id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+    plan_date          DATE NOT NULL,
+    calendar_week      SMALLINT UNSIGNED NULL,
+    full_test_subjects SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    jtac_subjects      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    ffd_subjects       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    rpa_subjects       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    wsop_subjects      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+    day_status         ENUM('SCHEDULED','NO_TESTING','VACATION','ABSENT','HOLIDAY') NOT NULL DEFAULT 'NO_TESTING',
+    notes              VARCHAR(255) NULL,
+    source_file        VARCHAR(255) NULL,
+    imported_by        INT UNSIGNED NULL,
+    created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    UNIQUE KEY uniq_tpdp_date (plan_date),
+    INDEX idx_tpdp_status_date (day_status, plan_date),
+    CONSTRAINT fk_tpdp_user FOREIGN KEY (imported_by) REFERENCES users(id) ON DELETE SET NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- =============================================================================

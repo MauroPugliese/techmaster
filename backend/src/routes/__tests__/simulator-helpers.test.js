@@ -557,3 +557,39 @@ test('custom power schedule & exact install-timestamp clipping work accurately',
   assert.equal(compSum.testing_hours, 4);
   assert.equal(compSum.testing_sessions_count, 2);
 });
+
+test('computeShiftPresetHours and computeScheduledHoursForStationDay compute nominal testing hours', () => {
+  const {
+    computeShiftPresetHours,
+    computeScheduledHoursForStationDay
+  } = require('../../services/simulator-helpers.service');
+
+  const simWithPresets = {
+    daily_available_hours: 10,
+    schedule_config: {
+      shift_presets: [
+        { name: 'SHIFT 1', start: '07:00', end: '13:00' },
+        { name: 'SHIFT 2', start: '13:30', end: '19:00' }
+      ],
+      operating_start: '06:30',
+      operating_end: '20:00',
+      default_slot_hours: 5
+    }
+  };
+  assert.equal(computeShiftPresetHours(simWithPresets, 0), 6);
+  assert.equal(computeShiftPresetHours(simWithPresets, 1), 5.5);
+  assert.equal(computeShiftPresetHours(simWithPresets, 2), 5);
+  assert.equal(computeScheduledHoursForStationDay(simWithPresets, 2), 11.5);
+
+  const simWithOpWindow = {
+    daily_available_hours: 10,
+    schedule_config: { operating_start: '07:00', operating_end: '15:30', default_slot_hours: 4 }
+  };
+  assert.equal(computeShiftPresetHours(simWithOpWindow, 0), 4);
+  assert.equal(computeScheduledHoursForStationDay(simWithOpWindow, 2), 8.5);
+
+  const simFallback = { daily_available_hours: 9 };
+  assert.equal(computeShiftPresetHours(simFallback, 0, 6), 6);
+  assert.equal(computeScheduledHoursForStationDay(simFallback, 2), 9);
+  assert.equal(computeScheduledHoursForStationDay({}, 2), 12);
+});

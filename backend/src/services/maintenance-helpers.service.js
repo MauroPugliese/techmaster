@@ -206,8 +206,8 @@ function sanitizeMaintenancePayload(body = {}, { isCreate = false } = {}) {
 
   if (body.currency !== undefined && body.currency !== null && body.currency !== '') {
     const cur = String(body.currency).trim().toUpperCase();
-    if (cur !== 'EUR' && cur !== 'USD') return { error: 'Currency must be EUR or USD.' };
-    payload.currency = cur;
+    if (cur !== 'EUR') return { error: 'Currency must be EUR.' };
+    payload.currency = 'EUR';
   } else if (isCreate) {
     payload.currency = 'EUR';
   }

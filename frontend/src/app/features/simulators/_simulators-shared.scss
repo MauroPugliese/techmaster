@@ -792,7 +792,7 @@ app-dropdown.sim-card-status-dd {
 
 .rep-tracker-head {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   justify-content: space-between;
   gap: 8px;
   flex-wrap: wrap;
@@ -809,16 +809,43 @@ app-dropdown.sim-card-status-dd {
   }
 }
 
+.rep-search-input {
+  height: 30px;
+  width: 210px;
+  font-size: 0.78rem;
+}
+
 .rep-empty-note {
   font-size: 0.8rem;
   color: var(--text-muted);
   padding: 6px 0;
 }
 
+.rep-tracker-scroll {
+  max-height: 300px;
+  overflow-y: auto;
+  padding-right: 2px;
+}
+
 .rep-tracker-grid {
   display: flex;
   flex-direction: column;
   gap: 8px;
+}
+
+.rep-progress-track {
+  width: 64px;
+  height: 6px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.rep-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
 }
 
 .rep-comp-card {

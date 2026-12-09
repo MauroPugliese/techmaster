@@ -37,7 +37,7 @@ import { DateTimePickerComponent } from '../../../shared/components/datetime-pic
 import { formatLocalYmd } from '../../../shared/components/datetime-picker/datetime-picker.utils';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
-import { CurrencyCode, currencySymbol, getPreferredCurrency, normalizeCurrency, setPreferredCurrency } from '../../../shared/utils/currency.util';
+import { CurrencyCode, normalizeCurrency } from '../../../shared/utils/currency.util';
 import { DEVICE_SUBSYSTEM_OPTIONS } from '../../simulators/simulator-helpers';
 import {
   combineDowntimeHours,
@@ -174,7 +174,7 @@ export class MaintenanceModalsComponent implements OnDestroy {
       cost: null as number | null,
       parts_cost: null as number | null,
       labor_cost: null as number | null,
-      currency: getPreferredCurrency(),
+      currency: 'EUR' as CurrencyCode,
       mel_category: 'NONE' as MelCategory,
       mel_expiry_date: null as Date | null,
       wiki_article_id: null as number | null,
@@ -256,14 +256,8 @@ export class MaintenanceModalsComponent implements OnDestroy {
     return '';
   }
 
-  get recordCurrencySymbol(): '€' | '$' {
-    return currencySymbol(this.recordForm?.currency);
-  }
-
-  setRecordCurrency(code: CurrencyCode): void {
-    this.recordForm.currency = code;
-    setPreferredCurrency(code);
-    this.cdr.markForCheck();
+  get recordCurrencySymbol(): '€' {
+    return '€';
   }
 
   get advancedSectionBadge(): string {
@@ -308,7 +302,7 @@ export class MaintenanceModalsComponent implements OnDestroy {
         cost: record.cost ?? null,
         parts_cost: record.parts_cost ?? null,
         labor_cost: record.labor_cost ?? null,
-        currency: normalizeCurrency(record.currency),
+        currency: 'EUR' as CurrencyCode,
         mel_category: (record.mel_category || 'NONE') as MelCategory,
         mel_expiry_date: record.mel_expiry_date ? new Date(`${String(record.mel_expiry_date).slice(0, 10)}T00:00:00`) : null,
         wiki_article_id: record.wiki_article_id ?? record.wikiArticle?.id ?? null,
@@ -351,7 +345,7 @@ export class MaintenanceModalsComponent implements OnDestroy {
         cost: prefill?.cost ?? null,
         parts_cost: prefill?.parts_cost ?? null,
         labor_cost: prefill?.labor_cost ?? null,
-        currency: normalizeCurrency(prefill?.currency),
+        currency: 'EUR' as CurrencyCode,
         mel_category: (prefill?.mel_category || 'NONE') as MelCategory,
         mel_expiry_date: prefill?.mel_expiry_date ? new Date(`${String(prefill.mel_expiry_date).slice(0, 10)}T00:00:00`) : null,
         wiki_article_id: prefill?.wiki_article_id ?? null,

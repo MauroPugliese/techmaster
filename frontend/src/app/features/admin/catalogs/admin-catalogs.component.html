@@ -37,9 +37,6 @@
   <ng-container *ngIf="!loading; else loadingTpl">
     <table class="data-table">
       <thead>
-        <tr *ngIf="activeTab === 'operation-types'">
-          <th>Type</th><th>Color</th><th>Description</th><th>Usage</th><th>Actions</th>
-        </tr>
         <tr *ngIf="activeTab === 'shift-types'">
           <th>Shift Type</th><th>Code</th><th>Category</th><th>Window</th><th>Duration</th><th>Usage</th><th>Actions</th>
         </tr>
@@ -58,32 +55,16 @@
       </thead>
       <tbody>
         <tr *ngFor="let item of paginatedItems">
-          <!-- Operation Types -->
-          <ng-container *ngIf="activeTab === 'operation-types'">
-            <td>
-              <div class="cat-badge-preview">
-                <span class="cat-icon-box" [style.background]="(item.color || '#1565C0') + '1A'" [style.color]="item.color || 'var(--primary)'">
-                  <span class="mat-i">{{item.icon || 'settings'}}</span>
-                </span>
-                <span class="font-bold text-sm">{{item.name}}</span>
-              </div>
-            </td>
-            <td>
-              <div class="flex items-center gap-2">
-                <span class="color-dot" [style.background]="item.color || '#1565C0'"></span>
-                <span class="admin-code-pill" style="font-size:0.75rem">{{item.color}}</span>
-              </div>
-            </td>
-            <td class="text-sm text-muted truncate" style="max-width:260px">{{item.description || '—'}}</td>
-          </ng-container>
-
           <!-- Shift Types -->
           <ng-container *ngIf="activeTab === 'shift-types'">
             <td>
               <div class="flex items-center gap-2">
                 <span class="color-dot" [style.background]="item.color || '#1565C0'"></span>
                 <div>
-                  <div class="font-bold text-sm">{{item.name}}</div>
+                  <div class="font-bold text-sm flex items-center gap-2">
+                    <span>{{item.name}}</span>
+                    <span class="badge badge-info" style="font-size:10px;padding:1px 6px" *ngIf="isStandardShiftType(item)">Standard</span>
+                  </div>
                   <div class="text-muted text-xs truncate" style="max-width:200px" *ngIf="item.description">{{item.description}}</div>
                 </div>
               </div>
@@ -160,7 +141,8 @@
               <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openItemModal(item)" title="Edit">
                 <span class="btn-icon" style="font-size:16px">edit</span>
               </button>
-              <button type="button"
+              <button *ngIf="!isStandardShiftType(item)"
+                      type="button"
                       class="btn btn-ghost btn-icon-only btn-sm"
                       [disabled]="(item.used_count || 0) > 0"
                       [title]="(item.used_count || 0) > 0 ? ('Cannot delete: referenced by ' + item.used_count + ' record(s)') : 'Delete'"
@@ -225,61 +207,6 @@
         <span>{{formError}}</span>
       </div>
 
-      <!-- Operation Types Form -->
-      <ng-container *ngIf="activeTab === 'operation-types'">
-        <div class="live-preview-strip">
-          <span class="text-xs font-bold text-muted" style="text-transform:uppercase">Preview</span>
-          <span class="cat-badge-preview">
-            <span class="cat-icon-box" [style.background]="(itemForm.color || '#1565C0') + '1A'" [style.color]="itemForm.color || '#1565C0'">
-              <span class="mat-i">{{itemForm.icon || 'settings'}}</span>
-            </span>
-            <span class="font-bold text-sm">{{itemForm.name || 'Operation Type'}}</span>
-          </span>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Name *</label>
-          <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Deployment">
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Color</label>
-          <div class="color-picker-row">
-            <input type="color" [(ngModel)]="itemForm.color" class="native-color-input">
-            <input class="form-control" [(ngModel)]="itemForm.color" placeholder="#1565C0" style="max-width:140px">
-          </div>
-          <div class="color-swatch-row">
-            <button type="button"
-                    *ngFor="let c of colorSwatches"
-                    class="color-swatch-btn"
-                    [class.active]="itemForm.color === c"
-                    [style.background]="c"
-                    (click)="selectColor(c)">
-            </button>
-          </div>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Icon</label>
-          <input class="form-control" [(ngModel)]="itemForm.icon" placeholder="rocket_launch">
-          <div class="icon-picker-grid">
-            <button type="button"
-                    *ngFor="let ic of iconPresets"
-                    class="icon-choice-btn"
-                    [class.active]="itemForm.icon === ic"
-                    [title]="ic"
-                    (click)="selectIcon(ic)">
-              <span class="mat-i">{{ic}}</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">Description</label>
-          <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:72px"></textarea>
-        </div>
-      </ng-container>
-
       <!-- Shift Types Form -->
       <ng-container *ngIf="activeTab === 'shift-types'">
         <div class="form-group">
@@ -287,12 +214,14 @@
           <div class="admin-chip-group">
             <button type="button"
                     class="admin-chip"
+                    [disabled]="isEditingStandardShiftType"
                     [class.active]="itemForm.category === 'WORK'"
                     (click)="onShiftCategoryChange('WORK')">
               Work Shift
             </button>
             <button type="button"
                     class="admin-chip"
+                    [disabled]="isEditingStandardShiftType"
                     [class.active]="itemForm.category === 'LEAVE'"
                     (click)="onShiftCategoryChange('LEAVE')">
               Leave / Time Off
@@ -307,7 +236,7 @@
           </div>
           <div class="form-group">
             <label class="form-label">Code *</label>
-            <input class="form-control" [(ngModel)]="itemForm.code" placeholder="MOR" maxlength="10" style="text-transform:uppercase">
+            <input class="form-control" [(ngModel)]="itemForm.code" [disabled]="isEditingStandardShiftType" placeholder="MOR" maxlength="10" style="text-transform:uppercase">
           </div>
         </div>
 

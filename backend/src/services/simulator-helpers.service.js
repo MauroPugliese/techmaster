@@ -1407,6 +1407,68 @@ function aggregateFleetReplacedComponents(stations = [], subsystems = [], shiftE
   };
 }
 
+/**
+ * Returns the nominal scheduled hours for one shift preset on a Test Device,
+ * falling back to schedule_config.default_slot_hours or fallbackHours.
+ */
+function computeShiftPresetHours(sim, shiftIndex = 0, fallbackHours = 6) {
+  const presets = Array.isArray(sim?.schedule_config?.shift_presets)
+    ? sim.schedule_config.shift_presets
+    : [];
+  const preset = presets[shiftIndex];
+  if (preset && preset.start && preset.end) {
+    const mins = computeTestingDurationMinutes(preset.start, preset.end, {
+      usageStatus: 'IN_USE',
+      allowMidnight: true
+    });
+    if (mins > 0) return Math.round((mins / 60) * 10) / 10;
+  }
+  const slotHours = Number(sim?.schedule_config?.default_slot_hours);
+  if (Number.isFinite(slotHours) && slotHours > 0) {
+    return Math.round(slotHours * 10) / 10;
+  }
+  return Math.round((Number(fallbackHours) || 6) * 10) / 10;
+}
+
+/**
+ * Returns total daily scheduled testing hours for a station from its shift presets,
+ * operating_start..operating_end window, or daily_available_hours / shiftCount*6 fallback.
+ */
+function computeScheduledHoursForStationDay(sim, shiftCount = 2) {
+  const presets = Array.isArray(sim?.schedule_config?.shift_presets)
+    ? sim.schedule_config.shift_presets
+    : [];
+  if (presets.length > 0) {
+    let totalMin = 0;
+    for (const p of presets) {
+      if (p && p.start && p.end) {
+        totalMin += computeTestingDurationMinutes(p.start, p.end, {
+          usageStatus: 'IN_USE',
+          allowMidnight: true
+        });
+      }
+    }
+    if (totalMin > 0) return Math.round((totalMin / 60) * 10) / 10;
+  }
+
+  const opStart = sim?.schedule_config?.operating_start;
+  const opEnd = sim?.schedule_config?.operating_end;
+  if (opStart && opEnd) {
+    const mins = computeTestingDurationMinutes(opStart, opEnd, {
+      usageStatus: 'IN_USE',
+      allowMidnight: true
+    });
+    if (mins > 0) return Math.round((mins / 60) * 10) / 10;
+  }
+
+  const dailyAvail = Number(sim?.daily_available_hours);
+  if (Number.isFinite(dailyAvail) && dailyAvail > 0) {
+    return Math.round(dailyAvail * 10) / 10;
+  }
+  const count = Math.max(1, Number(shiftCount) || 2);
+  return Math.round(count * 6 * 10) / 10;
+}
+
 module.exports = {
   VALID_SIM_CATEGORIES,
   VALID_SIM_STATUSES,
@@ -1434,6 +1496,8 @@ module.exports = {
   detectSortieBayConflict,
   normalizeHhMm,
   computeTestingDurationMinutes,
+  computeShiftPresetHours,
+  computeScheduledHoursForStationDay,
   deriveEntryUsageStatus,
   buildTimelineShiftBlocks,
   buildTimelineMaintenanceBlocks

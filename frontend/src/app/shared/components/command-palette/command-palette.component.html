@@ -9,7 +9,7 @@
         class="cp-input"
         [ngModel]="query"
         (ngModelChange)="onQueryChange($event)"
-        placeholder="Search operations, assets, inventory, tasks, wiki, or jump to page…"
+        placeholder="Search test devices, maintenance, inventory, tasks, wiki, or jump to page…"
         autocomplete="off"
         spellcheck="false" />
       <span class="cp-spinner" *ngIf="loading"></span>
@@ -23,7 +23,7 @@
       <div class="cp-empty" *ngIf="!loading && flatItems.length === 0">
         <span class="cp-empty-icon">manage_search</span>
         <div class="cp-empty-title">No matching results for “{{ query }}”</div>
-        <div class="cp-empty-sub">Try another keyword such as an operation title, SKU, asset serial number, or page name.</div>
+        <div class="cp-empty-sub">Try another keyword such as a device code, work order, SKU, asset serial number, or page name.</div>
       </div>
 
       <div class="cp-group" *ngFor="let grp of visibleGroups; trackBy: trackByGroup">

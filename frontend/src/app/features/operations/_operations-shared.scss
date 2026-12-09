@@ -17,9 +17,9 @@
   gap: 10px;
 
   h2 {
-    margin: 0;
+    margin: 0 0 2px;
     font-family: var(--font-sans);
-    font-size: 1.2rem;
+    font-size: 1.35rem;
     font-weight: 800;
     color: var(--blue-950);
     letter-spacing: -0.02em;
@@ -67,17 +67,30 @@
 /* ── Compact Horizontal KPI Strip ─────────────────────────────────────────── */
 .ops-kpi-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+  grid-template-columns: repeat(5, minmax(0, 1fr));
   gap: 12px;
+
+  @media (max-width: 1180px) {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  @media (max-width: 760px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  @media (max-width: 480px) {
+    grid-template-columns: 1fr;
+  }
 }
 
 .ops-kpi-card {
-  padding: 14px 16px;
+  padding: 13px 16px;
   flex-direction: row;
   align-items: center;
   gap: 12px;
   text-align: left;
   font-family: var(--font-sans);
+  min-width: 0;
 
   .kpi-icon-wrap {
     width: 40px;
@@ -103,6 +116,7 @@
 
 .ops-kpi-body {
   min-width: 0;
+  flex: 1;
   display: flex;
   flex-direction: column;
   gap: 2px;
@@ -111,11 +125,32 @@
 .ops-kpi-value {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 1.45rem;
+  font-size: 1.42rem;
   font-weight: 800;
   letter-spacing: -0.02em;
   color: var(--blue-950);
   line-height: 1.1;
+}
+
+.ops-kpi-title {
+  font-family: var(--font-sans);
+  font-size: 0.78rem;
+  font-weight: 700;
+  color: var(--blue-900);
+  line-height: 1.2;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.ops-kpi-sub {
+  font-family: var(--font-sans);
+  font-variant-numeric: tabular-nums;
+  font-size: 0.72rem;
+  color: var(--text-muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 /* ── Single-Row Filter Toolbar & View Toggle ──────────────────────────────── */

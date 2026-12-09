@@ -18,21 +18,19 @@
 
 .bar-top-row {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  row-gap: 8px;
-  column-gap: 12px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 8px;
 }
 
 .bar-primary-group {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: nowrap;
-  gap: 8px 10px;
-  flex: 0 1 auto;
+  gap: 8px 12px;
+  width: 100%;
   min-width: 0;
-  max-width: 100%;
 }
 
 .bar-secondary-group {
@@ -41,15 +39,17 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px 12px;
-  flex: 1 1 auto;
+  width: 100%;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
   min-width: 0;
-  max-width: 100%;
 }
 
 .date-nav-pill {
   display: inline-flex;
   align-items: center;
   flex: 0 0 auto;
+  margin-left: auto;
   white-space: nowrap;
   gap: 3px;
   padding: 2px 4px;
@@ -124,6 +124,8 @@ app-datetime-picker.daily-date-picker {
 .bar-actions-group {
   display: flex;
   align-items: center;
+  justify-content: flex-end;
+  margin-left: auto;
   flex-wrap: wrap;
   gap: 6px;
 
@@ -347,7 +349,7 @@ app-time-picker.row-time-picker {
   gap: 6px;
   flex: 1 1 auto;
   min-width: 0;
-  padding-top: 1px;
+  padding-top: 0;
 }
 
 .shift-tab-wrap {
@@ -479,6 +481,11 @@ app-time-picker.row-time-picker {
 
   .shift-pills {
     padding-top: 0;
+  }
+
+  .bar-actions-group {
+    margin-left: 0;
+    justify-content: flex-start;
   }
 }
 
@@ -1269,5 +1276,86 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 
   &:hover {
     background: #dbeafe;
+  }
+}
+
+.tp-plan-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  padding: 8px 12px;
+  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
+  border: 1px solid #bfdbfe;
+
+  &.is-leave {
+    background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%);
+    border-color: #fde68a;
+  }
+}
+
+.tp-plan-left {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.tp-plan-ico {
+  font-size: 18px;
+  color: var(--primary);
+}
+
+.tp-plan-kw {
+  font-size: 0.74rem;
+  font-weight: 800;
+  color: var(--blue-950);
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+}
+
+.tp-plan-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 9px;
+  border-radius: 999px;
+  font-size: 0.76rem;
+  font-weight: 600;
+
+  &.is-full {
+    background: #dbeafe;
+    color: #1d4ed8;
+  }
+
+  &.is-jtac {
+    background: #ede9fe;
+    color: #6d28d9;
+  }
+
+  &.is-idle {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text-muted);
+  }
+}
+
+.tp-plan-cap-warn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: #fffbeb;
+  border: 1px solid #fcd34d;
+  color: #92400e;
+  font-size: 0.73rem;
+  font-weight: 700;
+
+  .mat-i {
+    font-size: 15px;
   }
 }

@@ -26,7 +26,13 @@ const {
 const { Op, fn, col, literal } = require('sequelize');
 const { getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
 const { expandOccurrencesInRange, formatDateOnly } = require('../services/planned-recurrence.service');
-const { computeSimulatorTelemetry, computeTestingDurationMinutes } = require('../services/simulator-helpers.service');
+const {
+  computeSimulatorTelemetry,
+  computeTestingDurationMinutes,
+  computeShiftPresetHours,
+  computeScheduledHoursForStationDay,
+  normalizeHhMm
+} = require('../services/simulator-helpers.service');
 const {
   DAY_MS,
   parseTrendDays,
@@ -113,9 +119,42 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const hiddenSections = await getHiddenSectionKeysForUser(req.user);
     const canSee = (key) => !hiddenSections.has(key);
 
+    const validKinds = new Set(['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE']);
+    const rawKind = String(req.query.station_kind || '').trim().toUpperCase();
+    const stationKind = validKinds.has(rawKind) ? rawKind : null;
+    const KIND_RANK = { TEST_PLACE: 0, IOS_CONSOLE: 1, PROC_DEVICE: 2, FFS_BAY: 3 };
+    const simKindCounts = { TEST_PLACE: 0, IOS_CONSOLE: 0, PROC_DEVICE: 0 };
+    let kindSimIds = null;
+    if (canSee('simulators') || stationKind) {
+      const fleetRows = await Simulator.findAll({
+        where: { station_kind: { [Op.ne]: 'FFS_BAY' } },
+        attributes: ['id', 'station_kind'],
+        raw: true
+      });
+      const matchingIds = [];
+      for (const r of fleetRows) {
+        const k = r.station_kind || 'TEST_PLACE';
+        if (k === 'IOS_CONSOLE') simKindCounts.IOS_CONSOLE += 1;
+        else if (k === 'PROC_DEVICE') simKindCounts.PROC_DEVICE += 1;
+        else simKindCounts.TEST_PLACE += 1;
+        if (!stationKind || k === stationKind) {
+          matchingIds.push(Number(r.id));
+        }
+      }
+      if (stationKind) {
+        kindSimIds = matchingIds;
+      }
+    }
+    const kindSimFilter = kindSimIds !== null
+      ? (kindSimIds.length ? { [Op.in]: kindSimIds } : -1)
+      : null;
+
     const opsDateWhere = {};
     const maintDateWhere = {};
     const taskDateWhere = {};
+    if (kindSimFilter !== null) {
+      maintDateWhere.simulator_id = kindSimFilter;
+    }
     if (from || to) {
       opsDateWhere.start_date = {};
       maintDateWhere.scheduled_date = {};
@@ -179,7 +218,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       simMaint,
       simQtg,
       simSubsystems,
-      todayStationLogs
+      todayStationLogs,
+      recentTestShiftEntries
     ] = await Promise.all([
       canSee('operations') ? Operation.count({ where: opsDateWhere }) : Promise.resolve(0),
       canSee('operations') ? Operation.count({ where: { status: 'IN_PROGRESS' } }) : Promise.resolve(0),
@@ -197,13 +237,15 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       canSee('maintenance') ? MaintenanceRecord.count({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'FAILED'] },
-          priority: { [Op.in]: ['HIGH', 'CRITICAL'] }
+          priority: { [Op.in]: ['HIGH', 'CRITICAL'] },
+          ...(kindSimFilter !== null ? { simulator_id: kindSimFilter } : {})
         }
       }) : Promise.resolve(0),
       canSee('maintenance') ? MaintenanceRecord.count({
         where: {
           status: 'SCHEDULED',
-          scheduled_date: { [Op.lt]: now }
+          scheduled_date: { [Op.lt]: now },
+          ...(kindSimFilter !== null ? { simulator_id: kindSimFilter } : {})
         }
       }) : Promise.resolve(0),
       canSee('maintenance') ? countGrouped(MaintenanceRecord, 'status', maintDateWhere) : Promise.resolve([]),
@@ -253,9 +295,16 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         `SELECT DATE(scheduled_date) AS date, COUNT(*) AS count
          FROM maintenance_records
          WHERE deleted_at IS NULL AND scheduled_date BETWEEN :start AND :end
+         ${kindSimIds !== null ? (kindSimIds.length ? 'AND simulator_id IN (:kindSimIds)' : 'AND 1 = 0') : ''}
          GROUP BY DATE(scheduled_date)
          ORDER BY date ASC`,
-        { replacements: { start: window.startDate, end: window.endDate } }
+        {
+          replacements: {
+            start: window.startDate,
+            end: window.endDate,
+            ...(kindSimIds && kindSimIds.length ? { kindSimIds } : {})
+          }
+        }
       ) : Promise.resolve([[]]),
       canSee('tasks') ? sequelize.query(
         `SELECT DATE(created_at) AS date, COUNT(*) AS count
@@ -266,25 +315,19 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         { replacements: { start: window.startDate, end: window.endDate } }
       ) : Promise.resolve([[]]),
 
-      canSee('operations') ? Operation.findAll({
-        where: {
-          status: { [Op.in]: ['PLANNED', 'IN_PROGRESS', 'ON_HOLD'] },
-          end_date: { [Op.lt]: now }
-        },
-        limit: 6,
-        order: [['end_date', 'ASC']],
-        include: [{ model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] }]
-      }) : Promise.resolve([]),
+      Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'FAILED'] },
           [Op.or]: [
             { priority: { [Op.in]: ['HIGH', 'CRITICAL'] } },
             { severity: 'AOG' },
+            { status: 'FAILED' },
             { status: 'SCHEDULED', scheduled_date: { [Op.lt]: now } }
-          ]
+          ],
+          ...(kindSimFilter !== null ? { simulator_id: kindSimFilter } : {})
         },
-        limit: 6,
+        limit: 8,
         order: [['scheduled_date', 'ASC']],
         include: [
           { model: Asset, as: 'asset', attributes: ['id', 'name', 'serial_number'] },
@@ -299,13 +342,16 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
             { priority: 'CRITICAL' }
           ]
         },
-        limit: 6,
-        order: [['due_date', 'ASC']],
+        limit: 8,
+        order: [
+          [sequelize.literal('CASE WHEN due_date IS NULL THEN 1 ELSE 0 END'), 'ASC'],
+          ['due_date', 'ASC']
+        ],
         include: [{ model: User, as: 'assignee', attributes: ['id', 'first_name', 'last_name'] }]
       }) : Promise.resolve([]),
       canSee('warehouse') ? InventoryItem.findAll({
         where: { is_active: true, quantity: { [Op.lte]: 0 } },
-        limit: 6,
+        limit: 8,
         order: [['quantity', 'ASC']],
         include: [{ model: WarehouseLocation, as: 'location', attributes: ['id', 'code', 'name'] }]
       }) : Promise.resolve([]),
@@ -334,7 +380,10 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         ]
       }) : Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
-        where: { status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } },
+        where: {
+          status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] },
+          ...(kindSimFilter !== null ? { simulator_id: kindSimFilter } : {})
+        },
         limit: 8,
         order: [['scheduled_date', 'ASC']],
         include: [
@@ -359,6 +408,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         include: [{ model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] }]
       }) : Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
+        ...(kindSimFilter !== null ? { where: { simulator_id: kindSimFilter } } : {}),
         limit: 8,
         order: [['created_at', 'DESC']],
         include: [
@@ -380,10 +430,13 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           { model: User, as: 'user', attributes: ['id', 'first_name', 'last_name'] }
         ]
       }) : Promise.resolve([]),
-      canSee('simulators') ? Simulator.findAll({ order: [['bay_code', 'ASC'], ['code', 'ASC']] }) : Promise.resolve([]),
+      canSee('simulators') ? Simulator.findAll({
+        where: stationKind ? { station_kind: stationKind } : { station_kind: { [Op.ne]: 'FFS_BAY' } },
+        order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']]
+      }) : Promise.resolve([]),
       canSee('simulators') ? Operation.findAll({
         where: {
-          simulator_id: { [Op.ne]: null },
+          simulator_id: kindSimFilter !== null ? kindSimFilter : { [Op.ne]: null },
           status: { [Op.ne]: 'CANCELLED' },
           [Op.or]: [
             { status: 'IN_PROGRESS' },
@@ -394,7 +447,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       }) : Promise.resolve([]),
       canSee('simulators') ? MaintenanceRecord.findAll({
         where: {
-          simulator_id: { [Op.ne]: null },
+          simulator_id: kindSimFilter !== null ? kindSimFilter : { [Op.ne]: null },
           [Op.or]: [
             { status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'] } },
             { scheduled_date: { [Op.gte]: ninetyDaysAgo } }
@@ -402,16 +455,44 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         },
         attributes: ['id', 'simulator_id', 'status', 'severity', 'is_snag', 'mel_category', 'mel_expiry_date']
       }) : Promise.resolve([]),
-      canSee('simulators') ? SimulatorQtgRecord.findAll({ attributes: ['id', 'simulator_id', 'status'] }) : Promise.resolve([]),
-      canSee('simulators') ? SimulatorSubsystem.findAll({ attributes: ['id', 'simulator_id', 'subsystem_code', 'status'] }) : Promise.resolve([]),
+      canSee('simulators') ? SimulatorQtgRecord.findAll({
+        ...(kindSimFilter !== null ? { where: { simulator_id: kindSimFilter } } : {}),
+        attributes: ['id', 'simulator_id', 'status']
+      }) : Promise.resolve([]),
+      canSee('simulators') ? SimulatorSubsystem.findAll({
+        ...(kindSimFilter !== null ? { where: { simulator_id: kindSimFilter } } : {}),
+        attributes: ['id', 'simulator_id', 'subsystem_code', 'status']
+      }) : Promise.resolve([]),
       canSee('simulators') ? SimulatorDailyLog.findAll({
-        where: { log_date: todayStr },
+        where: {
+          log_date: todayStr,
+          station_kind: stationKind ? stationKind : { [Op.ne]: 'FFS_BAY' }
+        },
         include: [{
           model: SimulatorDailyShift,
           as: 'shifts',
           include: [{ model: SimulatorShiftEntry, as: 'entries' }]
         }]
-      }) : Promise.resolve([])
+      }) : Promise.resolve([]),
+      canSee('simulators') ? SimulatorShiftEntry.findAll({
+        limit: 8,
+        order: [['updated_at', 'DESC'], ['id', 'DESC']],
+        include: [
+          {
+            model: Simulator,
+            as: 'simulator',
+            where: stationKind ? { station_kind: stationKind } : { station_kind: { [Op.ne]: 'FFS_BAY' } },
+            attributes: ['id', 'code', 'bay_code', 'name', 'station_kind'],
+            required: true
+          },
+          {
+            model: SimulatorDailyShift,
+            as: 'shift',
+            attributes: ['id', 'shift_number', 'shift_name'],
+            include: [{ model: SimulatorDailyLog, as: 'dailyLog', attributes: ['log_date', 'station_kind'] }]
+          }
+        ]
+      }).catch(() => []) : Promise.resolve([])
     ]);
 
     const fleet = {
@@ -497,22 +578,128 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const qtgBySim = groupBySimId(simQtg);
     const subsBySim = groupBySimId(simSubsystems);
 
-    const simulators = allSimulators.map((simRow) => {
-      const plain = simRow.toJSON();
+    const rawSimulators = allSimulators
+      .map((simRow) => simRow.toJSON())
+      .filter((s) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY')
+      .sort((a, b) => {
+        const ra = KIND_RANK[a.station_kind || 'TEST_PLACE'] ?? 99;
+        const rb = KIND_RANK[b.station_kind || 'TEST_PLACE'] ?? 99;
+        if (ra !== rb) return ra - rb;
+        const sa = Number(a.sort_order) || 0;
+        const sb = Number(b.sort_order) || 0;
+        if (sa !== sb) return sa - sb;
+        return String(a.bay_code || a.code || '').localeCompare(String(b.bay_code || b.code || ''), undefined, { numeric: true });
+      });
+    const simById = new Map(rawSimulators.map((s) => [Number(s.id), s]));
+
+    // Aggregate today's shift usage & actual/scheduled testing hours per Test Device
+    const todayActualMinBySim = new Map();
+    const todayLiveStatusBySim = new Map();
+    const activeShiftLabelBySim = new Map();
+    const todayTestShifts = [];
+    const shiftCountByKind = new Map();
+
+    for (const logRow of todayStationLogs) {
+      const logPlain = typeof logRow.toJSON === 'function' ? logRow.toJSON() : logRow;
+      const kind = logPlain.station_kind || 'TEST_PLACE';
+      const shiftsList = [...(logPlain.shifts || [])].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
+      shiftCountByKind.set(kind, Math.max(shiftCountByKind.get(kind) || 0, shiftsList.length));
+
+      shiftsList.forEach((sh, shIdx) => {
+        const shiftName = sh.shift_name || `SHIFT ${sh.shift_number || (shIdx + 1)}`;
+        for (const e of (sh.entries || [])) {
+          const sid = Number(e.simulator_id);
+          const simObj = simById.get(sid);
+          if (!simObj) continue;
+
+          const durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: e.usage_status });
+          if (durMin > 0) {
+            todayActualMinBySim.set(sid, (todayActualMinBySim.get(sid) || 0) + durMin);
+          }
+
+          const usageSt = String(e.usage_status || 'READY').toUpperCase();
+          const prevSt = todayLiveStatusBySim.get(sid);
+          if (usageSt === 'IN_USE') {
+            todayLiveStatusBySim.set(sid, 'IN_USE');
+            const stTime = normalizeHhMm(e.sim_testing_start, '00:00');
+            const enTime = normalizeHhMm(e.sim_testing_end, '00:00');
+            activeShiftLabelBySim.set(
+              sid,
+              `${shiftName} · ${stTime}–${enTime}${e.mission_name ? ` (${e.mission_name})` : ''}`
+            );
+          } else if (usageSt === 'NA' && prevSt !== 'IN_USE') {
+            todayLiveStatusBySim.set(sid, 'NA');
+          } else if (!prevSt) {
+            todayLiveStatusBySim.set(sid, 'READY');
+          }
+
+          const actualHoursEntry = Math.round((durMin / 60) * 10) / 10;
+          const scheduledHoursEntry = usageSt === 'NA' && actualHoursEntry === 0
+            ? 0
+            : Math.max(actualHoursEntry, computeShiftPresetHours(simObj, shIdx, 6));
+
+          todayTestShifts.push({
+            id: e.id,
+            simulator_id: sid,
+            bay_code: simObj.bay_code,
+            simulator_code: simObj.code,
+            simulator_name: simObj.name,
+            station_kind: simObj.station_kind || 'TEST_PLACE',
+            shift_name: shiftName,
+            shift_number: sh.shift_number || (shIdx + 1),
+            usage_status: usageSt,
+            start_time: normalizeHhMm(e.sim_testing_start, '00:00'),
+            end_time: normalizeHhMm(e.sim_testing_end, '00:00'),
+            actual_hours: actualHoursEntry,
+            scheduled_hours: scheduledHoursEntry,
+            mission_name: e.mission_name || null,
+            notes: e.notes || null
+          });
+        }
+      });
+    }
+
+    const usageRank = { IN_USE: 0, READY: 1, NA: 2 };
+    todayTestShifts.sort((a, b) => {
+      const ka = KIND_RANK[a.station_kind || 'TEST_PLACE'] ?? 99;
+      const kb = KIND_RANK[b.station_kind || 'TEST_PLACE'] ?? 99;
+      if (ka !== kb) return ka - kb;
+      const ra = usageRank[a.usage_status] ?? 3;
+      const rb = usageRank[b.usage_status] ?? 3;
+      if (ra !== rb) return ra - rb;
+      return (a.shift_number - b.shift_number) || String(a.bay_code || a.simulator_code).localeCompare(String(b.bay_code || b.simulator_code), undefined, { numeric: true });
+    });
+
+    const simulators = rawSimulators.map((plain) => {
       const simId = Number(plain.id);
+      const kind = plain.station_kind || 'TEST_PLACE';
+      const baseTel = computeSimulatorTelemetry(plain, {
+        sorties: sortiesBySim.get(simId) || [],
+        maintenance: maintBySim.get(simId) || [],
+        qtgRecords: qtgBySim.get(simId) || [],
+        subsystems: subsBySim.get(simId) || [],
+        now
+      });
+      const actualH = Math.round(((todayActualMinBySim.get(simId) || 0) / 60) * 10) / 10;
+      const liveSt = todayLiveStatusBySim.get(simId) || (plain.status === 'AOG' ? 'NA' : 'READY');
+      const isDown = liveSt === 'NA' || plain.status === 'AOG';
+      const schedH = (isDown && actualH === 0)
+        ? 0
+        : Math.max(actualH, computeScheduledHoursForStationDay(plain, shiftCountByKind.get(kind) || 2));
+
       return {
         ...plain,
-        telemetry: computeSimulatorTelemetry(plain, {
-          sorties: sortiesBySim.get(simId) || [],
-          maintenance: maintBySim.get(simId) || [],
-          qtgRecords: qtgBySim.get(simId) || [],
-          subsystems: subsBySim.get(simId) || [],
-          now
-        })
+        telemetry: {
+          ...baseTel,
+          todayActualHours: actualH,
+          todayScheduledHours: Math.round(schedH * 10) / 10,
+          todayShiftStatus: liveSt,
+          activeShiftLabel: activeShiftLabelBySim.get(simId) || null
+        }
       };
     });
 
-    const ffsSimulators = simulators.filter(s => (s.station_kind || 'FFS_BAY') === 'FFS_BAY');
+    const ffsSimulators = simulators.filter(s => (s.station_kind || 'TEST_PLACE') === 'FFS_BAY');
     const ffsMetricBase = ffsSimulators.length > 0 ? ffsSimulators : simulators;
     const ffsBaseCount = ffsMetricBase.length;
 
@@ -537,6 +724,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       let ready = 0;
       let na = 0;
       let totalMin = 0;
+      let schedTotal = 0;
       if (log && Array.isArray(log.shifts) && log.shifts.length > 0) {
         const sortedShifts = [...log.shifts].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
         const effectiveBySim = new Map(subset.map(st => [Number(st.id), 'READY']));
@@ -564,18 +752,58 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           else ready += 1;
         }
       }
+      for (const st of subset) {
+        schedTotal += Number(st.telemetry?.todayScheduledHours) || 0;
+      }
       return {
         total: subset.length,
         inUse,
         ready,
         na,
-        todayShiftHours: Number((totalMin / 60).toFixed(1))
+        todayShiftHours: Number((totalMin / 60).toFixed(1)),
+        todayScheduledHours: Number(schedTotal.toFixed(1))
       };
     };
 
     const testPlacesLive = buildStationLiveSummary('TEST_PLACE');
     const iosConsolesLive = buildStationLiveSummary('IOS_CONSOLE');
+    const procDevicesLive = buildStationLiveSummary('PROC_DEVICE');
     const ffsShiftsLive = buildStationLiveSummary('FFS_BAY');
+
+    const todayActualTestingHours = Math.round(
+      simulators.reduce((acc, s) => acc + (Number(s.telemetry?.todayActualHours) || 0), 0) * 10
+    ) / 10;
+    const todayScheduledTestingHours = Math.round(
+      simulators.reduce((acc, s) => acc + (Number(s.telemetry?.todayScheduledHours) || 0), 0) * 10
+    ) / 10;
+    const todayTestingUtilizationPct = todayScheduledTestingHours > 0
+      ? Math.min(100, Math.round((todayActualTestingHours / todayScheduledTestingHours) * 100))
+      : 0;
+    const totalTestDevices = simulators.length;
+    const operationalTestDevices = simulators.filter(
+      (s) => s.status !== 'AOG' && s.telemetry?.todayShiftStatus !== 'NA'
+    ).length;
+
+    const recentTestShifts = (recentTestShiftEntries || []).map((row) => {
+      const p = typeof row.toJSON === 'function' ? row.toJSON() : row;
+      const mins = computeTestingDurationMinutes(p.sim_testing_start, p.sim_testing_end, { usageStatus: p.usage_status });
+      return {
+        id: p.id,
+        simulator_id: p.simulator_id,
+        bay_code: p.simulator?.bay_code || null,
+        simulator_code: p.simulator?.code || null,
+        simulator_name: p.simulator?.name || null,
+        station_kind: p.simulator?.station_kind || 'TEST_PLACE',
+        shift_name: p.shift?.shift_name || `SHIFT ${p.shift?.shift_number || 1}`,
+        log_date: p.shift?.dailyLog?.log_date || todayStr,
+        usage_status: p.usage_status || 'READY',
+        start_time: normalizeHhMm(p.sim_testing_start, '00:00'),
+        end_time: normalizeHhMm(p.sim_testing_end, '00:00'),
+        actual_hours: Math.round((mins / 60) * 10) / 10,
+        mission_name: p.mission_name || null,
+        updated_at: p.updated_at
+      };
+    });
 
     const soonMs = now.getTime() + 7 * DAY_MS;
     let melActiveCount = 0;
@@ -596,13 +824,18 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
 
     const simulatorSummary = {
       totalSimulators,
+      totalTestDevices,
+      operationalTestDevices,
       ffsTotal: ffsBaseCount,
       readyBays,
       inSortieBays,
       degradedBays,
       aogBays,
       todayFlightHours: simTodayHours,
-      todayStationHours: Number((testPlacesLive.todayShiftHours + iosConsolesLive.todayShiftHours + ffsShiftsLive.todayShiftHours).toFixed(1)),
+      todayStationHours: Number((testPlacesLive.todayShiftHours + iosConsolesLive.todayShiftHours + procDevicesLive.todayShiftHours + ffsShiftsLive.todayShiftHours).toFixed(1)),
+      todayScheduledTestingHours,
+      todayActualTestingHours,
+      todayTestingUtilizationPct,
       dispatchReliabilityPct: simDispatchRel,
       openSnagsCount,
       qtgCompliancePct,
@@ -610,7 +843,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       melExpiringCount,
       aogSparesLowCount,
       testPlaces: testPlacesLive,
-      iosConsoles: iosConsolesLive
+      iosConsoles: iosConsolesLive,
+      procDevices: procDevicesLive
     };
 
     res.json({
@@ -618,12 +852,18 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       data: {
         generatedAt: now.toISOString(),
         trendDays,
+        simKindCounts,
         simulators,
         simulatorSummary,
         kpis: {
           totalOps,
           activeOps,
           overdueOps: overdueOpsCount,
+          todayScheduledTestingHours,
+          todayActualTestingHours,
+          todayTestingUtilizationPct,
+          totalTestDevices,
+          operationalTestDevices,
           pendingMaint,
           criticalMaint: criticalMaintCount,
           overdueMaint: overdueMaintCount,
@@ -655,6 +895,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         alertCounts,
         todaySchedule: {
           operations: sortedTodayOps,
+          testShifts: todayTestShifts,
           upcomingWorkOrders,
           plannedDue
         },
@@ -668,6 +909,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         },
         recentActivity: {
           operations: recentOps,
+          testShifts: recentTestShifts,
           maintenance: recentMaint,
           tasks: recentTasks,
           movements: recentMovements
@@ -783,6 +1025,7 @@ router.get('/recent-activity', async (req, res, next) => {
         include: [{ model: OperationType, as: 'type' }]
       }) : Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
+        ...(kindSimFilter !== null ? { where: { simulator_id: kindSimFilter } } : {}),
         limit: 8,
         order: [['created_at', 'DESC']],
         include: [

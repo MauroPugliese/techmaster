@@ -3,32 +3,8 @@
   <!-- ══ UNIFIED OPERATIONAL BAR (Date + Shifts + Status + Day Setup Drawer) ══ -->
   <section class="card daily-bar-top" aria-label="Daily operating controls and status filters">
     <div class="bar-top-row">
-      <!-- Primary Cluster: Date Navigator + Shift Switcher (wraps cleanly when shifts grow) -->
+      <!-- Row 1: Shift Switcher (left) + Date Navigator (right) -->
       <div class="bar-primary-group">
-        <!-- Date Navigator -->
-        <div class="date-nav-pill" role="group" aria-label="Operating date navigation">
-          <button type="button" class="date-nav-arrow" (click)="prevDay()" title="Previous day">
-            <span class="mat-i">chevron_left</span>
-          </button>
-
-          <app-datetime-picker
-            class="daily-date-picker"
-            mode="date"
-            [clearable]="false"
-            ariaLabel="Select operating date"
-            [ngModel]="selectedDateObj"
-            (ngModelChange)="onDatePick($event)">
-          </app-datetime-picker>
-
-          <button type="button" class="date-nav-arrow" (click)="nextDay()" title="Next day">
-            <span class="mat-i">chevron_right</span>
-          </button>
-
-          <button type="button" class="today-mini-btn" *ngIf="!isToday" (click)="goToday()">
-            Today
-          </button>
-        </div>
-
         <!-- Inline Shift Switcher -->
         <div class="shift-pills" *ngIf="sheet" role="tablist" aria-label="Daily shifts">
           <div
@@ -62,9 +38,33 @@
             <span>{{ addingShift ? 'Adding...' : 'Shift' }}</span>
           </button>
         </div>
+
+        <!-- Date Navigator -->
+        <div class="date-nav-pill" role="group" aria-label="Operating date navigation">
+          <button type="button" class="date-nav-arrow" (click)="prevDay()" title="Previous day">
+            <span class="mat-i">chevron_left</span>
+          </button>
+
+          <app-datetime-picker
+            class="daily-date-picker"
+            mode="date"
+            [clearable]="false"
+            ariaLabel="Select operating date"
+            [ngModel]="selectedDateObj"
+            (ngModelChange)="onDatePick($event)">
+          </app-datetime-picker>
+
+          <button type="button" class="date-nav-arrow" (click)="nextDay()" title="Next day">
+            <span class="mat-i">chevron_right</span>
+          </button>
+
+          <button type="button" class="today-mini-btn" *ngIf="!isToday" (click)="goToday()">
+            Today
+          </button>
+        </div>
       </div>
 
-      <!-- Secondary Cluster: Status Filters + Right Actions (moves cleanly onto a balanced second row when needed) -->
+      <!-- Row 2: Status Filters & Hours (left) + All Action Buttons (right) -->
       <div class="bar-secondary-group">
         <!-- Compact Inline Status Filter Strip -->
         <div class="inline-status-pills" *ngIf="sheet" role="group" aria-label="Filter by status">
@@ -126,6 +126,26 @@
             </span>
             <span class="sim-num">Day Setup · {{ logDraft.system_readiness_time }}–{{ logDraft.logout_time }}</span>
             <span class="mat-i">{{ showDaySettings ? 'expand_less' : 'expand_more' }}</span>
+          </button>
+
+          <button
+            *ngIf="isTestPlace && auth.canWrite"
+            type="button"
+            class="btn btn-secondary btn-sm"
+            (click)="openScheduleModal('import')"
+            title="Import Test Place Excel (.xlsx / .csv) schedule">
+            <span class="btn-icon">upload_file</span>
+            Import Excel
+          </button>
+
+          <button
+            *ngIf="isTestPlace && !auth.canWrite"
+            type="button"
+            class="btn btn-secondary btn-sm"
+            (click)="openScheduleModal('schedule')"
+            title="View imported Test Place schedule">
+            <span class="btn-icon">calendar_month</span>
+            Schedule
           </button>
 
           <app-export-menu
@@ -282,6 +302,34 @@
         <span class="save-badge" *ngIf="savingLog">Saving...</span>
       </div>
     </div>
+  </section>
+
+  <!-- Imported Test Place Schedule Plan Banner (when present for this date) -->
+  <section class="card tp-plan-banner"
+           *ngIf="isTestPlace && sheet?.schedule_plan as plan"
+           [class.is-leave]="plan.day_status === 'VACATION' || plan.day_status === 'ABSENT' || plan.day_status === 'HOLIDAY'">
+    <div class="tp-plan-left">
+      <span class="mat-i tp-plan-ico">event_note</span>
+      <span class="tp-plan-kw sim-num" *ngIf="plan.calendar_week">Week {{ plan.calendar_week }}</span>
+      <span class="tp-plan-chip is-full sim-num" *ngIf="plan.full_test_subjects > 0">
+        <strong>{{ plan.full_test_subjects }}</strong> Full Test {{ plan.full_test_subjects === 1 ? 'subject' : 'subjects' }} (all tests)
+      </span>
+      <span class="tp-plan-chip is-jtac sim-num" *ngIf="plan.jtac_subjects > 0">
+        <strong>{{ plan.jtac_subjects }}</strong> JTAC {{ plan.jtac_subjects === 1 ? 'subject' : 'subjects' }} (2 tests)
+      </span>
+      <span class="tp-plan-chip is-idle"
+            *ngIf="plan.full_test_subjects === 0 && plan.jtac_subjects === 0">
+        {{ plan.notes || (plan.day_status === 'VACATION' ? 'Vacation' : plan.day_status === 'ABSENT' ? 'Absent' : plan.day_status === 'HOLIDAY' ? 'Public Holiday' : 'No Testing') }}
+      </span>
+      <span class="tp-plan-cap-warn" *ngIf="schedulePlanCapacityGap > 0">
+        <span class="mat-i">warning_amber</span>
+        +{{ schedulePlanCapacityGap }} above {{ sheet?.stations?.length || 0 }} Test Places
+      </span>
+    </div>
+    <button type="button" class="btn btn-ghost btn-sm" (click)="openScheduleModal('schedule')">
+      <span class="btn-icon">calendar_month</span>
+      View Schedule
+    </button>
   </section>
 
   <!-- Loading -->
@@ -485,7 +533,7 @@
             </app-dropdown>
           </td>
 
-          <!-- Test Places / Proc. Devices / FFS: Mission & External Crew Cell (currently hidden & disabled) -->
+          <!-- Test Places / Proc. Devices / IOS Consoles: Optional Session Details -->
           <td *ngIf="!isIosConsole && showMissionCrewColumn">
             <button
               type="button"
@@ -867,3 +915,12 @@
     </div>
   </div>
 </div>
+
+<!-- Test Place Schedule Excel / CSV Import & Browser Modal -->
+<app-test-place-import-modal
+  [open]="showScheduleModal"
+  [initialTab]="scheduleModalTab"
+  (close)="closeScheduleModal()"
+  (imported)="onScheduleImported()"
+  (selectDate)="onScheduleDateSelected($event)">
+</app-test-place-import-modal>

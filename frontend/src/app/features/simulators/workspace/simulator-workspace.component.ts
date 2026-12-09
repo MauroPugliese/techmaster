@@ -100,6 +100,8 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
 
   // Add / Log Replacement / Edit Replaced Component inline panel
   showSubForm = false;
+  showFleetBenchmarks = false;
+  fleetBenchQuery = '';
   editingSub: SimulatorSubsystem | null = null;
   warehouseItems: InventoryItem[] = [];
   componentSearchQuery = '';
@@ -164,6 +166,8 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
     const seq = ++this.dossierReqSeq;
     if (!silent || !this.dossier || this.dossier.id !== id) {
       this.loading = true;
+      this.showFleetBenchmarks = false;
+      this.fleetBenchQuery = '';
       this.cdr.markForCheck();
     }
 
@@ -295,6 +299,24 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
       stat,
       onThisStation: byName.get(String(stat.component_name || '').trim().toLowerCase()) || null
     }));
+  }
+
+  get filteredFleetBenchmarks() {
+    const q = this.fleetBenchQuery.trim().toLowerCase();
+    if (!q) return this.fleetBenchmarks;
+    return this.fleetBenchmarks.filter(b =>
+      String(b.stat.component_name || '').toLowerCase().includes(q) ||
+      String(b.stat.subsystem_code || '').toLowerCase().includes(q)
+    );
+  }
+
+  get fleetBenchMissingCount(): number {
+    return this.fleetBenchmarks.filter(b => !b.onThisStation).length;
+  }
+
+  fleetRolloutPct(stat: FleetReplacedComponentSummary): number {
+    const total = Math.max(1, Number(stat.total_stations_in_scope) || 1);
+    return Math.min(100, Math.round(((Number(stat.stations_replaced_count) || 0) / total) * 100));
   }
 
   get testingBarPct(): number {

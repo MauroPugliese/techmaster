@@ -12,6 +12,7 @@ const {
   SimulatorDailyLog,
   SimulatorDailyShift,
   SimulatorShiftEntry,
+  TestPlaceDailyPlan,
   Operation,
   OperationType,
   MaintenanceRecord,
@@ -28,6 +29,7 @@ const { authorize } = require('../middleware/auth.middleware');
 const { getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
 const { broadcastOperationalAlert } = require('../services/proactive-alerts.service');
 const { emitDomainUpdate } = require('../config/socket');
+const { parseTestPlaceScheduleBuffer, summarizePlanEntries } = require('../services/test-place-schedule-parser.service');
 const {
   DEFAULT_SUBSYSTEM_TEMPLATES,
   VALID_SIM_STATUSES,
@@ -43,6 +45,7 @@ const {
   aggregateFleetReplacedComponents,
   normalizeHhMm,
   computeTestingDurationMinutes,
+  computeScheduledHoursForStationDay,
   deriveEntryUsageStatus,
   buildTimelineShiftBlocks,
   buildTimelineMaintenanceBlocks
@@ -97,6 +100,24 @@ function resolveSheetDate(raw) {
 function resolveStationKind(raw, fallback = 'TEST_PLACE') {
   const up = String(raw || fallback).trim().toUpperCase();
   return VALID_STATION_KINDS.has(up) ? up : fallback;
+}
+
+const DEVICE_CLASS_RANK = { TEST_PLACE: 0, IOS_CONSOLE: 1, PROC_DEVICE: 2, FFS_BAY: 3 };
+
+function sortSimulatorsByDeviceClass(rows) {
+  return [...(rows || [])].sort((a, b) => {
+    const ka = DEVICE_CLASS_RANK[a?.station_kind || 'TEST_PLACE'] ?? 99;
+    const kb = DEVICE_CLASS_RANK[b?.station_kind || 'TEST_PLACE'] ?? 99;
+    if (ka !== kb) return ka - kb;
+    const sa = Number(a?.sort_order) || 0;
+    const sb = Number(b?.sort_order) || 0;
+    if (sa !== sb) return sa - sb;
+    const labelA = String(a?.bay_code || a?.code || a?.name || '');
+    const labelB = String(b?.bay_code || b?.code || b?.name || '');
+    const cmp = labelA.localeCompare(labelB, undefined, { numeric: true, sensitivity: 'base' });
+    if (cmp !== 0) return cmp;
+    return String(a?.name || '').localeCompare(String(b?.name || ''), undefined, { numeric: true, sensitivity: 'base' });
+  });
 }
 
 function summarizeEffectiveStationStatuses(shifts, stationIds) {
@@ -167,7 +188,7 @@ function resolveShiftPreset(stations, shiftIndexZeroBased) {
 }
 
 async function ensureDailySheetData(dateStr, stationKind, userId = null, { readOnly = false } = {}) {
-  const [stations, activeStaff] = await Promise.all([
+  const [stations, activeStaff, schedulePlanRow] = await Promise.all([
     Simulator.findAll({
       where: { station_kind: stationKind, scheduling_mode: 'SHIFTS' },
       order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['id', 'ASC']]
@@ -176,8 +197,12 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
       where: { is_active: true },
       attributes: ['id', 'first_name', 'last_name', 'username', 'job_title'],
       order: [['first_name', 'ASC'], ['last_name', 'ASC']]
-    })
+    }),
+    stationKind === 'TEST_PLACE'
+      ? TestPlaceDailyPlan.findOne({ where: { plan_date: dateStr } }).catch(() => null)
+      : Promise.resolve(null)
   ]);
+  const schedulePlan = schedulePlanRow ? schedulePlanRow.get({ plain: true }) : null;
 
   const firstCfg = stations.find(s => s.schedule_config)?.schedule_config || null;
   const defaultReadiness = normalizeHhMm(firstCfg?.operating_start, '06:30');
@@ -279,6 +304,7 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
       shifts: virtualShifts,
       stations: stations.map(s => s.get({ plain: true })),
       staff: activeStaff.map(u => u.get({ plain: true })),
+      schedule_plan: schedulePlan,
       summary: {
         total_stations: stations.length,
         in_use_count: inUseCount,
@@ -412,6 +438,7 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
     shifts: hydratedShifts,
     stations: stations.map(s => s.get({ plain: true })),
     staff: activeStaff.map(u => u.get({ plain: true })),
+    schedule_plan: schedulePlan,
     summary: {
       total_stations: stations.length,
       in_use_count: inUseCount,
@@ -455,6 +482,7 @@ router.get('/crew-suggestions', async (req, res, next) => {
 
     const testProgramsMap = new Map([
       ['full', 'Full'],
+      ['jtac', 'JTAC'],
       ['pmt', 'PMT'],
       ['smt', 'SMT']
     ]);
@@ -507,17 +535,24 @@ router.get('/daily-sheet', async (req, res, next) => {
   } catch (err) { next(err); }
 });
 
-// GET /simulators/daily-sheet/timeline — aggregated 24h timeline blocks (shifts + maintenance) for Sorties & Dispatch
+// GET /simulators/daily-sheet/timeline — aggregated 24h timeline blocks (shifts + maintenance) for Test Shift Schedule
 router.get('/daily-sheet/timeline', async (req, res, next) => {
   try {
     const dateStr = resolveSheetDate(req.query.date);
     const prevDateStr = prevDateIso(dateStr);
+    const rawKindFilter = String(req.query.station_kind || '').trim().toUpperCase();
+    const kindFilter = (rawKindFilter && VALID_STATION_KINDS.has(rawKindFilter) && rawKindFilter !== 'FFS_BAY')
+      ? rawKindFilter
+      : null;
     // Widen maintenance window by ±14h so local-time client days never clip near midnight
     const dayStartBuffered = new Date(new Date(`${dateStr}T00:00:00.000Z`).getTime() - 14 * 3600000);
     const dayEndBuffered = new Date(new Date(`${dateStr}T23:59:59.999Z`).getTime() + 14 * 3600000);
 
-    const [allSims, dayMaint, plannedOccs, prevLogs] = await Promise.all([
-      Simulator.findAll({ attributes: ['id', 'bay_code', 'code', 'name', 'station_kind', 'scheduling_mode'] }),
+    const [allSims, dayMaint, plannedOccs, prevLogs, dailyPlanRow] = await Promise.all([
+      Simulator.findAll({
+        where: kindFilter ? { station_kind: kindFilter } : { station_kind: { [Op.ne]: 'FFS_BAY' } },
+        attributes: ['id', 'bay_code', 'code', 'name', 'station_kind', 'scheduling_mode', 'status', 'daily_available_hours', 'schedule_config', 'sort_order']
+      }),
       MaintenanceRecord.findAll({
         where: {
           simulator_id: { [Op.ne]: null },
@@ -534,15 +569,14 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
           as: 'shifts',
           include: [{ model: SimulatorShiftEntry, as: 'entries' }]
         }]
-      }).catch(() => [])
+      }).catch(() => []),
+      TestPlaceDailyPlan.findOne({ where: { plan_date: dateStr } }).catch(() => null)
     ]);
 
-    const plainSims = allSims.map(s => s.get({ plain: true }));
-    const shiftSimIds = new Set(plainSims.filter(s => s.scheduling_mode === 'SHIFTS').map(s => Number(s.id)));
+    const plainSims = sortSimulatorsByDeviceClass(allSims.map(s => s.get({ plain: true })));
+    const shiftSimIds = new Set(plainSims.map(s => Number(s.id)));
     const activeShiftKinds = [...new Set(
-      plainSims
-        .filter(s => s.scheduling_mode === 'SHIFTS')
-        .map(s => s.station_kind || 'TEST_PLACE')
+      plainSims.map(s => s.station_kind || 'TEST_PLACE')
     )];
 
     const sheets = await Promise.all(
@@ -560,11 +594,19 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
       };
     });
 
-    const { blocks, statusBySimulator } = buildTimelineShiftBlocks(sheets, { prevDaySheets });
+    const rawTimeline = buildTimelineShiftBlocks(sheets, { prevDaySheets });
+    const blocks = rawTimeline.blocks.filter(b => shiftSimIds.has(Number(b.simulator_id)));
+    const statusBySimulator = rawTimeline.statusBySimulator;
+    const scopedMaint = dayMaint
+      .map(m => m.get({ plain: true }))
+      .filter(m => shiftSimIds.has(Number(m.simulator_id)));
+    const scopedOccs = kindFilter
+      ? (plannedOccs || []).filter(o => o?.simulator_id && shiftSimIds.has(Number(o.simulator_id)))
+      : (plannedOccs || []);
     const maintenanceBlocks = buildTimelineMaintenanceBlocks(
       dateStr,
-      dayMaint.map(m => m.get({ plain: true })),
-      plannedOccs,
+      scopedMaint,
+      scopedOccs,
       plainSims
     );
 
@@ -581,6 +623,70 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
       }));
     }
 
+    const actualMinBySim = new Map();
+    let activeSessionsCount = 0;
+    let readySlotsCount = 0;
+    for (const b of blocks) {
+      const sid = Number(b.simulator_id);
+      if (b.block_kind === 'SHIFT_IN_USE') {
+        activeSessionsCount += 1;
+        actualMinBySim.set(sid, (actualMinBySim.get(sid) || 0) + (Number(b.duration_minutes) || 0));
+      } else if (b.block_kind === 'SHIFT_READY') {
+        readySlotsCount += 1;
+      }
+    }
+
+    const bySimulatorHours = {};
+    let totalScheduledHours = 0;
+    let totalActualHours = 0;
+    let naCount = 0;
+    let operationalDevicesCount = 0;
+
+    for (const sim of plainSims) {
+      const sid = Number(sim.id);
+      const kind = sim.station_kind || 'TEST_PLACE';
+      const shiftCountForKind = (shiftsByKind[kind] || []).length || 2;
+      const actualH = Math.round(((actualMinBySim.get(sid) || 0) / 60) * 10) / 10;
+      const liveSt = statusBySimulator[sid] || (sim.status === 'AOG' ? 'NA' : 'READY');
+      const isDown = liveSt === 'NA' || sim.status === 'AOG';
+      if (isDown && actualH === 0) {
+        naCount += 1;
+      } else {
+        operationalDevicesCount += 1;
+      }
+      const schedH = (isDown && actualH === 0)
+        ? 0
+        : Math.max(actualH, computeScheduledHoursForStationDay(sim, shiftCountForKind));
+      const utilPct = schedH > 0 ? Math.min(100, Math.round((actualH / schedH) * 100)) : 0;
+
+      totalScheduledHours += schedH;
+      totalActualHours += actualH;
+      bySimulatorHours[sid] = {
+        scheduledHours: Math.round(schedH * 10) / 10,
+        actualHours: actualH,
+        utilizationPct: utilPct
+      };
+    }
+
+    totalScheduledHours = Math.round(totalScheduledHours * 10) / 10;
+    totalActualHours = Math.round(totalActualHours * 10) / 10;
+    const dailyPlan = dailyPlanRow ? dailyPlanRow.get({ plain: true }) : null;
+
+    const hoursSummary = {
+      scheduledHours: totalScheduledHours,
+      actualHours: totalActualHours,
+      utilizationPct: totalScheduledHours > 0 ? Math.min(100, Math.round((totalActualHours / totalScheduledHours) * 100)) : 0,
+      activeSessionsCount,
+      readySlotsCount,
+      naCount,
+      operationalDevicesCount,
+      totalDevicesCount: plainSims.length,
+      plannedSubjectsFlgDst: Number(dailyPlan?.flgdst_subjects) || 0,
+      plannedSubjectsJtac: Number(dailyPlan?.jtac_subjects) || 0,
+      dailyPlanNote: dailyPlan?.notes || dailyPlan?.raw_code || null,
+      bySimulator: bySimulatorHours
+    };
+
     res.json({
       success: true,
       data: {
@@ -589,7 +695,9 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
         maintenanceBlocks,
         statusBySimulator,
         operatingHours,
-        shiftsByKind
+        shiftsByKind,
+        hoursSummary,
+        dailyPlan
       }
     });
   } catch (err) { next(err); }
@@ -1344,6 +1452,342 @@ router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tec
   } catch (err) { next(err); }
 });
 
+// ── Test Place Excel / CSV Schedule Import & Storage ─────────────────────────
+function buildDailyLogScheduleNote(plan) {
+  const parts = [];
+  if (plan.calendar_week) parts.push(`Week ${plan.calendar_week}`);
+  if (plan.notes) parts.push(plan.notes);
+  return parts.join(' · ').slice(0, 500) || null;
+}
+
+// GET /simulators/test-place-schedule — list stored imported Test Place schedule rows
+router.get('/test-place-schedule', async (req, res, next) => {
+  try {
+    const where = {};
+    const yearParam = req.query.year ? parseInt(String(req.query.year), 10) : null;
+    const fromParam = typeof req.query.from === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.from) ? req.query.from : null;
+    const toParam = typeof req.query.to === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.to) ? req.query.to : null;
+
+    if (yearParam && yearParam >= 1990 && yearParam <= 2100) {
+      where.plan_date = { [Op.between]: [`${yearParam}-01-01`, `${yearParam}-12-31`] };
+    } else if (fromParam || toParam) {
+      where.plan_date = {};
+      if (fromParam) where.plan_date[Op.gte] = fromParam;
+      if (toParam) where.plan_date[Op.lte] = toParam;
+    }
+
+    if (String(req.query.only_active).toLowerCase() === 'true') {
+      where[Op.or] = [
+        { full_test_subjects: { [Op.gt]: 0 } },
+        { jtac_subjects: { [Op.gt]: 0 } },
+        { day_status: { [Op.in]: ['VACATION', 'ABSENT', 'HOLIDAY'] } }
+      ];
+    }
+
+    const [rows, allDatesRows, configuredTestPlaces] = await Promise.all([
+      TestPlaceDailyPlan.findAll({
+        where,
+        include: [{ model: User, as: 'importer', attributes: ['id', 'first_name', 'last_name', 'username'], required: false }],
+        order: [['plan_date', 'ASC']]
+      }),
+      TestPlaceDailyPlan.findAll({ attributes: ['plan_date'], order: [['plan_date', 'ASC']] }),
+      Simulator.count({ where: { station_kind: 'TEST_PLACE', scheduling_mode: 'SHIFTS' } })
+    ]);
+
+    const items = rows.map(r => r.get({ plain: true }));
+    const yearsSet = new Set();
+    for (const d of allDatesRows) {
+      const y = Number(String(d.plan_date || '').slice(0, 4));
+      if (y) yearsSet.add(y);
+    }
+
+    res.json({
+      success: true,
+      data: {
+        items,
+        summary: summarizePlanEntries(items),
+        years: [...yearsSet].sort((a, b) => a - b),
+        configured_test_places: configuredTestPlaces
+      }
+    });
+  } catch (err) { next(err); }
+});
+
+// POST /simulators/test-place-schedule/import — parse (.xlsx / .csv) & optionally save + sync to Test Places daily sheet
+router.post('/test-place-schedule/import', authorize('admin', 'manager', 'tech'), async (req, res, next) => {
+  try {
+    const filename = String(req.body?.filename || 'schedule.xlsx').trim().slice(0, 255) || 'schedule.xlsx';
+    const rawB64 = req.body?.content_base64;
+    if (typeof rawB64 !== 'string' || !rawB64.trim()) {
+      return res.status(400).json({ success: false, message: 'File payload (content_base64) is required.' });
+    }
+
+    // Strip optional Data URL prefix
+    const cleanB64 = rawB64.includes(',') ? rawB64.split(',').pop() : rawB64;
+    const buffer = Buffer.from(cleanB64, 'base64');
+    if (buffer.length > 8 * 1024 * 1024) {
+      return res.status(400).json({ success: false, message: 'Uploaded file exceeds the 8 MB limit.' });
+    }
+
+    const dryRun = Boolean(req.body?.dry_run);
+    const applyToDailyOps = req.body?.apply_to_daily_ops !== false;
+    const overwriteExisting = req.body?.overwrite_existing !== false;
+    const autoFixYearTypos = req.body?.auto_fix_year_typos !== false;
+
+    const parsed = await parseTestPlaceScheduleBuffer(buffer, filename, { autoFixYearTypos });
+    if (parsed.error) {
+      return res.status(400).json({ success: false, message: parsed.error });
+    }
+
+    const configuredTestPlaces = await Simulator.count({
+      where: { station_kind: 'TEST_PLACE', scheduling_mode: 'SHIFTS' }
+    });
+
+    const warnings = [...parsed.warnings];
+    if (configuredTestPlaces === 0) {
+      warnings.push('No Test Places are currently registered in the fleet. Imported counts can still be stored, and you can add Test Places afterwards.');
+    } else if (parsed.summary.max_subjects_per_day > configuredTestPlaces) {
+      warnings.push(
+        `Peak planned demand is ${parsed.summary.max_subjects_per_day} subjects/day, exceeding the ${configuredTestPlaces} configured Test Place(s). At most ${configuredTestPlaces} station(s) per day will be assigned automatically.`
+      );
+    }
+
+    if (dryRun) {
+      return res.json({
+        success: true,
+        data: {
+          dry_run: true,
+          filename,
+          configured_test_places: configuredTestPlaces,
+          summary: parsed.summary,
+          warnings,
+          entries: parsed.entries
+        }
+      });
+    }
+
+    const actorId = req.user?.id || null;
+    let syncedDays = 0;
+    let skippedLockedShifts = 0;
+
+    const transaction = await sequelize.transaction();
+    try {
+      const dbRecords = parsed.entries.map(e => ({
+        plan_date: e.plan_date,
+        calendar_week: e.calendar_week ?? null,
+        full_test_subjects: e.full_test_subjects,
+        jtac_subjects: e.jtac_subjects,
+        ffd_subjects: e.ffd_subjects,
+        rpa_subjects: e.rpa_subjects,
+        wsop_subjects: e.wsop_subjects,
+        day_status: e.day_status,
+        notes: e.notes,
+        source_file: filename,
+        imported_by: actorId
+      }));
+
+      await TestPlaceDailyPlan.bulkCreate(dbRecords, {
+        updateOnDuplicate: [
+          'calendar_week',
+          'full_test_subjects',
+          'jtac_subjects',
+          'ffd_subjects',
+          'rpa_subjects',
+          'wsop_subjects',
+          'day_status',
+          'notes',
+          'source_file',
+          'imported_by',
+          'updated_at'
+        ],
+        transaction
+      });
+
+      if (applyToDailyOps) {
+        const stations = await Simulator.findAll({
+          where: { station_kind: 'TEST_PLACE', scheduling_mode: 'SHIFTS' },
+          order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['id', 'ASC']],
+          transaction
+        });
+
+        const allPlanDates = parsed.entries.map(e => e.plan_date);
+        const existingLogs = await SimulatorDailyLog.findAll({
+          where: { station_kind: 'TEST_PLACE', log_date: { [Op.in]: allPlanDates } },
+          attributes: ['log_date'],
+          transaction
+        });
+        const existingLogDateSet = new Set(existingLogs.map(l => String(l.log_date)));
+
+        const firstCfg = stations.find(s => s.schedule_config)?.schedule_config || null;
+        const defaultReadiness = normalizeHhMm(firstCfg?.operating_start, '06:30');
+        const defaultLogout = normalizeHhMm(firstCfg?.operating_end, '18:00');
+        const preset1 = resolveShiftPreset(stations, 0);
+
+        for (const plan of parsed.entries) {
+          const hasActivity = plan.total_subjects > 0;
+          const hasExplicitStatus = ['VACATION', 'ABSENT', 'HOLIDAY'].includes(plan.day_status);
+          const hasExistingSheet = existingLogDateSet.has(plan.plan_date);
+          if (!hasActivity && !hasExplicitStatus && !hasExistingSheet) continue;
+
+          const scheduleNote = buildDailyLogScheduleNote(plan);
+          const [dailyLog] = await SimulatorDailyLog.findOrCreate({
+            where: { log_date: plan.plan_date, station_kind: 'TEST_PLACE' },
+            defaults: {
+              log_date: plan.plan_date,
+              station_kind: 'TEST_PLACE',
+              system_readiness_time: defaultReadiness,
+              post_testing_time: defaultLogout,
+              logout_time: defaultLogout,
+              general_notes: scheduleNote,
+              updated_by: actorId
+            },
+            transaction
+          });
+
+          if (scheduleNote && (overwriteExisting || !dailyLog.general_notes)) {
+            await dailyLog.update({ general_notes: scheduleNote, updated_by: actorId }, { transaction });
+          }
+
+          if (stations.length === 0) {
+            syncedDays++;
+            continue;
+          }
+
+          const [shift1] = await SimulatorDailyShift.findOrCreate({
+            where: { daily_log_id: dailyLog.id, shift_number: 1 },
+            defaults: {
+              daily_log_id: dailyLog.id,
+              shift_number: 1,
+              shift_name: preset1?.name || 'SHIFT 1',
+              pre_flight_test_time: normalizeHhMm(preset1?.pre_flight, '06:40'),
+              lead_user_id: null
+            },
+            transaction
+          });
+
+          if (shift1.signed_off_at) {
+            skippedLockedShifts++;
+            continue;
+          }
+
+          const existingEntries = await SimulatorShiftEntry.findAll({
+            where: { shift_id: shift1.id },
+            transaction
+          });
+          const entryBySim = new Map(existingEntries.map(en => [Number(en.simulator_id), en]));
+
+          const missingStations = stations.filter(st => !entryBySim.has(Number(st.id)));
+          if (missingStations.length > 0) {
+            await SimulatorShiftEntry.bulkCreate(
+              missingStations.map(st => ({
+                shift_id: shift1.id,
+                simulator_id: st.id,
+                usage_status: st.status === 'AOG' ? 'NA' : 'READY',
+                sim_testing_start: '00:00',
+                sim_testing_end: '00:00',
+                notes: null,
+                updated_by: actorId
+              })),
+              { ignoreDuplicates: true, transaction }
+            );
+            const refreshedEntries = await SimulatorShiftEntry.findAll({
+              where: { shift_id: shift1.id },
+              transaction
+            });
+            refreshedEntries.forEach(en => entryBySim.set(Number(en.simulator_id), en));
+          }
+
+          // Assign Test Places sequentially: first N = Full Test ('Full'), next M = JTAC ('JTAC')
+          let fullRemaining = Number(plan.full_test_subjects) || 0;
+          let jtacRemaining = Number(plan.jtac_subjects) || 0;
+
+          for (const st of stations) {
+            const entry = entryBySim.get(Number(st.id));
+            if (!entry) continue;
+            if (st.status === 'AOG' || entry.usage_status === 'NA') continue;
+
+            if (!overwriteExisting && (entry.usage_status === 'IN_USE' || entry.test_program)) {
+              continue;
+            }
+
+            if (fullRemaining > 0) {
+              fullRemaining--;
+              await entry.update({
+                usage_status: 'IN_USE',
+                test_program: 'Full',
+                updated_by: actorId
+              }, { transaction });
+            } else if (jtacRemaining > 0) {
+              jtacRemaining--;
+              await entry.update({
+                usage_status: 'IN_USE',
+                test_program: 'JTAC',
+                updated_by: actorId
+              }, { transaction });
+            } else if (overwriteExisting) {
+              const hasLoggedTimes = entry.sim_testing_start !== '00:00' && entry.sim_testing_end !== '00:00';
+              if (!hasLoggedTimes && (entry.usage_status !== 'READY' || entry.test_program !== null)) {
+                await entry.update({
+                  usage_status: 'READY',
+                  test_program: null,
+                  updated_by: actorId
+                }, { transaction });
+              }
+            }
+          }
+
+          syncedDays++;
+        }
+      }
+
+      await transaction.commit();
+    } catch (err) {
+      await transaction.rollback().catch(() => {});
+      throw err;
+    }
+
+    emitDomainUpdate({ domain: 'daily-ops', action: 'schedule-imported', actorId });
+    res.status(201).json({
+      success: true,
+      data: {
+        dry_run: false,
+        filename,
+        imported_days: parsed.entries.length,
+        synced_days: syncedDays,
+        skipped_locked_shifts: skippedLockedShifts,
+        configured_test_places: configuredTestPlaces,
+        summary: parsed.summary,
+        warnings
+      }
+    });
+  } catch (err) {
+    next(err);
+  }
+});
+
+// DELETE /simulators/test-place-schedule — remove imported schedule entries by date or year
+router.delete('/test-place-schedule', authorize('admin', 'manager'), async (req, res, next) => {
+  try {
+    const dateParam = typeof req.query.date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(req.query.date)
+      ? req.query.date
+      : null;
+    const yearParam = req.query.year ? parseInt(String(req.query.year), 10) : null;
+
+    const where = {};
+    if (dateParam) {
+      where.plan_date = dateParam;
+    } else if (yearParam && yearParam >= 1990 && yearParam <= 2100) {
+      where.plan_date = { [Op.between]: [`${yearParam}-01-01`, `${yearParam}-12-31`] };
+    } else {
+      return res.status(400).json({ success: false, message: 'Specify either date (YYYY-MM-DD) or year (YYYY).' });
+    }
+
+    const deletedCount = await TestPlaceDailyPlan.destroy({ where });
+    emitDomainUpdate({ domain: 'daily-ops', action: 'schedule-deleted', actorId: req.user?.id || null });
+    res.json({ success: true, data: { deletedCount } });
+  } catch (err) { next(err); }
+});
+
 // GET /simulators/summary — fleet readiness & QTG summary cleanly separated by FFS_BAY, TEST_PLACE, IOS_CONSOLE
 router.get('/summary', async (req, res, next) => {
   try {
@@ -1549,7 +1993,7 @@ router.get('/replaced-components/summary', async (req, res, next) => {
       where: simWhere,
       order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']]
     });
-    const plainStations = stations.map(s => s.get({ plain: true }));
+    const plainStations = sortSimulatorsByDeviceClass(stations.map(s => s.get({ plain: true })));
     const stationIds = plainStations.map(s => Number(s.id));
 
     const [subsystems, shiftEntriesBySim] = await Promise.all([
@@ -1683,7 +2127,7 @@ router.get('/', async (req, res, next) => {
       };
     });
 
-    res.json({ success: true, data: enriched });
+    res.json({ success: true, data: sortSimulatorsByDeviceClass(enriched) });
   } catch (err) { next(err); }
 });
 

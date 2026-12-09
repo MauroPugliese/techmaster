@@ -25,7 +25,7 @@ export const WEATHER_PRESETS = [
 
 export const SORTIE_OUTCOME_META: Record<SortieOutcome, { label: string; bg: string; color: string }> = {
   PENDING:              { label: 'Pending',         bg: '#f1f5f9', color: '#475569' },
-  CLEAN:                { label: 'Clean Sortie',    bg: '#dcfce7', color: '#15803d' },
+  CLEAN:                { label: 'Clean',           bg: '#dcfce7', color: '#15803d' },
   COMPLETED_WITH_SNAGS: { label: 'With Snags (DR)', bg: '#fef3c7', color: '#b45309' },
   INTERRUPTED_TECH:     { label: 'Tech Abort',      bg: '#fee2e2', color: '#b91c1c' },
   NO_SHOW:              { label: 'No Show',         bg: '#f3e8ff', color: '#6b21a8' },

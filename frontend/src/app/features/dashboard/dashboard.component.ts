@@ -26,7 +26,7 @@ import {
   SimulatorDashboardSummary,
   SimulatorStatus
 } from '../../core/models/interfaces';
-import { SIM_STATUS_META } from '../simulators/simulator-helpers';
+import { DeviceClassFilter, SHIFT_USAGE_STATUS_META, SIM_STATUS_META, STATION_KIND_LABELS, sortByDeviceClass } from '../simulators/simulator-helpers';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { DashboardChartsComponent } from './charts/dashboard-charts.component';
 import { DashboardUrgentCenterComponent } from './urgent-center/dashboard-urgent-center.component';
@@ -74,9 +74,10 @@ export class DashboardComponent implements OnInit, OnDestroy {
   uiPrefs: UiSectionPreferences | null = null;
   readonly emptyArr: any[] = [];
   wallSimulators: Simulator[] = [];
+  deviceKindFilter: DeviceClassFilter = 'ALL';
+  exportMenuParams: Record<string, string | number | boolean | null | undefined> = {};
   private navSections: NavSectionAccess[] = [];
-  simKindCounts: Record<'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE', number> = {
-    FFS_BAY: 0,
+  simKindCounts: Record<'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE', number> = {
     TEST_PLACE: 0,
     IOS_CONSOLE: 0,
     PROC_DEVICE: 0
@@ -118,8 +119,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
           }
           this.cdr.markForCheck();
 
+          const queryParams: Record<string, string | number> = { days: this.trendDays };
+          if (this.deviceKindFilter !== 'ALL') {
+            queryParams['station_kind'] = this.deviceKindFilter;
+          }
           return this.api
-            .get<any>('/dashboard/overview', { days: this.trendDays }, this.dateFilter.currentRange)
+            .get<any>('/dashboard/overview', queryParams, this.dateFilter.currentRange)
             .pipe(
               timeout(12000),
               catchError(() => of(null))
@@ -224,7 +229,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.overview?.simulators || this.emptyArr;
   }
 
-  wallKindFilter: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' = 'FFS_BAY';
+  wallKindFilter: 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' = 'TEST_PLACE';
   activeInsightsTab: 'trends' | 'assets' | 'roster' | 'activity' = 'trends';
 
   setInsightsTab(tab: 'trends' | 'assets' | 'roster' | 'activity'): void {
@@ -233,7 +238,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
-  setWallKindFilter(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE'): void {
+  setDeviceKindFilter(kind: DeviceClassFilter): void {
+    if (this.deviceKindFilter === kind) return;
+    this.deviceKindFilter = kind;
+    if (kind !== 'ALL') {
+      this.wallKindFilter = kind;
+    }
+    this.exportMenuParams = this.deviceKindFilter !== 'ALL' ? { station_kind: this.deviceKindFilter } : {};
+    this.triggerLoad(false);
+    this.cdr.markForCheck();
+  }
+
+  get allDeviceClassCount(): number {
+    return (this.simKindCounts.TEST_PLACE || 0) + (this.simKindCounts.IOS_CONSOLE || 0) + (this.simKindCounts.PROC_DEVICE || 0);
+  }
+
+  setWallKindFilter(kind: 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE'): void {
     if (this.wallKindFilter === kind) return;
     this.wallKindFilter = kind;
     this.recomputeSimWall();
@@ -241,23 +261,40 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   private recomputeSimWall(): void {
-    const sims = this.simulators;
-    let ffs = 0;
-    let tp = 0;
-    let ios = 0;
-    let pd = 0;
-    for (const s of sims) {
-      const k = s.station_kind || 'FFS_BAY';
-      if (k === 'TEST_PLACE') tp += 1;
-      else if (k === 'IOS_CONSOLE') ios += 1;
-      else if (k === 'PROC_DEVICE') pd += 1;
-      else ffs += 1;
+    const sims = sortByDeviceClass(this.simulators.filter(s => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY'));
+    const serverCounts = (this.overview as any)?.simKindCounts;
+    if (serverCounts) {
+      this.simKindCounts = {
+        TEST_PLACE: Number(serverCounts.TEST_PLACE) || 0,
+        IOS_CONSOLE: Number(serverCounts.IOS_CONSOLE) || 0,
+        PROC_DEVICE: Number(serverCounts.PROC_DEVICE) || 0
+      };
+    } else {
+      let tp = 0;
+      let ios = 0;
+      let pd = 0;
+      for (const s of sims) {
+        const k = s.station_kind || 'TEST_PLACE';
+        if (k === 'IOS_CONSOLE') ios += 1;
+        else if (k === 'PROC_DEVICE') pd += 1;
+        else tp += 1;
+      }
+      this.simKindCounts = { TEST_PLACE: tp, IOS_CONSOLE: ios, PROC_DEVICE: pd };
     }
-    this.simKindCounts = { FFS_BAY: ffs, TEST_PLACE: tp, IOS_CONSOLE: ios, PROC_DEVICE: pd };
-    this.wallSimulators = sims.filter(s => (s.station_kind || 'FFS_BAY') === this.wallKindFilter);
+
+    if (this.deviceKindFilter !== 'ALL') {
+      this.wallKindFilter = this.deviceKindFilter;
+    } else {
+      const localHasCurrent = sims.some(s => (s.station_kind || 'TEST_PLACE') === this.wallKindFilter);
+      if (!localHasCurrent && sims.length > 0) {
+        const firstKind = (sims[0].station_kind || 'TEST_PLACE') as 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE';
+        this.wallKindFilter = firstKind;
+      }
+    }
+    this.wallSimulators = sims.filter(s => (s.station_kind || 'TEST_PLACE') === this.wallKindFilter);
   }
 
-  countSimKind(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE'): number {
+  countSimKind(kind: 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE'): number {
     return this.simKindCounts[kind] || 0;
   }
 
@@ -273,6 +310,27 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return SIM_STATUS_META[st || 'READY'] || SIM_STATUS_META.READY;
   }
 
+  deviceLiveBadge(sim: Simulator): { label: string; bg: string; color: string } {
+    const shiftSt = sim.telemetry?.todayShiftStatus;
+    if (shiftSt && SHIFT_USAGE_STATUS_META[shiftSt]) {
+      const m = SHIFT_USAGE_STATUS_META[shiftSt];
+      return { label: m.label, bg: m.bg, color: m.color };
+    }
+    return this.simStatusMeta(sim.status);
+  }
+
+  deviceKindLabel(sim: Simulator): string {
+    return STATION_KIND_LABELS[sim.station_kind || 'TEST_PLACE'] || 'Test Place';
+  }
+
+  devicePowerLabel(sim: Simulator): string {
+    if (sim.hours_summary?.power_schedule_label) return sim.hours_summary.power_schedule_label;
+    const ps = sim.schedule_config?.power_schedule;
+    if (ps === '24x7') return '24/7';
+    if (ps === 'custom') return sim.schedule_config?.custom_power_label || 'Custom Power';
+    return '24/5';
+  }
+
   get fleetReadinessPct(): number {
     return this.fleet?.readinessPct ?? 100;
   }
@@ -281,18 +339,22 @@ export class DashboardComponent implements OnInit, OnDestroy {
     return this.fleet?.status ?? 'OPTIMAL';
   }
 
-  get ffsTotalCount(): number {
-    return this.simSummary?.ffsTotal ?? this.countSimKind('FFS_BAY');
+  get totalTestDevices(): number {
+    return this.simSummary?.totalTestDevices
+      ?? this.kpis?.totalTestDevices
+      ?? (this.simKindCounts.TEST_PLACE + this.simKindCounts.IOS_CONSOLE + this.simKindCounts.PROC_DEVICE);
   }
 
-  get ffsReadyCount(): number {
-    return (this.simSummary?.readyBays ?? 0) + (this.simSummary?.inSortieBays ?? 0);
+  get operationalTestDevices(): number {
+    return this.simSummary?.operationalTestDevices
+      ?? this.kpis?.operationalTestDevices
+      ?? this.simulators.filter(s => s.status !== 'AOG' && s.telemetry?.todayShiftStatus !== 'NA').length;
   }
 
   get simulatorReadinessPct(): number {
-    const total = this.ffsTotalCount;
+    const total = this.totalTestDevices;
     if (total > 0) {
-      return Math.round((this.ffsReadyCount / total) * 100);
+      return Math.round((this.operationalTestDevices / total) * 100);
     }
     return this.fleetReadinessPct;
   }
@@ -302,6 +364,18 @@ export class DashboardComponent implements OnInit, OnDestroy {
     if (pct >= 85) return 'OPTIMAL';
     if (pct >= 65) return 'ATTENTION';
     return 'CRITICAL';
+  }
+
+  get todayActualTestingHours(): number {
+    return this.kpis?.todayActualTestingHours ?? this.simSummary?.todayActualTestingHours ?? 0;
+  }
+
+  get todayScheduledTestingHours(): number {
+    return this.kpis?.todayScheduledTestingHours ?? this.simSummary?.todayScheduledTestingHours ?? 0;
+  }
+
+  get todayTestingUtilPct(): number {
+    return this.kpis?.todayTestingUtilizationPct ?? this.simSummary?.todayTestingUtilizationPct ?? 0;
   }
 
   get urgentTotal(): number {

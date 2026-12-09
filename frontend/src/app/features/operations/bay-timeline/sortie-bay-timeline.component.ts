@@ -21,13 +21,14 @@ import {
   SimulatorSchedulingMode,
   SimulatorStationKind,
   SimulatorStatus,
+  TimelineHoursSummary,
   TimelineMaintenanceBlock,
   TimelineShiftBlock
 } from '../../../core/models/interfaces';
 import {
-  SCHEDULING_MODE_META,
   SHIFT_USAGE_STATUS_META,
   SIM_STATUS_META,
+  STATION_KIND_LABELS,
   computeOperatingWindowHours,
   resolveSimulatorSchedulingMode
 } from '../../simulators/simulator-helpers';
@@ -131,6 +132,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   @Input() shiftBlocks: TimelineShiftBlock[] = [];
   @Input() maintenanceBlocks: TimelineMaintenanceBlock[] = [];
   @Input() shiftStatusBySimulator: Record<number, ShiftUsageStatus> = {};
+  @Input() hoursSummary: TimelineHoursSummary | null = null;
   @Input() selectedDate = SortieBayTimelineComponent.todayIso();
   @Input() canWrite = true;
 
@@ -159,6 +161,9 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   dayShiftInUseCount = 0;
   dayShiftReadyCount = 0;
   dayMaintCount = 0;
+  totalScheduledHours = 0;
+  totalActualHours = 0;
+  totalUtilPct = 0;
   displayDateObj = new Date();
   hoverCard: TimelineHoverCard | null = null;
 
@@ -249,17 +254,26 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     }
   }
 
-  modeMeta(sim: Simulator) {
-    return SCHEDULING_MODE_META[resolveSimulatorSchedulingMode(sim)];
+  kindBadge(sim: Simulator): { label: string; bg: string; color: string; border: string } {
+    const k = sim.station_kind || 'TEST_PLACE';
+    if (k === 'IOS_CONSOLE') {
+      return { label: 'IOS', bg: '#ECFEFF', color: '#0E7490', border: '#A5F3FC' };
+    }
+    if (k === 'PROC_DEVICE') {
+      return { label: 'PD', bg: '#F5F3FF', color: '#6D28D9', border: '#DDD6FE' };
+    }
+    return { label: 'TP', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE' };
+  }
+
+  kindFullLabel(sim: Simulator): string {
+    return STATION_KIND_LABELS[sim.station_kind || 'TEST_PLACE'] || 'Test Place';
   }
 
   laneStatusBadge(sim: Simulator): { label: string; bg: string; color: string } {
-    if (resolveSimulatorSchedulingMode(sim) === 'SHIFTS') {
-      const shiftSt = this.shiftStatusBySimulator?.[sim.id];
-      if (shiftSt && SHIFT_USAGE_STATUS_META[shiftSt]) {
-        const m = SHIFT_USAGE_STATUS_META[shiftSt];
-        return { label: m.label, bg: m.bg, color: m.color };
-      }
+    const shiftSt = this.shiftStatusBySimulator?.[sim.id];
+    if (shiftSt && SHIFT_USAGE_STATUS_META[shiftSt]) {
+      const m = SHIFT_USAGE_STATUS_META[shiftSt];
+      return { label: m.label, bg: m.bg, color: m.color };
     }
     return this.statusMeta(sim.status);
   }
@@ -273,10 +287,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   slotCellTitle(sim: Simulator, h: number): string {
-    const mode = resolveSimulatorSchedulingMode(sim);
-    return mode === 'SHIFTS'
-      ? `Log / edit shift on ${sim.bay_code} at ${this.hourLabel(h)}`
-      : `Schedule sortie on ${sim.bay_code} at ${this.hourLabel(h)}`;
+    return `Log shift on ${sim.bay_code} at ${this.hourLabel(h)}`;
   }
 
   barsForSim(simId: number): PositionedSortie[] {
@@ -499,18 +510,17 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     const dayStartMs = dayStart.getTime();
     const dayEndMs = dayStartMs + 24 * 3600 * 1000;
 
-    this.sortedSimulators = [...(this.simulators || [])].sort((a, b) => {
-      const ma = resolveSimulatorSchedulingMode(a) === 'SORTIES' ? 0 : 1;
-      const mb = resolveSimulatorSchedulingMode(b) === 'SORTIES' ? 0 : 1;
-      if (ma !== mb) return ma - mb;
-      const ka = KIND_ORDER[a.station_kind || 'FFS_BAY'] ?? 0;
-      const kb = KIND_ORDER[b.station_kind || 'FFS_BAY'] ?? 0;
-      if (ka !== kb) return ka - kb;
-      const oa = Number(a.sort_order ?? 100);
-      const ob = Number(b.sort_order ?? 100);
-      if (oa !== ob) return oa - ob;
-      return String(a.bay_code || a.code).localeCompare(String(b.bay_code || b.code));
-    });
+    this.sortedSimulators = [...(this.simulators || [])]
+      .filter((s) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY')
+      .sort((a, b) => {
+        const ka = KIND_ORDER[a.station_kind || 'TEST_PLACE'] ?? 1;
+        const kb = KIND_ORDER[b.station_kind || 'TEST_PLACE'] ?? 1;
+        if (ka !== kb) return ka - kb;
+        const oa = Number(a.sort_order ?? 100);
+        const ob = Number(b.sort_order ?? 100);
+        if (oa !== ob) return oa - ob;
+        return String(a.bay_code || a.code).localeCompare(String(b.bay_code || b.code));
+      });
 
     const visibleSimIds = new Set(this.sortedSimulators.map((s) => s.id));
     this.updateNowMarker();
@@ -542,73 +552,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     let shiftReady = 0;
     let maintCount = 0;
 
-    // 1. Formal Sortie Operations (exact local-time projection + cross-midnight badges)
-    for (const op of this.operations || []) {
-      if (!op.start_date) continue;
-      const startMs = new Date(op.start_date).getTime();
-      if (Number.isNaN(startMs)) continue;
-
-      let endMs = op.end_date ? new Date(op.end_date).getTime() : NaN;
-      if (Number.isNaN(endMs) || endMs <= startMs) {
-        const hrs = op.scheduled_hours && Number(op.scheduled_hours) > 0 ? Number(op.scheduled_hours) : 2;
-        endMs = startMs + hrs * 3600 * 1000;
-      }
-
-      if (endMs <= dayStartMs || startMs >= dayEndMs) continue;
-
-      sortieCount += 1;
-      const continuedFromPrev = startMs < dayStartMs;
-      const continuesNextDay = endMs > dayEndMs;
-      const startMin = Math.max(0, (startMs - dayStartMs) / 60000);
-      const endMin = Math.min(1440, (endMs - dayStartMs) / 60000);
-
-      if (op.simulator_id && op.status !== 'CANCELLED') {
-        addBooked(Number(op.simulator_id), endMin - startMin);
-      }
-
-      const proj = this.projectRange(startMin, endMin);
-      if (!proj) continue;
-
-      const sDate = new Date(startMs);
-      const eDate = new Date(endMs);
-      const timeRangeLabel = `${String(sDate.getHours()).padStart(2, '0')}:${String(sDate.getMinutes()).padStart(2, '0')}–${String(eDate.getHours()).padStart(2, '0')}:${String(eDate.getMinutes()).padStart(2, '0')}`;
-      const durationLabel = this.fmtMinsDuration((endMs - startMs) / 60000);
-      const hasSnag = op.outcome === 'COMPLETED_WITH_SNAGS' || op.outcome === 'INTERRUPTED_TECH';
-      const toneClass = this.resolveTone(op);
-
-      const primaryLabel = op.mission_name || op.sortie_code || op.type?.name || 'SORTIE';
-      const crewParts: string[] = [];
-      if (op.instructor_name) crewParts.push(`I: ${op.instructor_name}`);
-      const pilots = [op.pilot_name, op.copilot_name].filter(Boolean).join('/');
-      if (pilots) crewParts.push(`P: ${pilots}`);
-      const secondaryLabel = crewParts.length > 0
-        ? crewParts.join(' · ')
-        : `${op.customer_operator ? `${op.customer_operator} · ` : ''}${op.title}`;
-
-      const bar: PositionedSortie = {
-        op,
-        leftPct: proj.leftPct,
-        widthPct: proj.widthPct,
-        topPx: TOP_PAD_PX,
-        toneClass,
-        timeRangeLabel,
-        primaryLabel,
-        secondaryLabel,
-        hasSnag,
-        continuedFromPrev,
-        continuesNextDay,
-        durationLabel
-      };
-
-      const wrap: PackedWrapper = { kind: 'sortie', startMin, endMin, laneIndex: 0, ref: bar };
-      if (op.simulator_id) {
-        addWrapper(Number(op.simulator_id), wrap);
-      } else {
-        unassignedWrappers.push(wrap);
-      }
-    }
-
-    // 2. Daily Station Shift Blocks (SHIFTS-mode simulators, including cross-midnight splits)
+    // 1. Daily Station Shift Blocks (including cross-midnight splits)
     for (const block of this.shiftBlocks || []) {
       const simId = Number(block.simulator_id);
       if (!simId || !visibleSimIds.has(simId)) continue;
@@ -749,11 +693,16 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
       }
 
       const mode = resolveSimulatorSchedulingMode(sim);
+      const backendSimHours = this.hoursSummary?.bySimulator?.[simId];
       const cfg = sim.schedule_config;
-      const availHours = cfg?.operating_start && cfg?.operating_end
-        ? computeOperatingWindowHours(cfg.operating_start, cfg.operating_end)
-        : (Number(sim.daily_available_hours) || (mode === 'SHIFTS' ? 12 : 16));
-      const bookedHours = Math.round(((bookedMinBySim.get(simId) || 0) / 60) * 10) / 10;
+      const availHours = backendSimHours?.scheduledHours !== undefined
+        ? backendSimHours.scheduledHours
+        : (cfg?.operating_start && cfg?.operating_end
+          ? computeOperatingWindowHours(cfg.operating_start, cfg.operating_end)
+          : (Number(sim.daily_available_hours) || 12));
+      const bookedHours = backendSimHours?.actualHours !== undefined
+        ? backendSimHours.actualHours
+        : Math.round(((bookedMinBySim.get(simId) || 0) / 60) * 10) / 10;
       const utilPct = availHours > 0 ? Math.min(100, Math.round((bookedHours / availHours) * 100)) : 0;
 
       nextSortieMap.set(simId, sBars);
@@ -769,13 +718,8 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
       });
     }
 
-    // Pack unassigned sorties
-    const unassignedRows = this.packIntervals(unassignedWrappers);
-    this.unassignedHeightPx = Math.max(66, unassignedRows * ROW_STEP_PX + TOP_PAD_PX * 2);
-    this.unassignedBars = unassignedWrappers.map(w => {
-      w.ref.topPx = TOP_PAD_PX + w.laneIndex * ROW_STEP_PX;
-      return w.ref;
-    });
+    this.unassignedHeightPx = 66;
+    this.unassignedBars = [];
 
     this.barsBySimulator = nextSortieMap;
     this.shiftBarsBySimulator = nextShiftMap;
@@ -785,6 +729,18 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     this.dayShiftInUseCount = shiftInUse;
     this.dayShiftReadyCount = shiftReady;
     this.dayMaintCount = maintCount;
+
+    let sumActual = 0;
+    let sumSched = 0;
+    for (const meta of nextMetaMap.values()) {
+      sumActual += meta.bookedHours;
+      sumSched += meta.availHours;
+    }
+    this.totalActualHours = Math.round(sumActual * 10) / 10;
+    this.totalScheduledHours = Math.round(sumSched * 10) / 10;
+    this.totalUtilPct = this.totalScheduledHours > 0
+      ? Math.min(100, Math.round((this.totalActualHours / this.totalScheduledHours) * 100))
+      : 0;
   }
 
   private resolveTone(op: Operation): string {

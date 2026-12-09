@@ -5,16 +5,16 @@
         <span class="mat-i">radar</span>
       </div>
       <div>
-        <h3>Today's Operations &amp; Schedule Radar</h3>
-        <p class="dash-num" *ngIf="activeTab === 'sorties'">Active &amp; scheduled sorties for today</p>
+        <h3>Today's Schedule &amp; Testing Radar</h3>
+        <p class="dash-num" *ngIf="activeTab === 'shifts'">Active &amp; scheduled Test Device shifts for today</p>
         <p class="dash-num" *ngIf="activeTab === 'planned'">{{plannedTodaySummary}}</p>
         <p class="dash-num" *ngIf="activeTab === 'workorders'">Next scheduled &amp; in-progress work orders</p>
       </div>
     </div>
 
     <div class="dash-seg-group" role="tablist" aria-label="Schedule radar tabs">
-      <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'sorties'" (click)="setTab('sorties')">
-        Sorties <span class="dash-seg-count">{{operations.length}}</span>
+      <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'shifts'" (click)="setTab('shifts')">
+        Test Shifts <span class="dash-seg-count">{{testShifts.length}}</span>
       </button>
       <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'planned'" (click)="setTab('planned')">
         Planned Due <span class="dash-seg-count">{{todaySchedule?.plannedDue?.pendingNext7d ?? plannedItems.length}}</span>
@@ -25,39 +25,40 @@
     </div>
   </div>
 
-  <!-- ── Sorties Tab ──────────────────────────────────────────────────────── -->
-  <ng-container *ngIf="activeTab === 'sorties'">
-    <div class="dash-list dash-radar-scroll" *ngIf="operations.length > 0">
-      <a *ngFor="let op of operations"
+  <!-- ── Test Shifts Tab ───────────────────────────────────────────────────── -->
+  <ng-container *ngIf="activeTab === 'shifts'">
+    <div class="dash-list dash-radar-scroll" *ngIf="testShifts.length > 0">
+      <a *ngFor="let sh of testShifts"
          class="dash-row-item dash-radar-link"
          [routerLink]="['/operations']"
-         [queryParams]="{ search: op.sortie_code || op.title }">
-        <span class="dash-type-dot" [style.background]="op.type?.color || '#1565C0'"></span>
+         [queryParams]="{ simulatorId: sh.simulator_id }">
+        <span class="dash-type-dot" [style.background]="shiftUsageMeta(sh.usage_status).dot"></span>
         <div class="dash-row-main">
-          <div class="dash-row-title">
-            <ng-container *ngIf="op.simulator?.bay_code">[{{op.simulator?.bay_code}}] </ng-container>{{op.title}}
+          <div class="dash-row-title dash-num">
+            [{{sh.bay_code || sh.simulator_code}}] {{sh.simulator_name || sh.simulator_code}} · {{sh.shift_name}}
           </div>
-          <div class="dash-row-sub">
-            {{op.mission_name || op.type?.name || 'Sortie'}}
-            · {{op.start_date | date:'HH:mm'}}<ng-container *ngIf="op.end_date">–{{op.end_date | date:'HH:mm'}}</ng-container>
-            <ng-container *ngIf="op.instructor_name"> · Instr: {{op.instructor_name}}</ng-container>
-            <ng-container *ngIf="op.pilot_name"> · Pilot: {{op.pilot_name}}</ng-container>
-            <ng-container *ngIf="!op.instructor_name && !op.pilot_name && op.location"> · {{op.location}}</ng-container>
-            <ng-container *ngIf="!op.instructor_name && !op.pilot_name && op.members?.length"> · {{op.members!.length}} crew</ng-container>
+          <div class="dash-row-sub dash-num">
+            <ng-container *ngIf="sh.usage_status === 'IN_USE'">{{sh.start_time}}–{{sh.end_time}} ({{sh.actual_hours}}h actual / {{sh.scheduled_hours ?? 0}}h sched)</ng-container>
+            <ng-container *ngIf="sh.usage_status === 'READY'">Standby · {{sh.scheduled_hours ?? 0}}h scheduled capacity</ng-container>
+            <ng-container *ngIf="sh.usage_status === 'NA'">Marked NA / offline</ng-container>
+            <ng-container *ngIf="sh.mission_name"> · {{sh.mission_name}}</ng-container>
           </div>
         </div>
         <div class="dash-row-end">
-          <span class="badge badge-cancelled" *ngIf="isOperationOverdue(op)">OVERDUE</span>
-          <span class="badge" [ngClass]="opBadge(op.status)">{{label(op.status)}}</span>
+          <span class="badge"
+                [style.background]="shiftUsageMeta(sh.usage_status).bg"
+                [style.color]="shiftUsageMeta(sh.usage_status).color">
+            {{shiftUsageMeta(sh.usage_status).label}}
+          </span>
           <span class="mat-i dash-chevron">chevron_right</span>
         </div>
       </a>
     </div>
 
-    <div class="dash-empty-box" *ngIf="operations.length === 0 && !loading">
-      <span class="mat-i">flight_land</span>
-      <h4>No Active or Today Sorties</h4>
-      <p>Launch a new operation or adjust filters to plan sorties.</p>
+    <div class="dash-empty-box" *ngIf="testShifts.length === 0 && !loading">
+      <span class="mat-i">event_note</span>
+      <h4>No Test Shifts Logged Today</h4>
+      <p>Open Test Schedule or Test Environment to record today's shift hours.</p>
     </div>
   </ng-container>
 

@@ -151,6 +151,7 @@ pre     { padding: 16px; overflow-x: auto; }
 
 .main-area {
   flex: 1;
+  min-width: 0;
   display: flex;
   flex-direction: column;
   overflow: hidden;
@@ -180,7 +181,75 @@ pre     { padding: 16px; overflow-x: auto; }
   transition: width 0.3s ease;
   overflow: hidden;
 
-  &.collapsed { width: var(--sidebar-collapsed); }
+  &.collapsed {
+    width: var(--sidebar-collapsed);
+  }
+}
+
+@media (min-width: 961px) {
+  .sidebar.collapsed {
+    .sidebar-logo {
+      justify-content: center;
+      padding: 16px 0;
+      gap: 0;
+
+      .logo-text { display: none; }
+    }
+
+    .sidebar-nav {
+      padding: 10px 0;
+    }
+
+    .nav-section-label {
+      height: 1px;
+      margin: 10px 16px;
+      padding: 0;
+      background: rgba(255, 255, 255, 0.12);
+      font-size: 0;
+      line-height: 0;
+      color: transparent;
+      overflow: hidden;
+
+      &:first-child { display: none; }
+    }
+
+    .nav-item {
+      position: relative;
+      justify-content: center;
+      width: 48px;
+      height: 42px;
+      padding: 0;
+      margin: 0 auto 4px;
+      gap: 0;
+
+      .nav-label { display: none; }
+
+      .nav-badge {
+        position: absolute;
+        top: 2px;
+        right: 2px;
+        min-width: 16px;
+        height: 16px;
+        padding: 0 4px;
+        font-size: 0.6rem;
+        line-height: 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 999px;
+      }
+    }
+
+    .sidebar-user {
+      justify-content: center;
+      width: 48px;
+      padding: 8px 0;
+      margin: 6px auto 10px;
+      gap: 0;
+
+      .user-info { display: none; }
+    }
+  }
 }
 
 .sidebar-logo {
@@ -577,6 +646,35 @@ pre     { padding: 16px; overflow-x: auto; }
     font-style: normal;
     font-size: 18px;
   }
+}
+
+/* Prevent accidental whole-page / control text selection on rapid multi-clicks */
+button,
+select,
+summary,
+label,
+[role="button"],
+[role="tab"],
+[role="option"],
+[role="menuitem"],
+[role="switch"],
+[role="checkbox"],
+[role="radio"],
+.btn,
+.nav-item,
+.dropdown-trigger,
+.dropdown-option,
+.tp-trigger,
+.dtp-trigger {
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input:not([type="checkbox"]):not([type="radio"]):not([type="button"]):not([type="submit"]):not([type="reset"]),
+textarea,
+[contenteditable="true"] {
+  -webkit-user-select: text;
+  user-select: text;
 }
 
 a:focus-visible,

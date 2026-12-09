@@ -44,7 +44,7 @@
         <span>{{lastRefreshed | date:'HH:mm:ss'}}</span>
       </button>
 
-      <app-export-menu endpoint="dashboard" filename="Dashboard_Summary" label="Export"></app-export-menu>
+      <app-export-menu endpoint="dashboard" filename="Dashboard_Summary" label="Export" [params]="exportMenuParams"></app-export-menu>
     </div>
   </div>
 
@@ -59,21 +59,43 @@
     </button>
   </div>
 
+  <!-- ── Device Class Filter Bar (separates Test Places / IOS / Proc. Devices) ─ -->
+  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+    <div class="ux-segmented-tabs" role="tablist" aria-label="Filter dashboard by device class">
+      <button type="button" class="ux-seg-tab" [class.active]="deviceKindFilter === 'ALL'" (click)="setDeviceKindFilter('ALL')">
+        <span>All Devices</span>
+        <span class="ux-seg-count">{{allDeviceClassCount}}</span>
+      </button>
+      <button type="button" class="ux-seg-tab" [class.active]="deviceKindFilter === 'TEST_PLACE'" (click)="setDeviceKindFilter('TEST_PLACE')">
+        <span>Test Places</span>
+        <span class="ux-seg-count">{{simKindCounts.TEST_PLACE}}</span>
+      </button>
+      <button type="button" class="ux-seg-tab" [class.active]="deviceKindFilter === 'IOS_CONSOLE'" (click)="setDeviceKindFilter('IOS_CONSOLE')">
+        <span>IOS Consoles</span>
+        <span class="ux-seg-count">{{simKindCounts.IOS_CONSOLE}}</span>
+      </button>
+      <button type="button" class="ux-seg-tab" [class.active]="deviceKindFilter === 'PROC_DEVICE'" (click)="setDeviceKindFilter('PROC_DEVICE')">
+        <span>Proc. Devices</span>
+        <span class="ux-seg-count">{{simKindCounts.PROC_DEVICE}}</span>
+      </button>
+    </div>
+  </div>
+
   <!-- ── BAND 1: 4 Core High-Signal KPI Cards (Miller's Law / 5-Second Rule) ─ -->
   <div class="dash-kpi-grid">
 
     <a class="kpi-card dash-kpi-card"
-       [routerLink]="ffsTotalCount > 0 ? '/simulators' : '/maintenance'"
-       [queryParams]="ffsTotalCount > 0 ? { view: 'fleet' } : { tab: 'assets' }"
+       [routerLink]="totalTestDevices > 0 ? '/test-devices' : '/maintenance'"
+       [queryParams]="totalTestDevices > 0 ? {} : { tab: 'assets' }"
        [style.--kpi-color]="simulatorReadinessStatus === 'CRITICAL' ? '#DC2626' : (simulatorReadinessStatus === 'ATTENTION' ? '#D97706' : '#10B981')"
-       [title]="ffsTotalCount > 0 ? 'Open Flight Simulators Fleet' : 'Open Assets Registry'">
-      <div class="kpi-icon-wrap">{{ffsTotalCount > 0 ? 'flight_takeoff' : 'precision_manufacturing'}}</div>
+       [title]="totalTestDevices > 0 ? 'Open Test Devices Registry' : 'Open Assets Registry'">
+      <div class="kpi-icon-wrap">{{totalTestDevices > 0 ? 'devices' : 'precision_manufacturing'}}</div>
       <div class="dash-kpi-body">
         <div class="dash-kpi-value">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>
-        <div class="dash-kpi-title">{{ffsTotalCount > 0 ? 'FFS Fleet Readiness' : 'Facility Readiness'}}</div>
+        <div class="dash-kpi-title">{{totalTestDevices > 0 ? 'Test Devices Readiness' : 'Facility Readiness'}}</div>
         <div class="dash-kpi-sub" [class.ok]="simulatorReadinessStatus === 'OPTIMAL'" [class.warn]="simulatorReadinessStatus === 'CRITICAL'">
-          <ng-container *ngIf="ffsTotalCount > 0; else facilityReadinessSub">
-            {{ffsReadyCount}} / {{ffsTotalCount}} FFS ready · {{simSummary?.dispatchReliabilityPct ?? 100}}% DR
+          <ng-container *ngIf="totalTestDevices > 0; else facilityReadinessSub">
+            {{operationalTestDevices}} / {{totalTestDevices}} operational · TP {{simKindCounts.TEST_PLACE}} · IOS {{simKindCounts.IOS_CONSOLE}} · PD {{simKindCounts.PROC_DEVICE}}
           </ng-container>
           <ng-template #facilityReadinessSub>
             {{kpis?.activeAssets ?? 0}} / {{kpis?.totalAssets ?? 0}} assets active
@@ -84,15 +106,14 @@
 
     <a class="kpi-card dash-kpi-card"
        routerLink="/operations"
-       [queryParams]="{ status: 'IN_PROGRESS' }"
        style="--kpi-color: #1565C0"
-       title="View active operations">
-      <div class="kpi-icon-wrap">rocket_launch</div>
+       title="Open 24h Test Shift Schedule">
+      <div class="kpi-icon-wrap">schedule</div>
       <div class="dash-kpi-body">
-        <div class="dash-kpi-value">{{kpis?.activeOps ?? '—'}}</div>
-        <div class="dash-kpi-title">Active Sorties</div>
-        <div class="dash-kpi-sub" [class.warn]="(kpis?.overdueOps ?? 0) > 0">
-          {{(kpis?.overdueOps ?? 0) > 0 ? ((kpis?.overdueOps ?? 0) + ' overdue · ' + (kpis?.totalOps ?? 0) + ' total') : ((kpis?.totalOps ?? 0) + ' total operations')}}
+        <div class="dash-kpi-value dash-num">{{overview ? (todayActualTestingHours + 'h') : '—'}}</div>
+        <div class="dash-kpi-title">Testing Hours (Today)</div>
+        <div class="dash-kpi-sub dash-num">
+          Scheduled: {{todayScheduledTestingHours}}h · {{todayTestingUtilPct}}% utilization
         </div>
       </div>
     </a>
@@ -149,35 +170,31 @@
     </app-dashboard-today-radar>
   </div>
 
-  <!-- ── BAND 3: Live FSTD Simulator Bays Status Wall (Streamlined Header) ── -->
+  <!-- ── BAND 3: Live Test Devices Readiness Wall ─────────────────────────── -->
   <div class="card dash-card dash-sim-wall" *ngIf="simulators.length > 0">
-    <div class="dash-sim-head">
+    <div class="dash-card-head dash-sim-head">
       <div>
-        <h3>Live FSTD Fleet Readiness</h3>
-        <p>Click any bay or station to open its technical dossier and live telemetry</p>
+        <h3>Live Test Devices Readiness</h3>
+        <p>Click any Test Place, IOS Console, or Proc. Device to open its overview and replacement history</p>
       </div>
 
       <div class="dash-sim-kpis">
-        <span class="dash-sim-kpi-pill is-good">
-          FFS Ready: <strong>{{(simSummary?.readyBays ?? 0) + (simSummary?.inSortieBays ?? 0)}}/{{simSummary?.ffsTotal ?? countSimKind('FFS_BAY')}}</strong>
+        <span class="dash-sim-kpi-pill is-good dash-num">
+          Operational: <strong>{{operationalTestDevices}}/{{totalTestDevices}}</strong>
         </span>
-        <span class="dash-sim-kpi-pill is-good">
-          Dispatch: <strong>{{simSummary?.dispatchReliabilityPct ?? 100}}%</strong>
+        <span class="dash-sim-kpi-pill is-good dash-num">
+          Testing Today: <strong>{{todayActualTestingHours}}h / {{todayScheduledTestingHours}}h</strong>
         </span>
-        <span class="dash-sim-kpi-pill" [class.is-bad]="(simSummary?.openSnagsCount ?? 0) > 0">
-          Open DRs: <strong>{{simSummary?.openSnagsCount ?? 0}}</strong>
+        <span class="dash-sim-kpi-pill dash-num" [class.is-bad]="(simSummary?.openSnagsCount ?? 0) > 0">
+          Open WOs: <strong>{{simSummary?.openSnagsCount ?? 0}}</strong>
         </span>
         <a class="btn btn-secondary btn-sm" routerLink="/test-devices">Manage Test Devices</a>
       </div>
     </div>
 
-    <!-- Clean Station Class Tabs -->
-    <div style="margin-bottom:12px" *ngIf="simKindCounts.TEST_PLACE > 0 || simKindCounts.IOS_CONSOLE > 0 || simKindCounts.PROC_DEVICE > 0">
-      <div class="ux-segmented-tabs" role="tablist" aria-label="Station class">
-        <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'FFS_BAY'" (click)="setWallKindFilter('FFS_BAY')">
-          <span>FFS Bays</span>
-          <span class="ux-seg-count">{{simKindCounts.FFS_BAY}}</span>
-        </button>
+    <!-- Clean Device Class Tabs -->
+    <div style="margin-bottom:12px">
+      <div class="ux-segmented-tabs" role="tablist" aria-label="Device class">
         <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'TEST_PLACE'" (click)="setWallKindFilter('TEST_PLACE')">
           <span>Test Places</span>
           <span class="ux-seg-count">{{simKindCounts.TEST_PLACE}}</span>
@@ -197,53 +214,46 @@
       <a
         class="dash-sim-card"
         *ngFor="let sim of wallSimulators; trackBy: trackById"
-        [class.sim-aog]="sim.status === 'AOG'"
+        [class.sim-aog]="sim.status === 'AOG' || sim.telemetry?.todayShiftStatus === 'NA'"
         [class.sim-degraded]="sim.status === 'DEGRADED' || sim.status === 'MAINTENANCE'"
         routerLink="/test-devices"
         [queryParams]="{ id: sim.id }">
         <div class="dash-sim-top">
           <span class="dash-bay-tag">{{sim.bay_code}}</span>
-          <span
-            class="dash-sim-st"
-            *ngIf="sim.scheduling_mode"
-            style="background:#f1f5f9;color:#334155">
-            {{sim.scheduling_mode === 'SHIFTS' ? 'Shifts' : 'Sorties'}}
+          <span class="dash-sim-st" style="background:#f1f5f9;color:#334155">
+            {{devicePowerLabel(sim)}}
           </span>
           <span
             class="dash-sim-st"
-            [style.background]="simStatusMeta(sim.status).bg"
-            [style.color]="simStatusMeta(sim.status).color">
-            {{simStatusMeta(sim.status).label}}
+            [style.background]="deviceLiveBadge(sim).bg"
+            [style.color]="deviceLiveBadge(sim).color">
+            {{deviceLiveBadge(sim).label}}
           </span>
         </div>
 
         <div>
-          <div class="dash-sim-title">{{sim.code}} · {{sim.aircraft_type}}</div>
-          <div class="dash-sim-sub">{{sim.authority || 'EASA'}} {{sim.qualification_level || 'Level D'}} · AIRAC {{sim.airac_cycle || 'Current'}}</div>
+          <div class="dash-sim-title">{{sim.code}} · {{sim.name}}</div>
+          <div class="dash-sim-sub">{{deviceKindLabel(sim)}} · {{sim.aircraft_type}}</div>
         </div>
 
-        <div class="dash-sim-sortie" *ngIf="sim.telemetry?.activeSortie || sim.telemetry?.nextSortie; else idleBayTpl">
-          <strong>{{sim.telemetry?.activeSortie ? 'LIVE:' : 'NEXT:'}}</strong>
-          {{(sim.telemetry?.activeSortie || sim.telemetry?.nextSortie)?.mission_name || (sim.telemetry?.activeSortie || sim.telemetry?.nextSortie)?.customer_operator || (sim.telemetry?.activeSortie || sim.telemetry?.nextSortie)?.title}}
-          <ng-container *ngIf="(sim.telemetry?.activeSortie || sim.telemetry?.nextSortie)?.instructor_name || (sim.telemetry?.activeSortie || sim.telemetry?.nextSortie)?.pilot_name">
-            · {{(sim.telemetry?.activeSortie || sim.telemetry?.nextSortie)?.instructor_name || (sim.telemetry?.activeSortie || sim.telemetry?.nextSortie)?.pilot_name}}
-          </ng-container>
+        <div class="dash-sim-sortie" *ngIf="sim.telemetry?.activeShiftLabel; else idleDeviceTpl">
+          <strong>LIVE:</strong> {{sim.telemetry?.activeShiftLabel}}
         </div>
-        <ng-template #idleBayTpl>
-          <div class="dash-sim-sortie is-idle">Standby / Available for dispatch</div>
+        <ng-template #idleDeviceTpl>
+          <div class="dash-sim-sortie is-idle">Standby / Ready for testing</div>
         </ng-template>
 
-        <div class="dash-sim-foot">
-          <span>{{sim.telemetry?.todayFlightHours ?? 0}}h today · {{sim.telemetry?.dispatchReliabilityPct ?? 100}}% rel</span>
+        <div class="dash-sim-foot dash-num">
+          <span>Actual {{sim.telemetry?.todayActualHours ?? 0}}h / Sched {{sim.telemetry?.todayScheduledHours ?? 0}}h</span>
           <span [class.snag-hot]="(sim.telemetry?.openSnagsCount ?? 0) > 0">
-            {{sim.telemetry?.openSnagsCount ?? 0}} DRs
+            {{sim.telemetry?.openSnagsCount ?? 0}} WOs
           </span>
         </div>
       </a>
     </div>
     <ng-template #emptySimWallTpl>
       <div class="text-sm text-muted" style="padding:18px 8px;text-align:center">
-        No stations registered in this class.
+        No Test Devices registered in this class.
       </div>
     </ng-template>
   </div>
@@ -252,7 +262,7 @@
   <div class="dash-quick-strip" *ngIf="auth.canWrite && hasAnyQuickCreate" aria-label="Quick creation shortcuts">
     <span class="dash-quick-label">Quick Create</span>
     <a class="dash-quick-pill" *ngIf="canShowSection('operations')" routerLink="/operations" [queryParams]="{ action: 'new' }">
-      <span class="mat-i" style="color:var(--primary)">rocket_launch</span> New Sortie
+      <span class="mat-i" style="color:var(--primary)">calendar_month</span> Log Test Shift
     </a>
     <a class="dash-quick-pill" *ngIf="canShowSection('maintenance')" routerLink="/maintenance" [queryParams]="{ action: 'new' }">
       <span class="mat-i" style="color:#D97706">build_circle</span> Work Order
@@ -569,21 +579,28 @@
           </a>
         </div>
 
-        <div class="dash-fleet-sublist" *ngIf="simSummary?.testPlaces || simSummary?.iosConsoles">
-          <div class="dash-sublist-title">Daily Station Usage</div>
+        <div class="dash-fleet-sublist" *ngIf="simSummary?.testPlaces || simSummary?.iosConsoles || simSummary?.procDevices">
+          <div class="dash-sublist-title">Daily Test Device Usage (Actual / Scheduled)</div>
           <a *ngIf="simSummary?.testPlaces" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'test-places' }">
             <div class="dash-row-main">
               <div class="dash-row-title">Test Places</div>
               <div class="dash-row-sub">{{simSummary?.testPlaces?.inUse}} In Use · {{simSummary?.testPlaces?.ready}} Ready · {{simSummary?.testPlaces?.na}} NA</div>
             </div>
-            <span class="badge badge-in-progress dash-num">{{simSummary?.testPlaces?.todayShiftHours}}h</span>
+            <span class="badge badge-in-progress dash-num">{{simSummary?.testPlaces?.todayShiftHours}}h / {{simSummary?.testPlaces?.todayScheduledHours ?? 0}}h</span>
           </a>
           <a *ngIf="simSummary?.iosConsoles" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'ios-consoles' }">
             <div class="dash-row-main">
               <div class="dash-row-title">IOS Consoles</div>
               <div class="dash-row-sub">{{simSummary?.iosConsoles?.inUse}} In Use · {{simSummary?.iosConsoles?.ready}} Ready · {{simSummary?.iosConsoles?.na}} NA</div>
             </div>
-            <span class="badge badge-in-progress dash-num">{{simSummary?.iosConsoles?.todayShiftHours}}h</span>
+            <span class="badge badge-in-progress dash-num">{{simSummary?.iosConsoles?.todayShiftHours}}h / {{simSummary?.iosConsoles?.todayScheduledHours ?? 0}}h</span>
+          </a>
+          <a *ngIf="simSummary?.procDevices && simSummary.procDevices.total > 0" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'proc-devices' }">
+            <div class="dash-row-main">
+              <div class="dash-row-title">Proc. Devices</div>
+              <div class="dash-row-sub">{{simSummary?.procDevices?.inUse}} In Use · {{simSummary?.procDevices?.ready}} Ready · {{simSummary?.procDevices?.na}} NA</div>
+            </div>
+            <span class="badge badge-in-progress dash-num">{{simSummary?.procDevices?.todayShiftHours}}h / {{simSummary?.procDevices?.todayScheduledHours ?? 0}}h</span>
           </a>
         </div>
       </div>
@@ -592,7 +609,7 @@
     <!-- Tab 4: Activity Stream -->
     <app-dashboard-activity-panel
       *ngIf="activeInsightsTab === 'activity'"
-      [recentOps]="overview?.recentActivity?.operations ?? emptyArr"
+      [recentTestShifts]="overview?.recentActivity?.testShifts ?? emptyArr"
       [recentMaintenance]="overview?.recentActivity?.maintenance ?? emptyArr"
       [recentTasks]="overview?.recentActivity?.tasks ?? emptyArr"
       [recentMovements]="overview?.recentActivity?.movements ?? emptyArr"

@@ -123,16 +123,10 @@
           <div class="form-row">
             <div class="form-group" *ngIf="showFormField('unit_cost')">
               <label class="form-label">
-                Unit Cost ({{itemCurrencySymbol}})
+                Unit Cost (€)
                 <span class="wh-field-hint">· Value: {{itemPreviewValue}}</span>
               </label>
-              <div class="wh-cost-input-group">
-                <div class="wh-currency-switch" role="group" aria-label="Currency">
-                  <button type="button" [class.active]="itemForm.currency === 'EUR'" (click)="setItemCurrency('EUR')" title="Euro (€)">€</button>
-                  <button type="button" [class.active]="itemForm.currency === 'USD'" (click)="setItemCurrency('USD')" title="US Dollar ($)">$</button>
-                </div>
-                <input type="number" class="form-control" [(ngModel)]="itemForm.unit_cost" min="0" step="0.01" placeholder="0.00">
-              </div>
+              <input type="number" class="form-control" [(ngModel)]="itemForm.unit_cost" min="0" step="0.01" placeholder="0.00">
             </div>
 
             <div class="form-group" *ngIf="showFormField('supplier')">
@@ -199,7 +193,7 @@
             </div>
 
             <div class="form-group">
-              <label class="form-label">Compatible FSTD Platforms</label>
+              <label class="form-label">Compatible Test Devices</label>
               <input class="form-control" [(ngModel)]="itemForm.compatible_models_text" placeholder="e.g. A320neo, B737-8200, A350">
             </div>
           </div>

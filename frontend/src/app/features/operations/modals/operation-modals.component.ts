@@ -76,6 +76,7 @@ export class OperationModalsComponent implements OnDestroy {
 
   @Input() opTypes: OperationType[] = [];
   @Input() simulators: Simulator[] = [];
+  @Input() shiftsByKind: Record<string, Array<{ id: number; shift_number: number; shift_name: string }>> = {};
   @Input() staffUsers: Partial<User>[] = [];
   @Input() crewSuggestions: ExternalCrewSuggestions = { instructors: [], pilots: [], missions: [], scenarios: [], customers: [] };
   @Input() uiPrefs: UiSectionPreferences | null = null;
@@ -116,9 +117,10 @@ export class OperationModalsComponent implements OnDestroy {
   showDebriefSection = false;
   conflictWarning: { hasOverlap: boolean; overlappingSorties: any[]; warnings: string[] } | null = null;
 
-  // ── Quick Shift Modal (for SHIFTS-mode simulators right from 24h Timeline) ──
+  // ── Quick Shift Modal (for SHIFTS-mode Test Devices right from 24h Timeline) ──
   showQuickShiftModal = false;
   quickShiftSim: Simulator | null = null;
+  quickShiftSimId: number | null = null;
   quickShiftDate = '';
   quickShiftAvailableShifts: Array<{ id: number; shift_number: number; shift_name: string }> = [];
   quickShiftSaving = false;
@@ -459,7 +461,30 @@ export class OperationModalsComponent implements OnDestroy {
     this.cdr.markForCheck();
   }
 
-  // ── Quick Shift Modal (SHIFTS-mode simulators directly from 24h Timeline) ──
+  // ── Quick Shift Modal (SHIFTS-mode Test Devices directly from 24h Timeline) ──
+  get quickShiftDeviceOptions(): Simulator[] {
+    return [...(this.simulators || [])]
+      .filter(s => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY')
+      .sort((a, b) => String(a.bay_code || a.code).localeCompare(String(b.bay_code || b.code)));
+  }
+
+  onQuickShiftSimChange(simId: number | null): void {
+    const found = this.quickShiftDeviceOptions.find(s => Number(s.id) === Number(simId)) || null;
+    if (!found) return;
+    this.quickShiftSim = found;
+    this.quickShiftSimId = found.id;
+    const kind = found.station_kind || 'TEST_PLACE';
+    const shifts = this.shiftsByKind?.[kind] || [];
+    if (shifts.length > 0) {
+      this.quickShiftAvailableShifts = shifts;
+      this.quickShiftForm.shift_id = shifts[0].id;
+    } else {
+      this.quickShiftAvailableShifts = [];
+      this.quickShiftForm.shift_id = 'NEW';
+    }
+    this.cdr.markForCheck();
+  }
+
   openQuickShiftModal(opts: {
     simulator: Simulator;
     dateIso: string;
@@ -468,8 +493,12 @@ export class OperationModalsComponent implements OnDestroy {
     availableShifts?: Array<{ id: number; shift_number: number; shift_name: string }>;
   }): void {
     this.quickShiftSim = opts.simulator;
+    this.quickShiftSimId = opts.simulator.id;
     this.quickShiftDate = opts.block?.log_date || opts.dateIso;
-    this.quickShiftAvailableShifts = opts.availableShifts || [];
+    const kind = opts.simulator.station_kind || 'TEST_PLACE';
+    this.quickShiftAvailableShifts = (opts.availableShifts && opts.availableShifts.length > 0)
+      ? opts.availableShifts
+      : (this.shiftsByKind?.[kind] || []);
     this.quickShiftError = '';
     this.quickShiftSaving = false;
 
@@ -675,7 +704,7 @@ export class OperationModalsComponent implements OnDestroy {
     const sim = this.selectedSimulator;
     const resolvedTitle = String(this.form.title || '').trim()
       || String(this.form.mission_name || '').trim()
-      || (sim ? `${sim.code} Sortie` : 'Simulator Sortie');
+      || (sim ? `${sim.code} Session` : 'Test Session');
     const resolvedTypeId = this.form.type_id || this.opTypes[0]?.id;
 
     const payload: Record<string, any> = {
@@ -716,8 +745,8 @@ export class OperationModalsComponent implements OnDestroy {
         const createdCount = res?.meta?.createdCount || 1;
         this.toast.success(
           isEdit
-            ? 'Operation updated.'
-            : (createdCount > 1 ? `Scheduled ${createdCount}-day training sortie series.` : 'Operation created.')
+            ? 'Session updated.'
+            : (createdCount > 1 ? `Scheduled ${createdCount}-day session series.` : 'Session created.')
         );
         this.mutated.emit();
         this.cdr.markForCheck();
@@ -926,8 +955,8 @@ export class OperationModalsComponent implements OnDestroy {
         const wo = res?.data?.maintenanceRecord;
         this.toast.success(
           wo
-            ? `Sortie debriefed & closed · Corrective WO #${wo.id} opened in Maintenance.`
-            : 'Sortie debriefed & closed · Simulator hours updated.'
+            ? `Session closed · Corrective WO #${wo.id} opened in Maintenance.`
+            : 'Session closed · Device hours updated.'
         );
         this.mutated.emit();
         if (this.detailOp) {
@@ -936,7 +965,7 @@ export class OperationModalsComponent implements OnDestroy {
       },
       error: (err: any) => {
         this.submittingDebrief = false;
-        this.toast.error(err?.error?.message || 'Failed to complete sortie debrief.');
+        this.toast.error(err?.error?.message || 'Failed to close session.');
         this.cdr.markForCheck();
       }
     });
@@ -945,13 +974,13 @@ export class OperationModalsComponent implements OnDestroy {
   submitSnag(): void {
     if (!this.detailOp || this.submittingSnag) return;
     if (!this.snagForm.title.trim()) {
-      this.toast.error('Snag title is required.');
+      this.toast.error('Fault title is required.');
       return;
     }
 
     const simId = this.detailOp.simulator_id ?? this.detailOp.simulator?.id;
     if (!simId) {
-      this.toast.error('Assign a simulator bay to this sortie before raising a DR.');
+      this.toast.error('Assign a Test Device before raising a fault report.');
       return;
     }
 

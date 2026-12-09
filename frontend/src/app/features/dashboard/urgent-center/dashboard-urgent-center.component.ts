@@ -4,10 +4,10 @@ import { RouterLink } from '@angular/router';
 import { DashboardAlertCounts, DashboardUrgentAlerts } from '../../../core/models/interfaces';
 import { getPriorityBadge } from '../dashboard-helpers';
 
-export type UrgentFilterTab = 'ALL' | 'OPS' | 'MAINT' | 'TASKS' | 'STOCK';
+export type UrgentFilterTab = 'ALL' | 'MAINT' | 'TASKS' | 'STOCK';
 
 export interface UrgentQueueRow {
-  domain: 'OPS' | 'MAINT' | 'TASKS' | 'STOCK';
+  domain: 'MAINT' | 'TASKS' | 'STOCK';
   title: string;
   subtitle: string;
   sku?: string;
@@ -33,13 +33,10 @@ export class DashboardUrgentCenterComponent {
   @Input() loading = false;
 
   activeTab: UrgentFilterTab = 'ALL';
+  private readonly datePipe = new DatePipe('en-US');
 
   setTab(tab: UrgentFilterTab): void {
     this.activeTab = tab;
-  }
-
-  get opsCount(): number {
-    return this.alertCounts?.overdueOperations ?? (this.alerts?.overdueOperations?.length || 0);
   }
 
   get maintCount(): number {
@@ -55,55 +52,56 @@ export class DashboardUrgentCenterComponent {
   }
 
   get totalCount(): number {
-    return this.alertCounts?.total ?? (this.opsCount + this.maintCount + this.tasksCount + this.stockCount);
+    return this.maintCount + this.tasksCount + this.stockCount;
   }
 
   get visibleRows(): UrgentQueueRow[] {
-    const rows: UrgentQueueRow[] = [];
     const nowMs = Date.now();
-    const datePipe = new DatePipe('en-US');
-
-    if (this.activeTab === 'ALL' || this.activeTab === 'OPS') {
-      for (const op of this.alerts?.overdueOperations || []) {
-        const endTxt = op.end_date ? (datePipe.transform(op.end_date, 'MMM d, HH:mm') || 'past due') : 'past due';
-        rows.push({
-          domain: 'OPS',
-          title: op.title,
-          subtitle: `Operation · ${op.type?.name || 'Sortie'} · Due ${endTxt}`,
-          badgeText: 'OVERDUE',
-          badgeClass: 'badge-cancelled',
-          accentColor: '#1565C0',
-          ctaLabel: 'Inspect',
-          routerLink: ['/operations'],
-          queryParams: { status: 'OVERDUE', search: op.title }
-        });
-      }
-    }
+    const maintRows: UrgentQueueRow[] = [];
+    const taskRows: UrgentQueueRow[] = [];
+    const stockRows: UrgentQueueRow[] = [];
 
     if (this.activeTab === 'ALL' || this.activeTab === 'MAINT') {
       for (const m of this.alerts?.criticalMaintenance || []) {
         const isOverdue = m.status === 'SCHEDULED' && m.scheduled_date && new Date(m.scheduled_date).getTime() < nowMs;
-        const schedTxt = m.scheduled_date ? (datePipe.transform(m.scheduled_date, 'MMM d') || '') : '';
-        rows.push({
+        const schedTxt = m.scheduled_date ? (this.datePipe.transform(m.scheduled_date, 'MMM d') || '') : '';
+        const equipLabel = m.simulator
+          ? [m.simulator.bay_code || m.simulator.code, m.simulator.name].filter(Boolean).join(' · ')
+          : (m.asset?.name || 'Equipment');
+
+        let badgeText: string = m.priority || 'HIGH';
+        let badgeClass = getPriorityBadge(m.priority);
+        if (m.severity === 'AOG') {
+          badgeText = 'CRITICAL';
+          badgeClass = 'badge-cancelled';
+        } else if (m.status === 'FAILED') {
+          badgeText = 'FAILED';
+          badgeClass = 'badge-cancelled';
+        } else if (isOverdue) {
+          badgeText = 'OVERDUE';
+          badgeClass = 'badge-cancelled';
+        }
+
+        maintRows.push({
           domain: 'MAINT',
           title: m.title,
-          subtitle: `Work Order · ${m.asset?.name || 'Equipment'}${schedTxt ? ' · ' + schedTxt : ''}`,
-          badgeText: isOverdue ? 'OVERDUE' : (m.priority || 'HIGH'),
-          badgeClass: isOverdue ? 'badge-cancelled' : getPriorityBadge(m.priority),
+          subtitle: `Work Order · ${equipLabel}${schedTxt ? ' · ' + schedTxt : ''}`,
+          badgeText,
+          badgeClass,
           accentColor: '#D97706',
           ctaLabel: 'Inspect',
           routerLink: ['/maintenance'],
-          queryParams: { search: m.title }
+          queryParams: { tab: 'work-orders', recordId: m.id }
         });
       }
     }
 
     if (this.activeTab === 'ALL' || this.activeTab === 'TASKS') {
       for (const t of this.alerts?.overdueTasks || []) {
-        const dueTxt = t.due_date ? (datePipe.transform(t.due_date, 'MMM d') || 'No date') : 'No date';
+        const dueTxt = t.due_date ? (this.datePipe.transform(t.due_date, 'MMM d') || 'No date') : 'No date';
         const isOverdue = Boolean(t.due_date && new Date(t.due_date).getTime() < nowMs);
         const assigneeName = t.assignee ? `${t.assignee.first_name || ''} ${t.assignee.last_name || ''}`.trim() : 'Unassigned';
-        rows.push({
+        taskRows.push({
           domain: 'TASKS',
           title: t.title,
           subtitle: `Task · ${assigneeName} · Due ${dueTxt}`,
@@ -119,7 +117,7 @@ export class DashboardUrgentCenterComponent {
 
     if (this.activeTab === 'ALL' || this.activeTab === 'STOCK') {
       for (const item of this.alerts?.outOfStock || []) {
-        rows.push({
+        stockRows.push({
           domain: 'STOCK',
           title: item.name,
           subtitle: `Depleted · Reorder point ${item.reorder_point} ${item.unit || 'pcs'}`,
@@ -134,6 +132,18 @@ export class DashboardUrgentCenterComponent {
       }
     }
 
-    return rows.slice(0, this.activeTab === 'ALL' ? 6 : 8);
+    if (this.activeTab !== 'ALL') {
+      return [...maintRows, ...taskRows, ...stockRows].slice(0, 8);
+    }
+
+    // Interleave domains round-robin so Tasks and Stock are never starved by Maintenance alerts
+    const mixed: UrgentQueueRow[] = [];
+    const maxLen = Math.max(maintRows.length, taskRows.length, stockRows.length);
+    for (let i = 0; i < maxLen && mixed.length < 9; i += 1) {
+      if (i < maintRows.length && mixed.length < 9) mixed.push(maintRows[i]);
+      if (i < taskRows.length && mixed.length < 9) mixed.push(taskRows[i]);
+      if (i < stockRows.length && mixed.length < 9) mixed.push(stockRows[i]);
+    }
+    return mixed;
   }
 }

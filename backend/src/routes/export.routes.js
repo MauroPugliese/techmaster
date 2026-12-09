@@ -22,7 +22,7 @@ const EXPORT_SECTION_MAP = {
   simulators: 'simulators',
   'daily-station-ops': 'simulators',
   operations: 'operations',
-  'operations-analytics': 'operations_analytics',
+  'operations-analytics': 'analytics',
   maintenance: 'maintenance',
   'planned-maintenance': 'maintenance',
   warehouse: 'warehouse',
@@ -143,27 +143,32 @@ router.get('/planned-maintenance-daily/:date/:template', async (req, res, next) 
   } catch (err) { return next(err); }
 });
 
+// Modules hidden from the Reports Center UI while remaining registered for compatibility
+const HIDDEN_CATALOG_MODULES = new Set(['operations', 'operations-analytics']);
+
 // ── Discovery: list of available export modules ──────────────────────────────
 router.get('/', async (req, res, next) => {
   try {
     const roleName = req.user?.role?.name;
     const hiddenSections = await getHiddenSectionKeysForUser(req.user);
-    const list = Object.values(MODULES).map((m) => {
-      const roleAllowed = !m.roles || !m.roles.length || roleName === 'admin' || m.roles.includes(roleName);
-      const secKey = EXPORT_SECTION_MAP[m.key];
-      const sectionAllowed = !secKey || !hiddenSections.has(secKey);
-      return {
-        key: m.key,
-        docCode: m.docCode,
-        theme: m.theme || m.key,
-        title: m.title,
-        subtitle: m.subtitle,
-        category: m.category,
-        formats: ['xlsx', 'pdf', 'docx', 'pptx'],
-        restricted: !!(m.roles && m.roles.length),
-        allowed: roleAllowed && sectionAllowed
-      };
-    });
+    const list = Object.values(MODULES)
+      .filter((m) => !HIDDEN_CATALOG_MODULES.has(m.key))
+      .map((m) => {
+        const roleAllowed = !m.roles || !m.roles.length || roleName === 'admin' || m.roles.includes(roleName);
+        const secKey = EXPORT_SECTION_MAP[m.key];
+        const sectionAllowed = !secKey || !hiddenSections.has(secKey);
+        return {
+          key: m.key,
+          docCode: m.docCode,
+          theme: m.theme || m.key,
+          title: m.title,
+          subtitle: m.subtitle,
+          category: m.category,
+          formats: ['xlsx', 'pdf', 'docx', 'pptx'],
+          restricted: !!(m.roles && m.roles.length),
+          allowed: roleAllowed && sectionAllowed
+        };
+      });
     res.json({ success: true, data: list });
   } catch (err) { next(err); }
 });

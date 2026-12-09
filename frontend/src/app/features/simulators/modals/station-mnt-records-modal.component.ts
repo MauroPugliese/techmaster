@@ -85,28 +85,59 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
             </div>
 
             <div class="mr-repl-strip" *ngIf="data.replaced_components as comps">
-              <div class="mr-repl-head">
-                <span class="mr-repl-title">REPLACED COMPONENTS SINCE DELIVERY ({{ comps.length }})</span>
-                <span class="mr-repl-note">Unlisted hardware is assumed original</span>
-              </div>
-              <div class="mr-repl-chips" *ngIf="comps.length > 0">
-                <div class="mr-repl-chip" *ngFor="let c of comps">
-                  <span class="mr-repl-name">{{ c.name }}</span>
-                  <span class="mr-badge-new" *ngIf="c.is_recent">NEW</span>
-                  <span class="mr-badge-cnt mr-num" *ngIf="(c.replacement_count || 1) > 1">×{{ c.replacement_count }}</span>
-                  <span class="mr-repl-hrs mr-num">
-                    {{ (c.component_hours?.effective_power_on_hours || 0) | number:'1.0-0' }}h on
-                    · {{ (c.component_hours?.testing_hours || 0) | number:'1.0-1' }}h test
-                    <ng-container *ngIf="c.days_since_install !== null && c.days_since_install !== undefined"> · {{ c.days_since_install }}d ago</ng-container>
+              <ng-container *ngIf="comps.length > 0; else noReplCompsTpl">
+                <button type="button"
+                        class="mr-repl-toggle-bar"
+                        [attr.aria-expanded]="showReplacedParts"
+                        (click)="showReplacedParts = !showReplacedParts">
+                  <div class="mr-repl-bar-left">
+                    <span class="mr-repl-title">Replaced Components ({{ comps.length }})</span>
+                    <span class="mr-repl-preview" *ngIf="!showReplacedParts">
+                      {{ comps[0].name }}<ng-container *ngIf="comps[1]">, {{ comps[1].name }}</ng-container><ng-container *ngIf="comps.length > 2"> (+{{ comps.length - 2 }} more)</ng-container>
+                    </span>
+                  </div>
+                  <span class="mr-repl-action">
+                    {{ showReplacedParts ? 'Hide' : 'Show' }}
+                    <span class="mat-i">{{ showReplacedParts ? 'expand_less' : 'expand_more' }}</span>
                   </span>
-                  <span class="mr-repl-sn mr-num" *ngIf="c.previous_serial_number || c.serial_number">
-                    S/N {{ c.previous_serial_number || '—' }} &rarr; {{ c.serial_number || '—' }}
-                  </span>
+                </button>
+
+                <div class="mr-repl-table-wrap" *ngIf="showReplacedParts">
+                  <table class="mr-repl-table mr-num">
+                    <thead>
+                      <tr>
+                        <th>Component</th>
+                        <th>Installed</th>
+                        <th>Hours Since Swap</th>
+                        <th>Serial (S/N)</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      <tr *ngFor="let c of comps">
+                        <td>
+                          <strong>{{ c.name }}</strong>
+                          <span class="mr-badge-new" *ngIf="c.is_recent">NEW</span>
+                          <span class="mr-badge-cnt" *ngIf="(c.replacement_count || 1) > 1">×{{ c.replacement_count }}</span>
+                        </td>
+                        <td>
+                          <span>{{ c.installed_at ? (c.installed_at | date:'dd MMM yyyy') : '—' }}</span>
+                          <span class="mr-muted-sub" *ngIf="c.installed_at"> · {{ formatElapsedSince(c) }}</span>
+                        </td>
+                        <td>
+                          <span>Power-on: <strong>{{ (c.component_hours?.effective_power_on_hours || 0) | number:'1.0-0' }}h</strong></span>
+                          <span class="mr-muted-sub"> · Testing: {{ (c.component_hours?.testing_hours || 0) | number:'1.0-1' }}h</span>
+                        </td>
+                        <td [title]="(c.previous_serial_number || '—') + ' -> ' + (c.serial_number || '—')">
+                          {{ c.serial_number || c.previous_serial_number || '—' }}
+                        </td>
+                      </tr>
+                    </tbody>
+                  </table>
                 </div>
-              </div>
-              <div class="mr-repl-empty" *ngIf="comps.length === 0">
-                All components remain original from delivery — log a component replacement below or via Maintenance WO.
-              </div>
+              </ng-container>
+              <ng-template #noReplCompsTpl>
+                <div class="mr-repl-empty">All components remain original since delivery.</div>
+              </ng-template>
             </div>
           </div>
 
@@ -382,26 +413,37 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
     .mr-hours-val.is-test { color: #059669; }
     .mr-hours-val.is-off { color: #B91C1C; }
     .mr-repl-strip { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; border-top: 1px dashed var(--border); }
-    .mr-repl-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; }
-    .mr-repl-title { font-size: 0.7rem; font-weight: 800; color: var(--blue-900); letter-spacing: 0.04em; }
-    .mr-repl-note { font-size: 0.7rem; color: var(--text-muted); }
-    .mr-repl-chips { display: flex; flex-wrap: wrap; gap: 6px; }
-    .mr-repl-chip {
-      display: inline-flex;
+    .mr-repl-toggle-bar {
+      width: 100%;
+      display: flex;
       align-items: center;
-      gap: 6px;
-      flex-wrap: wrap;
-      padding: 4px 8px;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 4px 6px;
+      border: 1px solid var(--border);
       border-radius: 6px;
-      background: #fff;
-      border: 1px solid var(--blue-200);
-      font-size: 0.74rem;
+      background: var(--surface);
+      cursor: pointer;
+      font-family: var(--font-sans);
+      text-align: left;
+      &:hover { border-color: var(--primary); background: var(--blue-50); }
     }
-    .mr-repl-name { font-weight: 700; color: var(--blue-950); }
-    .mr-badge-new { padding: 1px 5px; border-radius: 4px; background: #DCFCE7; color: #166534; font-size: 0.64rem; font-weight: 800; }
-    .mr-badge-cnt { padding: 1px 5px; border-radius: 4px; background: var(--blue-100); color: var(--blue-900); font-size: 0.66rem; font-weight: 800; }
-    .mr-repl-hrs { color: var(--text-secondary); font-size: 0.72rem; }
-    .mr-repl-sn { color: var(--text-muted); font-size: 0.71rem; }
+    .mr-repl-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
+    .mr-repl-title { font-size: 0.72rem; font-weight: 800; color: var(--blue-900); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
+    .mr-repl-preview { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
+    .mr-repl-action { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; font-weight: 700; color: var(--primary); white-space: nowrap; .mat-i { font-family: 'Material Icons Round'; font-style: normal; font-size: 16px; } }
+    .mr-repl-table-wrap { max-height: 175px; overflow: auto; border: 1px solid var(--border); border-radius: 6px; background: var(--surface); }
+    .mr-repl-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 0.75rem;
+      th, td { padding: 6px 8px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+      th { position: sticky; top: 0; background: var(--surface-raised); font-size: 0.67rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); }
+      tbody tr:last-child td { border-bottom: none; }
+    }
+    .mr-muted-sub { color: var(--text-muted); font-size: 0.71rem; }
+    .mr-badge-new { margin-left: 5px; padding: 1px 5px; border-radius: 4px; background: #DCFCE7; color: #166534; font-size: 0.64rem; font-weight: 800; }
+    .mr-badge-cnt { margin-left: 4px; padding: 1px 5px; border-radius: 4px; background: var(--blue-100); color: var(--blue-900); font-size: 0.66rem; font-weight: 800; }
     .mr-repl-empty { font-size: 0.76rem; color: var(--text-muted); font-style: italic; }
     .mr-repl-toggle {
       display: inline-flex;
@@ -509,6 +551,7 @@ export class StationMntRecordsModalComponent implements OnDestroy {
   data: SimulatorMntRecordsResponse | null = null;
   records: SimulatorMntRecord[] = [];
 
+  showReplacedParts = false;
   showQuickForm = false;
   savingQuick = false;
   readonly deviceSubsystemOptions = DEVICE_SUBSYSTEM_OPTIONS;
@@ -567,10 +610,25 @@ export class StationMntRecordsModalComponent implements OnDestroy {
     this.simulatorId = simulatorId;
     this.stationTitle = stationLabel || `Station #${simulatorId}`;
     this.selectedYear = new Date().getFullYear();
+    this.showReplacedParts = false;
     this.showQuickForm = false;
     this.quickForm = this.emptyQuickForm();
     this.visible = true;
     this.loadRecords();
+  }
+
+  formatElapsedSince(c: any): string {
+    if (!c?.installed_at) {
+      return c?.days_since_install != null ? `${c.days_since_install}d ago` : '';
+    }
+    const instMs = new Date(c.installed_at).getTime();
+    if (Number.isNaN(instMs)) {
+      return c?.days_since_install != null ? `${c.days_since_install}d ago` : '';
+    }
+    const diffHours = Math.max(0, Math.floor((Date.now() - instMs) / 3600000));
+    if (diffHours < 1) return 'just now';
+    if (diffHours < 24) return `${diffHours}h ago`;
+    return `${c.days_since_install ?? Math.floor(diffHours / 24)}d ago`;
   }
 
   close(): void {

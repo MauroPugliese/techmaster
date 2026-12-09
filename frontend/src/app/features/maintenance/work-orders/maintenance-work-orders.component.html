@@ -68,6 +68,28 @@
   </button>
 </div>
 
+<!-- ── Device Class Filter Bar (Test Places / IOS Consoles / Proc. Devices) ─ -->
+<div style="margin-bottom:12px">
+  <div class="ux-segmented-tabs" role="tablist" aria-label="Filter maintenance by device class">
+    <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'ALL'" (click)="setStationKindFilter('ALL')">
+      <span>All Devices</span>
+      <span class="ux-seg-count">{{totalNonFfsSimulators}}</span>
+    </button>
+    <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'TEST_PLACE'" (click)="setStationKindFilter('TEST_PLACE')">
+      <span>Test Places</span>
+      <span class="ux-seg-count">{{countSimKind('TEST_PLACE')}}</span>
+    </button>
+    <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'IOS_CONSOLE'" (click)="setStationKindFilter('IOS_CONSOLE')">
+      <span>IOS Consoles</span>
+      <span class="ux-seg-count">{{countSimKind('IOS_CONSOLE')}}</span>
+    </button>
+    <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'PROC_DEVICE'" (click)="setStationKindFilter('PROC_DEVICE')">
+      <span>Proc. Devices</span>
+      <span class="ux-seg-count">{{countSimKind('PROC_DEVICE')}}</span>
+    </button>
+  </div>
+</div>
+
 <!-- ── Clean Progressive Filter Toolbar ────────────────────────────────── -->
 <div class="mnt-toolbar-card">
   <div class="mnt-filter-row">
@@ -99,9 +121,9 @@
       <app-dropdown-option value="DEFERRED">Deferred</app-dropdown-option>
     </app-dropdown>
 
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Bays">
-      <app-dropdown-option [ngValue]="''">All Simulator Bays</app-dropdown-option>
-      <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
+    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Test Devices">
+      <app-dropdown-option [ngValue]="''">All {{stationKindFilter === 'ALL' ? 'Test Devices' : (stationKindFilter === 'TEST_PLACE' ? 'Test Places' : (stationKindFilter === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}}</app-dropdown-option>
+      <app-dropdown-option *ngFor="let s of scopedSimulators" [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
     </app-dropdown>
 
     <button type="button"
@@ -283,9 +305,6 @@
         <td *ngIf="showTableField('title') || showTableField('asset') || showTableField('type')">
           <div class="mnt-title-badges" *ngIf="showTableField('title')">
             <span class="mnt-bay-pill" *ngIf="r.simulator?.bay_code">{{r.simulator?.bay_code}}</span>
-            <span class="mnt-snag-pill" *ngIf="r.is_snag">DR</span>
-            <span class="mnt-sev-pill" *ngIf="r.severity && r.severity !== 'MINOR'" [ngClass]="'sev-' + r.severity.toLowerCase()">{{r.severity}}</span>
-            <span class="mnt-sev-pill" *ngIf="r.mel_category && r.mel_category !== 'NONE'" style="background:#FEF3C7;color:#92400E;border:1px solid #FCD34D">{{r.mel_category}}</span>
             <span class="mnt-title-main">{{r.title}}</span>
           </div>
           <div class="mnt-subtext" *ngIf="recordSubline(r)">{{recordSubline(r)}}</div>

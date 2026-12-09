@@ -15,12 +15,15 @@ const {
   buildAuditLogWhere,
   formatDbTableRow,
 } = require('../services/admin-helpers.service');
-const { sanitizeShiftTypePayload } = require('../services/shift-schedule.service');
+const {
+  sanitizeShiftTypePayload,
+  isStandardLeaveType,
+  ensureStandardLeaveTypes,
+} = require('../services/shift-schedule.service');
 const { sanitizeCategoryPayload, slugify } = require('../services/wiki-payload.service');
 const { disconnectUserSockets } = require('../config/socket');
 
 const CUSTOMIZABLE_TABLES = new Set([
-  'operations',
   'maintenance_records',
   'planned_maintenance_tasks',
   'planned_maintenance_task_instances',
@@ -46,10 +49,6 @@ const UI_SECTION_CATALOG = {
   simulators: {
     table: ['code', 'name', 'bay_code', 'station_kind', 'scheduling_mode', 'aircraft_type', 'qualification_level', 'certificate_expiry', 'status'],
     form: ['code', 'name', 'bay_code', 'station_kind', 'scheduling_mode', 'schedule_config', 'daily_available_hours', 'platform_category', 'aircraft_type', 'manufacturer', 'authority', 'qualification_level', 'certificate_code', 'certificate_expiry', 'visual_system', 'motion_system', 'airac_cycle', 'status', 'limitations_mel']
-  },
-  operations: {
-    table: ['sortie_code', 'title', 'mission_name', 'simulator', 'instructor_name', 'pilot_name', 'customer_operator', 'type', 'status', 'priority', 'start_date', 'creator'],
-    form: ['title', 'sortie_code', 'mission_name', 'simulator_id', 'type_id', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'scenario_code', 'weather_profile', 'motion_required', 'priority', 'status', 'location', 'start_date', 'end_date', 'scheduled_hours', 'actual_flight_hours', 'lost_training_minutes', 'outcome', 'description', 'notes']
   },
   maintenance: {
     table: ['title', 'simulator', 'asset', 'part_number', 'broken_serial_number', 'new_serial_number', 'type', 'status', 'priority', 'scheduled_date', 'technician', 'cost'],
@@ -95,31 +94,31 @@ const NAV_SECTION_CATALOG = {
   simulators: {
     path: '/simulators',
     label: 'Test Environment',
-    group: 'Operations',
-    icon: 'flight'
+    group: 'Test Lab',
+    icon: 'devices'
   },
   operations: {
     path: '/operations',
-    label: 'Operations & Sorties',
-    group: 'Operations',
-    icon: 'rocket_launch'
+    label: 'Test Schedule',
+    group: 'Test Lab',
+    icon: 'calendar_month'
   },
   maintenance: {
     path: '/maintenance',
     label: 'Maintenance',
-    group: 'Operations',
+    group: 'Maintenance & Stock',
     icon: 'build_circle'
   },
   warehouse: {
     path: '/warehouse',
     label: 'Warehouse',
-    group: 'Operations',
+    group: 'Maintenance & Stock',
     icon: 'inventory_2'
   },
   shifts: {
     path: '/shifts',
     label: 'Shifts',
-    group: 'Operations',
+    group: 'Test Lab',
     icon: 'schedule'
   },
   analytics: {
@@ -127,12 +126,6 @@ const NAV_SECTION_CATALOG = {
     label: 'Analytics & Reports',
     group: 'Intelligence',
     icon: 'insights'
-  },
-  operations_analytics: {
-    path: '/analytics/operations',
-    label: 'Operations Analytics',
-    group: 'Intelligence',
-    icon: 'analytics'
   },
   tasks: {
     path: '/tasks',
@@ -558,7 +551,7 @@ router.get('/system', async (req, res, next) => {
 
     const [
       userCount, activeUsers, inactiveUsers, neverLoggedInUsers,
-      opCount, maintCount,
+      testDeviceCount, maintCount,
       itemCount, shiftCount,
       taskCount, articleCount,
       audit24h, error24h,
@@ -568,7 +561,7 @@ router.get('/system', async (req, res, next) => {
       User.count({ where: { is_active: true } }),
       User.count({ where: { is_active: false } }),
       User.count({ where: { last_login: null } }),
-      sequelize.models.Operation.count(),
+      sequelize.models.Simulator.count({ where: { station_kind: { [Op.ne]: 'FFS_BAY' } } }).catch(() => 0),
       sequelize.models.MaintenanceRecord.count(),
       sequelize.models.InventoryItem.count({ where: { is_active: true } }),
       sequelize.models.Shift.count(),
@@ -645,7 +638,7 @@ router.get('/system', async (req, res, next) => {
         },
         counts: {
           users: userCount, active_users: activeUsers,
-          operations: opCount, maintenance: maintCount,
+          test_devices: testDeviceCount, maintenance: maintCount,
           inventory_items: itemCount, shifts: shiftCount,
           tasks: taskCount, wiki_articles: articleCount,
         },
@@ -1259,12 +1252,14 @@ router.delete('/operation-types/:id', async (req, res, next) => {
 // =============================================================================
 router.get('/shift-types', async (req, res, next) => {
   try {
+    await ensureStandardLeaveTypes(ShiftType);
     const [types, usageMap] = await Promise.all([
       ShiftType.findAll({ order: [['category', 'ASC'], ['name', 'ASC']] }),
       fetchGroupedUsageMap('SELECT shift_type_id as ref_id, COUNT(*) as used_count FROM shifts WHERE deleted_at IS NULL GROUP BY shift_type_id'),
     ]);
     const data = types.map(t => Object.assign({}, t.get({ plain: true }), {
       used_count: usageMap.get(Number(t.id)) || 0,
+      is_standard: isStandardLeaveType(t),
     }));
     res.json({ success: true, data });
   } catch (err) { next(err); }
@@ -1283,20 +1278,32 @@ router.put('/shift-types/:id', async (req, res, next) => {
   try {
     const t = await ShiftType.findByPk(req.params.id);
     if (!t) return res.status(404).json({ success: false, message: 'Not found' });
-    const { data: sanitized, error } = sanitizeShiftTypePayload(req.body, { existing: t });
+    const isStandard = isStandardLeaveType(t);
+    const bodyForUpdate = isStandard
+      ? Object.assign({}, req.body, { code: t.code, category: 'LEAVE' })
+      : req.body;
+    const { data: sanitized, error } = sanitizeShiftTypePayload(bodyForUpdate, { existing: t });
     if (error) return res.status(400).json({ success: false, message: error });
     await t.update(sanitized);
-    res.json({ success: true, data: t });
+    res.json({
+      success: true,
+      data: Object.assign({}, t.get({ plain: true }), { is_standard: isStandardLeaveType(t) }),
+    });
   } catch (err) { next(err); }
 });
 
 router.delete('/shift-types/:id', async (req, res, next) => {
   try {
+    const t = await ShiftType.findByPk(req.params.id);
+    if (!t) return res.status(404).json({ success: false, message: 'Not found' });
+    if (isStandardLeaveType(t)) {
+      return res.status(400).json({ success: false, message: `Cannot delete standard leave type "${t.name}"` });
+    }
     const used = await sequelize.models.Shift.count({ where: { shift_type_id: req.params.id }, paranoid: false });
     if (used > 0) {
       return res.status(409).json({ success: false, message: 'Cannot delete: used by ' + used + ' shifts' });
     }
-    await ShiftType.destroy({ where: { id: req.params.id } });
+    await t.destroy();
     res.json({ success: true });
   } catch (err) { next(err); }
 });

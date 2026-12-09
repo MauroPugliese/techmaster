@@ -135,13 +135,13 @@
         </div>
 
         <div class="form-group" *ngIf="simulators.length > 0">
-          <label class="form-label">Simulator Bay (Optional)</label>
+          <label class="form-label">Test Device (Optional)</label>
           <app-dropdown class="form-control"
                         [(ngModel)]="form.simulator_id"
                         [disabled]="!auth.canWrite"
                         [searchable]="true"
                         [creatable]="auth.canManage"
-                        createLabel="Create new simulator bay"
+                        createLabel="Create new test device"
                         (createOption)="quickCreateSimulator($event)"
                         placeholder="— General Center Task —">
             <app-dropdown-option [ngValue]="null">— General Center Task —</app-dropdown-option>

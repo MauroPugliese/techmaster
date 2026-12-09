@@ -53,7 +53,19 @@ module.exports = {
 
   async build(req) {
     const range = parseRange(req.query);
-    const { status, priority, type, search, asset_id, simulator_id, is_snag, severity, subsystem_code, mel_category } = req.query;
+    const { status, priority, type, search, asset_id, simulator_id, station_kind, is_snag, severity, subsystem_code, mel_category } = req.query;
+    const validKinds = new Set(['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE']);
+    const rawKind = String(station_kind || '').trim().toUpperCase();
+    const stationKind = validKinds.has(rawKind) ? rawKind : null;
+    let kindSimIds = null;
+    if (stationKind) {
+      const kindSims = await Simulator.findAll({
+        where: { station_kind: stationKind },
+        attributes: ['id'],
+        raw: true
+      });
+      kindSimIds = kindSims.map((s) => Number(s.id));
+    }
 
     const where = {};
     const andConditions = [];
@@ -74,7 +86,16 @@ module.exports = {
     if (priority) where.priority = String(priority).trim().toUpperCase();
     if (type) where.type = String(type).trim().toUpperCase();
     if (asset_id && Number(asset_id) > 0) where.asset_id = Number(asset_id);
-    if (simulator_id && Number(simulator_id) > 0) where.simulator_id = Number(simulator_id);
+    if (simulator_id && Number(simulator_id) > 0) {
+      const simIdNum = Number(simulator_id);
+      if (kindSimIds !== null && !kindSimIds.includes(simIdNum)) {
+        where.simulator_id = -1;
+      } else {
+        where.simulator_id = simIdNum;
+      }
+    } else if (kindSimIds !== null) {
+      where.simulator_id = kindSimIds.length ? { [Op.in]: kindSimIds } : -1;
+    }
     if (is_snag === 'true') where.is_snag = true;
     if (severity && String(severity).trim()) where.severity = String(severity).trim().toUpperCase();
     if (subsystem_code && String(subsystem_code).trim()) where.subsystem_code = String(subsystem_code).trim().toUpperCase();
@@ -101,9 +122,16 @@ module.exports = {
     const shiftEntryWhere = {};
     const simHoursWhere = {};
     if (simulator_id && Number(simulator_id) > 0) {
-      opWhere.simulator_id = Number(simulator_id);
-      shiftEntryWhere.simulator_id = Number(simulator_id);
-      simHoursWhere.id = Number(simulator_id);
+      const simIdNum = Number(simulator_id);
+      const effectiveSimId = (kindSimIds !== null && !kindSimIds.includes(simIdNum)) ? -1 : simIdNum;
+      opWhere.simulator_id = effectiveSimId;
+      shiftEntryWhere.simulator_id = effectiveSimId;
+      simHoursWhere.id = effectiveSimId;
+    } else if (kindSimIds !== null) {
+      const simInFilter = kindSimIds.length ? { [Op.in]: kindSimIds } : -1;
+      opWhere.simulator_id = simInFilter;
+      shiftEntryWhere.simulator_id = simInFilter;
+      simHoursWhere.id = simInFilter;
     }
     if (range.from || range.to) {
       opWhere.start_date = {};
@@ -276,7 +304,7 @@ module.exports = {
         { header: 'Corr.', key: 'corrective', width: 48, type: 'number', align: 'right', total: 'sum' },
         { header: 'AOG/Fail', key: 'failed', width: 52, type: 'number', align: 'right', total: 'sum' },
         { header: 'Down (h)', key: 'downtime', width: 62, type: 'number', decimals: 2, align: 'right', total: 'sum', dataBar: true },
-        { header: 'Total Cost ($)', key: 'cost', width: 78, type: 'currency', align: 'right', total: 'sum', dataBar: true }
+        { header: 'Total Cost (€)', key: 'cost', width: 78, type: 'currency', align: 'right', total: 'sum', dataBar: true }
       ],
       rows: assetSummaryRows
     };
@@ -300,8 +328,8 @@ module.exports = {
         { header: 'New S/N', key: 'new_sn', width: 82, type: 'mono', printHidden: true },
         { header: 'Parts Used', key: 'parts', width: 105, printHidden: true },
         { header: 'Down (h)', key: 'downtime', width: 44, type: 'number', decimals: 1, align: 'right', total: 'sum' },
-        { header: 'Parts ($)', key: 'parts_cost', width: 60, type: 'currency', align: 'right', total: 'sum', printHidden: true },
-        { header: 'Cost ($)', key: 'cost', width: 56, type: 'currency', align: 'right', total: 'sum', dataBar: true },
+        { header: 'Parts (€)', key: 'parts_cost', width: 60, type: 'currency', align: 'right', total: 'sum', printHidden: true },
+        { header: 'Cost (€)', key: 'cost', width: 56, type: 'currency', align: 'right', total: 'sum', dataBar: true },
         { header: 'Engineer', key: 'technician', width: 78, printHidden: true },
         { header: 'SOP', key: 'sop', width: 95, printHidden: true }
       ],
@@ -351,7 +379,7 @@ module.exports = {
             items: [
               { label: 'Preventive / Corrective', value: `${reliability.preventiveCount} / ${reliability.correctiveCount}`, rawValue: total, sublabel: `${fmtPercent(completionRate, 1)} closed (${completed}/${total})`, tone: 'info' },
               { label: 'Mean Time To Repair', value: `${reliability.mttrHours} h`, rawValue: reliability.mttrHours, numFmt: '#,##0.0" h"', sublabel: `MTBF: ${reliability.mtbfHours != null ? `${reliability.mtbfHours} h` : 'N/A'} · ${fmtHours(totalDowntime)} down`, tone: reliability.mttrHours > 4 ? 'warning' : 'success' },
-              { label: 'Total Spend (Parts)', value: fmtMoney(totalCost), rawValue: Number(totalCost.toFixed(2)), numFmt: '$#,##0.00', sublabel: `${fmtMoney(totalPartsCost)} warehouse spares`, tone: 'primary' },
+              { label: 'Total Spend (Parts)', value: fmtMoney(totalCost), rawValue: Number(totalCost.toFixed(2)), numFmt: '€#,##0.00', sublabel: `${fmtMoney(totalPartsCost)} warehouse spares`, tone: 'primary' },
               { label: 'Open AOG / MEL', value: `${aogOpen} / ${reliability.activeMelCount}`, rawValue: aogOpen + reliability.activeMelCount, sublabel: `${reliability.melExpiringSoonCount} MEL expiring <=7d`, tone: aogOpen > 0 ? 'danger' : (reliability.activeMelCount > 0 ? 'warning' : 'success') },
               { label: 'Lost Training Hrs', value: fmtHours(totalLostTraining), rawValue: Number(totalLostTraining.toFixed(1)), sublabel: 'Snag-induced training loss', tone: totalLostTraining > 0 ? 'warning' : 'success' }
             ]
@@ -383,7 +411,7 @@ module.exports = {
             height: 192,
             left: {
               type: 'hbar',
-              title: 'Spend by Intervention Type ($)',
+              title: 'Spend by Intervention Type (€)',
               valueFormat: 'currency',
               labels: typeTop.map(([k]) => k),
               values: typeTop.map(([, v]) => Number(v.toFixed(2)))
@@ -423,6 +451,7 @@ module.exports = {
         { label: 'Period', value: rangeLabel(range) },
         { label: 'Status', value: status || 'All' },
         { label: 'Type', value: type || 'All' },
+        ...(stationKind ? [{ label: 'Device Class', value: stationKind === 'TEST_PLACE' ? 'Test Places' : (stationKind === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices') }] : []),
         ...(simulator_id ? [{ label: 'Simulator ID', value: String(simulator_id) }] : []),
         ...(subsystem_code ? [{ label: 'Subsystem', value: subsystem_code }] : []),
         ...(severity ? [{ label: 'Severity', value: severity }] : []),

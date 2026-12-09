@@ -28,6 +28,7 @@ import { WarehouseReorderComponent } from './reorder/warehouse-reorder.component
 import { MovementPreset, WarehouseModalsComponent } from './modals/warehouse-modals.component';
 import { formatMoney } from './warehouse-helpers';
 import { currencyChanges$ } from '../../shared/utils/currency.util';
+import { sortByDeviceClass } from '../simulators/simulator-helpers';
 
 export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
 
@@ -172,7 +173,11 @@ export class WarehouseComponent implements OnInit, OnDestroy {
       next: r => { this.suppliers = r?.data || []; this.cdr.markForCheck(); }
     });
     this.api.get<any>('/simulators').pipe(takeUntil(this.destroy$)).subscribe({
-      next: r => { this.simulators = r?.data || []; this.cdr.markForCheck(); }
+      next: r => {
+        const nonFfs = (r?.data || []).filter((s: Simulator) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY');
+        this.simulators = sortByDeviceClass(nonFfs);
+        this.cdr.markForCheck();
+      }
     });
   }
 

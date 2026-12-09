@@ -149,6 +149,21 @@ const SimulatorShiftEntry = sequelize.define('SimulatorShiftEntry', {
   updated_by:        { type: DataTypes.INTEGER.UNSIGNED }
 }, { tableName: 'simulator_shift_entries' });
 
+const TestPlaceDailyPlan = sequelize.define('TestPlaceDailyPlan', {
+  id:                 { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
+  plan_date:          { type: DataTypes.DATEONLY, allowNull: false, unique: true },
+  calendar_week:      { type: DataTypes.SMALLINT.UNSIGNED },
+  full_test_subjects: { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 0 },
+  jtac_subjects:      { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 0 },
+  ffd_subjects:       { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 0 },
+  rpa_subjects:       { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 0 },
+  wsop_subjects:      { type: DataTypes.SMALLINT.UNSIGNED, allowNull: false, defaultValue: 0 },
+  day_status:         { type: DataTypes.ENUM('SCHEDULED','NO_TESTING','VACATION','ABSENT','HOLIDAY'), allowNull: false, defaultValue: 'NO_TESTING' },
+  notes:              { type: DataTypes.STRING(255) },
+  source_file:        { type: DataTypes.STRING(255) },
+  imported_by:        { type: DataTypes.INTEGER.UNSIGNED }
+}, { tableName: 'test_place_daily_plans' });
+
 // ── Operation ────────────────────────────────────────────────────────────────
 const OperationType = sequelize.define('OperationType', {
   id:          { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
@@ -545,6 +560,7 @@ SimulatorShiftEntry.belongsTo(SimulatorDailyShift, { foreignKey: 'shift_id', as:
 SimulatorShiftEntry.belongsTo(Simulator, { foreignKey: 'simulator_id', as: 'simulator' });
 Simulator.hasMany(SimulatorShiftEntry, { foreignKey: 'simulator_id', as: 'shiftEntries', onDelete: 'CASCADE' });
 SimulatorShiftEntry.belongsTo(User, { foreignKey: 'updated_by', as: 'updater' });
+TestPlaceDailyPlan.belongsTo(User, { foreignKey: 'imported_by', as: 'importer' });
 
 Asset.belongsTo(AssetCategory, { foreignKey: 'category_id', as: 'category' });
 Asset.belongsTo(User, { foreignKey: 'assigned_to', as: 'assignedUser' });
@@ -606,6 +622,7 @@ module.exports = {
   sequelize, User, Role,
   Simulator, SimulatorSubsystem, SimulatorQtgRecord,
   SimulatorDailyLog, SimulatorDailyShift, SimulatorShiftEntry,
+  TestPlaceDailyPlan,
   Operation, OperationType, OperationMember, OperationLog,
   Asset, AssetCategory, MaintenanceRecord,
   PlannedMaintenanceTask, PlannedMaintenanceTaskInstance,

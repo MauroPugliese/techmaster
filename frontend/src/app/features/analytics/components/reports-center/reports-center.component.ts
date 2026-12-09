@@ -4,9 +4,11 @@ import {
   Component,
   EventEmitter,
   Input,
+  OnChanges,
   OnDestroy,
   OnInit,
-  Output
+  Output,
+  SimpleChanges
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -19,6 +21,7 @@ import { DateTimePickerComponent } from '../../../../shared/components/datetime-
 import { formatLocalYmd, MONTH_SHORT } from '../../../../shared/components/datetime-picker/datetime-picker.utils';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { AnalyticsOverview, ExportModuleCatalogItem } from '../../analytics-helpers';
+import { DeviceClassFilter, sortByDeviceClass } from '../../../simulators/simulator-helpers';
 
 export type ReportsCenterCadence = 'global' | 'weekly' | 'monthly' | 'custom';
 
@@ -51,9 +54,10 @@ function fmtHumanDate(d: Date): string {
   styleUrls: ['./reports-center.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ReportsCenterComponent implements OnInit, OnDestroy {
+export class ReportsCenterComponent implements OnInit, OnChanges, OnDestroy {
   @Input() dateLabel = 'All time';
   @Input() overview: AnalyticsOverview | null = null;
+  @Input() stationKind: DeviceClassFilter = 'ALL';
   @Output() exportJsonRequested = new EventEmitter<void>();
 
   private destroy$ = new Subject<void>();
@@ -73,7 +77,13 @@ export class ReportsCenterComponent implements OnInit, OnDestroy {
   customTo: Date | null = new Date();
 
   // Contextual selectors for Simulator / Daily Ops cards
-  dailyOpsStationKind: 'ALL' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' = 'ALL';
+  dailyOpsStationKind: DeviceClassFilter = 'ALL';
+  readonly deviceClassOptions: Array<{ value: DeviceClassFilter; label: string }> = [
+    { value: 'ALL', label: 'All Devices' },
+    { value: 'TEST_PLACE', label: 'Test Places' },
+    { value: 'IOS_CONSOLE', label: 'IOS Consoles' },
+    { value: 'PROC_DEVICE', label: 'Proc. Devices' }
+  ];
   selectedSimulatorScope: 'ALL' | number = 'ALL';
   selectedSimulatorYear: 'ALL' | number = new Date().getFullYear();
   readonly yearOptions: Array<'ALL' | number> = [
@@ -105,10 +115,33 @@ export class ReportsCenterComponent implements OnInit, OnDestroy {
       .subscribe(({ catalog, sims }) => {
         const list: ExportModuleCatalogItem[] = catalog?.data || [];
         this.modules = list.filter(m => m.allowed !== false);
-        this.simulators = sims?.data || [];
+        const nonFfs = (sims?.data || []).filter((s: any) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY');
+        this.simulators = sortByDeviceClass(nonFfs);
         this.loading = false;
         this.cdr.markForCheck();
       });
+  }
+
+  ngOnChanges(changes: SimpleChanges): void {
+    if (changes['stationKind'] && changes['stationKind'].currentValue) {
+      this.setDeviceClassFilter(changes['stationKind'].currentValue as DeviceClassFilter);
+    }
+  }
+
+  setDeviceClassFilter(kind: DeviceClassFilter): void {
+    this.dailyOpsStationKind = kind;
+    if (this.selectedSimulatorScope !== 'ALL' && kind !== 'ALL') {
+      const match = this.simulators.find(s => Number(s.id) === Number(this.selectedSimulatorScope));
+      if (!match || (match.station_kind || 'TEST_PLACE') !== kind) {
+        this.selectedSimulatorScope = 'ALL';
+      }
+    }
+    this.cdr.markForCheck();
+  }
+
+  get scopedSimulators(): Simulator[] {
+    if (this.dailyOpsStationKind === 'ALL') return this.simulators;
+    return this.simulators.filter(s => (s.station_kind || 'TEST_PLACE') === this.dailyOpsStationKind);
   }
 
   ngOnDestroy(): void {
@@ -232,7 +265,10 @@ export class ReportsCenterComponent implements OnInit, OnDestroy {
     const { params, includeDateRange } = this.buildPeriodParams();
     const extraParams: Record<string, string | number> = { ...params };
 
+    const deviceClassModules = new Set(['daily-station-ops', 'simulators', 'maintenance', 'analytics', 'dashboard']);
     if (mod.key === 'daily-station-ops') {
+      extraParams['station_kind'] = this.dailyOpsStationKind;
+    } else if (deviceClassModules.has(mod.key) && this.dailyOpsStationKind !== 'ALL') {
       extraParams['station_kind'] = this.dailyOpsStationKind;
     }
 

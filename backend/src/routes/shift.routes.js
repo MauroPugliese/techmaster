@@ -3,7 +3,19 @@
 // =============================================================================
 const router = require('express').Router();
 const { Op } = require('sequelize');
-const { Shift, ShiftType, ShiftHandover, Operation, User, sequelize } = require('../models');
+const {
+  Shift,
+  ShiftType,
+  ShiftHandover,
+  Simulator,
+  SimulatorDailyLog,
+  SimulatorDailyShift,
+  SimulatorShiftEntry,
+  TestPlaceDailyPlan,
+  MaintenanceRecord,
+  User,
+  sequelize
+} = require('../models');
 const { authorize } = require('../middleware/auth.middleware');
 const { parseDateFilter } = require('../middleware/error.middleware');
 const { validateIdParam } = require('../middleware/validation.middleware');
@@ -16,6 +28,8 @@ const {
   checkLaborLawCompliance,
   sanitizeShiftTypePayload,
   expandDateSelection,
+  isStandardLeaveType,
+  ensureStandardLeaveTypes,
 } = require('../services/shift-schedule.service');
 const { emitDomainUpdate } = require('../config/socket');
 
@@ -147,8 +161,12 @@ function addDaysToIsoDate(dateStr, deltaDays) {
 // ── Shift Types CRUD ──────────────────────────────────────────────────────────
 router.get('/types', async (req, res, next) => {
   try {
+    await ensureStandardLeaveTypes(ShiftType);
     const types = await ShiftType.findAll({ order: [['category', 'ASC'], ['name', 'ASC']] });
-    res.json({ success: true, data: types });
+    const data = types.map((t) => Object.assign({}, t.get({ plain: true }), {
+      is_standard: isStandardLeaveType(t),
+    }));
+    res.json({ success: true, data });
   } catch (err) { next(err); }
 });
 
@@ -176,7 +194,12 @@ router.put('/types/:id', authorize('admin', 'manager'), validateIdParam, async (
       return res.status(404).json({ success: false, message: 'Shift type not found' });
     }
 
-    const sanitized = sanitizeShiftTypePayload(req.body, { isCreate: false, existing: shiftType });
+    const isStandard = isStandardLeaveType(shiftType);
+    const bodyForUpdate = isStandard
+      ? Object.assign({}, req.body, { code: shiftType.code, category: 'LEAVE' })
+      : req.body;
+
+    const sanitized = sanitizeShiftTypePayload(bodyForUpdate, { isCreate: false, existing: shiftType });
     if (sanitized.error) {
       return res.status(400).json({ success: false, message: sanitized.error });
     }
@@ -191,7 +214,10 @@ router.put('/types/:id', authorize('admin', 'manager'), validateIdParam, async (
     }
 
     await shiftType.update(sanitized.data);
-    res.json({ success: true, data: shiftType });
+    res.json({
+      success: true,
+      data: Object.assign({}, shiftType.get({ plain: true }), { is_standard: isStandardLeaveType(shiftType) }),
+    });
   } catch (err) { next(err); }
 });
 
@@ -200,6 +226,13 @@ router.delete('/types/:id', authorize('admin', 'manager'), validateIdParam, asyn
     const shiftType = await ShiftType.findByPk(req.params.id);
     if (!shiftType) {
       return res.status(404).json({ success: false, message: 'Shift type not found' });
+    }
+
+    if (isStandardLeaveType(shiftType)) {
+      return res.status(400).json({
+        success: false,
+        message: `Cannot delete standard leave type "${shiftType.name}"`,
+      });
     }
 
     const used = await Shift.count({ where: { shift_type_id: shiftType.id }, paranoid: false });
@@ -478,23 +511,41 @@ router.post('/copy-week', authorize('admin', 'manager'), async (req, res, next) 
   } catch (err) { next(err); }
 });
 
-// ── Sortie Coverage Alerts ──────────────────────────────────────────────────
+// ── Test Shift Coverage Alerts ──────────────────────────────────────────────
 router.get('/coverage-alerts', async (req, res, next) => {
   try {
     const todayStr = new Date().toISOString().slice(0, 10);
     const fromStr = isValidIsoDate(req.query.from) ? req.query.from : todayStr;
     const toStr = isValidIsoDate(req.query.to) ? req.query.to : addDaysToIsoDate(fromStr, 6);
 
-    const [sorties, shifts] = await Promise.all([
-      Operation.findAll({
+    const [dailyPlans, dailyLogs, shifts] = await Promise.all([
+      TestPlaceDailyPlan.findAll({
         where: {
-          status: { [Op.in]: ['PLANNED', 'IN_PROGRESS'] },
-          start_date: {
-            [Op.between]: [new Date(`${fromStr}T00:00:00Z`), new Date(`${toStr}T23:59:59Z`)]
-          }
+          plan_date: { [Op.between]: [fromStr, toStr] },
+          [Op.or]: [
+            { flgdst_subjects: { [Op.gt]: 0 } },
+            { jtac_subjects: { [Op.gt]: 0 } }
+          ]
         },
-        attributes: ['id', 'start_date', 'sortie_code', 'title']
-      }),
+        attributes: ['plan_date', 'flgdst_subjects', 'jtac_subjects']
+      }).catch(() => []),
+      SimulatorDailyLog.findAll({
+        where: {
+          log_date: { [Op.between]: [fromStr, toStr] },
+          station_kind: { [Op.ne]: 'FFS_BAY' }
+        },
+        include: [{
+          model: SimulatorDailyShift,
+          as: 'shifts',
+          include: [{
+            model: SimulatorShiftEntry,
+            as: 'entries',
+            where: { usage_status: 'IN_USE' },
+            required: true,
+            attributes: ['id']
+          }]
+        }]
+      }).catch(() => []),
       Shift.findAll({
         where: {
           date: { [Op.between]: [fromStr, toStr] },
@@ -505,10 +556,30 @@ router.get('/coverage-alerts', async (req, res, next) => {
       })
     ]);
 
-    const sortiesByDate = new Map();
-    for (const op of sorties) {
-      const d = new Date(op.start_date).toISOString().slice(0, 10);
-      sortiesByDate.set(d, (sortiesByDate.get(d) || 0) + 1);
+    const scheduledByDate = new Map();
+    for (const p of dailyPlans) {
+      const flg = Number(p.flgdst_subjects) || 0;
+      const jtac = Number(p.jtac_subjects) || 0;
+      const parts = [];
+      if (flg > 0) parts.push(`${flg} FlgDst`);
+      if (jtac > 0) parts.push(`${jtac} JTAC`);
+      scheduledByDate.set(p.plan_date, {
+        count: flg + jtac,
+        detail: parts.join(' + ')
+      });
+    }
+
+    for (const log of dailyLogs) {
+      let activeEntries = 0;
+      for (const sh of (log.shifts || [])) {
+        activeEntries += (sh.entries || []).length;
+      }
+      if (activeEntries > 0 && !scheduledByDate.has(log.log_date)) {
+        scheduledByDate.set(log.log_date, {
+          count: activeEntries,
+          detail: `${activeEntries} active test session(s)`
+        });
+      }
     }
 
     const shiftsByDate = new Map();
@@ -517,15 +588,16 @@ router.get('/coverage-alerts', async (req, res, next) => {
     }
 
     const alerts = [];
-    for (const [date, sortieCount] of sortiesByDate.entries()) {
+    for (const [date, info] of scheduledByDate.entries()) {
       const shiftCount = shiftsByDate.get(date) || 0;
       if (shiftCount === 0) {
         alerts.push({
           date,
-          sortieCount,
+          sortieCount: info.count,
+          scheduledCount: info.count,
           shiftCount,
           severity: 'HIGH',
-          message: `${date}: ${sortieCount} scheduled sortie(s) with 0 active crew shifts rostered.`
+          message: `${date}: Test Places scheduled (${info.detail}) with 0 active technician shifts rostered.`
         });
       }
     }
@@ -540,6 +612,71 @@ const HANDOVER_INCLUDE = [
   { model: User, as: 'author', attributes: ['id', 'first_name', 'last_name', 'username', 'job_title'] },
   { model: User, as: 'acknowledger', attributes: ['id', 'first_name', 'last_name', 'username', 'job_title'] }
 ];
+
+router.get('/handovers/prefill', async (req, res, next) => {
+  try {
+    const [devices, openWos] = await Promise.all([
+      Simulator.findAll({
+        where: { station_kind: { [Op.ne]: 'FFS_BAY' } },
+        attributes: ['id', 'code', 'bay_code', 'name', 'station_kind', 'status'],
+        order: [['station_kind', 'ASC'], ['sort_order', 'ASC'], ['bay_code', 'ASC'], ['id', 'ASC']]
+      }),
+      MaintenanceRecord.findAll({
+        where: { status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'] } },
+        include: [
+          { model: Simulator, as: 'simulator', attributes: ['id', 'code', 'bay_code', 'name', 'station_kind'], required: false }
+        ],
+        order: [['priority', 'DESC'], ['id', 'DESC']],
+        limit: 12
+      })
+    ]);
+
+    const filteredWos = openWos.filter(wo => !wo.simulator || wo.simulator.station_kind !== 'FFS_BAY');
+    const attentionDevices = devices.filter(d => d.status && d.status !== 'READY' && d.status !== 'IN_SORTIE');
+    const readyDevices = devices.filter(d => !d.status || d.status === 'READY' || d.status === 'IN_SORTIE');
+
+    const deviceCounts = {
+      total: devices.length,
+      operational: readyDevices.length,
+      attention: attentionDevices.length
+    };
+
+    let statusSummary = '';
+    if (devices.length === 0) {
+      statusSummary = 'No Test Devices registered yet.';
+    } else if (attentionDevices.length === 0) {
+      statusSummary = `All ${devices.length} Test Devices operational (${readyDevices.length} ready).`;
+    } else {
+      const issues = attentionDevices
+        .slice(0, 8)
+        .map(d => `${d.bay_code || d.code || d.name} (${d.status})`)
+        .join(', ');
+      const extra = attentionDevices.length > 8 ? ` (+${attentionDevices.length - 8} more)` : '';
+      statusSummary = `${readyDevices.length}/${devices.length} operational · Attention: ${issues}${extra}`;
+    }
+
+    const openFaultsSummary = filteredWos.length === 0
+      ? 'No open faults.'
+      : filteredWos
+          .slice(0, 6)
+          .map(wo => {
+            const devTag = wo.simulator ? (wo.simulator.bay_code || wo.simulator.code) : 'General';
+            const sevTag = wo.severity && wo.severity !== 'MINOR' ? ` · ${wo.severity}` : '';
+            return `WO #${wo.id} [${devTag}${sevTag}] ${wo.title}`;
+          })
+          .join('; ') + (filteredWos.length > 6 ? ` (+${filteredWos.length - 6} more)` : '');
+
+    res.json({
+      success: true,
+      data: {
+        simulators_status_summary: statusSummary,
+        open_drs_summary: openFaultsSummary,
+        device_counts: deviceCounts,
+        open_wo_count: filteredWos.length
+      }
+    });
+  } catch (err) { next(err); }
+});
 
 router.get('/handovers', async (req, res, next) => {
   try {
@@ -563,15 +700,23 @@ router.post('/handovers', authorize('admin', 'manager', 'tech'), async (req, res
       return res.status(400).json({ success: false, message: 'from_shift_code and to_shift_code are required.' });
     }
 
+    const statusSummary = String(req.body?.simulators_status_summary || '').trim() || null;
+    const openFaults = String(req.body?.open_drs_summary || '').trim() || null;
+    const pendingActions = String(req.body?.pending_actions || '').trim() || null;
+    const safetyNotes = String(req.body?.safety_loto_notes || '').trim() || null;
+    if (!statusSummary && !openFaults && !pendingActions && !safetyNotes) {
+      return res.status(400).json({ success: false, message: 'Please fill in at least one handover note field.' });
+    }
+
     const created = await ShiftHandover.create({
       shift_date: shiftDate,
       from_shift_code: fromCode,
       to_shift_code: toCode,
       authored_by: req.user.id,
-      simulators_status_summary: String(req.body?.simulators_status_summary || '').trim() || null,
-      open_drs_summary: String(req.body?.open_drs_summary || '').trim() || null,
-      pending_actions: String(req.body?.pending_actions || '').trim() || null,
-      safety_loto_notes: String(req.body?.safety_loto_notes || '').trim() || null
+      simulators_status_summary: statusSummary,
+      open_drs_summary: openFaults,
+      pending_actions: pendingActions,
+      safety_loto_notes: safetyNotes
     });
 
     emitDomainUpdate({ domain: 'shifts', action: 'handover-created', id: created.id, actorId: req.user?.id || null });
@@ -594,6 +739,21 @@ router.patch('/handovers/:id/acknowledge', authorize('admin', 'manager', 'tech')
     emitDomainUpdate({ domain: 'shifts', action: 'handover-acknowledged', id: row.id, actorId: req.user?.id || null });
     const full = await ShiftHandover.findByPk(row.id, { include: HANDOVER_INCLUDE });
     res.json({ success: true, data: full || row });
+  } catch (err) { next(err); }
+});
+
+router.delete('/handovers/:id', authorize('admin', 'manager', 'tech'), validateIdParam, async (req, res, next) => {
+  try {
+    const row = await ShiftHandover.findByPk(req.params.id);
+    if (!row) return res.status(404).json({ success: false, message: 'Handover entry not found' });
+    const roleName = req.user?.role?.name || '';
+    const isPrivileged = roleName === 'admin' || roleName === 'manager';
+    if (!isPrivileged && Number(row.authored_by) !== Number(req.user.id)) {
+      return res.status(403).json({ success: false, message: 'You can only delete your own handover entries.' });
+    }
+    await row.destroy();
+    emitDomainUpdate({ domain: 'shifts', action: 'handover-deleted', id: row.id, actorId: req.user?.id || null });
+    res.json({ success: true, data: { deletedId: row.id } });
   } catch (err) { next(err); }
 });
 

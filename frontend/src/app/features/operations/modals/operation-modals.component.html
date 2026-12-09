@@ -1,10 +1,10 @@
 <!-- ==========================================================================
-     CREATE / EDIT FLIGHT SORTIE MODAL
+     CREATE / EDIT TEST SESSION MODAL
      ========================================================================== -->
 <div class="modal-overlay" *ngIf="showFormModal" (click)="closeFormModal($event)">
   <div class="modal ops-modal-wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header">
-      <h3>{{editingOp ? 'Edit Flight Sortie' : 'Schedule Flight Sortie'}}</h3>
+      <h3>{{editingOp ? 'Edit Test Session' : 'Schedule Test Session'}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showFormModal = false">
         <span class="btn-icon">close</span>
       </button>
@@ -16,56 +16,53 @@
         <span>{{formError}}</span>
       </div>
 
-      <!-- Simulator MEL / Bay Advisory -->
+      <!-- Test Device Advisory -->
       <div class="ops-conflict-banner"
            *ngIf="selectedSimulator && (selectedSimulator.status === 'AOG' || selectedSimulator.status === 'DEGRADED' || selectedSimulator.status === 'MAINTENANCE' || selectedSimulator.limitations_mel)"
            [class.is-severe]="selectedSimulator.status === 'AOG'">
         <span class="mat-i">warning_amber</span>
         <div>
           <strong>{{selectedSimulator.bay_code}} ({{selectedSimulator.code}}) — {{selectedSimulator.status}}</strong>
-          <div *ngIf="selectedSimulator.limitations_mel">MEL: {{selectedSimulator.limitations_mel}}</div>
+          <div *ngIf="selectedSimulator.limitations_mel">Notes: {{selectedSimulator.limitations_mel}}</div>
         </div>
       </div>
 
-      <!-- Live Bay Slot Conflict Detection -->
+      <!-- Live Slot Conflict Detection -->
       <div class="ops-conflict-banner is-severe"
            *ngIf="conflictWarning && (conflictWarning.hasOverlap || (conflictWarning.warnings && conflictWarning.warnings.length > 0))">
         <span class="mat-i">event_busy</span>
         <div>
-          <strong *ngIf="conflictWarning.hasOverlap">Bay Slot Conflict Detected ({{conflictWarning.overlappingSorties.length}} overlapping sortie)</strong>
-          <strong *ngIf="!conflictWarning.hasOverlap">Simulator Bay Advisory</strong>
+          <strong *ngIf="conflictWarning.hasOverlap">Slot Conflict Detected ({{conflictWarning.overlappingSorties.length}} overlapping session)</strong>
+          <strong *ngIf="!conflictWarning.hasOverlap">Test Device Advisory</strong>
           <ul *ngIf="conflictWarning.warnings && conflictWarning.warnings.length > 0">
             <li *ngFor="let w of conflictWarning.warnings">{{w}}</li>
           </ul>
         </div>
       </div>
 
-      <!-- ── TIER 1: Essential Sortie Scheduling Fields ────────────────────── -->
+      <!-- ── TIER 1: Essential Scheduling Fields ────────────────────── -->
       <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Simulator Bay (FSTD)</label>
+          <label class="form-label">Test Device</label>
           <app-dropdown class="form-control"
                         [(ngModel)]="form.simulator_id"
                         (ngModelChange)="checkBayConflict()"
                         [searchable]="true"
-                        [creatable]="auth.canManage"
-                        searchPlaceholder="Search bay code, name, or aircraft…"
-                        createLabel="Create new simulator bay"
-                        createPlaceholder="e.g. BAY-05 · A350 FFS"
-                        (createOption)="quickCreateSimulator($event)"
-                        placeholder="— Select FSTD Bay —">
+                        [creatable]="false"
+                        searchPlaceholder="Search device code or name…"
+                        placeholder="— Select Test Device —">
             <app-dropdown-option [ngValue]="null">— Unassigned —</app-dropdown-option>
             <app-dropdown-option *ngFor="let s of orderedSimulatorsForSortie"
                                  [ngValue]="s.id"
                                  [searchText]="(s.bay_code || '') + ' ' + (s.code || '') + ' ' + (s.name || '') + ' ' + (s.aircraft_type || '')">
-              {{s.bay_code}} · {{s.code}} ({{s.aircraft_type}} · {{simulatorModeOf(s)}})
+              {{s.bay_code}} · {{s.code}} ({{s.name}})
             </app-dropdown-option>
           </app-dropdown>
         </div>
 
         <div class="form-group" *ngIf="showFormField('title')">
-          <label class="form-label">{{fieldLabel('form','title','Sortie Title')}} <span class="ops-opt-tag">(Optional)</span></label>
-          <input class="form-control" [(ngModel)]="form.title" placeholder="Auto-filled from mission or bay if blank">
+          <label class="form-label">{{fieldLabel('form','title','Session Title')}} <span class="ops-opt-tag">(Optional)</span></label>
+          <input class="form-control" [(ngModel)]="form.title" placeholder="Auto-filled if blank">
         </div>
 
         <div class="form-group" *ngIf="showFormField('start_date')">
@@ -182,8 +179,8 @@
               </div>
 
               <div class="form-group">
-                <label class="form-label">Sortie Code (Auto if blank)</label>
-                <input class="form-control ops-num" [(ngModel)]="form.sortie_code" placeholder="e.g. SRT-A320-104">
+                <label class="form-label">Session Code (Auto if blank)</label>
+                <input class="form-control ops-num" [(ngModel)]="form.sortie_code" placeholder="e.g. TP-01-104">
               </div>
 
               <div class="form-group">
@@ -227,7 +224,7 @@
               <div class="form-group" *ngIf="!editingOp">
                 <label class="form-label">Repeat Series (Consecutive Days)</label>
                 <app-dropdown class="form-control" [(ngModel)]="form.repeat_days" ariaLabel="Repeat Series">
-                  <app-dropdown-option [ngValue]="1">Single Day (1 sortie)</app-dropdown-option>
+                  <app-dropdown-option [ngValue]="1">Single Day</app-dropdown-option>
                   <app-dropdown-option [ngValue]="2">2 Consecutive Days</app-dropdown-option>
                   <app-dropdown-option [ngValue]="3">3 Consecutive Days</app-dropdown-option>
                   <app-dropdown-option [ngValue]="4">4 Consecutive Days</app-dropdown-option>
@@ -257,7 +254,7 @@
           </div>
         </div>
 
-        <!-- ── TIER 2 ACCORDION 2: Post-Sortie Outcome & Hours (Edit/Active only) -->
+        <!-- ── TIER 2 ACCORDION 2: Post-Session Outcome & Hours (Edit/Active only) -->
         <div class="ux-accordion-section"
              [class.is-open]="showDebriefSection"
              *ngIf="editingOp || form.status === 'IN_PROGRESS' || form.status === 'COMPLETED'">
@@ -268,8 +265,8 @@
             <span class="ux-acc-left">
               <span class="ux-acc-icon">task_alt</span>
               <span>
-                <span>Post-Sortie Outcome &amp; Flight Hours</span>
-                <span class="ux-acc-sub"> — Training outcome, scheduled vs actual hours &amp; lost minutes</span>
+                <span>Post-Session Outcome &amp; Testing Hours</span>
+                <span class="ux-acc-sub"> — Session outcome, scheduled vs actual hours &amp; lost minutes</span>
               </span>
             </span>
             <span class="ux-acc-right">
@@ -281,7 +278,7 @@
           <div class="ux-accordion-body" *ngIf="showDebriefSection">
             <div class="form-row">
               <div class="form-group">
-                <label class="form-label">Sortie Outcome</label>
+                <label class="form-label">Session Outcome</label>
                 <app-dropdown class="form-control" [(ngModel)]="form.outcome">
                   <app-dropdown-option *ngFor="let o of outcomeOptions" [value]="o.value">{{o.label}}</app-dropdown-option>
                 </app-dropdown>
@@ -291,8 +288,8 @@
                 <label class="form-label">Scheduled / Actual / Lost Min</label>
                 <div class="flex items-center gap-2">
                   <input type="number" step="0.5" min="0" class="form-control ops-num" [(ngModel)]="form.scheduled_hours" placeholder="Sched h" title="Scheduled Hours" />
-                  <input type="number" step="0.5" min="0" class="form-control ops-num" [(ngModel)]="form.actual_flight_hours" placeholder="Actual h" title="Actual Flown Hours" />
-                  <input type="number" min="0" class="form-control ops-num" [(ngModel)]="form.lost_training_minutes" placeholder="Lost min" title="Lost Training Minutes" />
+                  <input type="number" step="0.5" min="0" class="form-control ops-num" [(ngModel)]="form.actual_flight_hours" placeholder="Actual h" title="Actual Hours" />
+                  <input type="number" min="0" class="form-control ops-num" [(ngModel)]="form.lost_training_minutes" placeholder="Lost min" title="Lost Minutes" />
                 </div>
               </div>
             </div>
@@ -304,14 +301,14 @@
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="showFormModal = false">Cancel</button>
       <button type="button" class="btn btn-primary" (click)="saveOperation()" [disabled]="saving">
-        {{saving ? 'Saving…' : (editingOp ? 'Save Changes' : 'Schedule Sortie')}}
+        {{saving ? 'Saving…' : (editingOp ? 'Save Changes' : 'Schedule Session')}}
       </button>
     </div>
   </div>
 </div>
 
 <!-- ==========================================================================
-     SORTIE BRIEF DETAIL MODAL (Simulator Bay + Crew + Snag DR + Log)
+     SESSION DETAIL MODAL
      ========================================================================== -->
 <div class="modal-overlay" *ngIf="detailOp" (click)="closeDetailModal($event)">
   <div class="modal detail-modal ops-detail-modal" role="dialog" aria-modal="true" aria-labelledby="op-detail-title" (click)="$event.stopPropagation()">
@@ -413,7 +410,7 @@
         <div class="ops-snag-panel-head" style="color:#166534">
           <strong>
             <span class="mat-i">task_alt</span>
-            Post-Sortie Debrief &amp; Close
+            Close Session
           </strong>
         </div>
         <div class="form-row">
@@ -469,7 +466,7 @@
         <div class="flex justify-end gap-2">
           <button type="button" class="btn btn-ghost btn-sm" (click)="toggleDebriefForm()">Cancel</button>
           <button type="button" class="btn btn-primary btn-sm" [disabled]="submittingDebrief" (click)="submitDebrief()">
-            {{ submittingDebrief ? 'Closing Sortie…' : 'Confirm Debrief &amp; Close Sortie' }}
+            {{ submittingDebrief ? 'Closing…' : 'Confirm &amp; Close Session' }}
           </button>
         </div>
       </div>
@@ -532,22 +529,22 @@
       <!-- Interactive Mission Log Timeline -->
       <div class="detail-section mt-4">
         <div class="flex items-center justify-between gap-2">
-          <span class="detail-section-title">Sortie Log ({{detailLogs.length}})</span>
+          <span class="detail-section-title">Session Log ({{detailLogs.length}})</span>
           <button type="button"
                   class="btn btn-secondary btn-sm"
                   *ngIf="auth.canWrite && (detailOp.simulator_id || detailOp.simulator?.id)"
                   (click)="toggleSnagForm()">
             <span class="btn-icon">report_problem</span>
-            {{ showSnagForm ? 'Cancel Snag DR' : 'Report Simulator Snag (DR)' }}
+            {{ showSnagForm ? 'Cancel Fault Report' : 'Report Device Fault' }}
           </button>
         </div>
 
-        <!-- 1-Click Report Simulator Snag (DR) -->
+        <!-- 1-Click Report Fault -->
         <div class="ops-snag-panel" *ngIf="auth.canWrite && showSnagForm">
           <div class="ops-snag-panel-head">
             <strong>
               <span class="mat-i">report_problem</span>
-              Report Technical Snag / Discrepancy Report (DR)
+              Report Test Device Fault
             </strong>
           </div>
           <div class="form-row">
@@ -665,14 +662,14 @@
 </div>
 
 <!-- ==========================================================================
-     QUICK SHIFT SESSION MODAL (SHIFTS-mode simulators right from 24h Timeline)
+     QUICK SHIFT SESSION MODAL (Test Devices right from 24h Schedule)
      ========================================================================== -->
 <div class="modal-overlay" *ngIf="showQuickShiftModal && quickShiftSim" (click)="closeQuickShiftModal($event)">
   <div class="modal ops-modal-wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div>
-        <h3>Daily Shift · {{ quickShiftSim.bay_code }} ({{ quickShiftSim.code }})</h3>
-        <div class="ops-subtext ops-num">{{ quickShiftDate }} · {{ quickShiftSim.name }} · All mission &amp; crew fields optional</div>
+        <h3>Test Device Shift · {{ quickShiftSim.bay_code }} ({{ quickShiftSim.code }})</h3>
+        <div class="ops-subtext ops-num">{{ quickShiftDate }} · {{ quickShiftSim.name }} · Optional test program &amp; crew fields</div>
       </div>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showQuickShiftModal = false" title="Close">
         <span class="btn-icon">close</span>
@@ -683,6 +680,22 @@
       <div class="ops-inline-error" *ngIf="quickShiftError">
         <span class="mat-i">error_outline</span>
         <span>{{ quickShiftError }}</span>
+      </div>
+
+      <div class="form-group" *ngIf="quickShiftDeviceOptions.length > 0">
+        <label class="form-label">Test Device</label>
+        <app-dropdown class="form-control"
+                      [(ngModel)]="quickShiftSimId"
+                      (ngModelChange)="onQuickShiftSimChange($event)"
+                      [searchable]="true"
+                      searchPlaceholder="Search Test Place, IOS or Proc. Device…"
+                      ariaLabel="Select Test Device">
+          <app-dropdown-option *ngFor="let dev of quickShiftDeviceOptions"
+                               [ngValue]="dev.id"
+                               [searchText]="(dev.bay_code || '') + ' ' + (dev.code || '') + ' ' + (dev.name || '')">
+            {{ dev.bay_code }} · {{ dev.code }} — {{ dev.name }}
+          </app-dropdown-option>
+        </app-dropdown>
       </div>
 
       <div class="form-row">

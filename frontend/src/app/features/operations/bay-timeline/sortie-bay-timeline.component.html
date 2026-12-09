@@ -5,13 +5,13 @@
     <div class="tl-title-group">
       <div class="tl-badge-icon">view_timeline</div>
       <div>
-        <h3 class="tl-title">24-Hour FSTD Bay Schedule &amp; Slot Allocation</h3>
+        <h3 class="tl-title">24-Hour Test Devices Shift Schedule</h3>
         <p class="tl-sub tl-num">
-          {{ displayDateObj | date:'EEEE, MMM d, y' }} · {{ daySortieCount }} {{ daySortieCount === 1 ? 'sortie' : 'sorties' }}
-          <ng-container *ngIf="dayShiftInUseCount > 0"> · {{ dayShiftInUseCount }} active shift {{ dayShiftInUseCount === 1 ? 'session' : 'sessions' }}</ng-container>
-          <ng-container *ngIf="dayShiftReadyCount > 0"> · {{ dayShiftReadyCount }} ready</ng-container>
-          <ng-container *ngIf="dayMaintCount > 0"> · {{ dayMaintCount }} maint. {{ dayMaintCount === 1 ? 'window' : 'windows' }}</ng-container>
-          across {{ sortedSimulators.length }} stations
+          {{ displayDateObj | date:'EEEE, MMM d, y' }}
+          · Actual {{ totalActualHours }}h / Scheduled {{ totalScheduledHours }}h ({{ totalUtilPct }}%)
+          <ng-container *ngIf="dayShiftInUseCount > 0"> · {{ dayShiftInUseCount }} active</ng-container>
+          <ng-container *ngIf="dayMaintCount > 0"> · {{ dayMaintCount }} maint.</ng-container>
+          · {{ sortedSimulators.length }} devices
         </p>
       </div>
     </div>
@@ -60,13 +60,10 @@
   <!-- Compact Legend Strip -->
   <div class="tl-legend-bar">
     <div class="tl-legend">
-      <span class="leg-item"><span class="leg-dot planned"></span>Planned Sortie</span>
-      <span class="leg-item"><span class="leg-dot live"></span>In Use / Active</span>
+      <span class="leg-item"><span class="leg-dot live"></span>In Use (Testing)</span>
       <span class="leg-item"><span class="leg-dot ready"></span>Shift Ready</span>
-      <span class="leg-item"><span class="leg-dot clean"></span>Clean</span>
-      <span class="leg-item"><span class="leg-dot snag"></span>Snag / DR</span>
+      <span class="leg-item"><span class="leg-dot abort"></span>NA / Offline</span>
       <span class="leg-item"><span class="leg-dot maint"></span>Maintenance</span>
-      <span class="leg-item"><span class="leg-dot abort"></span>NA / Abort</span>
       <span class="leg-item"><span class="leg-dot off"></span>Off-Hours</span>
       <span
         class="leg-item leg-now"
@@ -76,9 +73,9 @@
     </div>
   </div>
 
-  <!-- Empty Simulator Notice -->
+  <!-- Empty Device Notice -->
   <div class="tl-empty" *ngIf="sortedSimulators.length === 0">
-    No Flight Simulators match the current filter. Adjust the filter or register a simulator in Flight Simulators.
+    No Test Devices match the current filter. Adjust the filter or register a device in Test Devices.
   </div>
 
   <!-- Gantt Scroll Container -->
@@ -87,7 +84,7 @@
 
       <!-- Hour Axis Row -->
       <div class="tl-axis-row">
-        <div class="tl-bay-col tl-axis-corner">Simulator / Mode</div>
+        <div class="tl-bay-col tl-axis-corner">Test Device</div>
         <div class="tl-hours-track" [style.grid-template-columns]="'repeat(' + hours.length + ', minmax(46px, 1fr))'">
           <div class="tl-hour-head tl-num" *ngFor="let h of hours">
             {{ hourLabel(h) }}
@@ -102,17 +99,18 @@
         </div>
       </div>
 
-      <!-- Simulator Bay Lanes -->
+      <!-- Test Device Lanes -->
       <div class="tl-lane-row" *ngFor="let sim of sortedSimulators; trackBy: trackBySimId">
-        <div class="tl-bay-col tl-bay-cell" (click)="openSimulator.emit(sim.id)" title="Open Simulator Technical Dossier">
+        <div class="tl-bay-col tl-bay-cell" (click)="openSimulator.emit(sim.id)" title="Open Test Device Overview">
           <div class="bay-top-line">
             <span class="bay-tag tl-num">{{ sim.bay_code }}</span>
             <span
               class="bay-mode-pill"
-              [style.background]="modeMeta(sim).bg"
-              [style.color]="modeMeta(sim).color"
-              [style.border-color]="modeMeta(sim).border">
-              {{ modeMeta(sim).short }}
+              [style.background]="kindBadge(sim).bg"
+              [style.color]="kindBadge(sim).color"
+              [style.border-color]="kindBadge(sim).border"
+              [title]="kindFullLabel(sim)">
+              {{ kindBadge(sim).label }}
             </span>
             <span
               class="bay-st-pill"
@@ -125,8 +123,7 @@
           <div class="bay-util-row tl-num">
             <div class="bay-util-bar">
               <div
-                class="bay-util-fill"
-                [class.is-shifts]="laneMeta(sim.id).mode === 'SHIFTS'"
+                class="bay-util-fill is-shifts"
                 [style.width.%]="laneMeta(sim.id).utilPct">
               </div>
             </div>
@@ -206,62 +203,6 @@
               <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
             </div>
             <div class="bar-title">{{ mb.block.title }}</div>
-          </button>
-
-          <!-- Sortie Bars -->
-          <button
-            type="button"
-            class="tl-sortie-bar"
-            *ngFor="let bar of barsForSim(sim.id); trackBy: trackByBarId"
-            [ngClass]="bar.toneClass"
-            [style.left.%]="bar.leftPct"
-            [style.width.%]="bar.widthPct"
-            [style.top.px]="bar.topPx"
-            (mouseenter)="showSortieHover(bar, $event)"
-            (mouseleave)="clearHover()"
-            (click)="selectSortie.emit(bar.op)">
-            <div class="bar-top">
-              <span class="bar-cont-tag" *ngIf="bar.continuedFromPrev">←</span>
-              <span class="bar-code tl-num">{{ bar.primaryLabel }}</span>
-              <span class="bar-time tl-num">{{ bar.timeRangeLabel }}</span>
-              <span class="bar-cont-tag" *ngIf="bar.continuesNextDay">+1d</span>
-              <span class="bar-snag-ico" *ngIf="bar.hasSnag" title="Technical Snag Recorded">warning</span>
-            </div>
-            <div class="bar-title">{{ bar.secondaryLabel }}</div>
-          </button>
-        </div>
-      </div>
-
-      <!-- Optional Unassigned Row -->
-      <div class="tl-lane-row unassigned-row" *ngIf="unassignedBars.length > 0">
-        <div class="tl-bay-col tl-bay-cell">
-          <div class="bay-top-line">
-            <span class="bay-tag unassigned-tag">UNASSIGNED</span>
-          </div>
-          <div class="bay-aircraft">No Simulator Linked</div>
-        </div>
-
-        <div class="tl-lane-track" [style.min-height.px]="unassignedHeightPx">
-          <div class="tl-cells-grid" [style.grid-template-columns]="'repeat(' + hours.length + ', minmax(46px, 1fr))'">
-            <div class="tl-slot-cell static-cell" *ngFor="let h of hours"></div>
-          </div>
-          <div class="tl-now-line" *ngIf="nowLinePct !== null" [style.left.%]="nowLinePct"></div>
-          <button
-            type="button"
-            class="tl-sortie-bar"
-            *ngFor="let bar of unassignedBars; trackBy: trackByBarId"
-            [ngClass]="bar.toneClass"
-            [style.left.%]="bar.leftPct"
-            [style.width.%]="bar.widthPct"
-            [style.top.px]="bar.topPx"
-            (mouseenter)="showSortieHover(bar, $event)"
-            (mouseleave)="clearHover()"
-            (click)="selectSortie.emit(bar.op)">
-            <div class="bar-top">
-              <span class="bar-code tl-num">{{ bar.primaryLabel }}</span>
-              <span class="bar-time tl-num">{{ bar.timeRangeLabel }}</span>
-            </div>
-            <div class="bar-title">{{ bar.secondaryLabel }}</div>
           </button>
         </div>
       </div>

@@ -308,18 +308,21 @@ test('sanitizeMaintenancePayload normalizes part_number, broken_serial_number, a
   assert.equal(explicit.data.new_serial_number, 'NEW-02');
   assert.equal(explicit.data.currency, 'EUR');
 
-  const usdRes = sanitizeMaintenancePayload({
+  const eurLowerRes = sanitizeMaintenancePayload({
     simulator_id: 2,
-    title: 'USD Spare',
-    description: 'Ordered from US OEM.',
+    title: 'EUR Spare',
+    description: 'Ordered from EU OEM.',
     scheduled_date: '2026-11-26T10:00:00Z',
-    currency: 'usd'
+    currency: 'eur'
   }, { isCreate: true });
-  assert.equal(usdRes.error, undefined);
-  assert.equal(usdRes.data.currency, 'USD');
+  assert.equal(eurLowerRes.error, undefined);
+  assert.equal(eurLowerRes.data.currency, 'EUR');
+
+  const usdCurr = sanitizeMaintenancePayload({ currency: 'USD' }, { isCreate: false });
+  assert.match(usdCurr.error, /Currency must be EUR/i);
 
   const badCurr = sanitizeMaintenancePayload({ currency: 'GBP' }, { isCreate: false });
-  assert.match(badCurr.error, /EUR or USD/i);
+  assert.match(badCurr.error, /Currency must be EUR/i);
 });
 
 test('all backend migrations expose valid positional up(queryInterface, Sequelize) handlers', async () => {

@@ -3,6 +3,7 @@
 // =============================================================================
 const { sequelize, Sequelize } = require('./database');
 const logger = require('./logger');
+const { STANDARD_LEAVE_TYPES } = require('../services/shift-schedule.service');
 
 const MIGRATIONS = [
   {
@@ -975,6 +976,33 @@ const MIGRATIONS = [
         });
       }
     }
+  },
+  {
+    name: '015_test_place_schedule_plans',
+    description: 'Create test_place_daily_plans table for imported Test Place Excel/CSV schedules',
+    up: async (queryInterface, Sequelize) => {
+      await sequelize.query(`
+        CREATE TABLE IF NOT EXISTS test_place_daily_plans (
+          id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+          plan_date          DATE NOT NULL,
+          calendar_week      SMALLINT UNSIGNED NULL,
+          full_test_subjects SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+          jtac_subjects      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+          ffd_subjects       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+          rpa_subjects       SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+          wsop_subjects      SMALLINT UNSIGNED NOT NULL DEFAULT 0,
+          day_status         ENUM('SCHEDULED','NO_TESTING','VACATION','ABSENT','HOLIDAY') NOT NULL DEFAULT 'NO_TESTING',
+          notes              VARCHAR(255) NULL,
+          source_file        VARCHAR(255) NULL,
+          imported_by        INT UNSIGNED NULL,
+          created_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+          updated_at         TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+          UNIQUE KEY uniq_tpdp_date (plan_date),
+          INDEX idx_tpdp_status_date (day_status, plan_date),
+          CONSTRAINT fk_tpdp_user FOREIGN KEY (imported_by) REFERENCES users(id) ON DELETE SET NULL
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+      `);
+    }
   }
 ];
 
@@ -1032,6 +1060,36 @@ async function runMigrations() {
       logger.info('Database schema is already up to date (no pending migrations).');
     } else {
       logger.info(`Successfully applied ${executedCount} migration(s).`);
+    }
+
+    const qi = sequelize.getQueryInterface();
+    const allTables = await qi.showAllTables();
+    const tableNames = Array.isArray(allTables)
+      ? allTables.map((t) => (typeof t === 'string' ? t : t.tableName || Object.values(t)[0]).toLowerCase())
+      : [];
+    if (tableNames.includes('shift_types')) {
+      const [existingRows] = await sequelize.query('SELECT code, name FROM shift_types;');
+      const existingCodes = new Set((existingRows || []).map((r) => String(r.code || '').trim().toUpperCase()));
+      const existingNames = new Set((existingRows || []).map((r) => String(r.name || '').trim().toLowerCase()));
+      for (const item of STANDARD_LEAVE_TYPES) {
+        if (!existingCodes.has(item.code) && !existingNames.has(item.name.toLowerCase())) {
+          await sequelize.query(
+            `INSERT IGNORE INTO shift_types (name, code, start_time, end_time, color, category, description)
+             VALUES (?, ?, ?, ?, ?, ?, ?);`,
+            {
+              replacements: [
+                item.name,
+                item.code,
+                item.start_time,
+                item.end_time,
+                item.color,
+                item.category,
+                item.description,
+              ],
+            }
+          );
+        }
+      }
     }
 
     return { success: true, executedCount };

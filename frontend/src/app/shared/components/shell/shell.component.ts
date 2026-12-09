@@ -34,15 +34,15 @@ const SIDEBAR_STORAGE_KEY = 'smart_sidebar_collapsed';
 
 const PAGE_MAP: Record<string, NavPage> = {
   '/admin':                 { path: '/admin',                 group: 'Administration',    title: 'Admin Settings',       subtitle: 'Platform configuration and user management',      showDateFilter: false },
-  '/dashboard':             { path: '/dashboard',             group: 'Overview',          title: 'Control Room',         subtitle: 'Live simulator bays, sorties & center health',    showDateFilter: true  },
-  '/simulators':            { path: '/simulators',            group: 'Operations',            title: 'Test Environment',     subtitle: 'Daily Test Places, IOS Consoles & Proc. Devices operations', showDateFilter: false },
+  '/dashboard':             { path: '/dashboard',             group: 'Overview',          title: 'Control Room',         subtitle: 'Live Test Devices, shift hours & center health', showDateFilter: true  },
+  '/simulators':            { path: '/simulators',            group: 'Test Lab',            title: 'Test Environment',     subtitle: 'Daily Test Places, IOS Consoles & Proc. Devices shifts', showDateFilter: false },
   '/test-devices':          { path: '/test-devices',          group: 'Maintenance & Stock',   title: 'Test Devices',         subtitle: 'Device registry, scheduling modes, subsystems & dossiers',   showDateFilter: false },
-  '/operations':            { path: '/operations',            group: 'Simulator Center',  title: 'Sorties & Dispatch',   subtitle: '24h bay timeline, sorties & crew dispatch',       showDateFilter: true  },
+  '/operations':            { path: '/operations',            group: 'Test Environment',  title: 'Test Shift Schedule',  subtitle: '24h Test Devices timeline & scheduled vs actual testing hours', showDateFilter: true  },
   '/maintenance/planned':   { path: '/maintenance/planned',   group: 'Engineering',       title: 'Planned Maintenance',  subtitle: 'Recurring preventive calendar',                   showDateFilter: false },
-  '/maintenance':           { path: '/maintenance',           group: 'Engineering',       title: 'Maintenance & QTG',    subtitle: 'Work orders, snags (DR), QTG & assets',           showDateFilter: true  },
-  '/warehouse':             { path: '/warehouse',             group: 'Logistics',         title: 'Warehouse & Spares',   subtitle: 'Aviation LRUs, AOG stock & movements',            showDateFilter: true  },
-  '/shifts':                { path: '/shifts',                group: 'Workforce',         title: 'Shifts & Roster',      subtitle: 'Certified sim engineers & handover log',          showDateFilter: false },
-  '/analytics/operations':  { path: '/analytics/operations',  group: 'Intelligence',      title: 'Sorties Analytics',    subtitle: 'Dispatch reliability, bay utilization & snags',   showDateFilter: true  },
+  '/maintenance':           { path: '/maintenance',           group: 'Engineering',       title: 'Maintenance & Records', subtitle: 'Work orders, component replacements & assets',   showDateFilter: true  },
+  '/warehouse':             { path: '/warehouse',             group: 'Logistics',         title: 'Warehouse & Spares',   subtitle: 'Spare parts, stock levels & movements',           showDateFilter: true  },
+  '/shifts':                { path: '/shifts',                group: 'Workforce',         title: 'Shifts & Roster',      subtitle: 'Technicians, monthly schedule & handover log',    showDateFilter: false },
+  '/analytics/operations':  { path: '/analytics/operations',  group: 'Intelligence',      title: 'Test Devices Analytics', subtitle: 'Scheduled vs actual testing hours & device utilization', showDateFilter: true  },
   '/analytics':             { path: '/analytics',             group: 'Intelligence',      title: 'Analytics & Reports',  subtitle: 'Executive reporting and data visualization',      showDateFilter: true  },
   '/tasks':                 { path: '/tasks',                 group: 'Intelligence',      title: 'Task Manager',         subtitle: 'Engineering tasks and recurring checklists',      showDateFilter: true  },
   '/wiki':                  { path: '/wiki',                  group: 'Knowledge',         title: 'Wiki & Docs',          subtitle: 'SOPs, QTG runbooks & LOTO guides',                showDateFilter: false },
@@ -86,13 +86,16 @@ export class ShellComponent implements OnInit, OnDestroy {
   pickerFrom: Date | null = null;
   pickerTo: Date | null = null;
 
+  dashboardAlertCount = 0;
   simulatorsAlertCount = 0;
+  testEnvActiveCount = 0;
   activeOpsCount = 0;
+  todayShiftsCount = 0;
   pendingMaintCount = 0;
   pendingPlannedMaintCount = 0;
   lowStockCount = 0;
   openTasksCount = 0;
-  utcClock = '';
+  wikiPendingCount = 0;
   localClock = '';
   notifications: Notification[] = [];
   unreadNotifications = 0;
@@ -286,6 +289,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   toggleSidebar(): void {
     if (typeof window !== 'undefined' && window.innerWidth <= 960) {
       this.mobileSidebarOpen = !this.mobileSidebarOpen;
+      this.cdr.markForCheck();
       return;
     }
     this.sidebarCollapsed = !this.sidebarCollapsed;
@@ -294,10 +298,12 @@ export class ShellComponent implements OnInit, OnDestroy {
     } catch {
       // ignore storage failure
     }
+    this.cdr.markForCheck();
   }
 
   closeMobileSidebar(): void {
     this.mobileSidebarOpen = false;
+    this.cdr.markForCheck();
   }
 
   showNavSection(sectionKey: string): boolean {
@@ -453,7 +459,6 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   private updateAviationClocks(): void {
     const now = new Date();
-    this.utcClock = `${String(now.getUTCHours()).padStart(2, '0')}:${String(now.getUTCMinutes()).padStart(2, '0')}`;
     this.localClock = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     this.cdr.markForCheck();
   }
@@ -468,12 +473,16 @@ export class ShellComponent implements OnInit, OnDestroy {
       next: (res) => {
         const d = res?.data;
         if (!d) return;
+        this.dashboardAlertCount = Number(d.dashboard) || 0;
         this.simulatorsAlertCount = Number(d.simulators) || 0;
+        this.testEnvActiveCount = Number(d.testEnvironment) || 0;
         this.activeOpsCount = Number(d.operations) || 0;
+        this.todayShiftsCount = Number(d.shifts) || 0;
         this.pendingMaintCount = Number(d.maintenance) || 0;
         this.pendingPlannedMaintCount = Number(d.plannedMaintenance) || 0;
         this.lowStockCount = Number(d.warehouse) || 0;
         this.openTasksCount = Number(d.tasks) || 0;
+        this.wikiPendingCount = Number(d.wiki) || 0;
         if (d.notifications !== undefined) {
           this.unreadNotifications = Number(d.notifications) || 0;
         }

@@ -28,6 +28,86 @@ const CODE_TO_LEAVE_TYPE = {
   PRM: 'PERSONAL',
 };
 
+const STANDARD_LEAVE_TYPES = Object.freeze([
+  Object.freeze({
+    name: 'Personal Leave',
+    code: 'PRM',
+    start_time: '00:00:00',
+    end_time: '00:00:00',
+    color: '#8B5CF6',
+    category: 'LEAVE',
+    description: 'Personal time off or permit',
+  }),
+  Object.freeze({
+    name: 'Public Holiday',
+    code: 'HOL',
+    start_time: '00:00:00',
+    end_time: '00:00:00',
+    color: '#F59E0B',
+    category: 'LEAVE',
+    description: 'National or company holiday',
+  }),
+  Object.freeze({
+    name: 'Sick Leave',
+    code: 'SCK',
+    start_time: '00:00:00',
+    end_time: '00:00:00',
+    color: '#EF4444',
+    category: 'LEAVE',
+    description: 'Medical or sick leave',
+  }),
+  Object.freeze({
+    name: 'Vacation',
+    code: 'VAC',
+    start_time: '00:00:00',
+    end_time: '00:00:00',
+    color: '#10B981',
+    category: 'LEAVE',
+    description: 'Planned annual vacation',
+  }),
+]);
+
+const STANDARD_LEAVE_CODES = new Set(STANDARD_LEAVE_TYPES.map((t) => t.code));
+const STANDARD_LEAVE_NAMES = new Set(STANDARD_LEAVE_TYPES.map((t) => t.name.toLowerCase()));
+
+function isStandardLeaveType(shiftTypeOrCode) {
+  if (!shiftTypeOrCode) return false;
+  if (typeof shiftTypeOrCode === 'string') {
+    return STANDARD_LEAVE_CODES.has(shiftTypeOrCode.trim().toUpperCase());
+  }
+  const code = String(shiftTypeOrCode.code || '').trim().toUpperCase();
+  const name = String(shiftTypeOrCode.name || '').trim().toLowerCase();
+  const category = String(shiftTypeOrCode.category || 'LEAVE').trim().toUpperCase();
+  if (STANDARD_LEAVE_CODES.has(code)) return true;
+  return category === 'LEAVE' && STANDARD_LEAVE_NAMES.has(name);
+}
+
+async function ensureStandardLeaveTypes(ShiftTypeModel) {
+  if (!ShiftTypeModel) return [];
+  const existing = await ShiftTypeModel.findAll({
+    attributes: ['id', 'code', 'name', 'category'],
+  });
+  const existingCodes = new Set(
+    existing.map((row) => String(row.code || '').trim().toUpperCase())
+  );
+  const existingNames = new Set(
+    existing.map((row) => String(row.name || '').trim().toLowerCase())
+  );
+
+  const missing = STANDARD_LEAVE_TYPES.filter(
+    (item) => !existingCodes.has(item.code) && !existingNames.has(item.name.toLowerCase())
+  );
+
+  if (missing.length === 0) {
+    return [];
+  }
+
+  return ShiftTypeModel.bulkCreate(
+    missing.map((item) => ({ ...item })),
+    { ignoreDuplicates: true }
+  );
+}
+
 const MAX_BULK_DAYS = 62;
 const MIN_REST_HOURS = 11.0;
 
@@ -562,6 +642,8 @@ module.exports = {
   VALID_ENTRY_KINDS,
   VALID_LEAVE_TYPES,
   VALID_SHIFT_TYPE_CATEGORIES,
+  STANDARD_LEAVE_TYPES,
+  STANDARD_LEAVE_CODES,
   MIN_REST_HOURS,
   MAX_BULK_DAYS,
   formatDurationHours,
@@ -570,6 +652,8 @@ module.exports = {
   getShiftInterval,
   calculateDurationHours,
   inferLeaveType,
+  isStandardLeaveType,
+  ensureStandardLeaveTypes,
   resolveEffectiveTiming,
   sanitizeShiftPayload,
   checkLaborLawCompliance,

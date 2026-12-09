@@ -29,6 +29,7 @@ import {
   formatDelta,
   formatDowntimeHours
 } from './analytics-helpers';
+import { DeviceClassFilter } from '../simulators/simulator-helpers';
 
 @Component({
   selector: 'app-analytics',
@@ -52,12 +53,20 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
 
   activeTab: AnalyticsTab = 'overview';
   period: AnalyticsPeriod = 'all';
+  stationKind: DeviceClassFilter = 'ALL';
   loading = true;
   dateLabel = 'All time';
   uiPrefs: UiSectionPreferences | null = null;
   overview: AnalyticsOverview | null = null;
   readonly emptyArr: any[] = [];
   exportMenuParams: Record<string, string | number | boolean | null | undefined> = {};
+
+  readonly deviceClassOptions: Array<{ value: DeviceClassFilter; label: string }> = [
+    { value: 'ALL', label: 'All Devices' },
+    { value: 'TEST_PLACE', label: 'Test Places' },
+    { value: 'IOS_CONSOLE', label: 'IOS Consoles' },
+    { value: 'PROC_DEVICE', label: 'Proc. Devices' }
+  ];
 
   readonly periodOptions: Array<{ value: AnalyticsPeriod; label: string }> = [
     { value: '7d', label: '7D' },
@@ -101,12 +110,17 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
         switchMap(() => {
           this.loading = true;
           this.dateLabel = this.buildScopeLabel();
-          this.exportMenuParams = (this.period === 'all' || this.period === 'custom') ? {} : { period: this.period };
+          const menuParams: Record<string, string | number | boolean | null | undefined> = {};
+          if (this.period !== 'all' && this.period !== 'custom') menuParams['period'] = this.period;
+          if (this.stationKind !== 'ALL') menuParams['station_kind'] = this.stationKind;
+          this.exportMenuParams = menuParams;
           this.cdr.markForCheck();
 
           const apiPeriod = this.period === 'custom' ? 'all' : this.period;
+          const queryParams: Record<string, string> = { period: apiPeriod };
+          if (this.stationKind !== 'ALL') queryParams['station_kind'] = this.stationKind;
           return this.api
-            .get<any>('/analytics/overview', { period: apiPeriod }, this.dateFilter.effectiveRange)
+            .get<any>('/analytics/overview', queryParams, this.dateFilter.effectiveRange)
             .pipe(
               catchError(err => {
                 this.toast.error(err?.error?.message || 'Failed to load analytics overview.');
@@ -148,6 +162,13 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       queryParamsHandling: 'merge',
       replaceUrl: true
     });
+  }
+
+  selectStationKind(kind: DeviceClassFilter): void {
+    if (this.stationKind === kind) return;
+    this.stationKind = kind;
+    this.reload$.next();
+    this.cdr.markForCheck();
   }
 
   selectPeriod(next: AnalyticsPeriod): void {

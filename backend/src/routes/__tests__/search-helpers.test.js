@@ -25,12 +25,16 @@ test('escapeLikePattern escapes LIKE wildcards safely', () => {
 
 test('normalizeNavBadges clamps negatives and invalid values to 0 without mutating input', () => {
   const input = {
+    dashboard: '3',
     simulators: '2',
+    testEnvironment: '6',
     operations: 5.9,
+    shifts: '7',
     maintenance: -3,
     plannedMaintenance: '4',
     warehouse: '12',
     tasks: NaN,
+    wiki: 2.4,
     notifications: undefined
   };
   const snapshot = { ...input };
@@ -38,12 +42,16 @@ test('normalizeNavBadges clamps negatives and invalid values to 0 without mutati
 
   assert.deepEqual(input, snapshot);
   assert.deepEqual(result, {
+    dashboard: 3,
     simulators: 2,
+    testEnvironment: 6,
     operations: 5,
+    shifts: 7,
     maintenance: 0,
     plannedMaintenance: 4,
     warehouse: 12,
     tasks: 0,
+    wiki: 2,
     notifications: 0
   });
 });

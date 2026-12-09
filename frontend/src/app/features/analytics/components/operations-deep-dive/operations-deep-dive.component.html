@@ -1,89 +1,89 @@
 <div class="an-deep-dive">
 
-  <!-- ── 6 Horizontal Operations KPIs ────────────────────────────────────── -->
+  <!-- ── 6 Horizontal Testing Hours & Device Utilization KPIs ─────────────── -->
   <div class="an-kpi-grid">
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #1565C0">
-      <div class="kpi-icon-wrap">rocket_launch</div>
+    <div class="kpi-card an-kpi-card" style="--kpi-color: #5C6BC0">
+      <div class="kpi-icon-wrap">event_available</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value">{{metrics?.totalOperations ?? '—'}}</div>
-        <div class="an-kpi-title">Total Sorties</div>
-        <div class="an-kpi-sub">In active scope</div>
+        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.totalScheduledHours + 'h') : '—'}}</div>
+        <div class="an-kpi-title">Scheduled Testing Hours</div>
+        <div class="an-kpi-sub">Planned shift capacity</div>
       </div>
     </div>
 
     <div class="kpi-card an-kpi-card" style="--kpi-color: #0288D1">
       <div class="kpi-icon-wrap">schedule</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value">{{totalTimeLabel}}</div>
-        <div class="an-kpi-title">Total Mission Time</div>
-        <div class="an-kpi-sub">Cumulative flight/ops hours</div>
-      </div>
-    </div>
-
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #5C6BC0">
-      <div class="kpi-icon-wrap">timer</div>
-      <div class="an-kpi-body">
-        <div class="an-kpi-value">{{metrics ? dur(metrics.avgDuration) : '—'}}</div>
-        <div class="an-kpi-title">Avg Duration</div>
-        <div class="an-kpi-sub">Per timed sortie</div>
+        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.totalActualHours + 'h') : '—'}}</div>
+        <div class="an-kpi-title">Actual Testing Hours</div>
+        <div class="an-kpi-sub">Executed in test shifts</div>
       </div>
     </div>
 
     <div class="kpi-card an-kpi-card" style="--kpi-color: #10B981">
-      <div class="kpi-icon-wrap">check_circle</div>
+      <div class="kpi-icon-wrap">speed</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value">{{metrics ? (metrics.completionRate + '%') : '—'}}</div>
-        <div class="an-kpi-title">Completion Rate</div>
-        <div class="an-kpi-sub">Closed successfully</div>
+        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.utilizationPct + '%') : '—'}}</div>
+        <div class="an-kpi-title">Testing Utilization</div>
+        <div class="an-kpi-sub">Actual vs scheduled</div>
       </div>
     </div>
 
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #D97706">
-      <div class="kpi-icon-wrap">warning</div>
+    <div class="kpi-card an-kpi-card" style="--kpi-color: #1565C0">
+      <div class="kpi-icon-wrap">play_circle</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value">{{metrics?.overdueCount ?? '—'}}</div>
-        <div class="an-kpi-title">Overdue Sorties</div>
-        <div class="an-kpi-sub">{{metrics ? (metrics.overdueRate + '% of scope') : 'Past scheduled end'}}</div>
+        <div class="an-kpi-value an-num">{{testingMetrics?.totalSessions ?? '—'}}</div>
+        <div class="an-kpi-title">Active Shift Sessions</div>
+        <div class="an-kpi-sub">Recorded testing blocks</div>
       </div>
     </div>
 
     <div class="kpi-card an-kpi-card" style="--kpi-color: #7C3AED">
-      <div class="kpi-icon-wrap">speed</div>
+      <div class="kpi-icon-wrap">timer</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value an-range-val">{{rangeSpanLabel}}</div>
-        <div class="an-kpi-title">Duration Span</div>
-        <div class="an-kpi-sub">Shortest to longest</div>
+        <div class="an-kpi-value an-num">{{testingMetrics ? dur(testingMetrics.avgSessionMinutes) : '—'}}</div>
+        <div class="an-kpi-title">Avg Session Duration</div>
+        <div class="an-kpi-sub">Per active test shift</div>
+      </div>
+    </div>
+
+    <div class="kpi-card an-kpi-card" style="--kpi-color: #D97706">
+      <div class="kpi-icon-wrap">build_circle</div>
+      <div class="an-kpi-body">
+        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.totalDowntimeHours + 'h') : '—'}}</div>
+        <div class="an-kpi-title">Maintenance Downtime</div>
+        <div class="an-kpi-sub an-num">{{testingMetrics?.naEventsCount ?? 0}} NA shift events</div>
       </div>
     </div>
   </div>
 
-  <!-- ── Peak & Category Insights ────────────────────────────────────────── -->
+  <!-- ── Peak & Device Class Insights ────────────────────────────────────── -->
   <div class="an-ops-insights">
     <div class="an-insight-card">
-      <div class="an-insight-domain">Most Active Category</div>
-      <div class="an-insight-val">{{insights?.mostActiveType || 'N/A'}}</div>
-      <div class="an-insight-detail">Highest cumulative mission hours</div>
+      <div class="an-insight-domain">Most Active Device Class</div>
+      <div class="an-insight-val">{{testingMetrics?.mostActiveKind || 'Test Places'}}</div>
+      <div class="an-insight-detail">Highest cumulative actual testing hours</div>
     </div>
 
     <div class="an-insight-card tone-ok">
-      <div class="an-insight-domain">Peak Operational Day</div>
-      <div class="an-insight-val">{{insights?.peakDay || 'N/A'}}</div>
-      <div class="an-insight-detail">Highest sortie launch volume</div>
+      <div class="an-insight-domain">Peak Testing Day</div>
+      <div class="an-insight-val an-num">{{testingMetrics?.peakDay || 'N/A'}}</div>
+      <div class="an-insight-detail an-num">{{testingMetrics?.peakDayHours ?? 0}}h actual testing recorded</div>
     </div>
 
-    <div class="an-insight-card">
-      <div class="an-insight-domain">Peak Launch Window</div>
-      <div class="an-insight-val">{{insights?.peakHourFormatted || 'N/A'}}</div>
-      <div class="an-insight-detail">Busiest hourly dispatch slot</div>
+    <div class="an-insight-card" *ngIf="simulatorMetrics.reliability as rel">
+      <div class="an-insight-domain">Fleet MTBF / MTTR</div>
+      <div class="an-insight-val an-num">{{ rel.mtbfHours !== null ? (rel.mtbfHours + 'h') : 'N/A' }} · {{ rel.mttrHours }}h</div>
+      <div class="an-insight-detail">{{ rel.preventiveCount }} Prev · {{ rel.correctiveCount }} Corr work orders</div>
     </div>
   </div>
 
-  <!-- ── Volume & Avg Duration Trend ─────────────────────────────────────── -->
+  <!-- ── Scheduled vs Actual Testing Hours Trend ─────────────────────────── -->
   <div class="card an-card">
     <div class="an-card-head">
       <div>
-        <h3>Operations Volume &amp; Average Duration</h3>
-        <p>Count vs average mission duration by {{granularity}} bucket</p>
+        <h3>Scheduled vs Actual Testing Hours</h3>
+        <p>Planned shift capacity vs executed testing hours by {{granularity}} bucket</p>
       </div>
 
       <div class="an-seg-group" role="group" aria-label="Trend granularity">
@@ -101,27 +101,27 @@
       <canvas #trendCanvas></canvas>
       <div class="an-empty-overlay" *ngIf="!loading && !hasTrendData">
         <span class="mat-i">timeline</span>
-        <span>No operations match the current filter</span>
+        <span>No test shift hours match the current filter</span>
       </div>
     </div>
   </div>
 
-  <!-- ── Category Time & Status Distribution ─────────────────────────────── -->
+  <!-- ── Hours by Device Class & Shift Usage Distribution ─────────────────── -->
   <div class="an-grid-2">
     <div class="card an-card">
       <div class="an-card-head">
         <div>
-          <h3>Time Distribution by Type</h3>
-          <p>Cumulative hours &amp; minutes per operation category</p>
+          <h3>Testing Hours by Device Class</h3>
+          <p>Scheduled vs actual testing hours across Test Places, IOS &amp; Proc. Devices</p>
         </div>
-        <span class="an-badge-pill">Duration</span>
+        <span class="an-badge-pill">Hours</span>
       </div>
 
       <div class="an-canvas-wrap">
         <canvas #timeDistCanvas></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasTimeDistData">
           <span class="mat-i">bar_chart</span>
-          <span>No category durations recorded</span>
+          <span>No device class hours recorded</span>
         </div>
       </div>
     </div>
@@ -129,10 +129,10 @@
     <div class="card an-card">
       <div class="an-card-head">
         <div>
-          <h3>Status Breakdown</h3>
-          <p>Lifecycle distribution in active window</p>
+          <h3>Shift Usage Breakdown</h3>
+          <p>Distribution of In Use, Ready, and NA shift entries</p>
         </div>
-        <span class="an-badge-pill">Lifecycle</span>
+        <span class="an-badge-pill">Status</span>
       </div>
 
       <div class="an-ops-donut-layout">
@@ -140,7 +140,7 @@
           <canvas #statusCanvas></canvas>
           <div class="an-ops-donut-center">
             <div class="an-ops-donut-num an-num">{{statusTotal}}</div>
-            <div class="an-ops-donut-lbl">Total</div>
+            <div class="an-ops-donut-lbl">Entries</div>
           </div>
         </div>
 
@@ -159,73 +159,56 @@
 
         <div class="an-empty-overlay" *ngIf="!loading && !hasStatusData">
           <span class="mat-i">pie_chart_outline</span>
-          <span>No status data available</span>
+          <span>No shift usage data available</span>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ── Reliability Engineering Strip (MTBF / MTTR / Prev vs Corr / MEL) ─── -->
-  <div class="an-ops-insights" *ngIf="simulatorMetrics.reliability as rel">
-    <div class="an-insight-card">
-      <div class="an-insight-domain">Fleet MTBF / MTTR</div>
-      <div class="an-insight-val an-num">{{ rel.mtbfHours !== null ? (rel.mtbfHours + 'h') : 'N/A' }} · {{ rel.mttrHours }}h</div>
-      <div class="an-insight-detail">Mean Time Between Failures / Mean Time To Repair</div>
-    </div>
-
-    <div class="an-insight-card tone-ok">
-      <div class="an-insight-domain">Preventive vs Corrective</div>
-      <div class="an-insight-val an-num">{{ rel.preventiveCount }} Prev · {{ rel.correctiveCount }} Corr</div>
-      <div class="an-insight-detail">{{ rel.aogCount }} AOG fault event(s) in window</div>
-    </div>
-
-    <div class="an-insight-card">
-      <div class="an-insight-domain">TP / IOS Shifts &amp; Active MEL</div>
-      <div class="an-insight-val an-num">{{ simulatorMetrics.totalShiftHours ?? 0 }}h · {{ rel.activeMelCount }} MEL</div>
-      <div class="an-insight-detail">Daily station shift hours · {{ rel.melExpiringSoonCount }} MEL expiring &lt;= 7d</div>
-    </div>
-  </div>
-
-  <!-- ── CAE Simulator Telemetry: Reliability Scorecard, Subsystems & Customers -->
+  <!-- ── Test Devices Utilization Scorecard ──────────────────────────────── -->
   <div class="card an-card" *ngIf="simulatorMetrics.bySimulator.length > 0">
     <div class="an-card-head">
       <div>
-        <h3>Simulator Bay &amp; Station Utilization Scorecard</h3>
-        <p>Per-bay training sorties, Test Place / IOS shift hours, lost minutes &amp; technical dispatch rate</p>
+        <h3>Test Devices Utilization Scorecard</h3>
+        <p>Per-device scheduled vs actual testing hours, sessions, and downtime</p>
       </div>
-      <span class="an-badge-pill">FSTD Fleet</span>
+      <span class="an-badge-pill">Test Fleet</span>
     </div>
 
     <div class="an-sim-table-wrap">
       <table class="data-table an-sim-table">
         <thead>
           <tr>
-            <th>Bay</th>
-            <th>Simulator</th>
-            <th>Aircraft</th>
-            <th>Sorties</th>
-            <th>Sched / Actual Hrs</th>
-            <th>Shift Hrs</th>
-            <th>Lost Min</th>
-            <th>Dispatch Reliability</th>
+            <th>Code</th>
+            <th>Device</th>
+            <th>Class</th>
+            <th>Sessions</th>
+            <th>Scheduled Hrs</th>
+            <th>Actual Testing Hrs</th>
+            <th>Utilization</th>
+            <th>Downtime</th>
           </tr>
         </thead>
         <tbody>
           <tr *ngFor="let row of simulatorMetrics.bySimulator">
             <td><span class="an-bay-badge an-num">{{row.bay_code}}</span></td>
             <td class="an-num font-bold">{{row.simulator_code}}</td>
-            <td>{{row.aircraft_type}}</td>
-            <td class="an-num">{{row.sortie_count}}</td>
-            <td class="an-num">{{row.scheduled_hours}}h / {{row.actual_hours}}h</td>
-            <td class="an-num">{{row.shift_hours ?? 0}}h</td>
-            <td class="an-num" [style.color]="row.lost_minutes > 0 ? '#b91c1c' : '#475569'">{{row.lost_minutes}}m</td>
+            <td>{{stationKindLabel(row.station_kind)}}</td>
+            <td class="an-num">{{row.sessions_count ?? 0}}</td>
+            <td class="an-num">{{row.scheduled_testing_hours ?? 0}}h</td>
+            <td class="an-num font-bold">{{row.actual_testing_hours ?? row.shift_hours ?? 0}}h</td>
             <td>
               <div class="an-rel-cell">
                 <div class="an-rel-track">
-                  <div class="an-rel-fill" [style.width.%]="row.reliability_pct" [style.background]="row.reliability_pct >= 98 ? '#16a34a' : (row.reliability_pct >= 93 ? '#d97706' : '#dc2626')"></div>
+                  <div class="an-rel-fill"
+                       [style.width.%]="row.utilization_pct ?? 0"
+                       [style.background]="(row.utilization_pct ?? 0) >= 60 ? '#0288D1' : ((row.utilization_pct ?? 0) >= 25 ? '#10B981' : '#94A3B8')"></div>
                 </div>
-                <strong class="an-num">{{row.reliability_pct}}%</strong>
+                <strong class="an-num">{{row.utilization_pct ?? 0}}%</strong>
               </div>
+            </td>
+            <td class="an-num" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#b91c1c' : '#475569'">
+              {{row.downtime_hours ?? 0}}h
             </td>
           </tr>
         </tbody>
@@ -233,55 +216,26 @@
     </div>
   </div>
 
-  <div class="an-grid-2" *ngIf="simulatorMetrics.snagsBySubsystem.length > 0 || simulatorMetrics.hoursByCustomer.length > 0">
-    <div class="card an-card">
-      <div class="an-card-head">
-        <div>
-          <h3>Technical Snags by Simulator Subsystem</h3>
-          <p>DR frequency, AOG counts &amp; lost training hours</p>
-        </div>
-        <span class="an-badge-pill">Pareto</span>
+  <!-- ── Maintenance Faults by Subsystem ─────────────────────────────────── -->
+  <div class="card an-card" *ngIf="simulatorMetrics.snagsBySubsystem.length > 0">
+    <div class="an-card-head">
+      <div>
+        <h3>Maintenance Faults by Subsystem</h3>
+        <p>Fault frequency across Test Device subsystems &amp; components</p>
       </div>
-
-      <div class="an-bar-list" *ngIf="simulatorMetrics.snagsBySubsystem.length > 0; else noSubSnags">
-        <div class="an-bar-row" *ngFor="let s of simulatorMetrics.snagsBySubsystem">
-          <div class="an-bar-top">
-            <strong>{{s.subsystem}}</strong>
-            <span class="an-num text-muted">{{s.count}} DRs · {{s.lost_hours}}h lost<ng-container *ngIf="s.aog_count > 0"> · <span style="color:#dc2626">{{s.aog_count}} AOG</span></ng-container></span>
-          </div>
-          <div class="an-bar-track">
-            <div class="an-bar-fill" style="background:#f59e0b" [style.width.%]="(s.count / maxSubSnags) * 100"></div>
-          </div>
-        </div>
-      </div>
-      <ng-template #noSubSnags>
-        <div class="an-empty-sub">No simulator subsystem snags logged.</div>
-      </ng-template>
+      <span class="an-badge-pill">Subsystems</span>
     </div>
 
-    <div class="card an-card">
-      <div class="an-card-head">
-        <div>
-          <h3>Training Hours by Airline / Customer</h3>
-          <p>Scheduled simulator bay hours delivered per operator</p>
+    <div class="an-bar-list">
+      <div class="an-bar-row" *ngFor="let s of simulatorMetrics.snagsBySubsystem">
+        <div class="an-bar-top">
+          <strong>{{s.subsystem}}</strong>
+          <span class="an-num text-muted">{{s.count}} WO(s) · {{s.lost_hours}}h downtime<ng-container *ngIf="s.aog_count > 0"> · <span style="color:#dc2626">{{s.aog_count}} critical</span></ng-container></span>
         </div>
-        <span class="an-badge-pill">Operators</span>
-      </div>
-
-      <div class="an-bar-list" *ngIf="simulatorMetrics.hoursByCustomer.length > 0; else noCustHrs">
-        <div class="an-bar-row" *ngFor="let c of simulatorMetrics.hoursByCustomer">
-          <div class="an-bar-top">
-            <strong>{{c.customer}}</strong>
-            <span class="an-num text-muted">{{c.scheduled_hours}}h · {{c.sorties}} sorties<ng-container *ngIf="c.lost_minutes > 0"> · {{c.lost_minutes}}m lost</ng-container></span>
-          </div>
-          <div class="an-bar-track">
-            <div class="an-bar-fill" style="background:#2563eb" [style.width.%]="(c.scheduled_hours / maxCustomerHours) * 100"></div>
-          </div>
+        <div class="an-bar-track">
+          <div class="an-bar-fill" style="background:#f59e0b" [style.width.%]="(s.count / maxSubSnags) * 100"></div>
         </div>
       </div>
-      <ng-template #noCustHrs>
-        <div class="an-empty-sub">No customer operator hours recorded yet.</div>
-      </ng-template>
     </div>
   </div>
 

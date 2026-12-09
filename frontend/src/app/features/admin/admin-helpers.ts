@@ -8,7 +8,6 @@ export type AdminTab =
   | 'users'
   | 'roles'
   | 'section-access'
-  | 'operation-types'
   | 'shift-types'
   | 'asset-categories'
   | 'item-categories'
@@ -47,7 +46,6 @@ export const ADMIN_NAV_GROUPS: readonly AdminNavGroup[] = [
   {
     title: 'Catalogs & Lookups',
     items: [
-      { id: 'operation-types',     label: 'Operation Types',  icon: 'rocket_launch', countKey: 'operation_types' },
       { id: 'shift-types',         label: 'Shift Types',      icon: 'schedule',      countKey: 'shift_types' },
       { id: 'asset-categories',    label: 'Asset Categories', icon: 'category',      countKey: 'asset_categories' },
       { id: 'item-categories',     label: 'Item Categories',  icon: 'inventory_2',   countKey: 'item_categories' },

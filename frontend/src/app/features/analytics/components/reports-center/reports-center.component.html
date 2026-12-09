@@ -99,6 +99,16 @@
           {{cat === 'ALL' ? 'All Categories' : (cat | titlecase)}}
         </button>
       </div>
+
+      <div class="an-seg-group" role="radiogroup" aria-label="Filter exports by device class">
+        <button *ngFor="let opt of deviceClassOptions"
+                type="button"
+                class="an-seg-btn"
+                [class.active]="dailyOpsStationKind === opt.value"
+                (click)="setDeviceClassFilter(opt.value)">
+          {{opt.label}}
+        </button>
+      </div>
     </div>
   </div>
 
@@ -136,8 +146,8 @@
           <label class="an-scope-lbl">Fleet / Station Dossier</label>
           <div class="an-scope-row">
             <app-dropdown class="form-control an-scope-dd" [(ngModel)]="selectedSimulatorScope" ariaLabel="Simulator scope">
-              <app-dropdown-option [ngValue]="'ALL'">All Fleet ({{simulators.length}} stations)</app-dropdown-option>
-              <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">
+              <app-dropdown-option [ngValue]="'ALL'">All {{dailyOpsStationKind === 'ALL' ? 'Fleet' : (dailyOpsStationKind === 'TEST_PLACE' ? 'Test Places' : (dailyOpsStationKind === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}} ({{scopedSimulators.length}} stations)</app-dropdown-option>
+              <app-dropdown-option *ngFor="let s of scopedSimulators" [ngValue]="s.id">
                 {{s.bay_code || s.code}} · {{s.name}}
               </app-dropdown-option>
             </app-dropdown>

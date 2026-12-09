@@ -95,6 +95,7 @@ test('sanitizeInventoryPayload enforces required fields, optional location, and 
     reorder_point: 4,
     max_stock: 12,
     unit_cost: 150,
+    currency: 'EUR',
     supplier: 'Samsung'
   });
 
@@ -257,10 +258,17 @@ test('sanitizeInventoryPayload validates LRU/RMA, subsystem, serial number, on_o
   const badEta = sanitizeInventoryPayload({ expected_delivery_date: '15/12/2026' }, { isCreate: false });
   assert.match(badEta.error, /YYYY-MM-DD/i);
 
-  const eurRes = sanitizeInventoryPayload({ category_id: 1, sku: 'PSU-POE-01', name: 'PoE PSU', currency: 'usd' }, { isCreate: true });
+  const eurRes = sanitizeInventoryPayload({ category_id: 1, sku: 'PSU-POE-01', name: 'PoE PSU', currency: 'eur' }, { isCreate: true });
   assert.equal(eurRes.error, undefined);
-  assert.equal(eurRes.data.currency, 'USD');
+  assert.equal(eurRes.data.currency, 'EUR');
+
+  const defaultCurrRes = sanitizeInventoryPayload({ category_id: 1, sku: 'PSU-POE-02', name: 'PoE PSU 2' }, { isCreate: true });
+  assert.equal(defaultCurrRes.error, undefined);
+  assert.equal(defaultCurrRes.data.currency, 'EUR');
+
+  const usdCurr = sanitizeInventoryPayload({ currency: 'USD' }, { isCreate: false });
+  assert.match(usdCurr.error, /Currency must be EUR/i);
 
   const badCurr = sanitizeInventoryPayload({ currency: 'GBP' }, { isCreate: false });
-  assert.match(badCurr.error, /EUR or USD/i);
+  assert.match(badCurr.error, /Currency must be EUR/i);
 });

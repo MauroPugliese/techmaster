@@ -22,14 +22,14 @@ export const STATION_KIND_LABELS: Record<SimulatorStationKind, string> = {
   TEST_PLACE: 'Test Place',
   IOS_CONSOLE: 'IOS Console',
   PROC_DEVICE: 'Proc. Device',
-  FFS_BAY: 'FFS Simulator Bay'
+  FFS_BAY: 'Legacy Device'
 };
 
-export const DEFAULT_TEST_PROGRAMS: string[] = ['Full', 'PMT', 'SMT'];
+export const DEFAULT_TEST_PROGRAMS: string[] = ['Full', 'JTAC', 'PMT', 'SMT'];
 
 export const SCHEDULING_MODE_META: Record<SimulatorSchedulingMode, { label: string; short: string; icon: string; bg: string; color: string; border: string }> = {
-  SORTIES: { label: 'Sorties', short: 'SORTIES', icon: 'flight_takeoff', bg: '#EFF6FF', color: '#1D4ED8', border: '#BFDBFE' },
-  SHIFTS:  { label: 'Shifts',  short: 'SHIFTS',  icon: 'schedule',       bg: '#ECFEFF', color: '#0F766E', border: '#A5F3FC' }
+  SORTIES: { label: 'Shifts', short: 'SHIFTS', icon: 'schedule', bg: '#ECFEFF', color: '#0F766E', border: '#A5F3FC' },
+  SHIFTS:  { label: 'Shifts', short: 'SHIFTS', icon: 'schedule', bg: '#ECFEFF', color: '#0F766E', border: '#A5F3FC' }
 };
 
 export function resolveSimulatorSchedulingMode(sim?: Partial<Simulator> | null): SimulatorSchedulingMode {
@@ -108,7 +108,7 @@ export const SIM_CATEGORY_LABELS: Record<SimulatorPlatformCategory, string> = {
 
 export const SIM_STATUS_META: Record<SimulatorStatus, BadgeStyle> = {
   READY:       { label: 'Ready',       bg: '#DCFCE7', color: '#15803D', border: '#86EFAC' },
-  IN_SORTIE:   { label: 'In Sortie',   bg: '#DBEAFE', color: '#1D4ED8', border: '#93C5FD' },
+  IN_SORTIE:   { label: 'In Use',      bg: '#DBEAFE', color: '#1D4ED8', border: '#93C5FD' },
   PRE_FLIGHT:  { label: 'Pre-Flight',  bg: '#E0F2FE', color: '#0369A1', border: '#7DD3FC' },
   DEGRADED:    { label: 'Degraded',    bg: '#FEF3C7', color: '#B45309', border: '#FCD34D' },
   MAINTENANCE: { label: 'Maintenance', bg: '#FFF7ED', color: '#C2410C', border: '#FDBA74' },
@@ -184,4 +184,35 @@ export function formatCertExpiryBadge(cert?: { status: string; daysRemaining: nu
     return { label: `Expires in ${cert.daysRemaining ?? 0}d`, tone: 'warning' };
   }
   return { label: `Valid (${cert.daysRemaining ?? 0}d)`, tone: 'success' };
+}
+
+export type DeviceClassFilter = 'ALL' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE';
+
+export const DEVICE_CLASS_ORDER: Record<string, number> = {
+  TEST_PLACE: 0,
+  IOS_CONSOLE: 1,
+  PROC_DEVICE: 2,
+  FFS_BAY: 3
+};
+
+export function sortByDeviceClass<
+  T extends {
+    station_kind?: string | null;
+    sort_order?: number | null;
+    bay_code?: string | null;
+    code?: string | null;
+    name?: string | null;
+  }
+>(items: readonly T[]): T[] {
+  return [...items].sort((a, b) => {
+    const ka = DEVICE_CLASS_ORDER[a.station_kind || 'TEST_PLACE'] ?? 9;
+    const kb = DEVICE_CLASS_ORDER[b.station_kind || 'TEST_PLACE'] ?? 9;
+    if (ka !== kb) return ka - kb;
+    const sa = Number(a.sort_order ?? 0);
+    const sb = Number(b.sort_order ?? 0);
+    if (sa !== sb) return sa - sb;
+    const ba = String(a.bay_code || a.code || a.name || '');
+    const bb = String(b.bay_code || b.code || b.name || '');
+    return ba.localeCompare(bb, undefined, { numeric: true, sensitivity: 'base' });
+  });
 }

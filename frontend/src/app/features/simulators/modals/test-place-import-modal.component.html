@@ -1,0 +1,293 @@
+<div class="modal-overlay" *ngIf="open" (click)="onBackdropClick($event)">
+  <div class="modal tp-import-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="tp-import-title">
+    <div class="modal-header">
+      <div class="tp-modal-head-info">
+        <h3 id="tp-import-title">Test Place Schedule (Excel / CSV)</h3>
+        <p class="tp-modal-sub">
+          Import German planning sheets (<code>KW</code>, <code>FlgDst</code>, <code>JTAC</code>) and translate them to English Test Place allocations.
+        </p>
+      </div>
+      <button type="button" class="btn btn-ghost btn-icon-only" (click)="close.emit()" title="Close">
+        <span class="btn-icon">close</span>
+      </button>
+    </div>
+
+    <div class="modal-body">
+      <!-- Tabs -->
+      <div class="tp-tabs">
+        <button *ngIf="auth.canWrite"
+                type="button"
+                class="tp-tab-btn"
+                [class.active]="activeTab === 'import'"
+                (click)="setTab('import')">
+          <span class="mat-i">upload_file</span>
+          Import Excel / CSV
+        </button>
+        <button type="button"
+                class="tp-tab-btn"
+                [class.active]="activeTab === 'schedule'"
+                (click)="setTab('schedule')">
+          <span class="mat-i">calendar_month</span>
+          Imported Schedule
+          <span class="tp-tab-count" *ngIf="storedSummary?.active_days">{{storedSummary?.active_days}}</span>
+        </button>
+      </div>
+
+      <!-- TAB 1: IMPORT EXCEL / CSV -->
+      <ng-container *ngIf="activeTab === 'import'">
+        <div class="tp-dropzone"
+             *ngIf="!previewData && !previewLoading"
+             [class.drag-over]="dragOver"
+             (dragover)="onDragOver($event)"
+             (dragleave)="onDragLeave($event)"
+             (drop)="onDrop($event)"
+             (click)="fileInput.click()">
+          <input #fileInput type="file" accept=".xlsx,.csv,.txt" hidden (change)="onFileInputChange($event)">
+          <span class="mat-i tp-drop-ico">table_view</span>
+          <div class="tp-drop-title">Drop your Excel (.xlsx) or CSV (.csv) schedule here</div>
+          <div class="tp-drop-sub">
+            Supports German weekly calendar grids (<strong>KW</strong>, <strong>Montag–Freitag</strong>, <strong>FlgDst</strong> → Full Test, <strong>JTAC</strong> → 2 tests, plus <strong>Urlaub / Abwesend / Keine Testung</strong>).
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="$event.stopPropagation(); fileInput.click()">
+            <span class="btn-icon">folder_open</span>
+            Select File
+          </button>
+        </div>
+
+        <div class="tp-loading" *ngIf="previewLoading">
+          <div class="spinner"></div>
+          <span>Parsing workbook &amp; translating schedule to English…</span>
+        </div>
+
+        <div class="tp-error-banner" *ngIf="importError">
+          <span class="mat-i">error_outline</span>
+          <span>{{importError}}</span>
+        </div>
+
+        <!-- Dry-Run Preview -->
+        <ng-container *ngIf="previewData && !previewLoading">
+          <div class="tp-file-bar">
+            <div class="tp-file-pill">
+              <span class="mat-i">description</span>
+              <strong>{{previewData.filename}}</strong>
+              <span class="text-muted">({{previewData.summary.date_from}} → {{previewData.summary.date_to}})</span>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="resetSelectedFile()">
+              <span class="btn-icon">swap_horiz</span>
+              Change File
+            </button>
+          </div>
+
+          <div class="tp-kpi-grid">
+            <div class="tp-kpi">
+              <span class="tp-kpi-val sim-num">{{previewData.summary.active_days}}</span>
+              <span class="tp-kpi-lbl">Active Test Days</span>
+              <span class="tp-kpi-sub">{{previewData.summary.total_days}} total days parsed</span>
+            </div>
+            <div class="tp-kpi is-full">
+              <span class="tp-kpi-val sim-num">{{previewData.summary.total_full_test_subjects}}</span>
+              <span class="tp-kpi-lbl">Full Test Subjects</span>
+              <span class="tp-kpi-sub">{{previewData.summary.scheduled_full_days}} day(s) · Peak {{previewData.summary.max_full_per_day}}/day</span>
+            </div>
+            <div class="tp-kpi is-jtac">
+              <span class="tp-kpi-val sim-num">{{previewData.summary.total_jtac_subjects}}</span>
+              <span class="tp-kpi-lbl">JTAC (2 Tests)</span>
+              <span class="tp-kpi-sub">{{previewData.summary.scheduled_jtac_days}} day(s) · Peak {{previewData.summary.max_jtac_per_day}}/day</span>
+            </div>
+            <div class="tp-kpi">
+              <span class="tp-kpi-val sim-num">{{previewData.configured_test_places}}</span>
+              <span class="tp-kpi-lbl">Configured Test Places</span>
+              <span class="tp-kpi-sub">Fleet capacity per shift</span>
+            </div>
+          </div>
+
+          <div class="tp-warn-box" *ngIf="previewData.warnings.length > 0">
+            <div class="tp-warn-head">
+              <span class="mat-i">warning_amber</span>
+              <strong>Import Notices ({{previewData.warnings.length}})</strong>
+            </div>
+            <ul>
+              <li *ngFor="let w of previewData.warnings">{{w}}</li>
+            </ul>
+          </div>
+
+          <!-- Options -->
+          <div class="tp-options-row">
+            <label class="tp-check">
+              <input type="checkbox" [(ngModel)]="applyToDailyOps">
+              <span>Sync planned subjects to <strong>Test Places</strong> daily sheet</span>
+            </label>
+            <label class="tp-check" *ngIf="applyToDailyOps">
+              <input type="checkbox" [(ngModel)]="overwriteExisting">
+              <span>Overwrite unlocked shift entries</span>
+            </label>
+            <label class="tp-check">
+              <input type="checkbox" [(ngModel)]="autoFixYearTypos" (ngModelChange)="runDryRunPreview()">
+              <span>Auto-fix year typos</span>
+            </label>
+          </div>
+
+          <!-- Preview Table Filter -->
+          <div class="tp-preview-toolbar">
+            <div class="tp-seg-group">
+              <button type="button" class="tp-seg-btn" [class.active]="previewFilter === 'active'" (click)="previewFilter = 'active'">
+                Active &amp; Notices ({{previewData.summary.active_days}})
+              </button>
+              <button type="button" class="tp-seg-btn" [class.active]="previewFilter === 'all'" (click)="previewFilter = 'all'">
+                All Days ({{previewData.summary.total_days}})
+              </button>
+            </div>
+            <span class="text-xs text-muted">
+              FlgDst → <strong>Full Test</strong> (all tests) · JTAC → <strong>JTAC</strong> (2 tests)
+            </span>
+          </div>
+
+          <div class="table-container tp-table-scroll">
+            <table class="data-table tp-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Day</th>
+                  <th>Week</th>
+                  <th class="text-right">Full Test</th>
+                  <th class="text-right">JTAC (2 Tests)</th>
+                  <th>Status</th>
+                  <th>Summary</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr *ngFor="let row of filteredPreviewEntries; trackBy: trackByDate"
+                    [class.row-corrected]="row.date_corrected">
+                  <td class="sim-num" style="white-space:nowrap">
+                    <strong>{{row.plan_date}}</strong>
+                    <span class="tp-fix-tag" *ngIf="row.date_corrected" [title]="'Corrected from ' + row.original_date">Fixed</span>
+                  </td>
+                  <td>{{row.weekday_en}}</td>
+                  <td class="sim-num">{{row.calendar_week ? ('W' + row.calendar_week) : '—'}}</td>
+                  <td class="text-right sim-num">
+                    <span class="tp-cnt is-full" *ngIf="row.full_test_subjects > 0">{{row.full_test_subjects}}</span>
+                    <span class="text-muted" *ngIf="!row.full_test_subjects">0</span>
+                  </td>
+                  <td class="text-right sim-num">
+                    <span class="tp-cnt is-jtac" *ngIf="row.jtac_subjects > 0">{{row.jtac_subjects}}</span>
+                    <span class="text-muted" *ngIf="!row.jtac_subjects">0</span>
+                  </td>
+                  <td>
+                    <span class="badge"
+                          [style.background]="statusMeta(row.day_status).bg"
+                          [style.color]="statusMeta(row.day_status).color">
+                      {{statusMeta(row.day_status).label}}
+                    </span>
+                  </td>
+                  <td class="text-sm text-muted">{{row.notes || '—'}}</td>
+                </tr>
+                <tr *ngIf="!filteredPreviewEntries.length">
+                  <td colspan="7" class="text-center text-muted" style="padding:20px">
+                    No matching rows for this filter.
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </ng-container>
+      </ng-container>
+
+      <!-- TAB 2: STORED IMPORTED SCHEDULE -->
+      <ng-container *ngIf="activeTab === 'schedule'">
+        <div class="tp-schedule-toolbar">
+          <div class="tp-filter-left">
+            <app-dropdown class="form-control tp-year-dd"
+                          [(ngModel)]="selectedYearFilter"
+                          (ngModelChange)="loadStoredSchedule()">
+              <app-dropdown-option value="">All Years</app-dropdown-option>
+              <app-dropdown-option *ngFor="let y of availableYears" [value]="y + ''">{{y}}</app-dropdown-option>
+            </app-dropdown>
+
+            <label class="tp-check">
+              <input type="checkbox" [(ngModel)]="storedOnlyActive" (ngModelChange)="loadStoredSchedule()">
+              <span>Active &amp; Leave Days Only</span>
+            </label>
+          </div>
+
+          <button *ngIf="auth.canManage && (selectedYearFilter || availableYears.length > 0)"
+                  type="button"
+                  class="btn btn-ghost btn-sm"
+                  style="color:var(--danger)"
+                  [disabled]="clearingYear"
+                  (click)="clearSelectedYear()">
+            <span class="btn-icon">delete_sweep</span>
+            Clear {{selectedYearFilter || availableYears[0]}}
+          </button>
+        </div>
+
+        <div class="tp-loading" *ngIf="scheduleLoading">
+          <div class="spinner"></div>
+          <span>Loading imported schedule…</span>
+        </div>
+
+        <div class="tp-empty" *ngIf="!scheduleLoading && !storedItems.length">
+          <span class="mat-i">event_busy</span>
+          <h4>No schedule entries stored</h4>
+          <p>Switch to <strong>Import Excel / CSV</strong> to upload a Test Place planning sheet.</p>
+        </div>
+
+        <div class="table-container tp-table-scroll" *ngIf="!scheduleLoading && storedItems.length > 0">
+          <table class="data-table tp-table">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Day</th>
+                <th>Week</th>
+                <th class="text-right">Full Test</th>
+                <th class="text-right">JTAC (2 Tests)</th>
+                <th>Status</th>
+                <th class="text-right">Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let row of storedItems; trackBy: trackByDate"
+                  class="row-clickable"
+                  (click)="jumpToDate(row.plan_date)">
+                <td class="sim-num font-bold" style="white-space:nowrap">{{row.plan_date}}</td>
+                <td>{{weekdayEn(row.plan_date, row.weekday_en)}}</td>
+                <td class="sim-num">{{row.calendar_week ? ('W' + row.calendar_week) : '—'}}</td>
+                <td class="text-right sim-num">
+                  <span class="tp-cnt is-full" *ngIf="row.full_test_subjects > 0">{{row.full_test_subjects}}</span>
+                  <span class="text-muted" *ngIf="!row.full_test_subjects">0</span>
+                </td>
+                <td class="text-right sim-num">
+                  <span class="tp-cnt is-jtac" *ngIf="row.jtac_subjects > 0">{{row.jtac_subjects}}</span>
+                  <span class="text-muted" *ngIf="!row.jtac_subjects">0</span>
+                </td>
+                <td>
+                  <span class="badge"
+                        [style.background]="statusMeta(row.day_status).bg"
+                        [style.color]="statusMeta(row.day_status).color">
+                    {{statusMeta(row.day_status).label}}
+                  </span>
+                </td>
+                <td class="text-right">
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="jumpToDate(row.plan_date); $event.stopPropagation()">
+                    Open Day
+                  </button>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </ng-container>
+    </div>
+
+    <div class="modal-footer">
+      <button type="button" class="btn btn-ghost" (click)="close.emit()">Close</button>
+      <button *ngIf="activeTab === 'import' && previewData"
+              type="button"
+              class="btn btn-primary"
+              [disabled]="importing || previewLoading"
+              (click)="confirmImport()">
+        <span class="btn-icon">check_circle</span>
+        {{importing ? 'Importing…' : ('Import ' + previewData.summary.total_days + ' Day(s)')}}
+      </button>
+    </div>
+  </div>
+</div>

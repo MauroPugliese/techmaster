@@ -25,9 +25,11 @@ import { StationMntRecordsModalComponent } from './modals/station-mnt-records-mo
 import { StationDailyOpsComponent } from './daily-ops/station-daily-ops.component';
 import { SimulatorWorkspaceComponent, SimulatorWorkspaceTab } from './workspace/simulator-workspace.component';
 import {
+  DeviceClassFilter,
   SIM_STATUS_META,
   STATION_KIND_LABELS,
-  TEST_DEVICE_STATUS_OPTIONS
+  TEST_DEVICE_STATUS_OPTIONS,
+  sortByDeviceClass
 } from './simulator-helpers';
 
 export interface FleetApiSummary {
@@ -85,6 +87,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   fleetReplacements: FleetReplacedComponentsResponse | null = null;
   showReplacementTracker = false;
   expandedComponentName: string | null = null;
+  replacementSearchQuery = '';
   testPlaceCount = 0;
   iosConsoleCount = 0;
   procDeviceCount = 0;
@@ -238,13 +241,16 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     offlineHours: number;
     replacedParts: number;
   } {
+    const scoped = this.stationKindFilter === 'ALL'
+      ? this.simulators
+      : this.simulators.filter(s => (s.station_kind || 'TEST_PLACE') === this.stationKindFilter);
     let ready = 0;
     let attention = 0;
     let powerOnHours = 0;
     let testingHours = 0;
     let offlineHours = 0;
     let replacedParts = 0;
-    for (const s of this.simulators) {
+    for (const s of scoped) {
       if (['READY', 'IN_SORTIE', 'PRE_FLIGHT'].includes(s.status)) ready += 1;
       else attention += 1;
       powerOnHours += Number(s.hours_summary?.effective_power_on_hours) || 0;
@@ -253,7 +259,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
       replacedParts += Number(s.replaced_components_count) || 0;
     }
     return {
-      total: this.simulators.length,
+      total: scoped.length,
       ready,
       attention,
       powerOnHours: Math.round(powerOnHours * 10) / 10,
@@ -293,10 +299,11 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
       this.cdr.markForCheck();
     }
 
+    const repParams = this.stationKindFilter !== 'ALL' ? { station_kind: this.stationKindFilter } : {};
     forkJoin({
       list: this.api.get<any>('/simulators').pipe(catchError(() => of({ __error: true, data: [] }))),
       sum: this.api.get<any>('/simulators/summary').pipe(catchError(() => of({ __error: true, data: null }))),
-      reps: this.api.get<any>('/simulators/replaced-components/summary').pipe(catchError(() => of({ data: null })))
+      reps: this.api.get<any>('/simulators/replaced-components/summary', repParams).pipe(catchError(() => of({ data: null })))
     }).pipe(takeUntil(this.destroy$)).subscribe({
       next: ({ list, sum, reps }) => {
         if (seq !== this.loadSeq) return;
@@ -305,7 +312,8 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
           this.toast.error('Failed to load Test Devices.');
         } else {
           this.loadError = false;
-          this.simulators = (list?.data || []).filter((s: Simulator) => (s.station_kind || 'FFS_BAY') !== 'FFS_BAY');
+          const nonFfs = (list?.data || []).filter((s: Simulator) => (s.station_kind || 'FFS_BAY') !== 'FFS_BAY');
+          this.simulators = sortByDeviceClass(nonFfs);
         }
         if (sum?.data) {
           this.summary = sum.data;
@@ -334,6 +342,21 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
 
   toggleExpandedComponent(name: string): void {
     this.expandedComponentName = this.expandedComponentName === name ? null : name;
+  }
+
+  get filteredFleetReplacements() {
+    const items = this.fleetReplacements?.items || [];
+    const q = this.replacementSearchQuery.trim().toLowerCase();
+    if (!q) return items;
+    return items.filter(it =>
+      String(it.component_name || '').toLowerCase().includes(q) ||
+      String(it.subsystem_code || '').toLowerCase().includes(q)
+    );
+  }
+
+  fleetRolloutPct(replaced: number, total: number): number {
+    const denom = Math.max(1, Number(total) || 1);
+    return Math.min(100, Math.round(((Number(replaced) || 0) / denom) * 100));
   }
 
   powerScheduleLabel(sim: Simulator): string {
@@ -365,9 +388,33 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     }
   }
 
+  loadFleetReplacements(): void {
+    const repParams = this.stationKindFilter !== 'ALL' ? { station_kind: this.stationKindFilter } : {};
+    this.api.get<any>('/simulators/replaced-components/summary', repParams)
+      .pipe(takeUntil(this.destroy$))
+      .subscribe({
+        next: (res) => {
+          if (res?.data) {
+            this.fleetReplacements = res.data;
+            if (!res.data.items?.some((it: any) => it.component_name === this.expandedComponentName)) {
+              this.expandedComponentName = res.data.items?.[0]?.component_name || null;
+            }
+            this.cdr.markForCheck();
+          }
+        }
+      });
+  }
+
+  setStationKindFilter(kind: DeviceClassFilter): void {
+    if (this.stationKindFilter === kind) return;
+    this.stationKindFilter = kind;
+    this.applyFilters();
+    this.loadFleetReplacements();
+  }
+
   applyFilters(): void {
     const q = this.searchQuery.trim().toLowerCase();
-    this.filtered = this.simulators.filter((sim) => {
+    const list = this.simulators.filter((sim) => {
       const kind = sim.station_kind || 'TEST_PLACE';
       if (kind === 'FFS_BAY') return false;
       if (this.stationKindFilter !== 'ALL' && kind !== this.stationKindFilter) {
@@ -397,6 +444,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
 
       return true;
     });
+    this.filtered = sortByDeviceClass(list);
     this.syncFleetExportParams();
     this.cdr.markForCheck();
   }
@@ -411,6 +459,7 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     this.stationKindFilter = 'ALL';
     this.statusFilter = 'ALL';
     this.applyFilters();
+    this.loadFleetReplacements();
   }
 
   openCreateModal(kind?: SimulatorStationKind): void {
@@ -518,8 +567,8 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   async deleteSimulator(sim: Simulator, event?: Event): Promise<void> {
     event?.stopPropagation();
     const ok = await this.confirm.confirm(
-      `Remove "${sim.code} (${sim.name})" from the training center fleet? Existing sorties will retain historical bay references as null.`,
-      'Delete Simulator / Station',
+      `Remove "${sim.code} (${sim.name})" from the Test Devices registry? Historical shift and maintenance records will be preserved.`,
+      'Delete Test Device',
       true
     );
     if (!ok) return;

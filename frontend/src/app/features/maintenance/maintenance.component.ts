@@ -25,6 +25,7 @@ import { MaintenanceWorkOrdersComponent } from './work-orders/maintenance-work-o
 import { MaintenanceAssetsComponent } from './assets/maintenance-assets.component';
 import { MaintenanceQtgComponent } from './qtg/maintenance-qtg.component';
 import { MaintenanceModalsComponent } from './modals/maintenance-modals.component';
+import { sortByDeviceClass } from '../simulators/simulator-helpers';
 
 export type MaintenanceTab = 'work-orders' | 'assets' | 'qtg';
 
@@ -193,7 +194,11 @@ export class MaintenanceComponent implements OnInit, OnDestroy {
 
   loadReferenceData(): void {
     this.api.get<any>('/simulators').pipe(takeUntil(this.destroy$)).subscribe({
-      next: r => { this.simulators = r?.data || []; this.cdr.markForCheck(); }
+      next: r => {
+        const nonFfs = (r?.data || []).filter((s: Simulator) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY');
+        this.simulators = sortByDeviceClass(nonFfs);
+        this.cdr.markForCheck();
+      }
     });
     this.api.get<any>('/maintenance/assets').pipe(takeUntil(this.destroy$)).subscribe({
       next: r => { this.assets = r?.data || []; this.cdr.markForCheck(); }

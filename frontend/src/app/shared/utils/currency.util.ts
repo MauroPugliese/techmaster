@@ -1,5 +1,5 @@
 // =============================================================================
-// currency.util.ts — Global & Per-Record EUR / USD Currency Helper
+// currency.util.ts — Global & Per-Record Euro Currency Helper
 // =============================================================================
 import { BehaviorSubject } from 'rxjs';
 
@@ -9,8 +9,9 @@ const STORAGE_KEY = 'smart_currency';
 
 function loadInitialCurrency(): CurrencyCode {
   try {
-    const raw = typeof localStorage !== 'undefined' ? localStorage.getItem(STORAGE_KEY) : null;
-    if (raw && raw.trim().toUpperCase() === 'USD') return 'USD';
+    if (typeof localStorage !== 'undefined') {
+      localStorage.setItem(STORAGE_KEY, 'EUR');
+    }
   } catch {
     // Ignore storage restriction
   }
@@ -22,33 +23,29 @@ const currencySubject = new BehaviorSubject<CurrencyCode>(loadInitialCurrency())
 /** Observable stream emitting whenever global display currency changes. */
 export const currencyChanges$ = currencySubject.asObservable();
 
-export function normalizeCurrency(raw?: string | null, fallback?: CurrencyCode): CurrencyCode {
-  const up = String(raw || '').trim().toUpperCase();
-  if (up === 'USD') return 'USD';
-  if (up === 'EUR') return 'EUR';
-  return fallback || currencySubject.value || 'EUR';
+export function normalizeCurrency(_raw?: string | null, _fallback?: CurrencyCode): CurrencyCode {
+  return 'EUR';
 }
 
 export function getPreferredCurrency(): CurrencyCode {
-  return currencySubject.value;
+  return 'EUR';
 }
 
-export function setPreferredCurrency(code: CurrencyCode): void {
-  const normalized = normalizeCurrency(code, 'EUR');
+export function setPreferredCurrency(_code: CurrencyCode): void {
   try {
     if (typeof localStorage !== 'undefined') {
-      localStorage.setItem(STORAGE_KEY, normalized);
+      localStorage.setItem(STORAGE_KEY, 'EUR');
     }
   } catch {
     // Ignore storage failure
   }
-  if (currencySubject.value !== normalized) {
-    currencySubject.next(normalized);
+  if (currencySubject.value !== 'EUR') {
+    currencySubject.next('EUR');
   }
 }
 
-export function currencySymbol(code?: CurrencyCode | string | null): '€' | '$' {
-  return normalizeCurrency(code) === 'USD' ? '$' : '€';
+export function currencySymbol(_code?: CurrencyCode | string | null): '€' {
+  return '€';
 }
 
 export function formatCurrencyAmount(

@@ -23,7 +23,6 @@ import {
 } from '../admin-helpers';
 
 export type CatalogTab =
-  | 'operation-types'
   | 'shift-types'
   | 'asset-categories'
   | 'item-categories'
@@ -43,7 +42,7 @@ export class AdminCatalogsComponent implements OnChanges, OnDestroy {
   private loadSeq = 0;
   Math = Math;
 
-  @Input() activeTab: CatalogTab = 'operation-types';
+  @Input() activeTab: CatalogTab = 'shift-types';
   @Input() tabLabel = 'Catalogs';
 
   @Output() catalogChanged = new EventEmitter<void>();
@@ -211,8 +210,6 @@ export class AdminCatalogsComponent implements OnChanges, OnDestroy {
 
   private defaultForm(tab: CatalogTab): any {
     switch (tab) {
-      case 'operation-types':
-        return { name: '', color: '#1565C0', icon: 'rocket_launch', description: '' };
       case 'shift-types':
         return { name: '', code: '', category: 'WORK', start_time: '08:00', end_time: '16:00', color: '#1565C0', description: '' };
       case 'asset-categories':
@@ -243,7 +240,21 @@ export class AdminCatalogsComponent implements OnChanges, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  private readonly standardLeaveCodes = new Set(['PRM', 'HOL', 'SCK', 'VAC']);
+
+  isStandardShiftType(item: any): boolean {
+    if (this.activeTab !== 'shift-types' || !item) return false;
+    if (item.is_standard) return true;
+    const code = String(item.code || '').trim().toUpperCase();
+    return this.standardLeaveCodes.has(code);
+  }
+
+  get isEditingStandardShiftType(): boolean {
+    return this.isStandardShiftType(this.editingItem);
+  }
+
   onShiftCategoryChange(category: 'WORK' | 'LEAVE'): void {
+    if (this.isEditingStandardShiftType) return;
     this.itemForm = { ...this.itemForm, category };
     if (category === 'LEAVE') {
       this.itemForm.start_time = '00:00';
@@ -322,6 +333,10 @@ export class AdminCatalogsComponent implements OnChanges, OnDestroy {
   }
 
   async deleteItem(item: any): Promise<void> {
+    if (this.isStandardShiftType(item)) {
+      this.toast.warning(`"${item.name}" is a standard leave type and cannot be deleted.`);
+      return;
+    }
     if ((item.used_count || 0) > 0) {
       this.toast.warning(`Cannot delete "${item.name}" while referenced by ${item.used_count} record(s).`);
       return;

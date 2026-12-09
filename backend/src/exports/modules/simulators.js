@@ -99,9 +99,9 @@ module.exports = {
   key: 'simulators',
   docCode: 'CAE-SIM-13',
   theme: 'simulators',
-  title: 'Flight Simulator Fleet & Qualification Dossier',
-  subtitle: 'Bay availability, dispatch reliability, FSTD qualification, QTG status & subsystem health',
-  category: 'SIMULATOR FLEET',
+  title: 'Test Devices Fleet & Status Dossier',
+  subtitle: 'Test Places, IOS Consoles & Proc. Devices availability, subsystem health & maintenance history',
+  category: 'TEST DEVICES',
   orientation: 'portrait',
 
   async build(req = { query: {} }) {
@@ -113,8 +113,7 @@ module.exports = {
     const modeParam = String(req?.query?.scheduling_mode || '').trim().toUpperCase();
     const searchParam = String(req?.query?.search || '').trim();
 
-    const simWhere = {};
-    if (filterKind) simWhere.station_kind = filterKind;
+    const simWhere = filterKind ? { station_kind: filterKind } : { station_kind: { [Op.ne]: 'FFS_BAY' } };
     if (categoryParam && categoryParam !== 'ALL') simWhere.platform_category = categoryParam;
     if (modeParam === 'SORTIES' || modeParam === 'SHIFTS') simWhere.scheduling_mode = modeParam;
     if (statusParam === 'READY_GROUP') {
@@ -156,7 +155,7 @@ module.exports = {
       logWhere.log_date = todayStr;
     }
 
-    const [sims, sorties, maint, qtg, subs, todayLogs] = await Promise.all([
+    const [simsRaw, sorties, maint, qtg, subs, todayLogs] = await Promise.all([
       Simulator.findAll({ where: simWhere, order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']] }),
       Operation.findAll({
         where: sortieWhere,
@@ -181,6 +180,17 @@ module.exports = {
         limit: 500
       })
     ]);
+
+    const KIND_RANK = { TEST_PLACE: 0, IOS_CONSOLE: 1, PROC_DEVICE: 2, FFS_BAY: 3 };
+    const sims = [...simsRaw].sort((a, b) => {
+      const ka = KIND_RANK[a.station_kind || 'TEST_PLACE'] ?? 9;
+      const kb = KIND_RANK[b.station_kind || 'TEST_PLACE'] ?? 9;
+      if (ka !== kb) return ka - kb;
+      const sa = Number(a.sort_order ?? 0);
+      const sb = Number(b.sort_order ?? 0);
+      if (sa !== sb) return sa - sb;
+      return String(a.bay_code || a.code || '').localeCompare(String(b.bay_code || b.code || ''), undefined, { numeric: true });
+    });
 
     const groupBySimId = (rows) => {
       const map = new Map();
@@ -657,7 +667,7 @@ module.exports = {
               { label: 'Preventive / Corrective', value: `${reliability.preventiveCount} / ${reliability.correctiveCount}`, rawValue: plainMaint.length, sublabel: `${plainMaint.length} MNT records (${scopeTag})`, tone: reliability.correctiveCount > reliability.preventiveCount ? 'warning' : 'success' },
               { label: 'Period Downtime', value: fmtHours(totalDowntimeYear), rawValue: Number(totalDowntimeYear.toFixed(1)), numFmt: '#,##0.0" h"', sublabel: `MTTR: ${reliability.mttrHours} h`, tone: totalDowntimeYear > 20 ? 'danger' : 'info' },
               { label: 'MTBF', value: reliability.mtbfHours != null ? `${reliability.mtbfHours} h` : 'N/A', rawValue: reliability.mtbfHours || 0, sublabel: `${totalOpHoursYear} h logged`, tone: 'primary' },
-              { label: 'MNT Spend', value: fmtMoney(totalCostYear), rawValue: Number(totalCostYear.toFixed(2)), numFmt: '$#,##0.00', sublabel: `${stockConsumed.length} spare movements`, tone: 'info' },
+              { label: 'MNT Spend', value: fmtMoney(totalCostYear), rawValue: Number(totalCostYear.toFixed(2)), numFmt: '€#,##0.00', sublabel: `${stockConsumed.length} spare movements`, tone: 'info' },
               { label: 'Dispatch Reliability', value: fmtPercent(telemetry.dispatchReliabilityPct, 1), rawValue: telemetry.dispatchReliabilityPct, sublabel: `${openSnags.length} open work orders`, tone: telemetry.dispatchReliabilityPct >= 95 ? 'success' : 'warning' }
             ]
           },
@@ -750,7 +760,7 @@ module.exports = {
               { key: 'new_sn', header: 'New S/N', type: 'mono', width: 78, printHidden: true },
               { key: 'parts', header: 'Parts Used', type: 'text', width: 76 },
               { key: 'downtime', header: 'Down (h)', type: 'number', decimals: 1, width: 44, align: 'right', total: 'sum' },
-              { key: 'cost', header: 'Cost ($)', type: 'currency', width: 58, align: 'right', total: 'sum' },
+              { key: 'cost', header: 'Cost (€)', type: 'currency', width: 58, align: 'right', total: 'sum' },
               { key: 'status', header: 'Status', type: 'badge', width: 60, align: 'center' },
               { key: 'technician', header: 'Engineer', type: 'text', width: 85, printHidden: true }
             ],

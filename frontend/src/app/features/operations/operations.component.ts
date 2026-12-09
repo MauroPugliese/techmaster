@@ -36,6 +36,7 @@ import {
   SimulatorStationKind,
   SimulatorStatus,
   SortieOutcome,
+  TimelineHoursSummary,
   TimelineMaintenanceBlock,
   TimelineShiftBlock,
   User
@@ -46,10 +47,13 @@ import { OperationModalsComponent } from './modals/operation-modals.component';
 import { SortieBayTimelineComponent } from './bay-timeline/sortie-bay-timeline.component';
 import { StationMntRecordsModalComponent } from '../simulators/modals/station-mnt-records-modal.component';
 import {
-  SCHEDULING_MODE_META,
+  DEVICE_CLASS_ORDER,
   SHIFT_USAGE_STATUS_META,
   SIM_STATUS_META,
-  resolveSimulatorSchedulingMode
+  STATION_KIND_LABELS,
+  formatMinutesHhMm,
+  resolveSimulatorSchedulingMode,
+  sortByDeviceClass
 } from '../simulators/simulator-helpers';
 import {
   SORTIE_OUTCOME_META,
@@ -91,6 +95,8 @@ export class OperationsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private search$ = new Subject<string>();
   private actionHandled = false;
+  private pendingNewAction = false;
+  private pendingNewSimId: number | undefined;
   private opsReqSeq = 0;
   private timelineReqSeq = 0;
   private readonly emptyOps: Operation[] = [];
@@ -103,6 +109,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
   timelineMaintenanceBlocks: TimelineMaintenanceBlock[] = [];
   timelineShiftStatuses: Record<number, ShiftUsageStatus> = {};
   timelineShiftsByKind: Record<string, Array<{ id: number; shift_number: number; shift_name: string }>> = {};
+  hoursSummary: TimelineHoursSummary | null = null;
   simulators: Simulator[] = [];
   opTypes: OperationType[] = [];
   staffUsers: Partial<User>[] = [];
@@ -115,10 +122,10 @@ export class OperationsComponent implements OnInit, OnDestroy {
   page = 1;
   pageSize = 20;
   readonly pageSizeOptions = [10, 20, 50, 100];
-  viewMode: 'timeline' | 'table' | 'cards' | 'board' = 'timeline';
+  viewMode: 'timeline' | 'log' = 'timeline';
   timelineDate = SortieBayTimelineComponent.todayIso();
   showFleetDeck = false;
-  deckKindFilter: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' | 'ALL' = 'ALL';
+  deckKindFilter: 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' | 'ALL' = 'ALL';
   deckModeFilter: 'ALL' | SimulatorSchedulingMode = 'ALL';
   deckSimulators: Simulator[] = [];
   ffsBayCount = 0;
@@ -182,11 +189,6 @@ export class OperationsComponent implements OnInit, OnDestroy {
       this.applyQueryParams(qp, true);
     });
 
-    this.uiCustomization.load('operations').pipe(takeUntil(this.destroy$)).subscribe(p => {
-      this.uiPrefs = p;
-      this.cdr.markForCheck();
-    });
-
     this.api.get<any>('/operations/types').pipe(takeUntil(this.destroy$)).subscribe({
       next: res => { this.opTypes = res?.data || []; this.cdr.markForCheck(); }
     });
@@ -239,8 +241,15 @@ export class OperationsComponent implements OnInit, OnDestroy {
   loadSimulators(): void {
     this.api.get<any>('/simulators').pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
-        this.simulators = res?.data || [];
+        const nonFfs = (res?.data || []).filter((s: Simulator) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY');
+        this.simulators = sortByDeviceClass(nonFfs);
         this.recomputeDeckSimulators();
+        if (this.pendingNewAction && this.simulators.length > 0) {
+          this.pendingNewAction = false;
+          const simId = this.pendingNewSimId;
+          this.pendingNewSimId = undefined;
+          this.openQuickShiftEntry(simId);
+        }
         this.cdr.markForCheck();
       }
     });
@@ -261,8 +270,12 @@ export class OperationsComponent implements OnInit, OnDestroy {
   }
 
   loadTimelineShiftBlocks(): void {
+    const params: Record<string, string> = { date: this.timelineDate };
+    if (this.deckKindFilter !== 'ALL') {
+      params['station_kind'] = this.deckKindFilter;
+    }
     this.api
-      .get<any>('/simulators/daily-sheet/timeline', { date: this.timelineDate })
+      .get<any>('/simulators/daily-sheet/timeline', params)
       .pipe(takeUntil(this.destroy$))
       .subscribe({
         next: res => {
@@ -271,14 +284,13 @@ export class OperationsComponent implements OnInit, OnDestroy {
           this.timelineMaintenanceBlocks = data?.maintenanceBlocks || [];
           this.timelineShiftStatuses = data?.statusBySimulator || {};
           this.timelineShiftsByKind = data?.shiftsByKind || {};
+          this.hoursSummary = data?.hoursSummary || null;
           if (data?.operatingHours?.TEST_PLACE) {
             this.todayPlantLog = data.operatingHours.TEST_PLACE;
           } else if (data?.operatingHours?.IOS_CONSOLE) {
             this.todayPlantLog = data.operatingHours.IOS_CONSOLE;
           } else if (data?.operatingHours?.PROC_DEVICE) {
             this.todayPlantLog = data.operatingHours.PROC_DEVICE;
-          } else if (data?.operatingHours?.FFS_BAY) {
-            this.todayPlantLog = data.operatingHours.FFS_BAY;
           }
           this.cdr.markForCheck();
         }
@@ -335,11 +347,24 @@ export class OperationsComponent implements OnInit, OnDestroy {
     return this.simStatusMeta(sim.status).label;
   }
 
-  setDeckKindFilter(kind: 'FFS_BAY' | 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' | 'ALL'): void {
+  setDeckKindFilter(kind: 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' | 'ALL'): void {
     if (this.deckKindFilter === kind) return;
     this.deckKindFilter = kind;
+    if (kind !== 'ALL' && this.simulatorFilter !== '') {
+      const selected = this.simulators.find(s => Number(s.id) === Number(this.simulatorFilter));
+      if (!selected || (selected.station_kind || 'TEST_PLACE') !== kind) {
+        this.simulatorFilter = '';
+      }
+    }
     this.recomputeDeckSimulators();
+    this.syncExportParams();
+    this.loadTimelineShiftBlocks();
     this.cdr.markForCheck();
+  }
+
+  get kindScopedSimulators(): Simulator[] {
+    if (this.deckKindFilter === 'ALL') return this.simulators;
+    return this.simulators.filter(s => (s.station_kind || 'TEST_PLACE') === this.deckKindFilter);
   }
 
   setDeckModeFilter(mode: 'ALL' | SimulatorSchedulingMode): void {
@@ -350,38 +375,35 @@ export class OperationsComponent implements OnInit, OnDestroy {
   }
 
   simModeMeta(sim: Simulator) {
-    return SCHEDULING_MODE_META[resolveSimulatorSchedulingMode(sim)];
+    const k = sim.station_kind || 'TEST_PLACE';
+    if (k === 'IOS_CONSOLE') return { label: 'IOS Console', short: 'IOS', bg: '#ECFEFF', color: '#0E7490' };
+    if (k === 'PROC_DEVICE') return { label: 'Proc. Device', short: 'PD', bg: '#F5F3FF', color: '#6D28D9' };
+    return { label: 'Test Place', short: 'TP', bg: '#EFF6FF', color: '#1D4ED8' };
   }
 
   private recomputeDeckSimulators(): void {
-    let ffs = 0;
     let tp = 0;
     let ios = 0;
     let pd = 0;
-    let sortiesCnt = 0;
-    let shiftsCnt = 0;
     for (const s of this.simulators) {
-      const k = s.station_kind || 'FFS_BAY';
+      const k = s.station_kind || 'TEST_PLACE';
       if (k === 'TEST_PLACE') tp += 1;
       else if (k === 'IOS_CONSOLE') ios += 1;
       else if (k === 'PROC_DEVICE') pd += 1;
-      else ffs += 1;
-
-      if (resolveSimulatorSchedulingMode(s) === 'SHIFTS') shiftsCnt += 1;
-      else sortiesCnt += 1;
     }
-    this.ffsBayCount = ffs;
+    this.ffsBayCount = 0;
     this.testPlaceCount = tp;
     this.iosConsoleCount = ios;
     this.procDeviceCount = pd;
-    this.sortiesModeCount = sortiesCnt;
-    this.shiftsModeCount = shiftsCnt;
+    this.sortiesModeCount = 0;
+    this.shiftsModeCount = this.simulators.length;
 
+    const selectedSimId = this.simulatorFilter !== '' ? Number(this.simulatorFilter) : null;
     this.deckSimulators = this.simulators.filter(s => {
-      if (this.deckKindFilter !== 'ALL' && (s.station_kind || 'FFS_BAY') !== this.deckKindFilter) {
+      if (selectedSimId && Number(s.id) !== selectedSimId) {
         return false;
       }
-      if (this.deckModeFilter !== 'ALL' && resolveSimulatorSchedulingMode(s) !== this.deckModeFilter) {
+      if (this.deckKindFilter !== 'ALL' && (s.station_kind || 'TEST_PLACE') !== this.deckKindFilter) {
         return false;
       }
       return true;
@@ -394,6 +416,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
       priority: this.priorityFilter,
       type_id: this.typeFilter,
       simulator_id: this.simulatorFilter,
+      station_kind: this.deckKindFilter !== 'ALL' ? this.deckKindFilter : '',
       outcome: this.outcomeFilter,
       search: this.searchQuery
     };
@@ -559,6 +582,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
   onSearchModelChange(val: string): void {
     this.searchQuery = val;
     this.search$.next(val);
+    this.cdr.markForCheck();
   }
 
   clearSearch(): void {
@@ -566,13 +590,16 @@ export class OperationsComponent implements OnInit, OnDestroy {
     this.search$.next('');
     this.page = 1;
     this.loadOperations();
+    this.cdr.markForCheck();
   }
 
   applyFilters(): void {
     this.page = 1;
+    this.recomputeDeckSimulators();
     this.loadOperations();
     this.loadTimelineOps();
     this.loadSummary();
+    this.cdr.markForCheck();
   }
 
   filterByKpi(status: string): void {
@@ -582,9 +609,6 @@ export class OperationsComponent implements OnInit, OnDestroy {
 
   filterBySnags(): void {
     this.outcomeFilter = this.outcomeFilter === 'COMPLETED_WITH_SNAGS' ? '' : 'COMPLETED_WITH_SNAGS';
-    if (this.outcomeFilter && this.viewMode === 'timeline') {
-      this.viewMode = 'table';
-    }
     this.applyFilters();
   }
 
@@ -614,6 +638,9 @@ export class OperationsComponent implements OnInit, OnDestroy {
     this.typeFilter = '';
     this.simulatorFilter = '';
     this.outcomeFilter = '';
+    this.deckKindFilter = 'ALL';
+    this.recomputeDeckSimulators();
+    this.loadTimelineShiftBlocks();
     this.applyFilters();
   }
 
@@ -631,22 +658,14 @@ export class OperationsComponent implements OnInit, OnDestroy {
   onTimelineScheduleSlot(evt: { simulatorId: number; simulator?: Simulator; hour: number }): void {
     if (!this.auth.canWrite) return;
     const sim = evt.simulator || this.simulators.find(s => Number(s.id) === Number(evt.simulatorId));
-    if (sim && resolveSimulatorSchedulingMode(sim) === 'SHIFTS') {
-      const kind = sim.station_kind || 'TEST_PLACE';
-      this.modals?.openQuickShiftModal({
-        simulator: sim,
-        dateIso: this.timelineDate,
-        startHour: evt.hour,
-        availableShifts: this.timelineShiftsByKind[kind] || []
-      });
-      return;
-    }
-
-    const parts = this.timelineDate.split('-').map(Number);
-    const start = new Date(parts[0], parts[1] - 1, parts[2], evt.hour, 0, 0, 0);
-    const defaultHrs = Number(sim?.schedule_config?.default_slot_hours) || 4;
-    const end = new Date(start.getTime() + defaultHrs * 3600 * 1000);
-    this.modals?.openFormWithSlot(evt.simulatorId, start, end);
+    if (!sim) return;
+    const kind = sim.station_kind || 'TEST_PLACE';
+    this.modals?.openQuickShiftModal({
+      simulator: sim,
+      dateIso: this.timelineDate,
+      startHour: evt.hour,
+      availableShifts: this.timelineShiftsByKind[kind] || []
+    });
   }
 
   openSimulatorWorkspace(simId: number, event?: Event): void {
@@ -773,16 +792,99 @@ export class OperationsComponent implements OnInit, OnDestroy {
   }
 
   // ── Modal & Mutation Triggers ──────────────────────────────────────────────
+  openQuickShiftEntry(preselectedSimId?: number): void {
+    const targetId = preselectedSimId ?? (this.simulatorFilter !== '' ? Number(this.simulatorFilter) : undefined);
+    const sim = (targetId ? this.simulators.find(s => Number(s.id) === Number(targetId)) : null)
+      || this.deckSimulators[0]
+      || this.simulators[0]
+      || null;
+    if (!sim) {
+      this.pendingNewAction = true;
+      this.pendingNewSimId = preselectedSimId;
+      return;
+    }
+    const kind = sim.station_kind || 'TEST_PLACE';
+    this.modals?.openQuickShiftModal({
+      simulator: sim,
+      dateIso: this.timelineDate,
+      availableShifts: this.timelineShiftsByKind[kind] || []
+    });
+  }
+
   openModal(op?: Operation, preselectedSimId?: number): void {
-    if (!op && preselectedSimId) {
-      const start = new Date();
-      start.setMinutes(0, 0, 0);
-      start.setHours(start.getHours() + 1);
-      const end = new Date(start.getTime() + 2 * 3600 * 1000);
-      this.modals?.openFormWithSlot(preselectedSimId, start, end);
+    if (!op) {
+      this.openQuickShiftEntry(preselectedSimId);
       return;
     }
     this.modals?.openFormModal(op);
+  }
+
+  get filteredShiftLogBlocks(): TimelineShiftBlock[] {
+    const visibleIds = new Set(this.deckSimulators.map(s => Number(s.id)));
+    const q = this.searchQuery.trim().toLowerCase();
+    const list = (this.timelineShiftBlocks || []).filter(b => {
+      if (!visibleIds.has(Number(b.simulator_id))) return false;
+      if (!q) return true;
+      const dev = this.blockDevice(b);
+      const hay = [
+        dev?.bay_code, dev?.code, dev?.name,
+        b.shift_name, b.test_program, b.test_leader_name,
+        b.mission_name, b.instructor_name, b.notes, b.usage_status
+      ].filter(Boolean).join(' ').toLowerCase();
+      return hay.includes(q);
+    });
+    const rank: Record<string, number> = { IN_USE: 0, READY: 1, NA: 2 };
+    return [...list].sort((a, b) => {
+      const ka = DEVICE_CLASS_ORDER[a.station_kind || 'TEST_PLACE'] ?? 99;
+      const kb = DEVICE_CLASS_ORDER[b.station_kind || 'TEST_PLACE'] ?? 99;
+      if (ka !== kb) return ka - kb;
+      const ra = rank[a.usage_status] ?? 3;
+      const rb = rank[b.usage_status] ?? 3;
+      if (ra !== rb) return ra - rb;
+      if ((a.shift_number || 1) !== (b.shift_number || 1)) {
+        return (a.shift_number || 1) - (b.shift_number || 1);
+      }
+      const devA = this.blockDevice(a);
+      const devB = this.blockDevice(b);
+      return String(devA?.bay_code || devA?.code || '').localeCompare(
+        String(devB?.bay_code || devB?.code || ''),
+        undefined,
+        { numeric: true, sensitivity: 'base' }
+      );
+    });
+  }
+
+  blockDevice(block: TimelineShiftBlock): Simulator | undefined {
+    return this.simulators.find(s => Number(s.id) === Number(block.simulator_id));
+  }
+
+  blockKindLabel(block: TimelineShiftBlock): string {
+    return STATION_KIND_LABELS[block.station_kind || 'TEST_PLACE'] || 'Test Place';
+  }
+
+  blockStatusMeta(block: TimelineShiftBlock) {
+    return SHIFT_USAGE_STATUS_META[block.usage_status] || SHIFT_USAGE_STATUS_META.READY;
+  }
+
+  blockDurationLabel(block: TimelineShiftBlock): string {
+    if (block.usage_status !== 'IN_USE') return '—';
+    return formatMinutesHhMm(block.duration_minutes);
+  }
+
+  deviceActualHours(sim: Simulator): number {
+    return this.hoursSummary?.bySimulator?.[sim.id]?.actualHours
+      ?? sim.telemetry?.todayActualHours
+      ?? 0;
+  }
+
+  deviceScheduledHours(sim: Simulator): number {
+    return this.hoursSummary?.bySimulator?.[sim.id]?.scheduledHours
+      ?? sim.telemetry?.todayScheduledHours
+      ?? 12;
+  }
+
+  trackByBlockId(_: number, b: TimelineShiftBlock): string {
+    return b.id;
   }
   openDetail(op: Operation): void { this.modals?.openDetailModal(op); }
   setStatus(op: Operation, status: OperationStatus): void {

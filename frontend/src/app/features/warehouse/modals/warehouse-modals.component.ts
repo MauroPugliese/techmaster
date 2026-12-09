@@ -31,7 +31,7 @@ import { DropdownComponent, DropdownOptionComponent } from '../../../shared/comp
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd } from '../../../shared/components/datetime-picker/datetime-picker.utils';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
-import { CurrencyCode, currencySymbol, getPreferredCurrency, normalizeCurrency, setPreferredCurrency } from '../../../shared/utils/currency.util';
+import { CurrencyCode, normalizeCurrency } from '../../../shared/utils/currency.util';
 import { SUBSYSTEM_OPTIONS } from '../../simulators/simulator-helpers';
 import {
   MOVEMENT_TYPES,
@@ -199,19 +199,13 @@ export class WarehouseModalsComponent implements OnDestroy {
       reorder_point: 0,
       max_stock: null as number | null,
       unit_cost: null as number | null,
-      currency: getPreferredCurrency(),
+      currency: 'EUR' as CurrencyCode,
       supplier: ''
     };
   }
 
-  get itemCurrencySymbol(): '€' | '$' {
-    return currencySymbol(this.itemForm?.currency);
-  }
-
-  setItemCurrency(code: CurrencyCode): void {
-    this.itemForm.currency = code;
-    setPreferredCurrency(code);
-    this.cdr.markForCheck();
+  get itemCurrencySymbol(): '€' {
+    return '€';
   }
 
   openItemModal(item?: InventoryItem): void {
@@ -243,7 +237,7 @@ export class WarehouseModalsComponent implements OnDestroy {
         reorder_point: item.reorder_point ?? 0,
         max_stock: item.max_stock ?? null,
         unit_cost: item.unit_cost ?? null,
-        currency: normalizeCurrency(item.currency),
+        currency: 'EUR' as CurrencyCode,
         supplier: item.supplier ?? ''
       };
     } else {

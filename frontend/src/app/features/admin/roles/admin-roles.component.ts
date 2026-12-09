@@ -37,17 +37,17 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
   readonly capabilities: RoleCapabilityRow[] = [
     {
       capability: 'Read Workspace Data',
-      description: 'View dashboards, operations, maintenance, inventory, shifts, and wiki documentation',
+      description: 'View dashboards, test devices, test shifts, maintenance, inventory, shifts, and wiki documentation',
       check: (role, perms) => perms.includes('*') || perms.includes('read') || role === 'viewer',
     },
     {
       capability: 'Create & Edit Records',
-      description: 'Log sorties, maintenance interventions, stock movements, shifts, tasks, and wiki articles',
+      description: 'Log test shifts, maintenance interventions, stock movements, shifts, tasks, and wiki articles',
       check: (_role, perms) => perms.includes('*') || perms.includes('write'),
     },
     {
       capability: 'Approve & Manage Team Users',
-      description: 'Create/edit team members and manage operational assignments',
+      description: 'Create/edit team members and manage shift & task assignments',
       check: (_role, perms) => perms.includes('*') || perms.includes('manage_users'),
     },
     {

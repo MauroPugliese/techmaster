@@ -424,9 +424,9 @@ module.exports = {
   key: 'daily-station-ops',
   docCode: 'CAE-OPS-14',
   theme: 'daily-station-ops',
-  title: 'Daily Station Operations & Shift Handover Log',
-  subtitle: 'Operating hours, per-shift Pre-Flight checks, Test Programs, station utilization and handover notes',
-  category: 'DAILY STATION OPERATIONS',
+  title: 'Daily Test Shifts & Handover Log',
+  subtitle: 'Testing hours, per-shift Pre-Flight checks, Test Programs, device utilization and handover notes',
+  category: 'TEST SHIFTS & HANDOVER',
   orientation: 'portrait',
 
   async build(req) {

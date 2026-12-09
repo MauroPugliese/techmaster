@@ -20,12 +20,16 @@ function clampCount(value) {
 function normalizeNavBadges(rawCounts = {}) {
   const src = rawCounts && typeof rawCounts === 'object' ? rawCounts : {};
   return {
+    dashboard: clampCount(src.dashboard),
     simulators: clampCount(src.simulators),
+    testEnvironment: clampCount(src.testEnvironment),
     operations: clampCount(src.operations),
+    shifts: clampCount(src.shifts),
     maintenance: clampCount(src.maintenance),
     plannedMaintenance: clampCount(src.plannedMaintenance),
     warehouse: clampCount(src.warehouse),
     tasks: clampCount(src.tasks),
+    wiki: clampCount(src.wiki),
     notifications: clampCount(src.notifications)
   };
 }
@@ -52,7 +56,7 @@ function buildSearchGroups(payload = {}) {
   const groups = [
     {
       key: 'simulators',
-      label: 'Flight Simulators',
+      label: 'Test Devices',
       sectionKey: 'simulators',
       items: (src.simulators || []).map((sim) => ({
         id: sim.id,
@@ -67,7 +71,7 @@ function buildSearchGroups(payload = {}) {
     },
     {
       key: 'operations',
-      label: 'Sorties & Dispatch',
+      label: 'Test Shifts',
       sectionKey: 'operations',
       items: (src.operations || []).map((op) => ({
         id: op.id,

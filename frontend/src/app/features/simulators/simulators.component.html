@@ -103,6 +103,28 @@
     <!-- PAGE MODE: TEST DEVICES REGISTRY & TECHNICAL DOSSIERS -->
     <ng-container *ngIf="pageMode === 'devices'">
 
+      <!-- Device Class Separation Tabs -->
+      <div style="margin-bottom:12px">
+        <div class="ux-segmented-tabs" role="tablist" aria-label="Device class">
+          <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'ALL'" (click)="setStationKindFilter('ALL')">
+            <span>All Devices</span>
+            <span class="ux-seg-count">{{ simulators.length }}</span>
+          </button>
+          <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'TEST_PLACE'" (click)="setStationKindFilter('TEST_PLACE')">
+            <span>Test Places</span>
+            <span class="ux-seg-count">{{ testPlaceCount }}</span>
+          </button>
+          <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'IOS_CONSOLE'" (click)="setStationKindFilter('IOS_CONSOLE')">
+            <span>IOS Consoles</span>
+            <span class="ux-seg-count">{{ iosConsoleCount }}</span>
+          </button>
+          <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'PROC_DEVICE'" (click)="setStationKindFilter('PROC_DEVICE')">
+            <span>Proc. Devices</span>
+            <span class="ux-seg-count">{{ procDeviceCount }}</span>
+          </button>
+        </div>
+      </div>
+
       <!-- Compact Single-Row Toolbar + Inline Fleet Health Pills -->
       <div class="sim-toolbar-card">
         <div class="sim-filter-row">
@@ -127,8 +149,8 @@
 
           <app-dropdown
             class="form-control sim-filter-select"
-            [(ngModel)]="stationKindFilter"
-            (ngModelChange)="applyFilters()">
+            [ngModel]="stationKindFilter"
+            (ngModelChange)="setStationKindFilter($event)">
             <app-dropdown-option value="ALL">All Types</app-dropdown-option>
             <app-dropdown-option *ngFor="let opt of stationKindOptions" [value]="opt.value">
               {{ opt.label }}
@@ -226,61 +248,74 @@
           <div class="rep-tracker-head">
             <div>
               <strong>Fleet Replaced Components Tracker</strong>
-              <span>Cross-station count &amp; hours since replacement (remaining stations still use original delivery hardware)</span>
+              <span>Cross-station count &amp; hours since replacement (remaining devices still use original delivery hardware)</span>
             </div>
+            <input *ngIf="(fleetReplacements?.items?.length || 0) > 4"
+                   type="text"
+                   class="form-control rep-search-input"
+                   [(ngModel)]="replacementSearchQuery"
+                   placeholder="Filter component…" />
           </div>
 
           <div class="rep-empty-note" *ngIf="!(fleetReplacements?.items?.length)">
             No component replacements logged yet. Log a replacement in any Work Order, Quick MNT record, or inside a device's Subsystems tab.
           </div>
 
-          <div class="rep-tracker-grid" *ngIf="fleetReplacements?.items?.length">
-            <div class="rep-comp-card" *ngFor="let item of fleetReplacements!.items">
-              <div class="rep-comp-top" (click)="toggleExpandedComponent(item.component_name)">
-                <div class="rep-comp-title">
-                  <strong>{{ item.component_name }}</strong>
-                  <span class="cat-chip">{{ item.subsystem_code }}</span>
+          <div class="rep-tracker-scroll" *ngIf="fleetReplacements?.items?.length">
+            <div class="rep-tracker-grid">
+              <div class="rep-comp-card" *ngFor="let item of filteredFleetReplacements">
+                <div class="rep-comp-top" (click)="toggleExpandedComponent(item.component_name)">
+                  <div class="rep-comp-title">
+                    <strong>{{ item.component_name }}</strong>
+                    <span class="cat-chip">{{ item.subsystem_code }}</span>
+                  </div>
+                  <div class="rep-comp-counts sim-num">
+                    <span class="rep-ratio-pill">
+                      <strong>{{ item.stations_replaced_count }} of {{ item.total_stations_in_scope }}</strong> devices replaced
+                    </span>
+                    <div class="rep-progress-track" [title]="fleetRolloutPct(item.stations_replaced_count, item.total_stations_in_scope) + '% of fleet replaced'">
+                      <div class="rep-progress-fill" [style.width.%]="fleetRolloutPct(item.stations_replaced_count, item.total_stations_in_scope)"></div>
+                    </div>
+                    <span class="rep-orig-pill" *ngIf="item.stations_original.length > 0">
+                      {{ item.stations_original.length }} original
+                    </span>
+                    <span class="mat-i">{{ expandedComponentName === item.component_name ? 'expand_less' : 'expand_more' }}</span>
+                  </div>
                 </div>
-                <div class="rep-comp-counts sim-num">
-                  <span class="rep-ratio-pill">
-                    Replaced: <strong>{{ item.stations_replaced_count }} / {{ item.total_stations_in_scope }}</strong>
-                  </span>
-                  <span class="rep-orig-pill" *ngIf="item.stations_original.length > 0">
-                    Original: {{ item.stations_original.length }}
-                  </span>
-                  <span class="mat-i">{{ expandedComponentName === item.component_name ? 'expand_less' : 'expand_more' }}</span>
+
+                <div class="rep-comp-detail" *ngIf="expandedComponentName === item.component_name">
+                  <div class="rep-chips-group">
+                    <span class="rep-group-lbl">Replaced On ({{ item.stations_replaced.length }}) — click to open Subsystems:</span>
+                    <div class="rep-station-chips">
+                      <button
+                        type="button"
+                        class="rep-st-chip is-replaced sim-num"
+                        *ngFor="let st of item.stations_replaced"
+                        (click)="openWorkspace(st.simulator_id, 'subsystems')"
+                        [title]="'Click to open ' + st.code + ' Subsystems'">
+                        <strong>{{ st.code }}</strong>
+                        <span>Power-on: {{ st.power_on_hours }}h · {{ st.days_since_install }}d ago</span>
+                        <span *ngIf="st.replacement_count > 1" class="rep-x-tag">×{{ st.replacement_count }}</span>
+                      </button>
+                    </div>
+                  </div>
+
+                  <div class="rep-chips-group" *ngIf="item.stations_original.length > 0">
+                    <span class="rep-group-lbl">Still Original From Delivery ({{ item.stations_original.length }}):</span>
+                    <div class="rep-station-chips">
+                      <button
+                        type="button"
+                        class="rep-st-chip is-original sim-num"
+                        *ngFor="let ost of item.stations_original"
+                        (click)="openWorkspace(ost.simulator_id, 'subsystems')">
+                        {{ ost.code }}
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
-
-              <div class="rep-comp-detail" *ngIf="expandedComponentName === item.component_name">
-                <div class="rep-chips-group">
-                  <span class="rep-group-lbl">Replaced On ({{ item.stations_replaced.length }}) — click to open Subsystems:</span>
-                  <div class="rep-station-chips">
-                    <button
-                      type="button"
-                      class="rep-st-chip is-replaced sim-num"
-                      *ngFor="let st of item.stations_replaced"
-                      (click)="openWorkspace(st.simulator_id, 'subsystems')"
-                      [title]="'Click to open ' + st.code + ' Subsystems'">
-                      <strong>{{ st.code }}</strong>
-                      <span>{{ st.power_on_hours }}h on · {{ st.days_since_install }}d</span>
-                      <span *ngIf="st.replacement_count > 1" class="rep-x-tag">×{{ st.replacement_count }}</span>
-                    </button>
-                  </div>
-                </div>
-
-                <div class="rep-chips-group" *ngIf="item.stations_original.length > 0">
-                  <span class="rep-group-lbl">Still Original From Delivery ({{ item.stations_original.length }}):</span>
-                  <div class="rep-station-chips">
-                    <button
-                      type="button"
-                      class="rep-st-chip is-original sim-num"
-                      *ngFor="let ost of item.stations_original"
-                      (click)="openWorkspace(ost.simulator_id, 'subsystems')">
-                      {{ ost.code }}
-                    </button>
-                  </div>
-                </div>
+              <div class="rep-empty-note" *ngIf="filteredFleetReplacements.length === 0">
+                No replaced components match "{{ replacementSearchQuery }}".
               </div>
             </div>
           </div>

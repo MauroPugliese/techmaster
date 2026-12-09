@@ -82,8 +82,8 @@ const fmtNumber = (v, decimals = 0) => {
   });
 };
 
-/** Format a numeric value as currency string (e.g. $1,250.00). */
-const fmtMoney = (v, currency = '$') => {
+/** Format a numeric value as currency string (e.g. €1,250.00). */
+const fmtMoney = (v, currency = '€') => {
   if (v === null || v === undefined || v === '') return '—';
   const n = Number(v);
   if (!Number.isFinite(n)) return '—';
@@ -187,7 +187,7 @@ const formatCell = (row, col) => {
 
   switch (col.type) {
     case 'currency':
-      return typeof raw === 'number' ? fmtMoney(raw, col.currency || '$') : str(raw);
+      return typeof raw === 'number' ? fmtMoney(raw, col.currency || '€') : str(raw);
     case 'percent':
       return typeof raw === 'number' ? fmtPercent(raw, col.decimals ?? 1) : str(raw);
     case 'number':
@@ -240,7 +240,7 @@ const computeColumnTotals = (table) => {
     const val = col.total === 'avg' ? sum / nums.length : sum;
 
     if (col.type === 'currency') {
-      totalsRow[col.key] = fmtMoney(val, col.currency || '$');
+      totalsRow[col.key] = fmtMoney(val, col.currency || '€');
     } else if (col.type === 'percent') {
       totalsRow[col.key] = fmtPercent(val, col.decimals ?? 1);
     } else {

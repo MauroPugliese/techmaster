@@ -499,6 +499,18 @@ app-dropdown.sim-ws-dropdown {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  flex-wrap: nowrap;
+
+  .btn {
+    height: 30px;
+    flex-shrink: 0;
+  }
+
+  .btn-icon-only {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+  }
 }
 
 .qtg-quarter-strip {
@@ -719,7 +731,7 @@ app-dropdown.sim-ws-dropdown {
 }
 
 .fleet-bench-bar {
-  padding: 12px 20px;
+  padding: 10px 20px;
   background: var(--surface-alt);
   border-bottom: 1px solid var(--border);
   display: flex;
@@ -727,50 +739,170 @@ app-dropdown.sim-ws-dropdown {
   gap: 8px;
 }
 
-.bench-title {
-  font-size: 0.73rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-}
-
-.bench-pills {
+.bench-bar-head {
   display: flex;
+  align-items: center;
+  justify-content: space-between;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.bench-chip {
+.bench-head-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 5px 10px;
+  flex-wrap: wrap;
+  gap: 8px;
+  border: none;
+  background: transparent;
+  padding: 2px 0;
+  cursor: pointer;
+  font-family: var(--font-sans);
+  text-align: left;
+
+  &:hover .bench-toggle-lbl {
+    text-decoration: underline;
+  }
+}
+
+.bench-title {
+  font-size: 0.74rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  color: var(--blue-900);
+}
+
+.bench-missing-pill {
+  padding: 1px 8px;
+  border-radius: 999px;
+  background: #FEF3C7;
+  border: 1px solid #FCD34D;
+  color: #92400E;
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.bench-toggle-lbl {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--primary);
+
+  .mat-i {
+    font-family: 'Material Icons Round';
+    font-style: normal;
+    font-size: 16px;
+  }
+}
+
+.bench-search-wrap {
+  position: relative;
+  display: flex;
+  align-items: center;
+
+  .mat-i {
+    position: absolute;
+    left: 8px;
+    font-family: 'Material Icons Round';
+    font-style: normal;
+    font-size: 15px;
+    color: var(--text-muted);
+    pointer-events: none;
+  }
+}
+
+.bench-search-input {
+  height: 30px;
+  width: 210px;
+  padding-left: 28px;
+  font-size: 0.76rem;
+}
+
+.bench-table-wrap {
+  max-height: 220px;
+  overflow: auto;
+  border: 1px solid var(--border);
   border-radius: 8px;
   background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.76rem;
+}
 
-  &.is-missing {
-    border-color: #FCD34D;
+.bench-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.78rem;
+
+  th, td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    text-align: left;
+    vertical-align: middle;
+  }
+
+  th {
+    position: sticky;
+    top: 0;
+    background: var(--surface-raised);
+    font-size: 0.68rem;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: var(--text-muted);
+    z-index: 1;
+  }
+
+  tbody tr:last-child td {
+    border-bottom: none;
+  }
+
+  tbody tr.is-missing {
     background: #FFFBEB;
   }
+}
 
-  .bench-ratio {
-    padding: 1px 6px;
-    border-radius: 999px;
-    background: var(--blue-50);
-    color: var(--primary);
-    font-weight: 800;
-    font-size: 0.71rem;
+.bench-cov-cell {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.bench-progress {
+  width: 68px;
+  height: 6px;
+  border-radius: 999px;
+  background: #E2E8F0;
+  overflow: hidden;
+  flex-shrink: 0;
+}
+
+.bench-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+}
+
+.bench-orig-sub {
+  font-size: 0.71rem;
+  color: var(--text-muted);
+}
+
+.bench-unit-pill {
+  display: inline-block;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+
+  &.is-done {
+    background: #DCFCE7;
+    color: #15803D;
   }
 
-  .bench-status {
-    font-size: 0.72rem;
-    font-weight: 600;
-
-    &.is-done { color: #15803D; }
-    &.is-orig { color: #B45309; }
+  &.is-orig {
+    background: #FEF3C7;
+    color: #92400E;
   }
 }
 
@@ -779,7 +911,7 @@ app-dropdown.sim-ws-dropdown {
   background: var(--primary);
   color: #FFFFFF;
   border-radius: 6px;
-  padding: 2px 7px;
+  padding: 2px 8px;
   font-family: var(--font-sans);
   font-size: 0.7rem;
   font-weight: 700;
@@ -931,6 +1063,11 @@ app-dropdown.sim-ws-dropdown {
       font-size: 15px;
     }
   }
+}
+
+.sim-hist-btn {
+  min-width: 112px;
+  justify-content: center;
 }
 
 .sim-hist-btn.active {

@@ -1,15 +1,15 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { DashboardPlannedDueItem, DashboardTodaySchedule, MaintenanceRecord, Operation } from '../../../core/models/interfaces';
+import { DashboardPlannedDueItem, DashboardTestShiftItem, DashboardTodaySchedule, MaintenanceRecord } from '../../../core/models/interfaces';
+import { SHIFT_USAGE_STATUS_META } from '../../simulators/simulator-helpers';
 import {
   formatEnumLabel,
   getMaintenanceStatusBadge,
-  getOperationStatusBadge,
   getPriorityBadge
 } from '../dashboard-helpers';
 
-export type RadarTab = 'sorties' | 'planned' | 'workorders';
+export type RadarTab = 'shifts' | 'planned' | 'workorders';
 
 @Component({
   selector: 'app-dashboard-today-radar',
@@ -23,14 +23,14 @@ export class DashboardTodayRadarComponent {
   @Input() todaySchedule: DashboardTodaySchedule | null = null;
   @Input() loading = false;
 
-  activeTab: RadarTab = 'sorties';
+  activeTab: RadarTab = 'shifts';
 
   setTab(tab: RadarTab): void {
     this.activeTab = tab;
   }
 
-  get operations(): Operation[] {
-    return this.todaySchedule?.operations || [];
+  get testShifts(): DashboardTestShiftItem[] {
+    return this.todaySchedule?.testShifts || [];
   }
 
   get plannedItems(): DashboardPlannedDueItem[] {
@@ -52,13 +52,10 @@ export class DashboardTodayRadarComponent {
     return new Date(record.scheduled_date).getTime() < Date.now();
   }
 
-  isOperationOverdue(op: Operation): boolean {
-    if (['COMPLETED', 'CANCELLED'].includes(op.status) || !op.end_date) return false;
-    return new Date(op.end_date).getTime() < Date.now();
-  }
-
-  opBadge(status: string): string {
-    return getOperationStatusBadge(status);
+  shiftUsageMeta(status?: string) {
+    if (status === 'IN_USE') return SHIFT_USAGE_STATUS_META.IN_USE;
+    if (status === 'NA') return SHIFT_USAGE_STATUS_META.NA;
+    return SHIFT_USAGE_STATUS_META.READY;
   }
 
   maintBadge(status: string): string {

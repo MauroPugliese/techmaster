@@ -31,7 +31,7 @@ import {
   Simulator
 } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
-import { SUBSYSTEM_META } from '../../simulators/simulator-helpers';
+import { DeviceClassFilter, SUBSYSTEM_META, sortByDeviceClass } from '../../simulators/simulator-helpers';
 import { CurrencyCode, currencyChanges$ } from '../../../shared/utils/currency.util';
 import {
   formatDowntime,
@@ -96,6 +96,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
   melActiveOnly = false;
   assetFilter: number | '' = '';
   simulatorFilter: number | '' = '';
+  stationKindFilter: DeviceClassFilter = 'ALL';
   showAdvancedFilters = false;
   sortBy = 'scheduled_date';
   sortDir: 'ASC' | 'DESC' = 'ASC';
@@ -214,8 +215,40 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
     }
   }
 
+  get totalNonFfsSimulators(): number {
+    return this.simulators.filter(s => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY').length;
+  }
+
+  countSimKind(kind: 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE'): number {
+    return this.simulators.filter(s => (s.station_kind || 'TEST_PLACE') === kind).length;
+  }
+
+  get scopedSimulators(): Simulator[] {
+    const nonFfs = sortByDeviceClass(this.simulators.filter(s => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY'));
+    if (this.stationKindFilter === 'ALL') return nonFfs;
+    return nonFfs.filter(s => (s.station_kind || 'TEST_PLACE') === this.stationKindFilter);
+  }
+
+  setStationKindFilter(kind: DeviceClassFilter): void {
+    if (this.stationKindFilter === kind) return;
+    this.stationKindFilter = kind;
+    if (kind !== 'ALL' && this.simulatorFilter !== '') {
+      const selected = this.simulators.find(s => Number(s.id) === Number(this.simulatorFilter));
+      if (!selected || (selected.station_kind || 'TEST_PLACE') !== kind) {
+        this.simulatorFilter = '';
+      }
+    }
+    this.page = 1;
+    this.loadSummary();
+    this.load();
+  }
+
   loadSummary(): void {
-    this.api.get<any>('/maintenance/summary').pipe(takeUntil(this.destroy$)).subscribe({
+    const params: Record<string, any> = {};
+    if (this.stationKindFilter !== 'ALL') {
+      params['station_kind'] = this.stationKindFilter;
+    }
+    this.api.get<any>('/maintenance/summary', params).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {
         this.summary = r?.data || null;
         this.summaryChange.emit(this.summary);
@@ -240,6 +273,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
       mel_category: this.melActiveOnly ? 'ACTIVE' : '',
       asset_id: this.assetFilter || '',
       simulator_id: this.simulatorFilter || '',
+      station_kind: this.stationKindFilter !== 'ALL' ? this.stationKindFilter : '',
       sort_by: this.sortBy,
       sort_dir: this.sortDir,
       page: this.page,
@@ -256,6 +290,7 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
       mel_category: this.melActiveOnly ? 'ACTIVE' : '',
       asset_id: this.assetFilter || '',
       simulator_id: this.simulatorFilter || '',
+      station_kind: this.stationKindFilter !== 'ALL' ? this.stationKindFilter : '',
       search: this.searchQuery.trim()
     });
 
@@ -322,7 +357,8 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
       this.snagsOnly ||
       this.melActiveOnly ||
       this.assetFilter !== '' ||
-      this.simulatorFilter !== ''
+      this.simulatorFilter !== '' ||
+      this.stationKindFilter !== 'ALL'
     );
   }
 
@@ -347,6 +383,8 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
     this.melActiveOnly = false;
     this.assetFilter = '';
     this.simulatorFilter = '';
+    this.stationKindFilter = 'ALL';
+    this.loadSummary();
     this.applyFilters();
   }
 
@@ -469,28 +507,11 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
 
   recordSubline(r: MaintenanceRecord): string {
     const parts: string[] = [];
-    if (r.simulator) {
-      parts.push(`${r.simulator.bay_code || r.simulator.code}`);
-    }
-    if (r.subsystem_code) {
-      const sub = (SUBSYSTEM_META as any)[r.subsystem_code];
-      parts.push(sub ? sub.label : r.subsystem_code);
-    }
-    if (this.showTableField('asset') && r.asset?.name) {
+    if (this.showTableField('asset') && r.asset?.name && !r.simulator?.bay_code) {
       parts.push(r.asset.name);
-      if (r.asset.serial_number) parts.push(`S/N ${r.asset.serial_number}`);
-    }
-    if (r.part_number) {
-      parts.push(`P/N ${r.part_number}`);
-    }
-    if (r.broken_serial_number || r.new_serial_number) {
-      parts.push(`S/N ${r.broken_serial_number || '—'} → ${r.new_serial_number || '—'}`);
     }
     if (this.showTableField('type') && r.type) {
       parts.push(formatEnumLabel(r.type));
-    }
-    if (r.lost_training_hours && Number(r.lost_training_hours) > 0) {
-      parts.push(`${r.lost_training_hours}h lost training`);
     }
     return parts.join(' · ');
   }

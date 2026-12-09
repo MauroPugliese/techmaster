@@ -13,8 +13,163 @@ const {
   buildExecutiveInsights,
   toDateKey
 } = require('../services/analytics-helpers.service');
-const { computeTestingDurationMinutes } = require('../services/simulator-helpers.service');
+const {
+  computeTestingDurationMinutes,
+  computeShiftPresetHours
+} = require('../services/simulator-helpers.service');
 const { computeReliabilityMetrics } = require('../services/maintenance-helpers.service');
+
+const STATION_KIND_META = {
+  TEST_PLACE: { label: 'Test Places', color: '#1565C0' },
+  IOS_CONSOLE: { label: 'IOS Consoles', color: '#0288D1' },
+  PROC_DEVICE: { label: 'Proc. Devices', color: '#7C3AED' }
+};
+
+const VALID_DEVICE_KIND_FILTERS = new Set(['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE']);
+
+function parseStationKindFilter(raw) {
+  const up = String(raw || '').trim().toUpperCase();
+  return VALID_DEVICE_KIND_FILTERS.has(up) ? up : null;
+}
+
+function parseScheduleConfig(raw) {
+  if (!raw) return null;
+  if (typeof raw === 'object') return raw;
+  try { return JSON.parse(raw); } catch { return null; }
+}
+
+function bucketKeyForDateStr(dateStr, granularity = 'day') {
+  if (!dateStr) return null;
+  const iso = String(dateStr).slice(0, 10);
+  if (granularity === 'month') return `${iso.slice(0, 7)}-01`;
+  if (granularity === 'week') {
+    const d = new Date(`${iso}T00:00:00Z`);
+    if (Number.isNaN(d.getTime())) return iso;
+    const dow = d.getUTCDay();
+    const diff = dow === 0 ? -6 : 1 - dow;
+    d.setUTCDate(d.getUTCDate() + diff);
+    return d.toISOString().slice(0, 10);
+  }
+  return iso;
+}
+
+function summarizeTestShiftEntries(entries = [], { granularity = 'day', seriesStartStr = null, seriesEndStr = null, period = 'all' } = {}) {
+  let totalActualMin = 0;
+  let totalScheduledHours = 0;
+  let activeSessions = 0;
+  let readyCount = 0;
+  let naCount = 0;
+
+  const bySim = new Map();
+  const byBucket = new Map();
+  const byKind = new Map([
+    ['TEST_PLACE', { kind: 'TEST_PLACE', label: STATION_KIND_META.TEST_PLACE.label, color: STATION_KIND_META.TEST_PLACE.color, scheduledHours: 0, actualHours: 0, sessions: 0 }],
+    ['IOS_CONSOLE', { kind: 'IOS_CONSOLE', label: STATION_KIND_META.IOS_CONSOLE.label, color: STATION_KIND_META.IOS_CONSOLE.color, scheduledHours: 0, actualHours: 0, sessions: 0 }],
+    ['PROC_DEVICE', { kind: 'PROC_DEVICE', label: STATION_KIND_META.PROC_DEVICE.label, color: STATION_KIND_META.PROC_DEVICE.color, scheduledHours: 0, actualHours: 0, sessions: 0 }]
+  ]);
+
+  for (const row of entries || []) {
+    const kind = row.station_kind || 'TEST_PLACE';
+    if (kind === 'FFS_BAY') continue;
+
+    const usageSt = String(row.usage_status || 'READY').toUpperCase();
+    const durMin = computeTestingDurationMinutes(row.sim_testing_start, row.sim_testing_end, { usageStatus: usageSt });
+    const actualH = durMin / 60;
+    const simObj = {
+      daily_available_hours: row.daily_available_hours,
+      schedule_config: parseScheduleConfig(row.schedule_config)
+    };
+    const schedH = (usageSt === 'NA' && durMin === 0)
+      ? 0
+      : Math.max(actualH, computeShiftPresetHours(simObj, Math.max(0, (Number(row.shift_number) || 1) - 1), 6));
+
+    totalActualMin += durMin;
+    totalScheduledHours += schedH;
+    if (usageSt === 'IN_USE') activeSessions += 1;
+    else if (usageSt === 'NA') naCount += 1;
+    else readyCount += 1;
+
+    const sid = Number(row.simulator_id);
+    if (sid) {
+      const prevSim = bySim.get(sid) || { actualMin: 0, scheduledHours: 0, sessions: 0, naCount: 0 };
+      prevSim.actualMin += durMin;
+      prevSim.scheduledHours += schedH;
+      if (usageSt === 'IN_USE') prevSim.sessions += 1;
+      if (usageSt === 'NA') prevSim.naCount += 1;
+      bySim.set(sid, prevSim);
+    }
+
+    const kb = byKind.get(kind);
+    if (kb) {
+      kb.actualHours += actualH;
+      kb.scheduledHours += schedH;
+      if (usageSt === 'IN_USE') kb.sessions += 1;
+    }
+
+    const dateKey = bucketKeyForDateStr(row.log_date, granularity);
+    if (dateKey) {
+      const prevB = byBucket.get(dateKey) || { date: dateKey, scheduledHours: 0, actualHours: 0, sessions: 0 };
+      prevB.actualHours += actualH;
+      prevB.scheduledHours += schedH;
+      if (usageSt === 'IN_USE') prevB.sessions += 1;
+      byBucket.set(dateKey, prevB);
+    }
+  }
+
+  const totalActualHours = Math.round((totalActualMin / 60) * 10) / 10;
+  totalScheduledHours = Math.round(totalScheduledHours * 10) / 10;
+  const utilizationPct = totalScheduledHours > 0
+    ? Math.min(100, Math.round((totalActualHours / totalScheduledHours) * 100))
+    : 0;
+
+  let trend = [...byBucket.values()]
+    .sort((a, b) => a.date.localeCompare(b.date))
+    .map((b) => ({
+      date: b.date,
+      scheduledHours: Math.round(b.scheduledHours * 10) / 10,
+      actualHours: Math.round(b.actualHours * 10) / 10,
+      sessions: b.sessions
+    }));
+
+  if (granularity === 'day' && period !== 'all' && seriesStartStr && seriesEndStr) {
+    const bucketRows = [...byBucket.values()];
+    const schedFill = fillContinuousBuckets(seriesStartStr, seriesEndStr, bucketRows, (r) => r.scheduledHours);
+    const actFill = fillContinuousBuckets(seriesStartStr, seriesEndStr, bucketRows, (r) => r.actualHours);
+    const sessFill = fillContinuousBuckets(seriesStartStr, seriesEndStr, bucketRows, (r) => r.sessions);
+    trend = schedFill.dates.map((d, idx) => ({
+      date: d,
+      scheduledHours: Math.round(schedFill.values[idx] * 10) / 10,
+      actualHours: Math.round(actFill.values[idx] * 10) / 10,
+      sessions: Math.round(sessFill.values[idx])
+    }));
+  }
+
+  const testingHoursByKind = [...byKind.values()].map((k) => ({
+    ...k,
+    scheduledHours: Math.round(k.scheduledHours * 10) / 10,
+    actualHours: Math.round(k.actualHours * 10) / 10
+  }));
+
+  const shiftUsageBreakdown = [
+    { status: 'IN_USE', count: activeSessions },
+    { status: 'READY', count: readyCount },
+    { status: 'NA', count: naCount }
+  ];
+
+  return {
+    totalActualMin,
+    totalActualHours,
+    totalScheduledHours,
+    utilizationPct,
+    activeSessions,
+    readyCount,
+    naCount,
+    bySim,
+    trend,
+    testingHoursByKind,
+    shiftUsageBreakdown
+  };
+}
 
 function buildSqlDateRange(col, from, to, prefix, replacements) {
   let sql = '';
@@ -29,15 +184,22 @@ function buildSqlDateRange(col, from, to, prefix, replacements) {
   return sql;
 }
 
-async function fetchWindowSnapshotKpis(from, to) {
+async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
   const replacements = {};
+  if (stationKind) replacements.kpiStationKind = stationKind;
   const opsRange = buildSqlDateRange('start_date', from, to, 'ops', replacements);
-  const maintRange = buildSqlDateRange('scheduled_date', from, to, 'maint', replacements);
+  const maintRange = buildSqlDateRange('mr.scheduled_date', from, to, 'maint', replacements);
   const stockRange = buildSqlDateRange('movement_date', from, to, 'stock', replacements);
   const taskRange = buildSqlDateRange('created_at', from, to, 'task', replacements);
   const shiftRange = buildSqlDateRange('s.date', from ? toDateKey(from) : null, to ? toDateKey(to) : null, 'shift', replacements);
 
-  const [[opsRows], [maintRows], [stockRows], [taskRows], [shiftRows], [assetRows]] = await Promise.all([
+  const testShiftRange = buildSqlDateRange('dl.log_date', from ? toDateKey(from) : null, to ? toDateKey(to) : null, 'tsh', replacements);
+  const maintKindJoin = stationKind ? 'JOIN simulators s ON mr.simulator_id = s.id' : '';
+  const maintKindWhere = stationKind ? 'AND s.station_kind = :kpiStationKind' : '';
+  const simKindWhere = stationKind ? "station_kind = :kpiStationKind" : "station_kind != 'FFS_BAY'";
+  const entryKindWhere = stationKind ? "s.station_kind = :kpiStationKind" : "s.station_kind != 'FFS_BAY'";
+
+  const [[opsRows], [maintRows], [stockRows], [taskRows], [shiftRows], [assetRows], [testDevRows], [testEntryRows]] = await Promise.all([
     sequelize.query(
       `SELECT
          COUNT(*) AS totalOps,
@@ -49,11 +211,12 @@ async function fetchWindowSnapshotKpis(from, to) {
     sequelize.query(
       `SELECT
          COUNT(*) AS totalRecords,
-         SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedRecords,
-         COALESCE(SUM(cost), 0) AS totalCost,
-         COALESCE(SUM(downtime_hours), 0) AS totalDowntime,
-         COALESCE(AVG(downtime_hours), 0) AS avgDowntime
-       FROM maintenance_records WHERE deleted_at IS NULL ${maintRange}`,
+         SUM(CASE WHEN mr.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedRecords,
+         COALESCE(SUM(mr.cost), 0) AS totalCost,
+         COALESCE(SUM(mr.downtime_hours), 0) AS totalDowntime,
+         COALESCE(AVG(mr.downtime_hours), 0) AS avgDowntime
+       FROM maintenance_records mr ${maintKindJoin}
+       WHERE mr.deleted_at IS NULL ${maintRange} ${maintKindWhere}`,
       { replacements }
     ),
     sequelize.query(
@@ -88,7 +251,24 @@ async function fetchWindowSnapshotKpis(from, to) {
          SUM(CASE WHEN status = 'ACTIVE' THEN 1 ELSE 0 END) AS activeAssets,
          SUM(CASE WHEN status = 'UNDER_MAINTENANCE' THEN 1 ELSE 0 END) AS maintAssets
        FROM assets WHERE status != 'RETIRED'`
-    )
+    ),
+    sequelize.query(
+      `SELECT
+         COUNT(*) AS totalDevices,
+         SUM(CASE WHEN status != 'AOG' THEN 1 ELSE 0 END) AS operationalDevices
+       FROM simulators WHERE ${simKindWhere}`,
+      { replacements }
+    ).catch(() => [[{ totalDevices: 0, operationalDevices: 0 }]]),
+    sequelize.query(
+      `SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status,
+              ds.shift_number, dl.log_date, s.station_kind, s.daily_available_hours, s.schedule_config
+       FROM simulator_shift_entries e
+       JOIN simulator_daily_shifts ds ON e.shift_id = ds.id
+       JOIN simulator_daily_logs dl ON ds.daily_log_id = dl.id
+       JOIN simulators s ON e.simulator_id = s.id
+       WHERE ${entryKindWhere} ${testShiftRange}`,
+      { replacements }
+    ).catch(() => [[]])
   ]);
 
   const ops = opsRows[0] || {};
@@ -97,6 +277,8 @@ async function fetchWindowSnapshotKpis(from, to) {
   const task = taskRows[0] || {};
   const shift = shiftRows[0] || {};
   const asset = assetRows[0] || {};
+  const testDev = testDevRows[0] || {};
+  const testShiftSummary = summarizeTestShiftEntries(testEntryRows);
 
   const totalOperations = Number(ops.totalOps) || 0;
   const completedOperations = Number(ops.completedOps) || 0;
@@ -112,6 +294,9 @@ async function fetchWindowSnapshotKpis(from, to) {
   const totalAssets = Number(asset.totalAssets) || 0;
   const activeAssets = Number(asset.activeAssets) || 0;
 
+  const totalTestDevices = Number(testDev.totalDevices) || 0;
+  const operationalTestDevices = Number(testDev.operationalDevices) || 0;
+
   const stockIn = Number(stock.stockIn) || 0;
   const stockOut = Number(stock.stockOut) || 0;
 
@@ -120,6 +305,13 @@ async function fetchWindowSnapshotKpis(from, to) {
     completedOperations,
     overdueOperations,
     operationCompletionRate: totalOperations > 0 ? Math.round((completedOperations / totalOperations) * 100) : 0,
+    scheduledTestingHours: testShiftSummary.totalScheduledHours,
+    actualTestingHours: testShiftSummary.totalActualHours,
+    testingUtilizationPct: testShiftSummary.utilizationPct,
+    activeTestSessions: testShiftSummary.activeSessions,
+    totalTestDevices,
+    operationalTestDevices,
+    deviceReadinessPct: totalTestDevices > 0 ? Math.round((operationalTestDevices / totalTestDevices) * 100) : 100,
     totalMaintenanceRecords: Number(maint.totalRecords) || 0,
     completedMaintenanceRecords: Number(maint.completedRecords) || 0,
     totalMaintenanceCost: Number(maint.totalCost) || 0,
@@ -147,6 +339,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
   try {
     const now = new Date();
     const granularity = parseGranularity(req.query.granularity);
+    const stationKind = parseStationKindFilter(req.query.station_kind);
     const window = resolveAnalyticsWindow(req.dateRange, req.query.period, now);
 
     const replacements = {
@@ -155,6 +348,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       seriesStartStr: window.seriesStartStr,
       seriesEndStr: window.seriesEndStr
     };
+    if (stationKind) replacements.ovStationKind = stationKind;
 
     const opsJoinCond = [];
     if (window.from) {
@@ -167,10 +361,12 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     }
     const opsJoinSql = opsJoinCond.length ? `AND ${opsJoinCond.join(' AND ')}` : '';
     const opsWhereSql = buildSqlDateRange('o.start_date', window.from, window.to, 'oWin', replacements);
-    const maintWhereSql = buildSqlDateRange('scheduled_date', window.from, window.to, 'mWin', replacements);
+    const maintWhereSql = buildSqlDateRange('mr.scheduled_date', window.from, window.to, 'mWin', replacements);
     const topAssetWhereSql = buildSqlDateRange('mr.scheduled_date', window.from, window.to, 'taWin', replacements);
     const stockWhereSql = buildSqlDateRange('movement_date', window.from, window.to, 'stWin', replacements);
     const taskWhereSql = buildSqlDateRange('created_at', window.from, window.to, 'tkWin', replacements);
+    const ovMaintKindJoin = stationKind ? 'JOIN simulators s ON mr.simulator_id = s.id' : '';
+    const ovMaintKindCond = stationKind ? 'AND s.station_kind = :ovStationKind' : '';
 
     const [
       kpis,
@@ -186,10 +382,11 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       [stockByTypeRows],
       [taskCadenceRows],
       [shiftCoverageRows],
-      [peakRows]
+      [peakRows],
+      [testShiftEntryRows]
     ] = await Promise.all([
-      fetchWindowSnapshotKpis(window.from, window.to),
-      window.hasComparison ? fetchWindowSnapshotKpis(window.prevFrom, window.prevTo) : Promise.resolve(null),
+      fetchWindowSnapshotKpis(window.from, window.to, stationKind),
+      window.hasComparison ? fetchWindowSnapshotKpis(window.prevFrom, window.prevTo, stationKind) : Promise.resolve(null),
 
       sequelize.query(
         `SELECT
@@ -218,15 +415,15 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       ),
       sequelize.query(
         `SELECT
-           type,
-           status,
+           mr.type,
+           mr.status,
            COUNT(*) AS count,
-           COALESCE(SUM(downtime_hours), 0) AS total_downtime,
-           COALESCE(AVG(downtime_hours), 0) AS avg_downtime,
-           COALESCE(SUM(cost), 0) AS total_cost
-         FROM maintenance_records
-         WHERE deleted_at IS NULL ${maintWhereSql}
-         GROUP BY type, status
+           COALESCE(SUM(mr.downtime_hours), 0) AS total_downtime,
+           COALESCE(AVG(mr.downtime_hours), 0) AS avg_downtime,
+           COALESCE(SUM(mr.cost), 0) AS total_cost
+         FROM maintenance_records mr ${ovMaintKindJoin}
+         WHERE mr.deleted_at IS NULL ${maintWhereSql} ${ovMaintKindCond}
+         GROUP BY mr.type, mr.status
          ORDER BY count DESC`,
         { replacements }
       ),
@@ -242,7 +439,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
          FROM maintenance_records mr
          JOIN assets a ON mr.asset_id = a.id
          LEFT JOIN asset_categories ac ON a.category_id = ac.id
-         WHERE mr.deleted_at IS NULL ${topAssetWhereSql}
+         ${stationKind ? 'JOIN simulators s ON mr.simulator_id = s.id' : ''}
+         WHERE mr.deleted_at IS NULL ${topAssetWhereSql} ${ovMaintKindCond}
          GROUP BY a.id, a.name, a.serial_number, ac.name
          ORDER BY total_cost DESC, total_downtime DESC
          LIMIT 6`,
@@ -258,10 +456,10 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         { replacements }
       ),
       sequelize.query(
-        `SELECT DATE(scheduled_date) AS date, COUNT(*) AS count
-         FROM maintenance_records
-         WHERE deleted_at IS NULL AND scheduled_date BETWEEN :seriesStart AND :seriesEnd
-         GROUP BY DATE(scheduled_date)
+        `SELECT DATE(mr.scheduled_date) AS date, COUNT(*) AS count
+         FROM maintenance_records mr ${ovMaintKindJoin}
+         WHERE mr.deleted_at IS NULL ${ovMaintKindCond} AND mr.scheduled_date BETWEEN :seriesStart AND :seriesEnd
+         GROUP BY DATE(mr.scheduled_date)
          ORDER BY date ASC`,
         { replacements }
       ),
@@ -329,18 +527,40 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
          ORDER BY count DESC
          LIMIT 1`,
         { replacements }
-      )
+      ),
+
+      sequelize.query(
+        `SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status,
+                ds.shift_number, dl.log_date, s.station_kind, s.daily_available_hours, s.schedule_config
+         FROM simulator_shift_entries e
+         JOIN simulator_daily_shifts ds ON e.shift_id = ds.id
+         JOIN simulator_daily_logs dl ON ds.daily_log_id = dl.id
+         JOIN simulators s ON e.simulator_id = s.id
+         WHERE ${stationKind ? 's.station_kind = :ovStationKind' : "s.station_kind != 'FFS_BAY'"}
+           AND dl.log_date BETWEEN :seriesStartStr AND :seriesEndStr`,
+        { replacements }
+      ).catch(() => [[]])
     ]);
 
     const deltas = prevKpis ? {
       totalOperations: computePeriodDelta(kpis.totalOperations, prevKpis.totalOperations),
       operationCompletionRate: kpis.operationCompletionRate - prevKpis.operationCompletionRate,
+      actualTestingHours: computePeriodDelta(kpis.actualTestingHours, prevKpis.actualTestingHours),
+      scheduledTestingHours: computePeriodDelta(kpis.scheduledTestingHours, prevKpis.scheduledTestingHours),
+      testingUtilizationPct: kpis.testingUtilizationPct - prevKpis.testingUtilizationPct,
       totalMaintenanceCost: computePeriodDelta(kpis.totalMaintenanceCost, prevKpis.totalMaintenanceCost),
       totalDowntimeHours: computePeriodDelta(kpis.totalDowntimeHours, prevKpis.totalDowntimeHours),
       netStockFlow: computePeriodDelta(kpis.netStockFlow, prevKpis.netStockFlow),
       taskCompletionRate: kpis.taskCompletionRate - prevKpis.taskCompletionRate,
       shiftAttendanceRate: kpis.shiftAttendanceRate - prevKpis.shiftAttendanceRate
     } : null;
+
+    const overviewTesting = summarizeTestShiftEntries(testShiftEntryRows, {
+      granularity: 'day',
+      seriesStartStr: window.seriesStartStr,
+      seriesEndStr: window.seriesEndStr,
+      period: window.period
+    });
 
     const opsBuckets = fillContinuousBuckets(window.seriesStartStr, window.seriesEndStr, opsSeriesRows);
     const maintBuckets = fillContinuousBuckets(window.seriesStartStr, window.seriesEndStr, maintSeriesRows);
@@ -402,6 +622,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     };
 
     const insights = buildExecutiveInsights({
+      testingHoursByKind: overviewTesting.byKind,
       opsByType,
       maintSummary,
       topAssets,
@@ -438,9 +659,19 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         activityTrend: {
           dates: opsBuckets.dates,
           operations: opsBuckets.values,
+          testSessions: overviewTesting.trend.map((t) => t.sessions),
+          testingHours: overviewTesting.trend.map((t) => t.actualHours),
           maintenance: maintBuckets.values,
           tasks: taskBuckets.values
         },
+        testingHoursTrend: {
+          dates: overviewTesting.trend.map((t) => t.date),
+          scheduledHours: overviewTesting.trend.map((t) => t.scheduledHours),
+          actualHours: overviewTesting.trend.map((t) => t.actualHours),
+          sessions: overviewTesting.trend.map((t) => t.sessions)
+        },
+        testingHoursByKind: overviewTesting.testingHoursByKind,
+        shiftUsageBreakdown: overviewTesting.shiftUsageBreakdown,
         maintSummary,
         topAssets,
         stockFlow: {
@@ -466,13 +697,15 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
 });
 
 // ── Detailed Operations Metrics (Used by Operations Deep-Dive) ──────────────
-router.get('/operations-metrics', requireSectionAccess('operations_analytics'), parseDateFilter, async (req, res, next) => {
+router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFilter, async (req, res, next) => {
   try {
     const now = new Date();
     const granularity = parseGranularity(req.query.granularity);
+    const stationKind = parseStationKindFilter(req.query.station_kind);
     const window = resolveAnalyticsWindow(req.dateRange, req.query.period, now);
 
     const replacements = {};
+    if (stationKind) replacements.omStationKind = stationKind;
     const dateFilter = buildSqlDateRange('o.start_date', window.from, window.to, 'op', replacements);
 
     const durationExpr = `GREATEST(0, TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)))`;
@@ -598,47 +831,54 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
       SELECT
         s.id AS simulator_id,
         s.code AS simulator_code,
+        s.name AS simulator_name,
         s.bay_code,
         s.station_kind,
         s.scheduling_mode,
         s.aircraft_type,
         s.status AS bay_status,
         s.daily_available_hours,
+        s.schedule_config,
         COUNT(o.id) AS sortie_count,
         COALESCE(SUM(COALESCE(o.scheduled_hours, CASE WHEN ${hasEndExpr} THEN ${durationExpr} / 60 ELSE 0 END)), 0) AS scheduled_hours,
         COALESCE(SUM(COALESCE(o.actual_flight_hours, CASE WHEN o.status = 'COMPLETED' AND ${hasEndExpr} THEN ${durationExpr} / 60 ELSE 0 END)), 0) AS actual_hours,
         COALESCE(SUM(COALESCE(o.lost_training_minutes, 0)), 0) AS lost_minutes
       FROM simulators s
       LEFT JOIN operations o ON o.simulator_id = s.id AND o.status != 'CANCELLED' ${dateFilter}
-      GROUP BY s.id, s.code, s.bay_code, s.station_kind, s.scheduling_mode, s.aircraft_type, s.status, s.daily_available_hours
-      ORDER BY s.sort_order ASC, s.bay_code ASC
+      WHERE ${stationKind ? 's.station_kind = :omStationKind' : "s.station_kind != 'FFS_BAY'"}
+      GROUP BY s.id, s.code, s.name, s.bay_code, s.station_kind, s.scheduling_mode, s.aircraft_type, s.status, s.daily_available_hours, s.schedule_config
+      ORDER BY FIELD(s.station_kind, 'TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE') ASC, s.sort_order ASC, s.bay_code ASC
     `;
 
     const shiftRangeCond = buildSqlDateRange('dl.log_date', window.from ? toDateKey(window.from) : null, window.to ? toDateKey(window.to) : null, 'sh', replacements);
     const shiftEntriesQuery = `
-      SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status
+      SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status,
+             ds.shift_number, dl.log_date, s.station_kind, s.daily_available_hours, s.schedule_config
       FROM simulator_shift_entries e
       JOIN simulator_daily_shifts ds ON e.shift_id = ds.id
       JOIN simulator_daily_logs dl ON ds.daily_log_id = dl.id
-      WHERE 1=1 ${shiftRangeCond}
+      JOIN simulators s ON e.simulator_id = s.id
+      WHERE ${stationKind ? 's.station_kind = :omStationKind' : "s.station_kind != 'FFS_BAY'"} ${shiftRangeCond}
     `;
 
-    const maintRelCond = buildSqlDateRange('scheduled_date', window.from, window.to, 'mrRel', replacements);
+    const maintRelCond = buildSqlDateRange('mr.scheduled_date', window.from, window.to, 'mrRel', replacements);
+    const omMaintKindJoin = stationKind ? 'JOIN simulators s ON mr.simulator_id = s.id' : '';
+    const omMaintKindCond = stationKind ? 'AND s.station_kind = :omStationKind' : '';
     const maintReliabilityQuery = `
-      SELECT id, type, status, severity, is_snag, subsystem_code, downtime_hours, lost_training_hours, mel_category, mel_expiry_date
-      FROM maintenance_records
-      WHERE deleted_at IS NULL ${maintRelCond}
+      SELECT mr.id, mr.simulator_id, mr.type, mr.status, mr.severity, mr.is_snag, mr.subsystem_code, mr.downtime_hours, mr.lost_training_hours, mr.mel_category, mr.mel_expiry_date
+      FROM maintenance_records mr ${omMaintKindJoin}
+      WHERE mr.deleted_at IS NULL ${omMaintKindCond} ${maintRelCond}
     `;
 
     const snagsBySubsystemQuery = `
       SELECT
-        COALESCE(subsystem_code, 'GENERAL') AS subsystem,
+        COALESCE(mr.subsystem_code, 'GENERAL') AS subsystem,
         COUNT(*) AS count,
-        SUM(CASE WHEN severity = 'AOG' THEN 1 ELSE 0 END) AS aog_count,
-        COALESCE(SUM(COALESCE(lost_training_hours, 0)), 0) AS lost_hours
-      FROM maintenance_records
-      WHERE deleted_at IS NULL AND (simulator_id IS NOT NULL OR is_snag = 1) ${maintRelCond}
-      GROUP BY COALESCE(subsystem_code, 'GENERAL')
+        SUM(CASE WHEN mr.severity = 'AOG' THEN 1 ELSE 0 END) AS aog_count,
+        COALESCE(SUM(COALESCE(mr.lost_training_hours, 0)), 0) AS lost_hours
+      FROM maintenance_records mr ${omMaintKindJoin}
+      WHERE mr.deleted_at IS NULL AND (mr.simulator_id IS NOT NULL OR mr.is_snag = 1) ${omMaintKindCond} ${maintRelCond}
+      GROUP BY COALESCE(mr.subsystem_code, 'GENERAL')
       ORDER BY count DESC
       LIMIT 8
     `;
@@ -664,22 +904,41 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
       sequelize.query(maintReliabilityQuery, { replacements }).catch(() => [[]])
     ]);
 
-    const shiftMinBySim = new Map();
-    let totalShiftMin = 0;
-    for (const se of shiftEntriesRows) {
-      const dur = computeTestingDurationMinutes(se.sim_testing_start, se.sim_testing_end, { usageStatus: se.usage_status });
-      totalShiftMin += dur;
-      const sid = Number(se.simulator_id);
-      if (sid && dur > 0) {
-        shiftMinBySim.set(sid, (shiftMinBySim.get(sid) || 0) + dur);
+    const downtimeBySim = new Map();
+    let totalMaintDowntimeHours = 0;
+    for (const mr of maintRelRows) {
+      const dt = Number(mr.downtime_hours) || 0;
+      totalMaintDowntimeHours += dt;
+      const sid = Number(mr.simulator_id);
+      if (sid && dt > 0) {
+        downtimeBySim.set(sid, (downtimeBySim.get(sid) || 0) + dt);
       }
     }
+
+    const testingSummary = summarizeTestShiftEntries(shiftEntriesRows, {
+      granularity,
+      seriesStartStr: window.seriesStartStr,
+      seriesEndStr: window.seriesEndStr,
+      period: window.period
+    });
+    const shiftMinBySim = new Map();
+    for (const [sid, sData] of testingSummary.bySim.entries()) {
+      shiftMinBySim.set(sid, sData.actualMin);
+    }
+    const totalShiftMin = testingSummary.totalActualMin;
 
     const bySimulator = simScorecardRows.map((r) => {
       const simId = Number(r.simulator_id);
       const schedH = Math.round((Number(r.scheduled_hours) || 0) * 10) / 10;
       const actualH = Math.round((Number(r.actual_hours) || 0) * 10) / 10;
-      const shiftH = Math.round(((shiftMinBySim.get(simId) || 0) / 60) * 10) / 10;
+      const simShiftStats = testingSummary.bySim.get(simId) || { actualMin: 0, scheduledHours: 0, sessions: 0, naCount: 0 };
+      const shiftH = Math.round((simShiftStats.actualMin / 60) * 10) / 10;
+      const schedTestingH = Math.round(simShiftStats.scheduledHours * 10) / 10;
+      const testingUtilPct = schedTestingH > 0 ? Math.min(100, Math.round((shiftH / schedTestingH) * 100)) : 0;
+      const simDowntimeH = Math.round((downtimeBySim.get(simId) || 0) * 10) / 10;
+      const availabilityPct = schedTestingH > 0
+        ? Math.max(0, Math.min(100, Math.round(((schedTestingH - Math.min(schedTestingH, simDowntimeH)) / schedTestingH) * 1000) / 10))
+        : 100;
       const lostMin = Math.max(0, Number(r.lost_minutes) || 0);
       const schedMin = schedH * 60;
       const reliabilityPct = schedMin > 0
@@ -688,15 +947,22 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
       return {
         simulator_id: simId,
         simulator_code: r.simulator_code,
+        simulator_name: r.simulator_name,
         bay_code: r.bay_code,
-        station_kind: r.station_kind || 'FFS_BAY',
-        scheduling_mode: r.scheduling_mode || ((r.station_kind || 'FFS_BAY') === 'FFS_BAY' ? 'SORTIES' : 'SHIFTS'),
+        station_kind: r.station_kind || 'TEST_PLACE',
+        scheduling_mode: 'SHIFTS',
         aircraft_type: r.aircraft_type,
         bay_status: r.bay_status,
         sortie_count: Number(r.sortie_count) || 0,
         scheduled_hours: schedH,
         actual_hours: actualH,
         shift_hours: shiftH,
+        scheduled_testing_hours: schedTestingH,
+        actual_testing_hours: shiftH,
+        utilization_pct: testingUtilPct,
+        sessions_count: simShiftStats.sessions,
+        downtime_hours: simDowntimeH,
+        availability_pct: availabilityPct,
         lost_minutes: lostMin,
         reliability_pct: reliabilityPct
       };
@@ -705,6 +971,41 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
     const totalOperatingHours = Number(((totalMinutes + totalShiftMin) / 60).toFixed(1));
     const reliability = computeReliabilityMetrics(maintRelRows, totalOperatingHours, now);
 
+    let peakTestingDay = null;
+    let peakTestingDayHours = 0;
+    for (const pt of testingSummary.trend) {
+      if (pt.actualHours > peakTestingDayHours) {
+        peakTestingDayHours = pt.actualHours;
+        peakTestingDay = pt.date;
+      }
+    }
+    const sortedKindsByHours = [...testingSummary.testingHoursByKind].sort((a, b) => b.actualHours - a.actualHours);
+    const mostActiveKind = sortedKindsByHours[0] && sortedKindsByHours[0].actualHours > 0
+      ? sortedKindsByHours[0].label
+      : 'Test Places';
+    const avgSessionMinutes = testingSummary.activeSessions > 0
+      ? Math.round(totalShiftMin / testingSummary.activeSessions)
+      : 0;
+
+    const testingMetrics = {
+      totalScheduledHours: testingSummary.totalScheduledHours,
+      totalActualHours: testingSummary.totalActualHours,
+      utilizationPct: testingSummary.utilizationPct,
+      totalSessions: testingSummary.activeSessions,
+      avgSessionMinutes,
+      naEventsCount: testingSummary.naCount,
+      totalDowntimeHours: Math.round(totalMaintDowntimeHours * 10) / 10,
+      peakDay: peakTestingDay || 'N/A',
+      peakDayHours: Math.round(peakTestingDayHours * 10) / 10,
+      mostActiveKind
+    };
+
+    const testingCharts = {
+      trend: testingSummary.trend,
+      byKind: testingSummary.testingHoursByKind,
+      usageBreakdown: testingSummary.shiftUsageBreakdown
+    };
+
     res.json({
       success: true,
       data: {
@@ -712,6 +1013,8 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
         granularity,
         dateRange: { from: window.from, to: window.to },
         metrics,
+        testingMetrics,
+        testingCharts,
         charts: {
           trend,
           timeDistribution: timeDistRows.map((r) => ({
@@ -734,6 +1037,7 @@ router.get('/operations-metrics', requireSectionAccess('operations_analytics'), 
         simulatorMetrics: {
           bySimulator,
           totalShiftHours: Number((totalShiftMin / 60).toFixed(1)),
+          totalScheduledHours: testingSummary.totalScheduledHours,
           reliability,
           snagsBySubsystem: snagSubRows.map((r) => ({
             subsystem: r.subsystem,

@@ -28,6 +28,7 @@ import { DropdownComponent, DropdownOptionComponent } from '../../shared/compone
 import {
   BulkTaskCommand, TaskListViewComponent
 } from './components/task-list-view/task-list-view.component';
+import { sortByDeviceClass } from '../simulators/simulator-helpers';
 import { TaskDetailDrawerComponent } from './components/task-detail-drawer/task-detail-drawer.component';
 import {
   DEFAULT_COL_WEIGHTS,
@@ -299,7 +300,8 @@ export class TasksComponent implements OnInit, OnDestroy {
 
     this.api.get<any>('/simulators').pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
-        this.simulators = res?.data || [];
+        const nonFfs = (res?.data || []).filter((s: Simulator) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY');
+        this.simulators = sortByDeviceClass(nonFfs);
         this.cdr.markForCheck();
       },
       error: () => { /* ignore if simulators inaccessible */ }

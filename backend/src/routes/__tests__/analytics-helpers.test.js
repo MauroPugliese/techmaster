@@ -122,7 +122,7 @@ test('formatPeakHour formats midnight as 00:00 and invalid/null as N/A', () => {
 
 test('buildExecutiveInsights generates four coherent insight cards', () => {
   const insights = buildExecutiveInsights({
-    opsByType: [{ type: 'Reconnaissance', count: 14, completed: 11 }],
+    testingHoursByKind: [{ kind: 'TEST_PLACE', label: 'Test Places', scheduledHours: 40, actualHours: 32, sessions: 8 }],
     maintSummary: [{ type: 'CORRECTIVE', count: 4, total_cost: 3200 }],
     topAssets: [{ name: 'Generator Alpha', total_cost: 2100, total_downtime: 12.5 }],
     kpis: { shiftAttendanceRate: 94, netStockFlow: 18 },
@@ -130,7 +130,9 @@ test('buildExecutiveInsights generates four coherent insight cards', () => {
   });
 
   assert.equal(insights.length, 4);
-  assert.equal(insights[0].value, 'Reconnaissance');
+  assert.equal(insights[0].domain, 'Test Devices');
+  assert.equal(insights[0].value, 'Test Places');
+  assert.match(insights[1].detail, /€3,200/);
   assert.equal(insights[1].tone, 'warn');
   assert.equal(insights[3].value, 'Tuesday 00:00');
 });

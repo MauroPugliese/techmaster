@@ -84,7 +84,7 @@ function createCleanSheet(wb, name, spec, colCount) {
 function resolveNumFmt(col) {
   if (col.numFmt) return col.numFmt;
   if (col.type === 'currency') {
-    const sym = col.currency || '$';
+    const sym = col.currency || '€';
     return `"${sym}"#,##0.00;-"${sym}"#,##0.00;"${sym}"0.00`;
   }
   if (col.type === 'percent') {
@@ -105,7 +105,7 @@ function estimateCellDisplayLen(value, colType) {
   if (value === null || value === undefined || value === '') return 0;
   if (typeof value === 'object' && value.formula) return 14;
   if (typeof value === 'number') {
-    if (colType === 'currency') return `$${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.length + 2;
+    if (colType === 'currency') return `€${Math.abs(value).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`.length + 2;
     if (colType === 'percent') return `${value.toFixed(1)}%`.length + 1;
     return value.toLocaleString('en-US', { maximumFractionDigits: 2 }).length + 1;
   }

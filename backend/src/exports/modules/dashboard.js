@@ -22,7 +22,7 @@ module.exports = {
   docCode: 'CAE-EXEC-01',
   theme: 'dashboard',
   title: 'Executive Dashboard Snapshot',
-  subtitle: 'Cross-domain simulator fleet readiness, TP/IOS utilization, MEL & urgent risk radar',
+  subtitle: 'Cross-domain Test Devices readiness, testing hours, maintenance & stock risk radar',
   category: 'EXECUTIVE OVERVIEW',
   orientation: 'portrait',
 
@@ -32,9 +32,27 @@ module.exports = {
     const hiddenSections = await getHiddenSectionKeysForUser(req.user);
     const canSee = (key) => !hiddenSections.has(key);
 
+    const validKinds = new Set(['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE']);
+    const rawKind = String(req.query.station_kind || '').trim().toUpperCase();
+    const stationKind = validKinds.has(rawKind) ? rawKind : null;
+    const KIND_RANK = { TEST_PLACE: 0, IOS_CONSOLE: 1, PROC_DEVICE: 2, FFS_BAY: 3 };
+    let kindSimIds = null;
+    if (stationKind && (canSee('simulators') || canSee('maintenance'))) {
+      const kindSims = await Simulator.findAll({
+        where: { station_kind: stationKind },
+        attributes: ['id'],
+        raw: true
+      });
+      kindSimIds = kindSims.map((s) => Number(s.id));
+    }
+    const kindSimFilter = kindSimIds !== null
+      ? (kindSimIds.length ? { [Op.in]: kindSimIds } : -1)
+      : null;
+
     const opsWhere = {};
     const maintWhere = {};
     const taskWhere = {};
+    if (kindSimFilter !== null) maintWhere.simulator_id = kindSimFilter;
     if (range.from || range.to) {
       opsWhere.start_date = {};
       maintWhere.scheduled_date = {};
@@ -110,7 +128,8 @@ module.exports = {
           [Op.or]: [
             { priority: { [Op.in]: ['HIGH', 'CRITICAL'] } },
             { severity: 'AOG' }
-          ]
+          ],
+          ...(kindSimFilter !== null ? { simulator_id: kindSimFilter } : {})
         },
         limit: 8,
         order: [['scheduled_date', 'ASC']],
@@ -124,10 +143,27 @@ module.exports = {
         limit: 8,
         order: [['aog_critical', 'DESC'], ['name', 'ASC']]
       }) : Promise.resolve([]),
-      canSee('simulators') ? Simulator.findAll({ order: [['sort_order', 'ASC'], ['bay_code', 'ASC']] }) : Promise.resolve([]),
-      canSee('simulators') ? SimulatorQtgRecord.findAll({ attributes: ['id', 'simulator_id', 'status'] }) : Promise.resolve([]),
+      canSee('simulators') ? Simulator.findAll({
+        where: stationKind ? { station_kind: stationKind } : { station_kind: { [Op.ne]: 'FFS_BAY' } },
+        order: [['sort_order', 'ASC'], ['bay_code', 'ASC']]
+      }).then((rows) => [...rows].sort((a, b) => {
+        const ra = KIND_RANK[a.station_kind] ?? 99;
+        const rb = KIND_RANK[b.station_kind] ?? 99;
+        if (ra !== rb) return ra - rb;
+        const sa = Number(a.sort_order) || 0;
+        const sb = Number(b.sort_order) || 0;
+        if (sa !== sb) return sa - sb;
+        return String(a.bay_code || a.code || '').localeCompare(String(b.bay_code || b.code || ''), undefined, { numeric: true });
+      })) : Promise.resolve([]),
+      canSee('simulators') ? SimulatorQtgRecord.findAll({
+        attributes: ['id', 'simulator_id', 'status'],
+        ...(kindSimFilter !== null ? { where: { simulator_id: kindSimFilter } } : {})
+      }) : Promise.resolve([]),
       canSee('simulators') ? SimulatorDailyLog.findAll({
-        where: { log_date: todayStr },
+        where: {
+          log_date: todayStr,
+          station_kind: stationKind ? stationKind : { [Op.ne]: 'FFS_BAY' }
+        },
         include: [{
           model: SimulatorDailyShift,
           as: 'shifts',
@@ -544,7 +580,8 @@ module.exports = {
       coverHighlights,
       filters: [
         { label: 'Snapshot Date', value: fmtDate(new Date()) },
-        { label: 'Period Scope', value: rangeLabel(range) }
+        { label: 'Period Scope', value: rangeLabel(range) },
+        ...(stationKind ? [{ label: 'Device Class', value: stationKind === 'TEST_PLACE' ? 'Test Places' : (stationKind === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices') }] : [])
       ],
       pages
     };

@@ -5,7 +5,7 @@
     <div class="an-card-head">
       <div>
         <h3>Cross-Module Activity Velocity</h3>
-        <p class="an-num">Daily continuous timeline of Sorties, Maintenance &amp; Tasks</p>
+        <p class="an-num">Daily continuous timeline of Test Sessions, Maintenance &amp; Tasks</p>
       </div>
       <span class="an-badge-pill">Continuous Stream</span>
     </div>
@@ -19,23 +19,23 @@
     </div>
   </div>
 
-  <!-- ── Category Performance + Status Lifecycle ──────────────────────────── -->
+  <!-- ── Testing Hours by Device Class + Shift Usage Breakdown ─────────────── -->
   <div class="an-grid-2">
 
     <div class="card an-card">
       <div class="an-card-head">
         <div>
-          <h3>Operations by Category</h3>
-          <p>Total sorties vs completed by operation type</p>
+          <h3>Testing Hours by Device Class</h3>
+          <p>Scheduled capacity vs actual testing hours across Test Places, IOS &amp; Proc. Devices</p>
         </div>
-        <span class="an-badge-pill">Categorical</span>
+        <span class="an-badge-pill">Hours</span>
       </div>
 
       <div class="an-canvas-wrap">
         <canvas #opsTypeCanvas></canvas>
-        <div class="an-empty-overlay" *ngIf="!loading && !hasOpsTypeData">
+        <div class="an-empty-overlay" *ngIf="!loading && !hasKindData">
           <span class="mat-i">query_stats</span>
-          <span>No operations recorded for selected period</span>
+          <span>No test shift hours recorded for selected period</span>
         </div>
       </div>
     </div>
@@ -43,8 +43,8 @@
     <div class="card an-card">
       <div class="an-card-head">
         <div>
-          <h3>Operation Status Lifecycle</h3>
-          <p>Distribution across execution states</p>
+          <h3>Shift Usage Breakdown</h3>
+          <p>Distribution across In Use, Ready, and NA shift entries</p>
         </div>
         <span class="an-badge-pill">Status</span>
       </div>
@@ -54,7 +54,7 @@
           <canvas #statusCanvas></canvas>
           <div class="an-donut-center">
             <div class="an-donut-total an-num">{{statusTotal}}</div>
-            <div class="an-donut-sub">Operations</div>
+            <div class="an-donut-sub">Entries</div>
           </div>
         </div>
 

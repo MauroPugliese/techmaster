@@ -12,6 +12,9 @@ const {
   checkLaborLawCompliance,
   sanitizeShiftTypePayload,
   expandDateSelection,
+  STANDARD_LEAVE_TYPES,
+  isStandardLeaveType,
+  ensureStandardLeaveTypes,
 } = require('../../services/shift-schedule.service');
 
 const MORNING = { id: 1, name: 'Morning', code: 'MOR', start_time: '06:00:00', end_time: '14:00:00', color: '#1565C0', category: 'WORK' };
@@ -180,4 +183,46 @@ test('expandDateSelection handles discrete dates, ranges, and weekend skipping',
   assert.deepEqual(weekdayRange.dates, ['2026-11-27', '2026-11-30']);
 
   assert.ok(expandDateSelection({ start_date: '2026-11-30', end_date: '2026-11-27' }).error);
+});
+
+test('STANDARD_LEAVE_TYPES and isStandardLeaveType identify canonical leave types', () => {
+  assert.deepEqual(
+    STANDARD_LEAVE_TYPES.map((t) => t.name).sort(),
+    ['Personal Leave', 'Public Holiday', 'Sick Leave', 'Vacation']
+  );
+  assert.equal(isStandardLeaveType('prm'), true);
+  assert.equal(isStandardLeaveType({ code: 'HOL', category: 'LEAVE' }), true);
+  assert.equal(isStandardLeaveType({ code: 'CUSTOM', name: 'Sick Leave', category: 'LEAVE' }), true);
+  assert.equal(isStandardLeaveType({ code: 'MOR', name: 'Morning', category: 'WORK' }), false);
+  assert.equal(isStandardLeaveType(null), false);
+});
+
+test('ensureStandardLeaveTypes seeds only missing leave types and is idempotent', async () => {
+  const createdBatches = [];
+  const store = [
+    { id: 1, code: 'MOR', name: 'Morning', category: 'WORK' },
+    { id: 7, code: 'VAC', name: 'Vacation', category: 'LEAVE' },
+  ];
+
+  const mockModel = {
+    async findAll() {
+      return store;
+    },
+    async bulkCreate(rows) {
+      createdBatches.push(rows);
+      rows.forEach((r, idx) => store.push({ id: 100 + idx, ...r }));
+      return rows;
+    },
+  };
+
+  await ensureStandardLeaveTypes(mockModel);
+  assert.equal(createdBatches.length, 1);
+  assert.deepEqual(
+    createdBatches[0].map((r) => r.code).sort(),
+    ['HOL', 'PRM', 'SCK']
+  );
+
+  // Second invocation must be a no-op once all 4 exist
+  await ensureStandardLeaveTypes(mockModel);
+  assert.equal(createdBatches.length, 1);
 });

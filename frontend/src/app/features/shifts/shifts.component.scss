@@ -851,3 +851,207 @@
   font-size: 0.65rem;
   font-weight: 700;
 }
+
+/* ── Full-Month Roster Matrix ─────────────────────────────────────────────── */
+.sh-month-scroll {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.sh-month-table {
+  width: max-content;
+  min-width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+
+  th.sticky-emp-col,
+  td.sticky-emp-col {
+    position: sticky;
+    left: 0;
+    z-index: 3;
+    background: var(--surface);
+    min-width: 180px;
+    max-width: 210px;
+    box-shadow: 2px 0 6px -4px rgba(10, 22, 40, 0.14);
+  }
+
+  thead th.sticky-emp-col {
+    background: var(--blue-50);
+    z-index: 4;
+  }
+}
+
+.sh-month-day-th {
+  width: 34px;
+  min-width: 34px;
+  max-width: 38px;
+  padding: 6px 2px !important;
+  text-align: center !important;
+  border-left: 1px solid var(--border);
+
+  .sh-md-dow {
+    font-size: 0.64rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    line-height: 1;
+    margin-bottom: 2px;
+  }
+
+  .sh-md-num {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--blue-950);
+    line-height: 1.1;
+  }
+
+  &.col-weekend {
+    background: var(--surface-raised);
+  }
+
+  &.col-today {
+    background: var(--blue-100);
+
+    .sh-md-dow,
+    .sh-md-num {
+      color: var(--primary);
+    }
+  }
+}
+
+.sh-month-summary-th,
+.sh-month-summary-td {
+  position: sticky;
+  right: 0;
+  z-index: 2;
+  min-width: 96px;
+  text-align: right !important;
+  background: var(--surface);
+  border-left: 1px solid var(--border);
+  box-shadow: -2px 0 6px -4px rgba(10, 22, 40, 0.12);
+}
+
+thead th.sh-month-summary-th {
+  background: var(--blue-50);
+  z-index: 4;
+}
+
+.sh-month-cell {
+  width: 34px;
+  min-width: 34px;
+  max-width: 38px;
+  padding: 3px 2px !important;
+  text-align: center;
+  vertical-align: middle;
+  border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+
+  &.col-weekend {
+    background: var(--surface-raised);
+  }
+
+  &.col-today {
+    background: color-mix(in srgb, var(--blue-100) 45%, transparent);
+  }
+}
+
+.sh-month-chip {
+  width: 100%;
+  min-width: 28px;
+  height: 28px;
+  padding: 0 2px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 6px;
+  background: color-mix(in srgb, var(--shift-color, #1565c0) 15%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--shift-color, #1565c0) 38%, transparent);
+  color: var(--shift-color, #1565c0);
+  font-family: var(--font-sans);
+  font-size: 0.66rem;
+  font-weight: 800;
+  cursor: pointer;
+  transition: var(--transition);
+
+  &:hover {
+    transform: translateY(-1px);
+    background: color-mix(in srgb, var(--shift-color, #1565c0) 24%, var(--surface));
+  }
+
+  &.is-custom {
+    border-style: dashed;
+  }
+
+  &.is-leave {
+    background: color-mix(in srgb, var(--shift-color, #0D9488) 12%, var(--surface));
+  }
+
+  &.is-absent {
+    background: #fee2e2;
+    border-color: #fca5a5;
+    color: #b91c1c;
+  }
+
+  &.is-in-progress {
+    box-shadow: 0 0 0 1.5px var(--primary);
+  }
+
+  &.is-dimmed {
+    opacity: 0.25;
+  }
+}
+
+.sh-month-code {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 30px;
+}
+
+.sh-month-add {
+  width: 26px;
+  height: 26px;
+  border-radius: 6px;
+  border: 1px dashed transparent;
+  background: transparent;
+  color: transparent;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+
+  .sh-month-cell:hover & {
+    border-color: var(--border);
+    color: var(--text-muted);
+    background: var(--surface);
+  }
+
+  &:hover {
+    border-color: var(--primary) !important;
+    color: var(--primary) !important;
+    background: var(--blue-50) !important;
+  }
+}
+
+.sh-month-cov-cell {
+  padding: 6px 2px !important;
+  text-align: center;
+  border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
+
+  &.col-weekend {
+    background: var(--surface-raised);
+  }
+
+  &.col-today {
+    background: color-mix(in srgb, var(--blue-100) 45%, transparent);
+  }
+}
+
+.sh-month-cov-num {
+  font-size: 0.74rem;
+  font-weight: 700;
+  color: var(--blue-950);
+
+  &.is-zero {
+    color: var(--text-muted);
+    font-weight: 500;
+  }
+}

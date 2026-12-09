@@ -1,18 +1,17 @@
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { MaintenanceRecord, Operation, StockMovement, Task } from '../../../core/models/interfaces';
+import { DashboardTestShiftItem, MaintenanceRecord, StockMovement, Task } from '../../../core/models/interfaces';
 import {
   formatEnumLabel,
   formatRelativeTime,
   getMaintenanceStatusBadge,
   getMovementBadge,
   getMovementIcon,
-  getOperationStatusBadge,
   getTaskStatusBadge
 } from '../dashboard-helpers';
 
-export type ActivityTab = 'ALL' | 'OPS' | 'MAINT' | 'TASKS' | 'STOCK';
+export type ActivityTab = 'ALL' | 'SHIFTS' | 'MAINT' | 'TASKS' | 'STOCK';
 
 export interface ActivityFeedRow {
   title: string;
@@ -36,7 +35,7 @@ export interface ActivityFeedRow {
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardActivityPanelComponent {
-  @Input() recentOps: Operation[] = [];
+  @Input() recentTestShifts: DashboardTestShiftItem[] = [];
   @Input() recentMaintenance: MaintenanceRecord[] = [];
   @Input() recentTasks: Task[] = [];
   @Input() recentMovements: StockMovement[] = [];
@@ -52,19 +51,23 @@ export class DashboardActivityPanelComponent {
     const items: ActivityFeedRow[] = [];
     const now = new Date();
 
-    if (this.activeTab === 'ALL' || this.activeTab === 'OPS') {
-      for (const op of this.recentOps) {
+    if (this.activeTab === 'ALL' || this.activeTab === 'SHIFTS') {
+      for (const sh of this.recentTestShifts) {
+        const ts = sh.updated_at || (sh.log_date ? `${sh.log_date}T12:00:00Z` : now.toISOString());
+        const timeInfo = sh.usage_status === 'IN_USE'
+          ? `${sh.start_time}–${sh.end_time} (${sh.actual_hours}h)`
+          : (sh.usage_status === 'NA' ? 'Not Available' : 'Ready');
         items.push({
-          title: op.title,
-          subtitle: `${op.type?.name || 'Sortie'} · ${op.location || 'Base'}`,
-          icon: 'rocket_launch',
-          color: op.type?.color || '#1565C0',
-          timestamp: op.created_at,
-          relativeTime: formatRelativeTime(op.created_at, now),
-          statusText: formatEnumLabel(op.status),
-          badgeClass: getOperationStatusBadge(op.status),
+          title: `${sh.bay_code || sh.simulator_code} · ${sh.shift_name}`,
+          subtitle: `${timeInfo}${sh.mission_name ? ' · ' + sh.mission_name : ''}`,
+          icon: 'schedule',
+          color: sh.usage_status === 'IN_USE' ? '#0288D1' : (sh.usage_status === 'NA' ? '#DC2626' : '#16A34A'),
+          timestamp: ts,
+          relativeTime: formatRelativeTime(ts, now),
+          statusText: sh.usage_status === 'IN_USE' ? 'IN USE' : sh.usage_status,
+          badgeClass: sh.usage_status === 'IN_USE' ? 'badge-in-progress' : (sh.usage_status === 'NA' ? 'badge-cancelled' : 'badge-completed'),
           routerLink: ['/operations'],
-          queryParams: { search: op.title }
+          queryParams: { simulatorId: sh.simulator_id }
         });
       }
     }

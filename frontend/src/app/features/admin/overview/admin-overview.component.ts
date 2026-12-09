@@ -58,9 +58,9 @@ export class AdminOverviewComponent {
     const c = this.systemInfo?.counts;
     if (!c) return [];
     return [
-      { label: 'Total Users',     val: c.users,           icon: 'group',         color: '#1565C0', tab: 'users' },
-      { label: 'Active Users',    val: c.active_users,    icon: 'how_to_reg',    color: '#10B981', tab: 'users' },
-      { label: 'Operations',      val: c.operations,      icon: 'rocket_launch', color: '#0288D1', route: '/operations' },
+      { label: 'Total Users',     val: c.users,                icon: 'group',         color: '#1565C0', tab: 'users' },
+      { label: 'Active Users',    val: c.active_users,         icon: 'how_to_reg',    color: '#10B981', tab: 'users' },
+      { label: 'Test Devices',    val: c.test_devices ?? 0,    icon: 'devices',       color: '#0288D1', route: '/test-devices' },
       { label: 'Maintenance',     val: c.maintenance,     icon: 'build_circle',  color: '#F59E0B', route: '/maintenance' },
       { label: 'Inventory Items', val: c.inventory_items, icon: 'inventory_2',   color: '#8B5CF6', route: '/warehouse' },
       { label: 'Shifts',          val: c.shifts,          icon: 'schedule',      color: '#EC4899', route: '/shifts' },

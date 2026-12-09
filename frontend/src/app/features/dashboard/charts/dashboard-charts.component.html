@@ -31,15 +31,6 @@
     <div class="dash-series-pills">
       <button type="button"
               class="dash-series-pill"
-              [class.muted]="!visibleSeries.operations"
-              (click)="toggleSeries('operations')">
-        <span class="dash-series-dot" style="background:#1565C0"></span>
-        <span>Operations</span>
-        <strong class="dash-num">{{trends?.totals?.operations ?? 0}}</strong>
-      </button>
-
-      <button type="button"
-              class="dash-series-pill"
               [class.muted]="!visibleSeries.maintenance"
               (click)="toggleSeries('maintenance')">
         <span class="dash-series-dot" style="background:#D97706"></span>
@@ -67,7 +58,7 @@
     <div class="dash-card-head">
       <div>
         <h3>Workload Breakdown</h3>
-        <p>{{breakdownMode === 'tasks' ? 'Tasks grouped by recurrence interval' : 'Operations & work order execution status'}}</p>
+        <p>{{breakdownMode === 'tasks' ? 'Tasks grouped by recurrence interval' : 'Maintenance work order execution status'}}</p>
       </div>
 
       <div class="dash-seg-group" role="group" aria-label="Breakdown mode">
@@ -81,7 +72,7 @@
                 class="dash-seg-btn"
                 [class.active]="breakdownMode === 'status'"
                 (click)="setBreakdownMode('status')">
-          Ops &amp; Maint
+          Maintenance
         </button>
       </div>
     </div>
@@ -111,7 +102,7 @@
 
     <div class="dash-card-foot">
       <a class="btn btn-ghost btn-sm" routerLink="/tasks" *ngIf="breakdownMode === 'tasks'">Open Task Manager</a>
-      <a class="btn btn-ghost btn-sm" routerLink="/operations" *ngIf="breakdownMode === 'status'">Open Operations</a>
+      <a class="btn btn-ghost btn-sm" routerLink="/maintenance" *ngIf="breakdownMode === 'status'">Open Maintenance</a>
     </div>
   </div>
 

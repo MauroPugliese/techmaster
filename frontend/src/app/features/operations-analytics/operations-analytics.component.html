@@ -6,8 +6,8 @@
 
   <div class="an-page-head">
     <div>
-      <h2>Sorties &amp; Simulator Analytics</h2>
-      <p class="an-num">Bay dispatch reliability, training hours &amp; technical snag breakdown · Scope: {{dateLabel}}</p>
+      <h2>Test Devices &amp; Shifts Analytics</h2>
+      <p class="an-num">Scheduled vs actual testing hours, device utilization &amp; maintenance breakdown · Scope: {{dateLabel}}</p>
     </div>
 
     <div class="an-head-actions">
@@ -26,7 +26,7 @@
       </a>
 
       <app-export-menu endpoint="operations-analytics"
-                       filename="Operations_Analytics"
+                       filename="Test_Devices_Analytics"
                        label="Export"
                        [params]="exportMenuParams">
       </app-export-menu>

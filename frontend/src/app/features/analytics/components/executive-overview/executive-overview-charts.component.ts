@@ -13,8 +13,8 @@ import {
 import { CommonModule } from '@angular/common';
 import { Chart, registerables } from 'chart.js';
 import {
-  AnalyticsOpsTypeRow,
   AnalyticsStatusBucket,
+  TestingHoursKindRow,
   formatEnumLabel,
   formatShortDateLabel
 } from '../../analytics-helpers';
@@ -48,9 +48,9 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   @ViewChild('opsTypeCanvas') opsTypeCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('statusCanvas') statusCanvas?: ElementRef<HTMLCanvasElement>;
 
-  @Input() activityTrend: { dates: string[]; operations: number[]; maintenance: number[]; tasks: number[] } | null = null;
-  @Input() opsByType: AnalyticsOpsTypeRow[] = [];
-  @Input() opsByStatus: AnalyticsStatusBucket[] = [];
+  @Input() activityTrend: { dates: string[]; operations: number[]; testSessions?: number[]; testingHours?: number[]; maintenance: number[]; tasks: number[] } | null = null;
+  @Input() testingHoursByKind: TestingHoursKindRow[] = [];
+  @Input() shiftUsageBreakdown: AnalyticsStatusBucket[] = [];
   @Input() loading = false;
 
   statusLegend: StatusLegendRow[] = [];
@@ -72,32 +72,30 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (changes['opsByStatus']) {
+    if (changes['shiftUsageBreakdown']) {
       this.computeStatusLegend();
     }
     if (!this.viewReady) return;
     if (changes['activityTrend']) this.renderVelocity();
-    if (changes['opsByType']) this.renderOpsByType();
-    if (changes['opsByStatus']) this.renderStatusDonut();
+    if (changes['testingHoursByKind']) this.renderKindHours();
+    if (changes['shiftUsageBreakdown']) this.renderStatusDonut();
   }
 
   private computeStatusLegend(): void {
-    const statusColorMap: Record<string, string> = {
-      COMPLETED: '#10B981',
-      IN_PROGRESS: '#0288D1',
-      PLANNED: '#5C6BC0',
-      ON_HOLD: '#D97706',
-      CANCELLED: '#DC2626'
+    const statusColorMap: Record<string, { label: string; color: string }> = {
+      IN_USE: { label: 'In Use', color: '#0288D1' },
+      READY:  { label: 'Ready',  color: '#10B981' },
+      NA:     { label: 'NA / Offline', color: '#DC2626' }
     };
 
-    const rows = (this.opsByStatus || []).filter(r => Number(r.count) > 0);
+    const rows = (this.shiftUsageBreakdown || []).filter(r => Number(r.count) > 0);
     const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
     this.statusTotal = total;
     this.statusLegend = rows.map(r => ({
-      label: formatEnumLabel(r.status),
+      label: statusColorMap[r.status]?.label || formatEnumLabel(r.status),
       count: Number(r.count) || 0,
       pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
-      color: statusColorMap[r.status] || '#94A3B8'
+      color: statusColorMap[r.status]?.color || '#94A3B8'
     }));
   }
 
@@ -110,15 +108,16 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   get hasVelocityData(): boolean {
     const t = this.activityTrend;
     if (!t?.dates?.length) return false;
-    return [...t.operations, ...t.maintenance, ...t.tasks].some(v => v > 0);
+    const sess = t.testSessions || t.operations || [];
+    return [...sess, ...t.maintenance, ...t.tasks].some(v => v > 0);
   }
 
-  get hasOpsTypeData(): boolean {
-    return (this.opsByType || []).some(r => Number(r.count) > 0);
+  get hasKindData(): boolean {
+    return (this.testingHoursByKind || []).some(r => Number(r.scheduledHours) > 0 || Number(r.actualHours) > 0);
   }
 
   get hasStatusData(): boolean {
-    return (this.opsByStatus || []).some(r => Number(r.count) > 0);
+    return (this.shiftUsageBreakdown || []).some(r => Number(r.count) > 0);
   }
 
   private initCharts(): void {
@@ -189,7 +188,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
 
   private renderAll(): void {
     this.renderVelocity();
-    this.renderOpsByType();
+    this.renderKindHours();
     this.renderStatusDonut();
   }
 
@@ -198,12 +197,13 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     const t = this.activityTrend;
     const dates = t?.dates || [];
     const pointR = dates.length > 35 ? 0 : 2.5;
+    const sessions = t?.testSessions ?? t?.operations ?? [];
 
     this.velocityChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
     this.velocityChart.data.datasets = [
       {
-        label: 'Operations',
-        data: t?.operations || [],
+        label: 'Test Sessions',
+        data: sessions,
         borderColor: '#1565C0',
         backgroundColor: 'rgba(21, 101, 192, 0.10)',
         fill: true,
@@ -232,26 +232,25 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     this.velocityChart.update('none');
   }
 
-  private renderOpsByType(): void {
+  private renderKindHours(): void {
     if (!this.opsTypeChart) return;
-    const rows = (this.opsByType || []).filter(r => r.count > 0 || (this.opsByType || []).length <= 8);
-    const colors = rows.map(r => r.color || '#1565C0');
+    const rows = this.testingHoursByKind || [];
 
-    this.opsTypeChart.data.labels = rows.map(r => r.type);
+    this.opsTypeChart.data.labels = rows.map(r => r.label);
     this.opsTypeChart.data.datasets = [
       {
-        label: 'Total Sorties',
-        data: rows.map(r => Number(r.count) || 0),
-        backgroundColor: colors.map(c => c + '88'),
-        borderColor: colors,
+        label: 'Scheduled Hours',
+        data: rows.map(r => Number(r.scheduledHours) || 0),
+        backgroundColor: '#93C5FD',
+        borderColor: '#3B82F6',
         borderWidth: 1.5,
         borderRadius: 6
       },
       {
-        label: 'Completed',
-        data: rows.map(r => Number(r.completed) || 0),
-        backgroundColor: '#10B981CC',
-        borderColor: '#10B981',
+        label: 'Actual Testing Hours',
+        data: rows.map(r => Number(r.actualHours) || 0),
+        backgroundColor: '#0288D1',
+        borderColor: '#0369A1',
         borderWidth: 1.5,
         borderRadius: 6
       }

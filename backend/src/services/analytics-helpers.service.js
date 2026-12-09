@@ -316,6 +316,7 @@ function formatPeakHour(hour) {
  * Build concise automated executive insights from aggregated operational metrics.
  */
 function buildExecutiveInsights({
+  testingHoursByKind = [],
   opsByType = [],
   maintSummary = [],
   kpis = {},
@@ -324,16 +325,20 @@ function buildExecutiveInsights({
 } = {}) {
   const insights = [];
 
-  const topOpType = (opsByType || []).find((o) => Number(o.count) > 0);
+  const rankedKinds = [...(testingHoursByKind || [])].sort(
+    (a, b) => ((Number(b.actualHours) || 0) - (Number(a.actualHours) || 0)) ||
+      ((Number(b.scheduledHours) || 0) - (Number(a.scheduledHours) || 0))
+  );
+  const topKind = rankedKinds.find((k) => (Number(k.actualHours) || 0) > 0 || (Number(k.scheduledHours) || 0) > 0);
   insights.push({
-    id: 'dominant_op',
-    domain: 'Operations',
-    title: 'Primary Sortie Category',
-    value: topOpType ? topOpType.type : 'No activity',
-    detail: topOpType
-      ? `${topOpType.count} sorties · ${topOpType.completed || 0} completed`
-      : 'No operations recorded in active window',
-    tone: topOpType ? 'info' : 'neutral'
+    id: 'dominant_device_class',
+    domain: 'Test Devices',
+    title: 'Top Testing Device Class',
+    value: topKind ? topKind.label : 'No activity',
+    detail: topKind
+      ? `${topKind.actualHours}h actual / ${topKind.scheduledHours}h scheduled · ${topKind.sessions} sessions`
+      : 'No test shift hours recorded in active window',
+    tone: topKind ? 'info' : 'neutral'
   });
 
   const topMaint = maintSummary?.[0];
@@ -343,7 +348,7 @@ function buildExecutiveInsights({
     title: 'Highest Maintenance Spend',
     value: topMaint ? topMaint.type : 'Zero Spend',
     detail: topMaint
-      ? `$${Math.round(topMaint.total_cost).toLocaleString('en-US')} across ${topMaint.count} work orders`
+      ? `€${Math.round(topMaint.total_cost).toLocaleString('en-US')} across ${topMaint.count} work orders`
       : 'No maintenance expenditure in active window',
     tone: topMaint && topMaint.type === 'CORRECTIVE' ? 'warn' : 'info'
   });
@@ -355,7 +360,7 @@ function buildExecutiveInsights({
     title: 'Top Cost / Downtime Asset',
     value: costliestAsset ? costliestAsset.name : 'All Nominal',
     detail: costliestAsset
-      ? `$${Math.round(Number(costliestAsset.total_cost) || 0).toLocaleString('en-US')} · ${Number(costliestAsset.total_downtime || 0).toFixed(1)}h down`
+      ? `€${Math.round(Number(costliestAsset.total_cost) || 0).toLocaleString('en-US')} · ${Number(costliestAsset.total_downtime || 0).toFixed(1)}h down`
       : 'No asset maintenance load recorded',
     tone: costliestAsset && Number(costliestAsset.total_downtime) > 24 ? 'danger' : 'ok'
   });

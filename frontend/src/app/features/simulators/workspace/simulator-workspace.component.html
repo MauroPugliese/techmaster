@@ -285,27 +285,84 @@
         </div>
       </div>
 
-      <!-- Fleet Benchmark Strip: e.g. Camera PSU (PoE) 14 / 16 Test Places -->
+      <!-- Collapsible Fleet Rollout Benchmark (compact, searchable table) -->
       <div class="fleet-bench-bar" *ngIf="fleetBenchmarks.length > 0">
-        <div class="bench-title">Fleet-wide Replaced Components ({{ stationKindLabel(d.station_kind) }}s):</div>
-        <div class="bench-pills">
-          <div class="bench-chip sim-num" *ngFor="let b of fleetBenchmarks" [class.is-missing]="!b.onThisStation">
-            <strong>{{ b.stat.component_name }}</strong>
-            <span class="bench-ratio">{{ b.stat.stations_replaced_count }} / {{ b.stat.total_stations_in_scope }}</span>
-            <span *ngIf="b.onThisStation" class="bench-status is-done">
-              On this unit · {{ b.onThisStation.component_hours?.effective_power_on_hours ?? 0 }}h ({{ formatElapsedSince(b.onThisStation) }})
+        <div class="bench-bar-head">
+          <button type="button"
+                  class="bench-head-btn"
+                  [attr.aria-expanded]="showFleetBenchmarks"
+                  (click)="showFleetBenchmarks = !showFleetBenchmarks">
+            <span class="bench-title">Fleet Replaced Parts ({{ fleetBenchmarks.length }})</span>
+            <span class="bench-missing-pill sim-num" *ngIf="fleetBenchMissingCount > 0">
+              {{ fleetBenchMissingCount }} still original on {{ d.code }}
             </span>
-            <ng-container *ngIf="!b.onThisStation">
-              <span class="bench-status is-orig">Original</span>
-              <button
-                *ngIf="auth.canWrite"
-                type="button"
-                class="bench-quick-btn"
-                (click)="openLogReplacement({ name: b.stat.component_name, subsystem_code: $any(b.stat.subsystem_code), partNumber: b.stat.stations_replaced[0]?.part_number || '' })">
-                + Log here
-              </button>
-            </ng-container>
+            <span class="bench-toggle-lbl">
+              {{ showFleetBenchmarks ? 'Hide' : 'Show' }}
+              <span class="mat-i">{{ showFleetBenchmarks ? 'expand_less' : 'expand_more' }}</span>
+            </span>
+          </button>
+
+          <div class="bench-search-wrap" *ngIf="showFleetBenchmarks && fleetBenchmarks.length > 5">
+            <span class="mat-i">search</span>
+            <input type="text"
+                   class="form-control bench-search-input"
+                   [(ngModel)]="fleetBenchQuery"
+                   placeholder="Filter fleet components…" />
           </div>
+        </div>
+
+        <div class="bench-table-wrap" *ngIf="showFleetBenchmarks">
+          <table class="bench-table sim-num">
+            <thead>
+              <tr>
+                <th>Component</th>
+                <th>Fleet Coverage ({{ stationKindLabel(d.station_kind) }}s)</th>
+                <th>On {{ d.code }}</th>
+                <th>Hours Since Replacement</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr *ngFor="let b of filteredFleetBenchmarks" [class.is-missing]="!b.onThisStation">
+                <td><strong>{{ b.stat.component_name }}</strong></td>
+                <td>
+                  <div class="bench-cov-cell">
+                    <span>
+                      <strong>{{ b.stat.stations_replaced_count }} of {{ b.stat.total_stations_in_scope }}</strong> replaced
+                    </span>
+                    <div class="bench-progress">
+                      <div class="bench-progress-fill" [style.width.%]="fleetRolloutPct(b.stat)"></div>
+                    </div>
+                    <span class="bench-orig-sub" *ngIf="b.stat.stations_original.length > 0">
+                      {{ b.stat.stations_original.length }} original
+                    </span>
+                  </div>
+                </td>
+                <td>
+                  <span class="bench-unit-pill is-done" *ngIf="b.onThisStation">Replaced</span>
+                  <span class="bench-unit-pill is-orig" *ngIf="!b.onThisStation">Original</span>
+                </td>
+                <td>
+                  <ng-container *ngIf="b.onThisStation">
+                    <span>Power-on: <strong>{{ (b.onThisStation.component_hours?.effective_power_on_hours ?? 0) | number:'1.0-1' }}h</strong></span>
+                    <span class="bench-orig-sub"> · Installed {{ formatElapsedSince(b.onThisStation) }}</span>
+                  </ng-container>
+                  <ng-container *ngIf="!b.onThisStation">
+                    <button
+                      *ngIf="auth.canWrite"
+                      type="button"
+                      class="bench-quick-btn"
+                      (click)="openLogReplacement({ name: b.stat.component_name, subsystem_code: $any(b.stat.subsystem_code), partNumber: b.stat.stations_replaced[0]?.part_number || '' })">
+                      + Log here
+                    </button>
+                    <span class="bench-orig-sub" *ngIf="!auth.canWrite">—</span>
+                  </ng-container>
+                </td>
+              </tr>
+              <tr *ngIf="filteredFleetBenchmarks.length === 0">
+                <td colspan="4" class="text-center text-muted" style="padding:10px">No matching components.</td>
+              </tr>
+            </tbody>
+          </table>
         </div>
       </div>
 

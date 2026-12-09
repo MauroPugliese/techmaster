@@ -190,14 +190,14 @@ const PRESET_COLORS = [
               </div>
               <div class="form-group">
                 <label class="form-label">Code (max 10) *</label>
-                <input type="text" class="form-control" [(ngModel)]="form.code" (ngModelChange)="form.code = ($event || '').toUpperCase()" placeholder="e.g. EVE" maxlength="10">
+                <input type="text" class="form-control" [(ngModel)]="form.code" (ngModelChange)="form.code = ($event || '').toUpperCase()" placeholder="e.g. EVE" maxlength="10" [disabled]="isEditingStandardLeave">
               </div>
             </div>
 
             <div class="form-row">
               <div class="form-group">
                 <label class="form-label">Category *</label>
-                <app-dropdown class="form-control" [(ngModel)]="form.category" (ngModelChange)="onCategoryChange($event)" ariaLabel="Shift type category">
+                <app-dropdown class="form-control" [(ngModel)]="form.category" (ngModelChange)="onCategoryChange($event)" [disabled]="isEditingStandardLeave" ariaLabel="Shift type category">
                   <app-dropdown-option value="WORK">Work Shift</app-dropdown-option>
                   <app-dropdown-option value="LEAVE">Leave / Time Off</app-dropdown-option>
                 </app-dropdown>
@@ -292,7 +292,10 @@ const PRESET_COLORS = [
                   <span class="st-dot" [style.background]="st.color"></span>
                   <span class="badge" [style.background]="st.color + '20'" [style.color]="st.color">{{ st.code }}</span>
                   <div style="min-width:0">
-                    <div class="st-item-name">{{ st.name }}</div>
+                    <div class="st-item-name">
+                      {{ st.name }}
+                      <span class="badge badge-info" style="font-size:10px;padding:1px 6px;margin-left:4px" *ngIf="isStandardLeave(st)">Standard</span>
+                    </div>
                     <div class="st-item-sub" *ngIf="st.description">{{ st.description }}</div>
                   </div>
                 </div>
@@ -300,7 +303,7 @@ const PRESET_COLORS = [
                   <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="startEdit(st)" title="Edit">
                     <span class="btn-icon" style="font-size:17px">edit</span>
                   </button>
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeType(st)" title="Delete">
+                  <button *ngIf="!isStandardLeave(st)" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeType(st)" title="Delete">
                     <span class="btn-icon" style="font-size:17px;color:#EF4444">delete</span>
                   </button>
                 </div>
@@ -349,12 +352,25 @@ export class ShiftTypesModalComponent implements OnChanges {
     }
   }
 
+  private readonly standardLeaveCodes = new Set(['PRM', 'HOL', 'SCK', 'VAC']);
+
   get workTypes(): ShiftType[] {
     return this.shiftTypes.filter(st => st.category !== 'LEAVE');
   }
 
   get leaveTypes(): ShiftType[] {
     return this.shiftTypes.filter(st => st.category === 'LEAVE');
+  }
+
+  get isEditingStandardLeave(): boolean {
+    return this.isStandardLeave(this.editingType);
+  }
+
+  isStandardLeave(st?: ShiftType | null): boolean {
+    if (!st) return false;
+    if (st.is_standard) return true;
+    const code = String(st.code || '').trim().toUpperCase();
+    return this.standardLeaveCodes.has(code);
   }
 
   formatTime(value?: string): string {
@@ -440,6 +456,10 @@ export class ShiftTypesModalComponent implements OnChanges {
   }
 
   async removeType(st: ShiftType): Promise<void> {
+    if (this.isStandardLeave(st)) {
+      this.toast.warning(`"${st.name}" is a standard leave type and cannot be deleted.`);
+      return;
+    }
     const confirmed = await this.confirm.confirm(
       `Delete "${st.name}" (${st.code})? Types already assigned to shifts cannot be removed.`,
       'Delete Shift Type'
