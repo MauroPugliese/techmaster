@@ -52,6 +52,7 @@ import {
   SIM_STATUS_META,
   STATION_KIND_LABELS,
   formatMinutesHhMm,
+  getTestProgramStyle,
   resolveSimulatorSchedulingMode,
   sortByDeviceClass
 } from '../simulators/simulator-helpers';
@@ -964,6 +965,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
   }
 
   overdue(op: Operation): boolean { return isOperationOverdue(op); }
+  programStyle(program?: string | null) { return getTestProgramStyle(program); }
   label(v?: string | null): string { return formatEnumLabel(v); }
   statusBadge(s: string): string { return getStatusBadgeClass(s); }
   priorityBadge(p: string): string { return getPriorityBadgeClass(p); }

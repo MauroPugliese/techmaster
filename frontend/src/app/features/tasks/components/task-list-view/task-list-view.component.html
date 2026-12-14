@@ -13,36 +13,46 @@
     </div>
 
     <div class="bulk-actions">
-      <app-dropdown class="bulk-dropdown"
-                    [ngModel]="bulkStatusVal"
-                    (ngModelChange)="onBulkSelect('status', $event)"
-                    [disabled]="busyBulk"
-                    placeholder="Set status…"
-                    ariaLabel="Bulk status">
-        <app-dropdown-option value="">Set status…</app-dropdown-option>
-        <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-      </app-dropdown>
+      <ng-container *ngIf="!archiveMode">
+        <app-dropdown class="bulk-dropdown"
+                      [ngModel]="bulkStatusVal"
+                      (ngModelChange)="onBulkSelect('status', $event)"
+                      [disabled]="busyBulk"
+                      placeholder="Set status…"
+                      ariaLabel="Bulk status">
+          <app-dropdown-option value="">Set status…</app-dropdown-option>
+          <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
+        </app-dropdown>
 
-      <app-dropdown class="bulk-dropdown"
-                    [ngModel]="bulkPriorityVal"
-                    (ngModelChange)="onBulkSelect('priority', $event)"
-                    [disabled]="busyBulk"
-                    placeholder="Set priority…"
-                    ariaLabel="Bulk priority">
-        <app-dropdown-option value="">Set priority…</app-dropdown-option>
-        <app-dropdown-option *ngFor="let opt of priorityOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-      </app-dropdown>
+        <app-dropdown class="bulk-dropdown"
+                      [ngModel]="bulkPriorityVal"
+                      (ngModelChange)="onBulkSelect('priority', $event)"
+                      [disabled]="busyBulk"
+                      placeholder="Set priority…"
+                      ariaLabel="Bulk priority">
+          <app-dropdown-option value="">Set priority…</app-dropdown-option>
+          <app-dropdown-option *ngFor="let opt of priorityOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
+        </app-dropdown>
 
-      <app-dropdown class="bulk-dropdown"
-                    [ngModel]="bulkAssignVal"
-                    (ngModelChange)="onBulkSelect('assign', $event)"
-                    [disabled]="busyBulk"
-                    placeholder="Reassign to…"
-                    ariaLabel="Bulk assign">
-        <app-dropdown-option value="">Reassign to…</app-dropdown-option>
-        <app-dropdown-option value="__unassigned__">— Unassigned —</app-dropdown-option>
-        <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
-      </app-dropdown>
+        <app-dropdown class="bulk-dropdown"
+                      [ngModel]="bulkAssignVal"
+                      (ngModelChange)="onBulkSelect('assign', $event)"
+                      [disabled]="busyBulk"
+                      placeholder="Reassign to…"
+                      ariaLabel="Bulk assign">
+          <app-dropdown-option value="">Reassign to…</app-dropdown-option>
+          <app-dropdown-option value="__unassigned__">— Unassigned —</app-dropdown-option>
+          <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
+        </app-dropdown>
+
+        <button type="button" class="btn-bulk-archive" (click)="onBulkArchive()" [disabled]="busyBulk">
+          <span class="mat-i">archive</span> Archive
+        </button>
+      </ng-container>
+
+      <button *ngIf="archiveMode" type="button" class="btn-bulk-restore" (click)="onBulkUnarchive()" [disabled]="busyBulk">
+        <span class="mat-i">unarchive</span> Restore
+      </button>
 
       <button type="button" class="btn-bulk-danger" (click)="onBulkDelete()" [disabled]="busyBulk">
         <span class="mat-i">delete</span> Delete
@@ -75,7 +85,7 @@
           <th>Subtasks</th>
           <th>Hours</th>
           <th class="sortable" (click)="sortChange.emit('due')">
-            <span>Due Date</span>
+            <span>{{archiveMode ? 'Archived' : 'Due Date'}}</span>
             <span class="mat-i sort-ic" [class.active]="sortKey==='due'">{{sortArrow('due')}}</span>
           </th>
           <th class="col-act">Actions</th>
@@ -97,9 +107,12 @@
 
           <td class="col-title-cell">
             <div class="title-main">
+              <span class="pill-private" *ngIf="task.is_private" [title]="privateTooltip(task)">
+                <span class="mat-i">lock</span>{{privateBadgeLabel(task)}}
+              </span>
               <span class="pill-bay" *ngIf="task.simulator?.bay_code || task.simulator?.code">{{task.simulator?.bay_code || task.simulator?.code}}</span>
               <span class="title-text">{{task.title}}</span>
-              <span class="pill-interval">{{task.interval_type}}</span>
+              <span class="pill-interval">{{recurrenceBadge(task)}}</span>
               <span class="pill-comments" *ngIf="task.comments_count" title="Comments">
                 <span class="mat-i">chat_bubble_outline</span>{{task.comments_count}}
               </span>
@@ -111,25 +124,35 @@
           </td>
 
           <td (click)="$event.stopPropagation()">
-            <app-dropdown class="cell-dropdown status-pill"
-                          [disabled]="!auth.canWrite"
-                          [style.--pill-color]="statusColor(task.status)"
-                          [ngModel]="task.status"
-                          (ngModelChange)="onInlineStatus(task, $event)"
-                          ariaLabel="Task status">
-              <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-            </app-dropdown>
+            <ng-container *ngIf="!archiveMode; else archiveStatusPill">
+              <app-dropdown class="cell-dropdown status-pill"
+                            [disabled]="!auth.canWrite"
+                            [style.--pill-color]="statusColor(task.status)"
+                            [ngModel]="task.status"
+                            (ngModelChange)="onInlineStatus(task, $event)"
+                            ariaLabel="Task status">
+                <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
+              </app-dropdown>
+            </ng-container>
+            <ng-template #archiveStatusPill>
+              <span class="static-pill" [style.--pill-color]="statusColor(task.status)">{{statusLabel(task.status)}}</span>
+            </ng-template>
           </td>
 
           <td (click)="$event.stopPropagation()">
-            <app-dropdown class="cell-dropdown prio-pill"
-                          [disabled]="!auth.canWrite"
-                          [style.--pill-color]="priorityColor(task.priority)"
-                          [ngModel]="task.priority"
-                          (ngModelChange)="onInlinePriority(task, $event)"
-                          ariaLabel="Task priority">
-              <app-dropdown-option *ngFor="let opt of priorityOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-            </app-dropdown>
+            <ng-container *ngIf="!archiveMode; else archivePrioPill">
+              <app-dropdown class="cell-dropdown prio-pill"
+                            [disabled]="!auth.canWrite"
+                            [style.--pill-color]="priorityColor(task.priority)"
+                            [ngModel]="task.priority"
+                            (ngModelChange)="onInlinePriority(task, $event)"
+                            ariaLabel="Task priority">
+                <app-dropdown-option *ngFor="let opt of priorityOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
+              </app-dropdown>
+            </ng-container>
+            <ng-template #archivePrioPill>
+              <span class="static-pill" [style.--pill-color]="priorityColor(task.priority)">{{task.priority}}</span>
+            </ng-template>
           </td>
 
           <td (click)="$event.stopPropagation()">
@@ -139,15 +162,26 @@
                     [style.background]="avatarColor(task.assignee)">
                 {{initials(task.assignee)}}
               </span>
-              <app-dropdown class="cell-dropdown assignee-select"
-                            [disabled]="!auth.canWrite"
-                            [ngModel]="task.assigned_to ?? task.assignee?.id ?? ''"
-                            (ngModelChange)="onInlineAssignee(task, $event)"
-                            placeholder="Unassigned"
-                            ariaLabel="Task assignee">
-                <app-dropdown-option value="">Unassigned</app-dropdown-option>
-                <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
-              </app-dropdown>
+              <span *ngIf="task.is_private && task.private_team" class="pill-private-team" [title]="privateTooltip(task)">
+                <span class="mat-i">groups</span> {{privateTeamLabel(task.private_team)}}
+              </span>
+              <ng-container *ngIf="!archiveMode && (!task.is_private || auth.isAdmin); else readonlyAssigneeTpl">
+                <app-dropdown class="cell-dropdown assignee-select"
+                              [disabled]="!auth.canWrite"
+                              [ngModel]="task.assigned_to ?? task.assignee?.id ?? ''"
+                              (ngModelChange)="onInlineAssignee(task, $event)"
+                              placeholder="Unassigned"
+                              ariaLabel="Task assignee">
+                  <app-dropdown-option value="">Unassigned</app-dropdown-option>
+                  <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
+                </app-dropdown>
+              </ng-container>
+              <ng-template #readonlyAssigneeTpl>
+                <span class="readonly-assignee" *ngIf="task.assignee; else noTeamAssignee">{{userName(task.assignee)}}</span>
+                <ng-template #noTeamAssignee>
+                  <span *ngIf="!task.private_team" class="text-muted">Personal</span>
+                </ng-template>
+              </ng-template>
             </div>
           </td>
 
@@ -176,19 +210,38 @@
           </td>
 
           <td>
-            <span class="due-pill"
-                  [class.overdue]="isOverdue(task)"
-                  [class.soon]="isSoon(task)">
-              {{dueLabel(task)}}
+            <span *ngIf="archiveMode; else duePillTpl" class="due-pill">
+              {{task.archived_at ? (task.archived_at | date:'mediumDate') : '—'}}
             </span>
+            <ng-template #duePillTpl>
+              <span class="due-pill"
+                    [class.overdue]="isOverdue(task)"
+                    [class.soon]="isSoon(task)">
+                {{dueLabel(task)}}
+              </span>
+            </ng-template>
           </td>
 
           <td class="col-act" (click)="$event.stopPropagation()">
             <div class="row-actions">
+              <button *ngIf="archiveMode && auth.canWrite"
+                      type="button"
+                      class="icon-btn restore"
+                      title="Restore to active board"
+                      (click)="unarchive.emit(task)">
+                <span class="mat-i">unarchive</span>
+              </button>
+              <button *ngIf="!archiveMode && task.status === 'DONE' && auth.canWrite"
+                      type="button"
+                      class="icon-btn archive"
+                      title="Archive task"
+                      (click)="archive.emit(task)">
+                <span class="mat-i">archive</span>
+              </button>
               <button type="button" class="icon-btn" title="Open detail" (click)="taskClick.emit(task)">
                 <span class="mat-i">open_in_new</span>
               </button>
-              <button *ngIf="auth.canWrite" type="button" class="icon-btn" title="Duplicate" (click)="duplicate.emit(task)">
+              <button *ngIf="!archiveMode && auth.canWrite" type="button" class="icon-btn" title="Duplicate" (click)="duplicate.emit(task)">
                 <span class="mat-i">content_copy</span>
               </button>
               <button *ngIf="auth.canManage" type="button" class="icon-btn danger" title="Delete" (click)="remove.emit(task)">
@@ -202,8 +255,8 @@
 
     <ng-template #emptyState>
       <div class="list-empty">
-        <span class="mat-i">checklist_rtl</span>
-        <p>No tasks match the active filters.</p>
+        <span class="mat-i">{{archiveMode ? 'inventory_2' : 'checklist_rtl'}}</span>
+        <p>{{archiveMode ? 'No archived tasks found.' : 'No tasks match the active filters.'}}</p>
       </div>
     </ng-template>
   </div>

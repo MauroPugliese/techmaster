@@ -23,6 +23,7 @@ const {
 } = require('../services/search-helpers.service');
 const { getTasksForDate } = require('../services/planned-recurrence.service');
 const { getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
+const { buildTaskVisibilityWhere } = require('../services/task-payload.service');
 
 // GET /api/search?q=...
 router.get('/', async (req, res, next) => {
@@ -41,6 +42,8 @@ router.get('/', async (req, res, next) => {
 
     const pattern = `%${escapeLikePattern(query)}%`;
     const limit = 5;
+
+    const taskVisibilityWhere = buildTaskVisibilityWhere(req.user);
 
     const [simulators, operations, maintenance, assets, inventory, tasks, wiki] = await Promise.all([
       canSee('simulators') ? Simulator.findAll({
@@ -108,9 +111,14 @@ router.get('/', async (req, res, next) => {
       }) : Promise.resolve([]),
       canSee('tasks') ? Task.findAll({
         where: {
-          [Op.or]: [
-            { title: { [Op.like]: pattern } },
-            { description: { [Op.like]: pattern } }
+          [Op.and]: [
+            taskVisibilityWhere,
+            {
+              [Op.or]: [
+                { title: { [Op.like]: pattern } },
+                { description: { [Op.like]: pattern } }
+              ]
+            }
           ]
         },
         attributes: ['id', 'title', 'status', 'priority', 'interval_type'],
@@ -166,6 +174,7 @@ router.get('/nav-badges', async (req, res, next) => {
     const isViewer = req.user?.role?.name === 'viewer';
     const now = new Date();
     const canSeeTestEnvOrOps = canSee('simulators') || canSee('operations');
+    const taskVisibilityWhere = buildTaskVisibilityWhere(req.user);
 
     const [
       simulators,
@@ -230,14 +239,24 @@ router.get('/nav-badges', async (req, res, next) => {
         where: { is_active: true, quantity: { [Op.lte]: 0 } }
       }) : Promise.resolve(0),
       canSee('tasks') ? Task.count({
-        where: { status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] } }
+        where: {
+          [Op.and]: [
+            taskVisibilityWhere,
+            { is_archived: false, status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] } }
+          ]
+        }
       }) : Promise.resolve(0),
       (canSee('dashboard') && canSee('tasks')) ? Task.count({
         where: {
-          status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
-          [Op.or]: [
-            { due_date: { [Op.lt]: now } },
-            { priority: 'CRITICAL' }
+          [Op.and]: [
+            taskVisibilityWhere,
+            { is_archived: false, status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] } },
+            {
+              [Op.or]: [
+                { due_date: { [Op.lt]: now } },
+                { priority: 'CRITICAL' }
+              ]
+            }
           ]
         }
       }) : Promise.resolve(0),

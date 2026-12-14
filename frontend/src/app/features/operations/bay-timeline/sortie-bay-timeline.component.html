@@ -57,7 +57,7 @@
     </div>
   </div>
 
-  <!-- Compact Legend Strip -->
+  <!-- Compact Legend Strip + Right-Aligned Test Program Legend -->
   <div class="tl-legend-bar">
     <div class="tl-legend">
       <span class="leg-item"><span class="leg-dot live"></span>In Use (Testing)</span>
@@ -69,6 +69,14 @@
         class="leg-item leg-now"
         title="Red vertical line indicating the current local time on today's 24-hour schedule">
         <span class="leg-now-mark"></span>Current Time<ng-container *ngIf="nowTimeLabel"> ({{ nowTimeLabel }})</ng-container>
+      </span>
+    </div>
+
+    <div class="tl-program-legend" *ngIf="programLegend.length > 0" aria-label="Test Program color legend">
+      <span class="leg-group-label">Test Program:</span>
+      <span class="leg-item" *ngFor="let prog of programLegend">
+        <span class="leg-dot" [style.background]="prog.dot"></span>
+        <span>{{ prog.label }}</span>
       </span>
     </div>
   </div>
@@ -162,28 +170,56 @@
             <span class="now-dot"></span>
           </div>
 
-          <!-- Daily Station Shift Usage Bars -->
+          <!-- Daily Station Shift Usage Bars (Color-coded by Test Program + Width-Adaptive Tiers) -->
           <button
             type="button"
             class="tl-shift-bar"
             *ngFor="let sb of shiftBarsForSim(sim.id); trackBy: trackByShiftBlockId"
-            [ngClass]="sb.toneClass"
+            [ngClass]="[sb.toneClass, 'tier-' + sb.displayTier]"
             [class.is-bg-ready]="sb.isBackground"
+            [class.has-program]="!!sb.programStyle"
             [style.left.%]="sb.leftPct"
             [style.width.%]="sb.widthPct"
             [style.top.px]="sb.isBackground ? 5 : sb.topPx"
             [style.bottom.px]="sb.isBackground ? 5 : null"
             [style.height.px]="sb.isBackground ? null : 44"
+            [style.background]="sb.programStyle ? sb.programStyle.bg : null"
+            [style.border-color]="sb.programStyle ? sb.programStyle.border : null"
+            [style.color]="sb.programStyle ? sb.programStyle.color : null"
             (mouseenter)="showShiftHover(sb, $event)"
             (mouseleave)="clearHover()"
             (click)="selectShiftBlock.emit(sb.block)">
-            <div class="bar-top">
-              <span class="bar-cont-tag" *ngIf="sb.continuedFromPrev">←</span>
-              <span class="bar-code tl-num">{{ sb.primaryLabel }}</span>
-              <span class="bar-time tl-num">{{ sb.timeRangeLabel }}</span>
-              <span class="bar-cont-tag" *ngIf="sb.continuesNextDay">+1d</span>
-            </div>
-            <div class="bar-title">{{ sb.secondaryLabel }}</div>
+            <ng-container [ngSwitch]="sb.displayTier">
+              <ng-container *ngSwitchCase="'icon'">
+                <span class="bar-tier-ico">{{ sb.tierIcon }}</span>
+                <span class="bar-note-dot" *ngIf="sb.block.notes" [style.background]="sb.programStyle?.dot || 'currentColor'"></span>
+              </ng-container>
+
+              <ng-container *ngSwitchCase="'compact'">
+                <span class="bar-compact-tag tl-num">{{ sb.compactTag }}</span>
+                <span class="bar-compact-dur tl-num">{{ sb.durationLabel }}</span>
+              </ng-container>
+
+              <ng-container *ngSwitchCase="'medium'">
+                <div class="bar-top">
+                  <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.shortLabel }}</span>
+                  <span class="bar-code tl-num" *ngIf="!sb.programStyle">{{ sb.primaryLabel }}</span>
+                  <span class="bar-time tl-num">{{ sb.durationLabel }}</span>
+                </div>
+                <div class="bar-title">{{ sb.programStyle ? sb.primaryLabel : sb.secondaryLabel }}</div>
+              </ng-container>
+
+              <ng-container *ngSwitchDefault>
+                <div class="bar-top">
+                  <span class="bar-cont-tag" *ngIf="sb.continuedFromPrev">←</span>
+                  <span class="bar-code tl-num">{{ sb.primaryLabel }}</span>
+                  <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.label }}</span>
+                  <span class="bar-time tl-num">{{ sb.timeRangeLabel }}</span>
+                  <span class="bar-cont-tag" *ngIf="sb.continuesNextDay">+1d</span>
+                </div>
+                <div class="bar-title">{{ sb.secondaryLabel }}</div>
+              </ng-container>
+            </ng-container>
           </button>
 
           <!-- Scheduled & Planned Maintenance Windows -->
@@ -192,17 +228,28 @@
             class="tl-maint-bar"
             *ngFor="let mb of maintBarsForSim(sim.id); trackBy: trackByMaintBlockId"
             [class.is-aog]="mb.block.severity === 'AOG'"
+            [class.tier-icon]="mb.displayTier === 'icon'"
+            [class.tier-compact]="mb.displayTier === 'compact'"
             [style.left.%]="mb.leftPct"
             [style.width.%]="mb.widthPct"
             [style.top.px]="mb.topPx"
             (mouseenter)="showMaintHover(mb, $event)"
             (mouseleave)="clearHover()"
             (click)="selectMaintenance.emit(mb.block)">
-            <div class="bar-top">
-              <span class="bar-code tl-num">MAINT</span>
-              <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
-            </div>
-            <div class="bar-title">{{ mb.block.title }}</div>
+            <ng-container *ngIf="mb.displayTier === 'icon'">
+              <span class="bar-tier-ico">build</span>
+            </ng-container>
+            <ng-container *ngIf="mb.displayTier === 'compact'">
+              <span class="bar-compact-tag tl-num">MNT</span>
+              <span class="bar-compact-dur tl-num">{{ mb.durationLabel }}</span>
+            </ng-container>
+            <ng-container *ngIf="mb.displayTier !== 'icon' && mb.displayTier !== 'compact'">
+              <div class="bar-top">
+                <span class="bar-code tl-num">MAINT</span>
+                <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
+              </div>
+              <div class="bar-title">{{ mb.block.title }}</div>
+            </ng-container>
           </button>
         </div>
       </div>
@@ -212,26 +259,72 @@
 
 </div>
 
-<!-- Rich Floating Hover Inspector Card (Readable even for narrow 1h slots) -->
+<!-- Rich Floating Hover Inspector Card (Readable even for narrow 30m/1h slots) -->
 <div
   class="tl-hover-popover"
   *ngIf="hoverCard"
   [class.above]="hoverCard.placeAbove"
   [style.left.px]="hoverCard.x"
-  [style.top.px]="hoverCard.y">
+  [style.top.px]="hoverCard.y"
+  [style.border-top-color]="hoverCard.programDot || null">
   <div class="hp-head">
-    <span class="hp-badge" [ngClass]="'hp-' + hoverCard.kind.toLowerCase()">{{ hoverCard.badge }}</span>
-    <span class="hp-time tl-num">{{ hoverCard.timeRange }} · {{ hoverCard.duration }}</span>
+    <div class="hp-head-tags">
+      <span class="hp-device-pill tl-num" *ngIf="hoverCard.deviceCode">{{ hoverCard.deviceCode }}</span>
+      <span class="hp-badge" [ngClass]="'hp-' + hoverCard.kind.toLowerCase()">{{ hoverCard.badge }}</span>
+    </div>
+    <span class="hp-status-pill" *ngIf="hoverCard.statusLabel" [ngClass]="'st-' + (hoverCard.statusTone || 'in-use')">
+      {{ hoverCard.statusLabel }}
+    </span>
   </div>
+
   <div class="hp-title">{{ hoverCard.title }}</div>
-  <div class="hp-grid">
-    <div class="hp-row" *ngIf="hoverCard.mission"><span>Title:</span><strong>{{ hoverCard.mission }}</strong></div>
-    <div class="hp-row" *ngIf="hoverCard.instructor"><span>Instructor:</span><strong>{{ hoverCard.instructor }}</strong></div>
-    <div class="hp-row" *ngIf="hoverCard.pilots"><span>Pilot(s):</span><strong>{{ hoverCard.pilots }}</strong></div>
-    <div class="hp-row" *ngIf="hoverCard.customer"><span>Customer:</span><strong>{{ hoverCard.customer }}</strong></div>
-    <div class="hp-row" *ngIf="hoverCard.scenario"><span>Scenario:</span><strong>{{ hoverCard.scenario }}</strong></div>
-    <div class="hp-row" *ngIf="hoverCard.weather"><span>Weather:</span><strong>{{ hoverCard.weather }}</strong></div>
+
+  <div class="hp-program-banner"
+       *ngIf="hoverCard.testProgram"
+       [style.background]="hoverCard.programBg ? hoverCard.programBg + '22' : null"
+       [style.border-color]="hoverCard.programDot || null">
+    <span class="hp-prog-dot" [style.background]="hoverCard.programDot || '#38bdf8'"></span>
+    <span class="hp-prog-lbl">Test Program</span>
+    <strong class="hp-prog-val">{{ hoverCard.testProgram }}</strong>
   </div>
-  <div class="hp-notes" *ngIf="hoverCard.notes">{{ hoverCard.notes }}</div>
+
+  <div class="hp-grid">
+    <div class="hp-row">
+      <span class="hp-ico">schedule</span>
+      <span class="hp-k">Time</span>
+      <strong class="hp-v tl-num">{{ hoverCard.timeRange }} · {{ hoverCard.duration }}</strong>
+    </div>
+    <div class="hp-row" *ngIf="hoverCard.testLeader">
+      <span class="hp-ico">person</span>
+      <span class="hp-k">Test Leader</span>
+      <strong class="hp-v">{{ hoverCard.testLeader }}</strong>
+    </div>
+    <div class="hp-row" *ngIf="hoverCard.deviceName">
+      <span class="hp-ico">devices</span>
+      <span class="hp-k">Device</span>
+      <strong class="hp-v">{{ hoverCard.deviceName }}</strong>
+    </div>
+    <div class="hp-row" *ngIf="hoverCard.mission && hoverCard.mission !== hoverCard.title">
+      <span class="hp-ico">assignment</span>
+      <span class="hp-k">Session</span>
+      <strong class="hp-v">{{ hoverCard.mission }}</strong>
+    </div>
+    <div class="hp-row" *ngIf="hoverCard.instructor">
+      <span class="hp-ico">school</span>
+      <span class="hp-k">Instructor</span>
+      <strong class="hp-v">{{ hoverCard.instructor }}</strong>
+    </div>
+    <div class="hp-row" *ngIf="hoverCard.pilots">
+      <span class="hp-ico">badge</span>
+      <span class="hp-k">Crew</span>
+      <strong class="hp-v">{{ hoverCard.pilots }}</strong>
+    </div>
+  </div>
+
+  <div class="hp-notes-box" *ngIf="hoverCard.notes">
+    <div class="hp-notes-head"><span class="hp-ico">notes</span> Notes</div>
+    <div class="hp-notes-body">{{ hoverCard.notes }}</div>
+  </div>
+
   <div class="hp-foot">Click to open details / edit</div>
 </div>

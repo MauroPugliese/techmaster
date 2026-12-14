@@ -20,6 +20,20 @@
       </div>
 
       <div class="header-actions">
+        <button *ngIf="task && !task.is_archived && auth.canWrite && (task.status === 'DONE' || auth.canManage)"
+                type="button"
+                class="btn btn-ghost btn-sm archive-btn"
+                (click)="archiveTask.emit(task)"
+                title="Move to Archive">
+          <span class="btn-icon">archive</span> Archive
+        </button>
+        <button *ngIf="task && task.is_archived && auth.canWrite"
+                type="button"
+                class="btn btn-ghost btn-sm restore-btn"
+                (click)="unarchiveTask.emit(task)"
+                title="Restore to active board">
+          <span class="btn-icon">unarchive</span> Restore
+        </button>
         <button *ngIf="task && auth.canManage"
                 type="button"
                 class="btn btn-ghost btn-sm danger-btn"
@@ -41,12 +55,83 @@
 
       <!-- LEFT COLUMN: Form + Effort + Subtasks -->
       <section class="drawer-main">
+        <div class="archived-banner-pill" *ngIf="task?.is_archived">
+          <span class="mat-i">inventory_2</span>
+          <span>Archived on {{task!.archived_at ? (task!.archived_at | date:'medium') : 'Archive'}}</span>
+          <button *ngIf="auth.canWrite" type="button" class="inline-link" (click)="unarchiveTask.emit(task!)">
+            Restore
+          </button>
+        </div>
+
         <div class="form-group" *ngIf="showFormField('title')">
           <label class="form-label">{{fieldLabel('form','title','Title')}} *</label>
           <input class="form-control title-input"
                  [(ngModel)]="form.title"
                  placeholder="What needs to be done?">
         </div>
+
+        <!-- Admin-only Private Task Toggle & Audience Picker -->
+        <div class="private-toggle-card" *ngIf="auth.isAdmin; else readonlyPrivateInfo">
+          <label class="private-toggle-row">
+            <input type="checkbox"
+                   [ngModel]="form.is_private"
+                   (ngModelChange)="togglePrivateMode($event)">
+            <span class="mat-i">{{form.is_private ? 'lock' : 'lock_open'}}</span>
+            <span class="private-toggle-copy">
+              <strong>Private Task (Admin Controlled)</strong>
+              <span>{{privateSummaryText}}</span>
+            </span>
+          </label>
+
+          <div class="private-audience-wrap" *ngIf="form.is_private">
+            <div class="audience-pills" role="group" aria-label="Private visibility">
+              <button type="button"
+                      class="aud-btn"
+                      [class.active]="privateAudience === 'self'"
+                      (click)="setPrivateAudience('self')">
+                <span class="mat-i">person_off</span> Only Me
+              </button>
+              <button type="button"
+                      class="aud-btn"
+                      [class.active]="privateAudience === 'person'"
+                      (click)="setPrivateAudience('person')">
+                <span class="mat-i">person</span> Specific Person
+              </button>
+              <button type="button"
+                      class="aud-btn"
+                      [class.active]="privateAudience === 'team'"
+                      (click)="setPrivateAudience('team')">
+                <span class="mat-i">groups</span> Specific Team
+              </button>
+            </div>
+
+            <div class="form-group" *ngIf="privateAudience === 'team'">
+              <label class="form-label">Visible To Team *</label>
+              <app-dropdown class="form-control"
+                            [(ngModel)]="form.private_team"
+                            [searchable]="true"
+                            [creatable]="true"
+                            createLabel="Use custom team name"
+                            createPlaceholder="e.g. Avionics"
+                            (createOption)="quickCreatePrivateTeam($event)"
+                            placeholder="Select team or department…">
+                <app-dropdown-option *ngFor="let t of teamOptions" [value]="t.value">{{t.label}}</app-dropdown-option>
+              </app-dropdown>
+            </div>
+          </div>
+        </div>
+
+        <ng-template #readonlyPrivateInfo>
+          <div class="private-toggle-card readonly" *ngIf="task?.is_private">
+            <div class="private-toggle-row">
+              <span class="mat-i">lock</span>
+              <span class="private-toggle-copy">
+                <strong>Private Task{{task?.private_team ? ' · ' + privateTeamLabel(task!.private_team) : ''}}</strong>
+                <span>{{task?.private_team ? 'Shared privately with your team and administrators.' : 'Assigned privately to you and visible only to you and administrators.'}}</span>
+              </span>
+            </div>
+          </div>
+        </ng-template>
 
         <div class="form-grid two">
           <div class="form-group" *ngIf="showFormField('interval_type')">
@@ -93,28 +178,68 @@
           </div>
         </div>
 
+        <!-- Repetition Cadence Settings -->
+        <div class="recurrence-card" *ngIf="form.interval_type !== 'ONCE'">
+          <div class="form-grid two">
+            <div class="form-group">
+              <label class="form-label">Repeat Every</label>
+              <div class="repeat-every-wrap">
+                <input type="number"
+                       class="form-control"
+                       [(ngModel)]="form.repeat_every"
+                       min="1"
+                       max="365"
+                       step="1">
+                <span class="repeat-unit">{{repeatUnitLabel}}</span>
+              </div>
+            </div>
+
+            <div class="form-group">
+              <label class="form-label">Repeat Until (Optional)</label>
+              <app-datetime-picker
+                class="form-control"
+                mode="date"
+                [clearable]="true"
+                [(ngModel)]="form.recurrence_end_date"
+                placeholder="No end date">
+              </app-datetime-picker>
+            </div>
+          </div>
+          <p class="recurrence-hint">
+            <span class="mat-i">event_repeat</span>
+            Completing this task automatically creates the next scheduled occurrence.
+          </p>
+        </div>
+
         <!-- Assignee + Parent Task -->
         <div class="form-grid two">
           <div class="form-group" *ngIf="showFormField('assigned_to')">
             <div class="label-with-action">
-              <label class="form-label">{{fieldLabel('form','assigned_to','Assignee')}}</label>
-              <button *ngIf="currentUser"
+              <label class="form-label">{{fieldLabel('form','assigned_to','Assignee')}}{{form.is_private && privateAudience === 'person' ? ' *' : ''}}</label>
+              <button *ngIf="currentUser && !(form.is_private && privateAudience === 'self')"
                       type="button"
                       class="inline-link"
                       (click)="assignToMe()">
                 Assign to me
               </button>
             </div>
-            <app-dropdown class="form-control"
-                          [(ngModel)]="form.assigned_to"
-                          [searchable]="true"
-                          searchPlaceholder="Search teammate name or username…"
-                          placeholder="— Unassigned —">
-              <app-dropdown-option [ngValue]="null">— Unassigned —</app-dropdown-option>
-              <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">
-                {{userName(u)}} ({{'@'}}{{u.username}})
-              </app-dropdown-option>
-            </app-dropdown>
+            <div *ngIf="form.is_private && privateAudience === 'self'; else assigneeSelect" class="private-owner-pill">
+              <span class="mat-i">lock</span>
+              <span>Only Me · Visible only to administrators</span>
+            </div>
+            <ng-template #assigneeSelect>
+              <app-dropdown class="form-control"
+                            [(ngModel)]="form.assigned_to"
+                            [disabled]="!auth.canWrite || (!auth.isAdmin && !!task?.is_private)"
+                            [searchable]="true"
+                            searchPlaceholder="Search teammate name or username…"
+                            [placeholder]="form.is_private && privateAudience === 'person' ? 'Select teammate…' : '— Unassigned —'">
+                <app-dropdown-option *ngIf="!(form.is_private && privateAudience === 'person')" [ngValue]="null">— Unassigned —</app-dropdown-option>
+                <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">
+                  {{userName(u)}} ({{'@'}}{{u.username}})
+                </app-dropdown-option>
+              </app-dropdown>
+            </ng-template>
           </div>
 
           <div class="form-group" *ngIf="showFormField('parent_id')">

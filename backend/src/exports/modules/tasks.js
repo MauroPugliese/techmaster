@@ -7,6 +7,7 @@
 // =============================================================================
 const { Op } = require('sequelize');
 const { Task, Simulator, User } = require('../../models');
+const { buildTaskVisibilityWhere } = require('../../services/task-payload.service');
 const {
   fmtDate, fmtNumber, fmtHours, fmtPercent, fullName, dash,
   parseRange, rangeLabel, cleanText, toNumber, pct, topEntries
@@ -80,10 +81,16 @@ module.exports = {
 
   async build(req) {
     const range = parseRange(req.query);
-    const { status, priority, interval_type, assigned_to, simulator_id, search } = req.query;
+    const { status, priority, interval_type, assigned_to, simulator_id, search, scope = 'all', archived = 'false' } = req.query;
 
     const where = {};
-    const andClauses = [];
+    const normArch = String(archived ?? 'false').toLowerCase();
+    if (normArch === 'true' || normArch === '1') {
+      where.is_archived = true;
+    } else if (normArch !== 'all') {
+      where.is_archived = false;
+    }
+    const andClauses = [buildTaskVisibilityWhere(req.user, { scope })];
     if (range.from || range.to) {
       where.due_date = {};
       if (range.from) where.due_date[Op.gte] = range.from;

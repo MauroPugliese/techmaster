@@ -14,17 +14,22 @@ import {
   SortKey,
   daysUntilDue,
   formatDueLabel,
+  formatPrivateBadgeLabel,
+  formatPrivateTeamLabel,
+  formatPrivateTooltip,
+  formatRecurrenceBadge,
   getAvatarColor,
   getDoneSubtasks,
   getHoursProgress,
   getInitials,
   getPriorityColor,
   getStatusColor,
+  getStatusLabel,
   getUserDisplayName,
   isTaskOverdue
 } from '../../task-helpers';
 
-export type BulkActionType = 'status' | 'priority' | 'assign' | 'delete';
+export type BulkActionType = 'status' | 'priority' | 'assign' | 'archive' | 'unarchive' | 'delete';
 
 export interface BulkTaskCommand {
   ids: number[];
@@ -46,11 +51,14 @@ export class TaskListViewComponent implements OnChanges {
   @Input() sortKey: SortKey = 'due';
   @Input() sortAsc = true;
   @Input() busyBulk = false;
+  @Input() archiveMode = false;
 
   @Output() taskClick    = new EventEmitter<Task>();
   @Output() sortChange   = new EventEmitter<SortKey>();
   @Output() inlineUpdate = new EventEmitter<{ task: Task; patch: Partial<Task> }>();
   @Output() duplicate    = new EventEmitter<Task>();
+  @Output() archive      = new EventEmitter<Task>();
+  @Output() unarchive    = new EventEmitter<Task>();
   @Output() remove       = new EventEmitter<Task>();
   @Output() bulkAction   = new EventEmitter<BulkTaskCommand>();
 
@@ -124,6 +132,16 @@ export class TaskListViewComponent implements OnChanges {
     this.bulkAction.emit({ ids: Array.from(this.selectedIds), action: 'delete' });
   }
 
+  onBulkArchive(): void {
+    if (!this.selectedIds.size) return;
+    this.bulkAction.emit({ ids: Array.from(this.selectedIds), action: 'archive' });
+  }
+
+  onBulkUnarchive(): void {
+    if (!this.selectedIds.size) return;
+    this.bulkAction.emit({ ids: Array.from(this.selectedIds), action: 'unarchive' });
+  }
+
   onInlineStatus(task: Task, status: TaskStatus): void {
     if (status && status !== task.status) {
       this.inlineUpdate.emit({ task, patch: { status } });
@@ -156,13 +174,18 @@ export class TaskListViewComponent implements OnChanges {
 
   trackById = (_: number, t: Task) => t.id;
 
-  readonly isOverdue       = isTaskOverdue;
-  readonly dueLabel        = formatDueLabel;
-  readonly doneSubtasks    = getDoneSubtasks;
-  readonly hoursProgress   = getHoursProgress;
-  readonly initials        = getInitials;
-  readonly avatarColor     = getAvatarColor;
-  readonly userName        = getUserDisplayName;
-  readonly priorityColor   = getPriorityColor;
-  readonly statusColor     = getStatusColor;
+  readonly isOverdue         = isTaskOverdue;
+  readonly dueLabel          = formatDueLabel;
+  readonly privateBadgeLabel = formatPrivateBadgeLabel;
+  readonly privateTeamLabel  = formatPrivateTeamLabel;
+  readonly privateTooltip    = formatPrivateTooltip;
+  readonly recurrenceBadge   = formatRecurrenceBadge;
+  readonly doneSubtasks      = getDoneSubtasks;
+  readonly hoursProgress     = getHoursProgress;
+  readonly initials          = getInitials;
+  readonly avatarColor       = getAvatarColor;
+  readonly userName          = getUserDisplayName;
+  readonly priorityColor     = getPriorityColor;
+  readonly statusColor       = getStatusColor;
+  readonly statusLabel       = getStatusLabel;
 }

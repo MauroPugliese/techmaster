@@ -10,13 +10,21 @@ export interface TaskColumn {
   icon: string;
 }
 
-export type TaskViewMode   = 'kanban' | 'list' | 'swimlanes';
+export type TaskViewMode   = 'kanban' | 'list' | 'swimlanes' | 'archive';
 export type SwimlaneBy     = 'assignee' | 'priority';
 export type SortKey        = 'due' | 'priority' | 'created' | 'title';
 export type Density        = 'comfortable' | 'compact';
 export type StatFilterKey  = 'all' | 'in_progress' | 'overdue' | 'done';
+export type TaskScopeFilter = 'all' | 'team' | 'private';
+
+export const PRIVATE_ROLE_TEAMS: Array<{ value: string; label: string }> = [
+  { value: 'role:manager', label: 'Managers Team' },
+  { value: 'role:tech',    label: 'Technicians Team' },
+  { value: 'role:viewer',  label: 'Viewers Team' }
+];
 
 export interface TaskFilterState {
+  scope?: TaskScopeFilter;
   priority: Priority | '';
   assigneeId: number | 'unassigned' | '';
   simulatorId?: number | '';
@@ -214,6 +222,46 @@ export function matchesStatFilter(task: Task, stat: StatFilterKey): boolean {
   }
 }
 
+export function formatPrivateTeamLabel(privateTeam?: string | null): string {
+  const raw = String(privateTeam || '').trim();
+  if (!raw) return '';
+  const lower = raw.toLowerCase();
+  const roleHit = PRIVATE_ROLE_TEAMS.find(r => r.value === lower);
+  if (roleHit) return roleHit.label;
+  if (lower.startsWith('role:')) return `${raw.slice(5).trim()} Team`;
+  return raw;
+}
+
+export function formatPrivateBadgeLabel(task: Pick<Task, 'is_private' | 'private_team'>): string {
+  if (!task?.is_private) return '';
+  const teamLabel = formatPrivateTeamLabel(task.private_team);
+  return teamLabel ? `Private · ${teamLabel}` : 'Private';
+}
+
+export function formatPrivateTooltip(task: Task): string {
+  if (!task?.is_private) return '';
+  const teamLabel = formatPrivateTeamLabel(task.private_team);
+  if (teamLabel) return `Private for ${teamLabel} (visible to team members & admins)`;
+  if (task.assignee) {
+    return `Private for ${getUserDisplayName(task.assignee)} (visible to assignee & admins)`;
+  }
+  return 'Personal private task (admins only)';
+}
+
+export function formatRecurrenceBadge(task: Pick<Task, 'interval_type' | 'repeat_every'>): string {
+  const interval = task.interval_type || 'ONCE';
+  const every = Math.max(1, Number(task.repeat_every) || 1);
+  if (interval === 'ONCE' || every <= 1) return interval;
+  const suffixMap: Record<string, string> = {
+    DAILY: 'D',
+    WEEKLY: 'W',
+    MONTHLY: 'M',
+    YEARLY: 'Y'
+  };
+  const suffix = suffixMap[interval];
+  return suffix ? `EVERY ${every}${suffix}` : interval;
+}
+
 export function filterAndSortTasks(
   tasks: Task[],
   filters: TaskFilterState,
@@ -221,6 +269,8 @@ export function filterAndSortTasks(
 ): Task[] {
   const q = filters.searchTerm.trim().toLowerCase();
   const list = tasks.filter(t => {
+    if (filters.scope === 'private' && !t.is_private) return false;
+    if (filters.scope === 'team' && t.is_private) return false;
     if (filters.priority && t.priority !== filters.priority) return false;
     if (filters.assigneeId === 'unassigned') {
       if (t.assigned_to || t.assignee?.id) return false;
@@ -235,11 +285,13 @@ export function filterAndSortTasks(
     if (includeStatFilter && !matchesStatFilter(t, filters.statFilter)) return false;
     if (q) {
       const assigneeText = getUserDisplayName(t.assignee).toLowerCase();
-      const matchTitle = t.title.toLowerCase().includes(q);
-      const matchDesc  = (t.description || '').toLowerCase().includes(q);
-      const matchTags  = (t.tags || []).some(tag => tag.toLowerCase().includes(q));
-      const matchUser  = t.assignee ? assigneeText.includes(q) : false;
-      if (!matchTitle && !matchDesc && !matchTags && !matchUser) return false;
+      const teamText     = formatPrivateTeamLabel(t.private_team).toLowerCase();
+      const matchTitle   = t.title.toLowerCase().includes(q);
+      const matchDesc    = (t.description || '').toLowerCase().includes(q);
+      const matchTags    = (t.tags || []).some(tag => tag.toLowerCase().includes(q));
+      const matchUser    = t.assignee ? assigneeText.includes(q) : false;
+      const matchTeam    = teamText ? teamText.includes(q) : false;
+      if (!matchTitle && !matchDesc && !matchTags && !matchUser && !matchTeam) return false;
     }
     return true;
   });

@@ -37,6 +37,54 @@
             <span class="mat-i">add</span>
             <span>{{ addingShift ? 'Adding...' : 'Shift' }}</span>
           </button>
+
+          <div class="add-custom-shift-wrap" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
+            <button
+              type="button"
+              class="add-custom-shift-pill"
+              [class.active]="showCustomShiftMenu"
+              [disabled]="addingShift"
+              (click)="toggleCustomShiftMenu($event)"
+              title="Add a custom-named shift (e.g. DEMO, TRAINING)">
+              <span class="mat-i">edit_calendar</span>
+              <span>Custom</span>
+            </button>
+
+            <div class="custom-shift-popover" *ngIf="showCustomShiftMenu">
+              <div class="custom-pop-title">New Custom Shift</div>
+              <input
+                #customShiftInput
+                type="text"
+                class="form-control custom-shift-input"
+                [(ngModel)]="customShiftName"
+                maxlength="40"
+                placeholder="e.g. DEMO, TRAINING..."
+                (keydown.enter)="$event.preventDefault(); submitCustomShift()"
+                (keydown.escape)="showCustomShiftMenu = false">
+
+              <div class="custom-preset-chips">
+                <button
+                  *ngFor="let preset of customShiftPresets"
+                  type="button"
+                  class="preset-chip"
+                  [class.selected]="customShiftName.trim().toUpperCase() === preset"
+                  (click)="applyCustomShiftPreset(preset)">
+                  {{ preset }}
+                </button>
+              </div>
+
+              <div class="custom-popover-actions">
+                <button type="button" class="btn btn-ghost btn-xs" (click)="showCustomShiftMenu = false">Cancel</button>
+                <button
+                  type="button"
+                  class="btn btn-primary btn-xs"
+                  [disabled]="addingShift || !customShiftName.trim()"
+                  (click)="submitCustomShift()">
+                  <span class="btn-icon">add</span> Create
+                </button>
+              </div>
+            </div>
+          </div>
         </div>
 
         <!-- Date Navigator -->
@@ -198,6 +246,18 @@
               [(ngModel)]="logDraft.system_readiness_time"
               (valueChange)="saveOperatingHours()">
             </app-time-picker>
+          </div>
+
+          <div class="inline-time-chip inline-name-chip" *ngIf="activeShift && canEditSheet" title="Rename active shift">
+            <span class="chip-lbl">Shift Label</span>
+            <input
+              type="text"
+              class="shift-rename-input"
+              [(ngModel)]="shiftNameDraft"
+              maxlength="40"
+              aria-label="Active shift label"
+              (keydown.enter)="$event.preventDefault(); saveShiftName()"
+              (blur)="saveShiftName()">
           </div>
 
           <div class="inline-time-chip" *ngIf="activeShift" [title]="preFlightTooltip">

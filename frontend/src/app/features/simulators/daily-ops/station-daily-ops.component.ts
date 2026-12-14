@@ -2,6 +2,7 @@ import {
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
+  ElementRef,
   EventEmitter,
   HostListener,
   Input,
@@ -107,6 +108,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
 
   @ViewChild('bulkTimeModal') bulkTimeModal!: BulkSimTimeModalComponent;
   @ViewChild('bulkProgramModal') bulkProgramModal?: BulkTestProgramModalComponent;
+  @ViewChild('customShiftInput') customShiftInputRef?: ElementRef<HTMLInputElement>;
 
   selectedDate = toLocalYyyyMmDd(new Date());
   selectedDateObj: Date = parseLocalYyyyMmDd(this.selectedDate);
@@ -154,6 +156,9 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   savingLog = false;
   savingShift = false;
   addingShift = false;
+  showCustomShiftMenu = false;
+  customShiftName = '';
+  readonly customShiftPresets = ['DEMO', 'TRAINING', 'ACCEPTANCE', 'DRY RUN', 'VIP'];
   copyingPrev = false;
   signingOff = false;
 
@@ -182,6 +187,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     general_notes: ''
   };
   preFlightDraft = '06:40';
+  shiftNameDraft = '';
   noteDrafts: Record<number, string> = {};
   savingEntryIds = new Set<number>();
   savedEntryId: number | null = null;
@@ -215,10 +221,16 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
 
   @HostListener('document:click')
   onDocClick(): void {
+    let changed = false;
     if (this.openStatusMenuEntryId !== null) {
       this.openStatusMenuEntryId = null;
-      this.cdr.markForCheck();
+      changed = true;
     }
+    if (this.showCustomShiftMenu) {
+      this.showCustomShiftMenu = false;
+      changed = true;
+    }
+    if (changed) this.cdr.markForCheck();
   }
 
   @HostListener('document:keydown.escape')
@@ -229,6 +241,10 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     let changed = false;
     if (this.openStatusMenuEntryId !== null) {
       this.openStatusMenuEntryId = null;
+      changed = true;
+    }
+    if (this.showCustomShiftMenu) {
+      this.showCustomShiftMenu = false;
       changed = true;
     }
     if (this.noteModalEntry) {
@@ -492,6 +508,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
             if (res.data.shifts?.length) {
               this.activeShiftId = res.data.shifts[0].id;
               this.preFlightDraft = res.data.shifts[0].pre_flight_test_time || '06:40';
+              this.shiftNameDraft = res.data.shifts[0].shift_name || '';
               this.syncNoteDrafts(res.data.shifts);
             }
           }
@@ -742,9 +759,11 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
             this.activeShiftId = existing ? existing.id : data.shifts[0].id;
             const current = data.shifts.find((s) => s.id === this.activeShiftId) || data.shifts[0];
             this.preFlightDraft = current.pre_flight_test_time || '06:40';
+            this.shiftNameDraft = current.shift_name || '';
             this.syncNoteDrafts(data.shifts);
           } else {
             this.activeShiftId = null;
+            this.shiftNameDraft = '';
           }
 
           this.cdr.markForCheck();
@@ -847,12 +866,41 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   selectShift(shift: SimulatorDailyShift): void {
     this.activeShiftId = shift.id;
     this.preFlightDraft = shift.pre_flight_test_time || '06:40';
+    this.shiftNameDraft = shift.shift_name || '';
     this.openStatusMenuEntryId = null;
+    this.showCustomShiftMenu = false;
     this.cdr.markForCheck();
   }
 
-  addShift(): void {
+  toggleCustomShiftMenu(ev: Event): void {
+    ev.stopPropagation();
+    this.showCustomShiftMenu = !this.showCustomShiftMenu;
+    if (this.showCustomShiftMenu) {
+      this.customShiftName = '';
+      setTimeout(() => this.customShiftInputRef?.nativeElement?.focus(), 0);
+    }
+    this.cdr.markForCheck();
+  }
+
+  applyCustomShiftPreset(label: string): void {
+    this.customShiftName = label;
+    setTimeout(() => this.customShiftInputRef?.nativeElement?.focus(), 0);
+    this.cdr.markForCheck();
+  }
+
+  submitCustomShift(): void {
+    const clean = this.customShiftName.trim().slice(0, 40);
+    if (!clean) {
+      this.toast.warning('Enter a custom shift name (e.g. DEMO).');
+      return;
+    }
+    this.showCustomShiftMenu = false;
+    this.addShift(clean);
+  }
+
+  addShift(customName?: string): void {
     if (this.addingShift) return;
+    const cleanCustom = String(customName || '').trim().slice(0, 40);
     this.addingShift = true;
     this.cdr.markForCheck();
 
@@ -861,12 +909,15 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
         '/simulators/daily-sheet/shifts',
         {
           date: this.selectedDate,
-          station_kind: this.stationKind
+          station_kind: this.stationKind,
+          ...(cleanCustom ? { shift_name: cleanCustom } : {})
         }
       )
       .subscribe({
         next: (res) => {
           this.addingShift = false;
+          this.customShiftName = '';
+          this.showCustomShiftMenu = false;
           if (res?.data) {
             this.sheet = res.data;
             if (res.createdShiftId) {
@@ -875,16 +926,62 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
               this.activeShiftId = res.data.shifts[res.data.shifts.length - 1].id;
             }
             const cur = this.activeShift;
-            if (cur) this.preFlightDraft = cur.pre_flight_test_time;
+            if (cur) {
+              this.preFlightDraft = cur.pre_flight_test_time;
+              this.shiftNameDraft = cur.shift_name || '';
+            }
             this.syncNoteDrafts(res.data.shifts);
           }
-          this.toast.success('New shift added.');
+          const createdName = this.activeShift?.shift_name || 'New shift';
+          this.toast.success(`${createdName} added.`);
           this.sheetUpdated.emit();
           this.cdr.markForCheck();
         },
         error: (err) => {
           this.addingShift = false;
           this.toast.error(err?.error?.message || 'Failed to add shift.');
+          this.cdr.markForCheck();
+        }
+      });
+  }
+
+  saveShiftName(): void {
+    const shift = this.activeShift;
+    if (!shift || this.savingShift || !this.canEditSheet) return;
+    const nextName = this.shiftNameDraft.trim().toUpperCase().slice(0, 40);
+    if (!nextName || nextName === shift.shift_name) {
+      this.shiftNameDraft = shift.shift_name;
+      return;
+    }
+
+    this.savingShift = true;
+    this.cdr.markForCheck();
+
+    this.api
+      .put<{ data: SimulatorDailyShift }>(`/simulators/daily-sheet/shifts/${shift.id}`, {
+        shift_name: nextName
+      })
+      .subscribe({
+        next: (res) => {
+          this.savingShift = false;
+          const updatedName = res?.data?.shift_name || nextName;
+          if (this.sheet) {
+            this.sheet = {
+              ...this.sheet,
+              shifts: this.sheet.shifts.map(s =>
+                s.id === shift.id ? { ...s, shift_name: updatedName } : s
+              )
+            };
+          }
+          this.shiftNameDraft = updatedName;
+          this.toast.success(`Shift renamed to ${updatedName}.`);
+          this.sheetUpdated.emit();
+          this.cdr.markForCheck();
+        },
+        error: (err) => {
+          this.savingShift = false;
+          this.shiftNameDraft = shift.shift_name;
+          this.toast.error(err?.error?.message || 'Failed to rename shift.');
           this.cdr.markForCheck();
         }
       });

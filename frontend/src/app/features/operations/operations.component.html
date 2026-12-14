@@ -260,13 +260,29 @@
           </td>
           <td class="ops-num font-bold">{{blockDurationLabel(block)}}</td>
           <td>
-            <span *ngIf="block.test_program || block.mission_name" class="font-bold">
-              {{block.test_program || block.mission_name}}
+            <ng-container *ngIf="block.test_program as prog; else legacyMissionTpl">
+              <span *ngIf="programStyle(prog) as ps; else plainProgTpl"
+                    class="ops-sim-st-pill"
+                    [style.background]="ps.bg"
+                    [style.color]="ps.color"
+                    style="border:1px solid transparent"
+                    [style.border-color]="ps.border">
+                {{ ps.label }}
+              </span>
+              <ng-template #plainProgTpl>
+                <span class="font-bold">{{ prog }}</span>
+              </ng-template>
+            </ng-container>
+            <ng-template #legacyMissionTpl>
+              <span *ngIf="block.mission_name" class="font-bold">{{ block.mission_name }}</span>
+            </ng-template>
+            <span *ngIf="block.test_leader_name" class="ops-subtext">
+              {{ (block.test_program || block.mission_name) ? ' · ' : '' }}{{ block.test_leader_name }}
             </span>
             <span *ngIf="block.notes" class="ops-subtext">
-              {{(block.test_program || block.mission_name) ? ' · ' : ''}}{{block.notes}}
+              {{ (block.test_program || block.mission_name || block.test_leader_name) ? ' · ' : '' }}{{ block.notes }}
             </span>
-            <span *ngIf="!block.test_program && !block.mission_name && !block.notes" class="text-muted">—</span>
+            <span *ngIf="!block.test_program && !block.mission_name && !block.test_leader_name && !block.notes" class="text-muted">—</span>
           </td>
           <td (click)="$event.stopPropagation()">
             <button *ngIf="auth.canWrite"

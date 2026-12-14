@@ -448,7 +448,8 @@ app-time-picker.row-time-picker {
   &:hover { color: #DC2626; }
 }
 
-.add-shift-pill {
+.add-shift-pill,
+.add-custom-shift-pill {
   display: inline-flex;
   align-items: center;
   gap: 3px;
@@ -468,10 +469,115 @@ app-time-picker.row-time-picker {
 
   .mat-i { font-size: 16px; }
 
-  &:hover {
+  &:hover:not(:disabled),
+  &.active {
     background: var(--blue-50);
     border-style: solid;
   }
+
+  &:disabled {
+    opacity: 0.55;
+    cursor: not-allowed;
+  }
+}
+
+.add-custom-shift-wrap {
+  position: relative;
+  display: inline-flex;
+  flex-shrink: 0;
+}
+
+.add-custom-shift-pill {
+  border-color: #c4b5fd;
+  color: #6d28d9;
+
+  &:hover:not(:disabled),
+  &.active {
+    background: #f5f3ff;
+    border-color: #8b5cf6;
+    color: #5b21b6;
+  }
+}
+
+.custom-shift-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 45;
+  width: 256px;
+  padding: 10px 12px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.custom-pop-title {
+  font-size: 0.75rem;
+  font-weight: 800;
+  color: var(--blue-950);
+  letter-spacing: 0.02em;
+}
+
+.custom-shift-input {
+  height: 32px;
+  font-size: 0.8rem;
+  font-weight: 600;
+  text-transform: uppercase;
+}
+
+.custom-preset-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.preset-chip {
+  border: 1px solid var(--border);
+  background: var(--surface-raised);
+  color: var(--blue-900);
+  border-radius: 999px;
+  padding: 2px 8px;
+  font-family: var(--font-sans);
+  font-size: 0.68rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: var(--transition);
+
+  &:hover,
+  &.selected {
+    background: #ede9fe;
+    border-color: #8b5cf6;
+    color: #5b21b6;
+  }
+}
+
+.custom-popover-actions {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 6px;
+  padding-top: 4px;
+  border-top: 1px solid var(--border);
+}
+
+.inline-name-chip {
+  padding: 0 8px 0 10px;
+}
+
+.shift-rename-input {
+  width: 112px;
+  border: none;
+  background: transparent;
+  color: var(--blue-950);
+  font-family: var(--font-sans);
+  font-size: 0.76rem;
+  font-weight: 800;
+  text-transform: uppercase;
+  outline: none;
 }
 
 @media (max-width: 720px) {

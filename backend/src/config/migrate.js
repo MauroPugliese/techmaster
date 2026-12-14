@@ -1003,6 +1003,86 @@ const MIGRATIONS = [
         ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
       `);
     }
+  },
+  {
+    name: '016_add_private_and_recurrence_to_tasks',
+    description: 'Add is_private, repeat_every, and recurrence_end_date to tasks for admin private recurring tasks',
+    up: async (queryInterface, Sequelize) => {
+      const taskCols = await queryInterface.describeTable('tasks').catch(() => ({}));
+      if (taskCols && !taskCols.is_private) {
+        await queryInterface.addColumn('tasks', 'is_private', {
+          type: Sequelize.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+          after: 'priority'
+        });
+      }
+      if (taskCols && !taskCols.repeat_every) {
+        await queryInterface.addColumn('tasks', 'repeat_every', {
+          type: Sequelize.SMALLINT.UNSIGNED,
+          allowNull: false,
+          defaultValue: 1,
+          after: 'interval_type'
+        });
+      }
+      if (taskCols && !taskCols.recurrence_end_date) {
+        await queryInterface.addColumn('tasks', 'recurrence_end_date', {
+          type: Sequelize.DATE,
+          allowNull: true,
+          after: 'recurrence_rule'
+        });
+      }
+      try {
+        await sequelize.query(`CREATE INDEX idx_tasks_private_owner ON tasks (is_private, created_by);`);
+      } catch (e) {
+        if (!String(e?.message || '').includes('Duplicate key name')) {
+          throw e;
+        }
+      }
+    }
+  },
+  {
+    name: '017_add_task_archive_and_private_scope',
+    description: 'Add private_team, is_archived, and archived_at columns to tasks',
+    up: async (queryInterface, Sequelize) => {
+      const taskCols = await queryInterface.describeTable('tasks').catch(() => ({}));
+      if (taskCols && !taskCols.private_team) {
+        await queryInterface.addColumn('tasks', 'private_team', {
+          type: Sequelize.STRING(100),
+          allowNull: true,
+          defaultValue: null,
+          after: 'is_private'
+        });
+      }
+      if (taskCols && !taskCols.is_archived) {
+        await queryInterface.addColumn('tasks', 'is_archived', {
+          type: Sequelize.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+          after: 'completed_at'
+        });
+      }
+      if (taskCols && !taskCols.archived_at) {
+        await queryInterface.addColumn('tasks', 'archived_at', {
+          type: Sequelize.DATE,
+          allowNull: true,
+          defaultValue: null,
+          after: 'is_archived'
+        });
+      }
+      for (const ddl of [
+        `CREATE INDEX idx_tasks_archived ON tasks (is_archived, status);`,
+        `CREATE INDEX idx_tasks_private_scope ON tasks (is_private, assigned_to, private_team);`
+      ]) {
+        try {
+          await sequelize.query(ddl);
+        } catch (e) {
+          if (!String(e?.message || '').includes('Duplicate key name')) {
+            throw e;
+          }
+        }
+      }
+    }
   }
 ];
 

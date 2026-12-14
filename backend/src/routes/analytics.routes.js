@@ -228,11 +228,11 @@ async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
       { replacements }
     ),
     sequelize.query(
-      `SELECT
-         COUNT(*) AS totalTasks,
-         SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS completedTasks,
-         SUM(CASE WHEN status IN ('TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE') AND due_date IS NOT NULL AND due_date < NOW() THEN 1 ELSE 0 END) AS overdueTasks
-       FROM tasks WHERE 1=1 ${taskRange}`,
+       `SELECT
+          COUNT(*) AS totalTasks,
+          SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) AS completedTasks,
+          SUM(CASE WHEN status IN ('TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE') AND due_date IS NOT NULL AND due_date < NOW() THEN 1 ELSE 0 END) AS overdueTasks
+        FROM tasks WHERE is_private = 0 ${taskRange}`,
       { replacements }
     ),
     sequelize.query(
@@ -466,7 +466,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       sequelize.query(
         `SELECT DATE(created_at) AS date, COUNT(*) AS count
          FROM tasks
-         WHERE created_at BETWEEN :seriesStart AND :seriesEnd
+         WHERE is_private = 0 AND created_at BETWEEN :seriesStart AND :seriesEnd
          GROUP BY DATE(created_at)
          ORDER BY date ASC`,
         { replacements }
@@ -495,7 +495,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
            COUNT(*) AS count,
            COALESCE(AVG(CASE WHEN completed_at IS NOT NULL THEN TIMESTAMPDIFF(HOUR, created_at, completed_at) ELSE NULL END), 0) AS avg_completion_hours
          FROM tasks
-         WHERE 1=1 ${taskWhereSql}
+         WHERE is_private = 0 ${taskWhereSql}
          GROUP BY interval_type, status
          ORDER BY interval_type`,
         { replacements }
@@ -1189,7 +1189,7 @@ router.get('/task-completion', parseDateFilter, async (req, res, next) => {
          COUNT(*) AS count,
          COALESCE(AVG(CASE WHEN completed_at IS NOT NULL THEN TIMESTAMPDIFF(HOUR, created_at, completed_at) ELSE NULL END), 0) AS avg_completion_hours
        FROM tasks
-       WHERE 1=1 ${cond}
+       WHERE is_private = 0 ${cond}
        GROUP BY interval_type, status
        ORDER BY interval_type`,
       { replacements }

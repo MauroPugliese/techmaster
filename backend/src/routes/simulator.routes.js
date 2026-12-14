@@ -919,10 +919,20 @@ router.post('/daily-sheet/shifts', authorize('admin', 'manager', 'tech'), async 
 
     const existingNums = sheet.shifts.map(s => Number(s.shift_number) || 0);
     const nextNum = (existingNums.length ? Math.max(...existingNums) : 0) + 1;
-    const preset = resolveShiftPreset(sheet.stations, nextNum - 1);
-    const defaultPreFlight = preset?.pre_flight || (nextNum === 2 ? '13:00' : (nextNum === 3 ? '21:00' : '06:40'));
+    const existingNames = new Set(sheet.shifts.map(s => String(s.shift_name || '').trim().toUpperCase()));
+    const customName = String(req.body?.shift_name || '').trim().slice(0, 40);
+
+    let stdIndex = 1;
+    while (existingNames.has(`SHIFT ${stdIndex}`)) {
+      stdIndex += 1;
+    }
+    const preset = resolveShiftPreset(sheet.stations, stdIndex - 1);
+    const presetName = preset?.name ? String(preset.name).trim().toUpperCase() : '';
+    const defaultName = (presetName && !existingNames.has(presetName)) ? presetName : `SHIFT ${stdIndex}`;
+
+    const defaultPreFlight = preset?.pre_flight || (stdIndex === 2 ? '13:00' : (stdIndex === 3 ? '21:00' : '06:40'));
     const preFlight = normalizeHhMm(req.body?.pre_flight_test_time, defaultPreFlight);
-    const shiftName = String(req.body?.shift_name || preset?.name || `SHIFT ${nextNum}`).trim().toUpperCase().slice(0, 40);
+    const shiftName = customName ? customName.toUpperCase() : defaultName;
 
     const createdShift = await SimulatorDailyShift.create({
       daily_log_id: sheet.log.id,

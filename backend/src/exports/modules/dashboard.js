@@ -51,7 +51,7 @@ module.exports = {
 
     const opsWhere = {};
     const maintWhere = {};
-    const taskWhere = {};
+    const taskWhere = { is_private: false };
     if (kindSimFilter !== null) maintWhere.simulator_id = kindSimFilter;
     if (range.from || range.to) {
       opsWhere.start_date = {};
@@ -115,6 +115,7 @@ module.exports = {
       canSee('wiki') ? WikiArticle.count({ where: { status: 'PUBLISHED' } }) : Promise.resolve(0),
       canSee('tasks') ? Task.findAll({
         where: {
+          is_private: false,
           status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
           [Op.or]: [{ due_date: { [Op.lt]: new Date() } }, { priority: 'CRITICAL' }]
         },

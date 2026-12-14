@@ -27,6 +27,99 @@ export const STATION_KIND_LABELS: Record<SimulatorStationKind, string> = {
 
 export const DEFAULT_TEST_PROGRAMS: string[] = ['Full', 'JTAC', 'PMT', 'SMT'];
 
+export interface TestProgramStyle {
+  key: string;
+  label: string;
+  shortLabel: string;
+  bg: string;
+  border: string;
+  color: string;
+  dot: string;
+  icon: string;
+}
+
+const KNOWN_TEST_PROGRAM_STYLES: Record<string, Omit<TestProgramStyle, 'label'>> = {
+  full: {
+    key: 'full',
+    shortLabel: 'FULL',
+    bg: '#DBEAFE',
+    border: '#2563EB',
+    color: '#1E3A8A',
+    dot: '#2563EB',
+    icon: 'play_circle'
+  },
+  jtac: {
+    key: 'jtac',
+    shortLabel: 'JTAC',
+    bg: '#EDE9FE',
+    border: '#7C3AED',
+    color: '#4C1D95',
+    dot: '#7C3AED',
+    icon: 'gps_fixed'
+  },
+  pmt: {
+    key: 'pmt',
+    shortLabel: 'PMT',
+    bg: '#CCFBF1',
+    border: '#0D9488',
+    color: '#115E59',
+    dot: '#0D9488',
+    icon: 'psychology'
+  },
+  smt: {
+    key: 'smt',
+    shortLabel: 'SMT',
+    bg: '#FCE7F3',
+    border: '#DB2777',
+    color: '#831843',
+    dot: '#DB2777',
+    icon: 'sensors'
+  }
+};
+
+const CUSTOM_PROGRAM_PALETTE: Array<Omit<TestProgramStyle, 'key' | 'label' | 'shortLabel' | 'icon'>> = [
+  { bg: '#E0E7FF', border: '#4F46E5', color: '#312E81', dot: '#4F46E5' },
+  { bg: '#E0F2FE', border: '#0284C7', color: '#0C4A6E', dot: '#0284C7' },
+  { bg: '#F3E8FF', border: '#9333EA', color: '#581C87', dot: '#9333EA' },
+  { bg: '#CFFAFE', border: '#0891B2', color: '#164E63', dot: '#0891B2' }
+];
+
+export function getTestProgramStyle(program?: string | null): TestProgramStyle | null {
+  const clean = String(program || '').trim();
+  if (!clean) return null;
+  const key = clean.toLowerCase();
+  const known = KNOWN_TEST_PROGRAM_STYLES[key];
+  if (known) {
+    const canonicalLabel = DEFAULT_TEST_PROGRAMS.find(p => p.toLowerCase() === key) || clean;
+    return { ...known, label: canonicalLabel };
+  }
+  let hash = 0;
+  for (let i = 0; i < key.length; i += 1) {
+    hash = ((hash * 31) + key.charCodeAt(i)) >>> 0;
+  }
+  const palette = CUSTOM_PROGRAM_PALETTE[hash % CUSTOM_PROGRAM_PALETTE.length];
+  return {
+    key,
+    label: clean,
+    shortLabel: clean.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5) || clean.toUpperCase().slice(0, 5),
+    ...palette,
+    icon: 'science'
+  };
+}
+
+export function buildTestProgramLegend(extraPrograms: Array<string | null | undefined> = []): TestProgramStyle[] {
+  const seen = new Set<string>();
+  const out: TestProgramStyle[] = [];
+  for (const name of [...DEFAULT_TEST_PROGRAMS, ...(extraPrograms || [])]) {
+    const st = getTestProgramStyle(name);
+    if (st && !seen.has(st.key)) {
+      seen.add(st.key);
+      out.push(st);
+    }
+  }
+  return out;
+}
+
 export const SCHEDULING_MODE_META: Record<SimulatorSchedulingMode, { label: string; short: string; icon: string; bg: string; color: string; border: string }> = {
   SORTIES: { label: 'Shifts', short: 'SHIFTS', icon: 'schedule', bg: '#ECFEFF', color: '#0F766E', border: '#A5F3FC' },
   SHIFTS:  { label: 'Shifts', short: 'SHIFTS', icon: 'schedule', bg: '#ECFEFF', color: '#0F766E', border: '#A5F3FC' }

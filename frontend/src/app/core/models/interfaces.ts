@@ -1188,10 +1188,16 @@ export interface Task {
   title: string;
   description?: string;
   interval_type: IntervalType;
+  repeat_every?: number;
+  recurrence_end_date?: string | null;
   status: TaskStatus;
   priority: Priority;
+  is_private?: boolean;
+  private_team?: string | null;
   due_date?: string;
   completed_at?: string;
+  is_archived?: boolean;
+  archived_at?: string | null;
   estimated_hours?: number;
   actual_hours?: number;
   tags?: string[];

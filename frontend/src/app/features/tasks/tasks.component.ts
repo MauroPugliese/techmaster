@@ -41,11 +41,15 @@ import {
   TASK_INTERVAL_TABS,
   TaskColumn,
   TaskFilterState,
+  TaskScopeFilter,
   TaskViewMode,
   buildSwimlanes,
   daysUntilDue,
   filterAndSortTasks,
   formatDueLabel,
+  formatPrivateBadgeLabel,
+  formatPrivateTooltip,
+  formatRecurrenceBadge,
   getAvatarColor,
   getDoneSubtasks,
   getHoursProgress,
@@ -99,6 +103,7 @@ export class TasksComponent implements OnInit, OnDestroy {
   // ── View & filter state ────────────────────────────────────────────────────
   viewMode:       TaskViewMode = 'kanban';
   swimlaneBy:     SwimlaneBy   = 'assignee';
+  taskScope:      TaskScopeFilter = 'all';
   activeInterval: IntervalType | '' = '';
   statusFilter   = '';
   priorityFilter: Priority | '' = '';
@@ -109,6 +114,9 @@ export class TasksComponent implements OnInit, OnDestroy {
   sortKey: SortKey = 'due';
   sortAsc        = true;
   density: Density = 'comfortable';
+  privateTasksCount = 0;
+  teamTasksCount    = 0;
+  archivedCount     = 0;
 
   // ── Proportional Kanban weights (sum remains constant = 100% width) ────────
   colWeights: number[] = [...DEFAULT_COL_WEIGHTS];
@@ -124,10 +132,11 @@ export class TasksComponent implements OnInit, OnDestroy {
   collapsedLanes = new Set<string>();
 
   // ── Detail drawer state ────────────────────────────────────────────────────
-  drawerOpen      = false;
+  drawerOpen          = false;
   editingTask: Task | null = null;
   drawerStatus: TaskStatus = 'TODO';
-  drawerPreTitle  = '';
+  drawerPreTitle      = '';
+  drawerDefaultPrivate = false;
 
   uiPrefs: UiSectionPreferences | null = null;
 
@@ -186,6 +195,7 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   private get filterState(): TaskFilterState {
     return {
+      scope:       (this.auth.isAdmin || this.privateTasksCount > 0) ? this.taskScope : 'all',
       priority:    this.priorityFilter,
       assigneeId:  this.assigneeFilter,
       simulatorId: this.simulatorFilter,
@@ -197,6 +207,8 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   recomputeDerivedState(): void {
+    this.privateTasksCount = this.tasks.filter(t => Boolean(t.is_private)).length;
+    this.teamTasksCount    = this.tasks.filter(t => !t.is_private).length;
     const state = this.filterState;
     this.baseFilteredTasks = filterAndSortTasks(this.tasks, state, false);
     this.filteredTasks = filterAndSortTasks(this.tasks, state, true);
@@ -248,8 +260,9 @@ export class TasksComponent implements OnInit, OnDestroy {
     ];
 
     let n = 0;
+    if ((this.auth.isAdmin || this.privateTasksCount > 0) && this.taskScope !== 'all') n++;
     if (this.activeInterval) n++;
-    if (this.statusFilter) n++;
+    if (this.statusFilter && this.viewMode !== 'archive') n++;
     if (this.priorityFilter) n++;
     if (this.assigneeFilter !== '') n++;
     if (this.simulatorFilter !== '') n++;
@@ -258,19 +271,30 @@ export class TasksComponent implements OnInit, OnDestroy {
     this.activeFilterCount = n;
 
     let adv = 0;
+    if (this.priorityFilter) adv++;
+    if (this.statusFilter && this.viewMode !== 'archive') adv++;
     if (this.activeInterval) adv++;
     if (this.assigneeFilter !== '' && !this.isMyTasksActive) adv++;
     if (this.simulatorFilter !== '') adv++;
     this.advancedFilterCount = adv;
 
     this.exportParams = {
-      status: this.statusFilter,
-      priority: this.priorityFilter,
+      scope:         (this.auth.isAdmin || this.privateTasksCount > 0) ? this.taskScope : 'all',
+      archived:      this.viewMode === 'archive' ? 'true' : 'false',
+      status:        this.viewMode === 'archive' ? '' : this.statusFilter,
+      priority:      this.priorityFilter,
       interval_type: this.activeInterval,
-      assigned_to: this.assigneeFilter,
-      simulator_id: this.simulatorFilter,
-      search: this.searchTerm
+      assigned_to:   this.assigneeFilter,
+      simulator_id:  this.simulatorFilter,
+      search:        this.searchTerm
     };
+  }
+
+  setTaskScope(scope: TaskScopeFilter): void {
+    if ((!this.auth.isAdmin && this.privateTasksCount === 0 && scope === 'private') || this.taskScope === scope) return;
+    this.taskScope = scope;
+    this.recomputeDerivedState();
+    this.cdr.markForCheck();
   }
 
   onClientFilterChange(): void {
@@ -334,6 +358,9 @@ export class TasksComponent implements OnInit, OnDestroy {
       next: res => {
         if (res?.data) {
           this.tasks = res.data.items || [];
+          if (res.data.archived_count !== undefined) {
+            this.archivedCount = Number(res.data.archived_count) || 0;
+          }
           this.recomputeDerivedState();
         }
         this.loading = false;
@@ -364,9 +391,11 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   private fetchTasksObservable() {
+    const isArch = this.viewMode === 'archive';
     return this.api.get<any>('/tasks', {
+      archived:      isArch ? 'true' : 'false',
       interval_type: this.activeInterval,
-      status:        this.statusFilter,
+      status:        isArch ? '' : this.statusFilter,
       limit:         150
     });
   }
@@ -379,6 +408,9 @@ export class TasksComponent implements OnInit, OnDestroy {
       next: res => {
         if (seq !== this.loadSeq) return;
         this.tasks = res?.data?.items || [];
+        if (res?.data?.archived_count !== undefined) {
+          this.archivedCount = Number(res.data.archived_count) || 0;
+        }
         this.recomputeDerivedState();
         this.loading = false;
         this.cdr.markForCheck();
@@ -393,7 +425,7 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   private loadAllParentCandidates(): void {
-    this.api.get<any>('/tasks', { limit: 200 }).pipe(takeUntil(this.destroy$)).subscribe({
+    this.api.get<any>('/tasks', { archived: 'false', limit: 200 }).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         this.allTasks = res.data.items || [];
         this.cdr.markForCheck();
@@ -417,9 +449,23 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   // ── View & filter actions ──────────────────────────────────────────────────
   setViewMode(mode: TaskViewMode): void {
+    const wasArch = this.viewMode === 'archive';
+    const nextArch = mode === 'archive';
     this.viewMode = mode;
     this.cancelQuickAdd();
-    try { localStorage.setItem(LS_VIEW, mode); } catch { /* noop */ }
+    if (mode !== 'archive') {
+      try { localStorage.setItem(LS_VIEW, mode); } catch { /* noop */ }
+    }
+    if (nextArch) {
+      this.statusFilter = '';
+      this.statFilter = 'all';
+    }
+    this.recomputeDerivedState();
+    if (wasArch !== nextArch) {
+      this.loadTasks();
+    } else {
+      this.cdr.markForCheck();
+    }
   }
 
   setSwimlaneBy(by: SwimlaneBy): void {
@@ -464,6 +510,7 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   clearFilters(): void {
     const serverChanged = this.activeInterval !== '' || this.statusFilter !== '';
+    this.taskScope       = 'all';
     this.activeInterval  = '';
     this.statusFilter    = '';
     this.priorityFilter  = '';
@@ -554,12 +601,24 @@ export class TasksComponent implements OnInit, OnDestroy {
     this.api.put<any>(`/tasks/${task.id}`, patch).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const updated: Task = res.data;
+        const nextOcc: Task | undefined = res.next_occurrence;
         if (updated) {
           this.tasks = this.tasks.map(t => t.id === updated.id ? updated : t);
+        }
+        if (nextOcc) {
+          this.tasks = [nextOcc, ...this.tasks.filter(t => t.id !== nextOcc.id)];
+          this.allTasks = [nextOcc, ...this.allTasks.filter(t => t.id !== nextOcc.id)];
+        }
+        if (updated || nextOcc) {
           this.recomputeDerivedState();
         }
         this.api.notifyNavBadgesChanged();
-        this.toast.success(successMsg);
+        if (nextOcc) {
+          const nextLabel = nextOcc.due_date ? formatDueLabel(nextOcc) : 'next cycle';
+          this.toast.success(`Completed — next recurring task scheduled (${nextLabel}).`);
+        } else {
+          this.toast.success(successMsg);
+        }
         this.cdr.markForCheck();
       },
       error: (e: any) => {
@@ -610,7 +669,10 @@ export class TasksComponent implements OnInit, OnDestroy {
       interval_type: this.activeInterval || 'ONCE',
       priority:      this.priorityFilter || 'MEDIUM'
     };
-    if (typeof this.assigneeFilter === 'number') {
+    if (this.auth.isAdmin && this.taskScope === 'private') {
+      payload.is_private = true;
+      if (this.currentUser?.id) payload.assigned_to = this.currentUser.id;
+    } else if (typeof this.assigneeFilter === 'number') {
       payload.assigned_to = this.assigneeFilter;
     }
 
@@ -640,16 +702,11 @@ export class TasksComponent implements OnInit, OnDestroy {
   expandQuickAddToDrawer(status: TaskStatus): void {
     const prefillTitle = this.quickAddTitle.trim();
     this.cancelQuickAdd();
-    this.drawerStatus   = status;
-    this.editingTask    = prefillTitle
-      ? ({ title: prefillTitle, status, interval_type: (this.activeInterval || 'ONCE'), priority: 'MEDIUM' } as any)
-      : null;
-    // If prefilled, keep create mode cleanly by clearing id via null editingTask + drawerPreTitle:
-    if (prefillTitle) {
-      this.editingTask = null;
-      this.drawerPreTitle = prefillTitle;
-    }
-    this.drawerOpen = true;
+    this.drawerStatus         = status;
+    this.drawerDefaultPrivate = this.auth.isAdmin && this.taskScope === 'private';
+    this.editingTask          = null;
+    this.drawerPreTitle       = prefillTitle;
+    this.drawerOpen           = true;
   }
 
   // ── Proportional fluid column resizing ─────────────────────────────────────
@@ -694,24 +751,27 @@ export class TasksComponent implements OnInit, OnDestroy {
   }
 
   // ── Detail drawer & CRUD ───────────────────────────────────────────────────
-  openDrawerForCreate(defaultStatus: TaskStatus = 'TODO'): void {
-    this.editingTask    = null;
-    this.drawerStatus   = defaultStatus;
-    this.drawerPreTitle = '';
-    this.drawerOpen     = true;
+  openDrawerForCreate(defaultStatus: TaskStatus = 'TODO', isPrivate = false): void {
+    this.editingTask          = null;
+    this.drawerStatus         = defaultStatus;
+    this.drawerPreTitle       = '';
+    this.drawerDefaultPrivate = Boolean(isPrivate) && this.auth.isAdmin;
+    this.drawerOpen           = true;
   }
 
   openDrawerForEdit(task: Task): void {
-    this.editingTask    = task;
-    this.drawerStatus   = task.status;
-    this.drawerPreTitle = '';
-    this.drawerOpen     = true;
+    this.editingTask          = task;
+    this.drawerStatus         = task.status;
+    this.drawerPreTitle       = '';
+    this.drawerDefaultPrivate = Boolean(task.is_private);
+    this.drawerOpen           = true;
     this.cdr.markForCheck();
   }
 
   closeDrawer(): void {
-    this.drawerOpen  = false;
-    this.editingTask = null;
+    this.drawerOpen           = false;
+    this.editingTask          = null;
+    this.drawerDefaultPrivate = false;
     if (this.route.snapshot.queryParamMap.has('id')) {
       this.router.navigate([], {
         relativeTo: this.route,
@@ -732,6 +792,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     req$.pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
         const saved: Task = res.data;
+        const nextOcc: Task | undefined = res.next_occurrence;
         if (isEdit && saved) {
           this.tasks    = this.tasks.map(t => t.id === saved.id ? saved : t);
           this.allTasks = this.allTasks.map(t => t.id === saved.id ? saved : t);
@@ -739,11 +800,20 @@ export class TasksComponent implements OnInit, OnDestroy {
           this.tasks    = [saved, ...this.tasks];
           this.allTasks = [saved, ...this.allTasks];
         }
+        if (nextOcc) {
+          this.tasks    = [nextOcc, ...this.tasks.filter(t => t.id !== nextOcc.id)];
+          this.allTasks = [nextOcc, ...this.allTasks.filter(t => t.id !== nextOcc.id)];
+        }
         this.recomputeDerivedState();
         this.saving = false;
         this.closeDrawer();
         this.api.notifyNavBadgesChanged();
-        this.toast.success(isEdit ? 'Task updated.' : 'Task created.');
+        if (nextOcc) {
+          const nextLabel = nextOcc.due_date ? formatDueLabel(nextOcc) : 'next cycle';
+          this.toast.success(`Task completed — next occurrence scheduled (${nextLabel}).`);
+        } else {
+          this.toast.success(isEdit ? 'Task updated.' : 'Task created.');
+        }
         this.cdr.markForCheck();
       },
       error: (e: any) => {
@@ -783,21 +853,27 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   duplicateTask(task: Task, event?: MouseEvent): void {
     event?.stopPropagation();
+    const keepPriv = Boolean(task.is_private) && this.auth.isAdmin;
     const payload: any = {
-      title:           `${task.title} (copy)`,
-      description:     task.description,
-      interval_type:   task.interval_type,
-      status:          'TODO',
-      priority:        task.priority,
-      assigned_to:     task.assigned_to ?? task.assignee?.id ?? null,
-      due_date:        task.due_date || null,
-      estimated_hours: task.estimated_hours ?? null,
-      tags:            task.tags || []
+      title:               `${task.title} (copy)`,
+      description:         task.description,
+      interval_type:       task.interval_type,
+      repeat_every:        task.repeat_every ?? 1,
+      recurrence_end_date: task.recurrence_end_date || null,
+      is_private:          keepPriv,
+      private_team:        keepPriv ? (task.private_team || null) : null,
+      simulator_id:        task.simulator_id ?? null,
+      status:              'TODO',
+      priority:            task.priority,
+      assigned_to:         task.assigned_to ?? task.assignee?.id ?? null,
+      due_date:            task.due_date || null,
+      estimated_hours:     task.estimated_hours ?? null,
+      tags:                task.tags || []
     };
 
     this.api.post<any>('/tasks', payload).pipe(takeUntil(this.destroy$)).subscribe({
       next: res => {
-        if (res.data) {
+        if (res.data && this.viewMode !== 'archive') {
           this.tasks    = [res.data, ...this.tasks];
           this.allTasks = [res.data, ...this.allTasks];
           this.recomputeDerivedState();
@@ -807,6 +883,65 @@ export class TasksComponent implements OnInit, OnDestroy {
         this.cdr.markForCheck();
       },
       error: (e: any) => this.toast.error(e?.error?.message || 'Failed to duplicate.')
+    });
+  }
+
+  archiveTask(task: Task, event?: MouseEvent): void {
+    event?.stopPropagation();
+    this.api.put<any>(`/tasks/${task.id}`, { is_archived: true }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: () => {
+        this.tasks    = this.tasks.filter(t => t.id !== task.id);
+        this.allTasks = this.allTasks.filter(t => t.id !== task.id);
+        this.archivedCount += 1;
+        this.recomputeDerivedState();
+        if (this.editingTask?.id === task.id) this.closeDrawer();
+        this.api.notifyNavBadgesChanged();
+        this.toast.success('Task moved to Archive.');
+        this.cdr.markForCheck();
+      },
+      error: (e: any) => this.toast.error(e?.error?.message || 'Failed to archive task.')
+    });
+  }
+
+  unarchiveTask(task: Task, event?: MouseEvent): void {
+    event?.stopPropagation();
+    this.api.put<any>(`/tasks/${task.id}`, { is_archived: false }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: res => {
+        const restored: Task = res?.data;
+        if (this.viewMode === 'archive') {
+          this.tasks = this.tasks.filter(t => t.id !== task.id);
+        }
+        if (restored) {
+          this.allTasks = [restored, ...this.allTasks.filter(t => t.id !== restored.id)];
+        }
+        this.archivedCount = Math.max(0, this.archivedCount - 1);
+        this.recomputeDerivedState();
+        if (this.editingTask?.id === task.id) this.closeDrawer();
+        this.api.notifyNavBadgesChanged();
+        this.toast.success('Task restored to active board.');
+        this.cdr.markForCheck();
+      },
+      error: (e: any) => this.toast.error(e?.error?.message || 'Failed to restore task.')
+    });
+  }
+
+  async archiveAllDone(): Promise<void> {
+    const doneTasks = this.getColumnTasks('DONE');
+    if (!doneTasks.length) return;
+    const ok = await this.confirm.confirm(
+      `Archive all ${doneTasks.length} completed task(s) in the Done column? You can restore them anytime from the Archive tab.`,
+      'Archive Done Tasks'
+    );
+    if (!ok) return;
+
+    this.api.post<any>('/tasks/archive-done', { scope: this.taskScope }).pipe(takeUntil(this.destroy$)).subscribe({
+      next: res => {
+        const count = Number(res?.data?.archived || 0);
+        this.api.notifyNavBadgesChanged();
+        this.toast.success(`Archived ${count} completed task(s).`);
+        this.loadTasks();
+      },
+      error: (e: any) => this.toast.error(e?.error?.message || 'Failed to archive completed tasks.')
     });
   }
 
@@ -826,7 +961,8 @@ export class TasksComponent implements OnInit, OnDestroy {
       next: () => {
         this.busyBulk = false;
         this.api.notifyNavBadgesChanged();
-        this.toast.success(`Updated ${cmd.ids.length} task(s).`);
+        const verb = cmd.action === 'archive' ? 'Archived' : cmd.action === 'unarchive' ? 'Restored' : 'Updated';
+        this.toast.success(`${verb} ${cmd.ids.length} task(s).`);
         this.loadTasks();
       },
       error: (e: any) => {
@@ -888,9 +1024,12 @@ export class TasksComponent implements OnInit, OnDestroy {
   trackById  = (_: number, t: Task) => t.id;
   trackByKey = (_: number, g: SwimlaneGroup) => g.key;
 
-  readonly isOverdue       = isTaskOverdue;
-  readonly daysUntilDue    = daysUntilDue;
-  readonly dueLabel        = formatDueLabel;
+  readonly isOverdue        = isTaskOverdue;
+  readonly daysUntilDue     = daysUntilDue;
+  readonly dueLabel         = formatDueLabel;
+  readonly privateBadgeLabel = formatPrivateBadgeLabel;
+  readonly privateTooltip   = formatPrivateTooltip;
+  readonly recurrenceBadge  = formatRecurrenceBadge;
   readonly getDoneSubtasks = getDoneSubtasks;
   readonly hoursProgress   = getHoursProgress;
   readonly priorityColor   = getPriorityColor;

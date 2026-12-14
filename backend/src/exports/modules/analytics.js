@@ -114,7 +114,7 @@ module.exports = {
       sequelize.query(`
         SELECT COUNT(*) as totalTasks,
           SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) as completedTasks
-        FROM tasks WHERE 1=1 ${dateCond('created_at')}`, { replacements }),
+        FROM tasks WHERE is_private = 0 ${dateCond('created_at')}`, { replacements }),
       sequelize.query(`
         SELECT COUNT(*) as totalShifts,
           SUM(CASE WHEN status = 'ABSENT' THEN 1 ELSE 0 END) as totalAbsences
@@ -147,7 +147,7 @@ module.exports = {
         SELECT interval_type,
           COUNT(*) as total,
           SUM(CASE WHEN status = 'DONE' THEN 1 ELSE 0 END) as done
-        FROM tasks WHERE 1=1 ${dateCond('created_at')}
+        FROM tasks WHERE is_private = 0 ${dateCond('created_at')}
         GROUP BY interval_type ORDER BY total DESC`, { replacements })
     ]);
 

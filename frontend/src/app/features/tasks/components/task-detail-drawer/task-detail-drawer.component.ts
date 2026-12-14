@@ -19,6 +19,8 @@ import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.ut
 import {
   CommentSegment,
   HoursProgress,
+  PRIVATE_ROLE_TEAMS,
+  formatPrivateTeamLabel,
   formatRelativeTime,
   getAvatarColor,
   getDoneSubtasks,
@@ -49,6 +51,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   @Input() defaultStatus: TaskStatus = 'TODO';
   @Input() defaultInterval: IntervalType = 'ONCE';
   @Input() defaultTitle = '';
+  @Input() defaultPrivate = false;
   @Input() assignees: TaskAssignee[] = [];
   @Input() simulators: Simulator[] = [];
   @Input() allTasks: Task[] = [];
@@ -56,16 +59,20 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   @Input() uiPrefs: UiSectionPreferences | null = null;
   @Input() saving = false;
 
-  @Output() close       = new EventEmitter<void>();
-  @Output() save        = new EventEmitter<{ id: number | null; payload: any }>();
-  @Output() deleteTask  = new EventEmitter<Task>();
-  @Output() taskMutated = new EventEmitter<Task>();
+  @Output() close        = new EventEmitter<void>();
+  @Output() save         = new EventEmitter<{ id: number | null; payload: any }>();
+  @Output() archiveTask  = new EventEmitter<Task>();
+  @Output() unarchiveTask = new EventEmitter<Task>();
+  @Output() deleteTask   = new EventEmitter<Task>();
+  @Output() taskMutated  = new EventEmitter<Task>();
 
   @ViewChild('commentBox') commentBoxRef?: ElementRef<HTMLTextAreaElement>;
 
   private destroy$ = new Subject<void>();
 
   form: any = this.createEmptyForm();
+  privateAudience: 'self' | 'person' | 'team' = 'self';
+  customTeams: string[] = [];
   tagsList: string[] = [];
   tagDraft = '';
 
@@ -98,7 +105,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
     const nextTaskId = changes['task']?.currentValue?.id ?? null;
     const switchedTask = this.open && !!changes['task'] && prevTaskId !== nextTaskId;
 
-    if (openedNow || switchedTask || (this.open && !this.task && (changes['defaultStatus'] || changes['defaultTitle']))) {
+    if (openedNow || switchedTask || (this.open && !this.task && (changes['defaultStatus'] || changes['defaultTitle'] || changes['defaultPrivate']))) {
       this.syncFormFromInput();
     }
   }
@@ -119,7 +126,66 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
 
   get parentTaskOptions(): Task[] {
     const currentId = this.task?.id;
-    return this.allTasks.filter(t => t.id !== currentId);
+    const isPriv = Boolean(this.form.is_private);
+    return this.allTasks.filter(t => t.id !== currentId && Boolean(t.is_private) === isPriv);
+  }
+
+  get teamOptions(): Array<{ value: string; label: string }> {
+    const seen = new Set<string>();
+    const items: Array<{ value: string; label: string }> = [];
+    const depts = new Set<string>();
+    for (const u of this.assignees) {
+      const d = String(u.department || '').trim();
+      if (d) depts.add(d);
+    }
+    for (const c of this.customTeams) {
+      const d = String(c || '').trim();
+      if (d) depts.add(d);
+    }
+    const cur = String(this.form?.private_team || '').trim();
+    if (cur && !cur.toLowerCase().startsWith('role:')) {
+      depts.add(cur);
+    }
+    for (const d of Array.from(depts).sort((a, b) => a.localeCompare(b))) {
+      const key = d.toLowerCase();
+      if (!seen.has(key)) {
+        seen.add(key);
+        items.push({ value: d, label: `${d} (Department)` });
+      }
+    }
+    for (const r of PRIVATE_ROLE_TEAMS) {
+      items.push(r);
+    }
+    return items;
+  }
+
+  get privateSummaryText(): string {
+    if (!this.form.is_private) {
+      return 'Shared with team across Task Manager & Dashboard.';
+    }
+    if (this.privateAudience === 'team') {
+      const lbl = formatPrivateTeamLabel(this.form.private_team);
+      return lbl
+        ? `Visible only to "${lbl}" members and Administrators.`
+        : 'Choose a team or department — visible only to that team and Administrators.';
+    }
+    if (this.privateAudience === 'person') {
+      const target = this.assignees.find(u => u.id === Number(this.form.assigned_to));
+      return target
+        ? `Private for ${getUserDisplayName(target)} and Administrators.`
+        : 'Select the teammate who will see this private task alongside Administrators.';
+    }
+    return 'Visible only to you and Administrators.';
+  }
+
+  get repeatUnitLabel(): string {
+    switch (this.form.interval_type) {
+      case 'DAILY':   return Number(this.form.repeat_every) === 1 ? 'day' : 'days';
+      case 'WEEKLY':  return Number(this.form.repeat_every) === 1 ? 'week' : 'weeks';
+      case 'MONTHLY': return Number(this.form.repeat_every) === 1 ? 'month' : 'months';
+      case 'YEARLY':  return Number(this.form.repeat_every) === 1 ? 'year' : 'years';
+      default:        return '';
+    }
   }
 
   get formHoursProgress(): HoursProgress {
@@ -140,24 +206,43 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
     this.commentText = '';
 
     if (this.task) {
+      const isPriv = Boolean(this.task.is_private);
+      const teamVal = this.task.private_team || null;
+      const assigneeVal = this.task.assigned_to ?? this.task.assignee?.id ?? null;
       this.form = {
-        title:           this.task.title || '',
-        description:     this.task.description || '',
-        interval_type:   this.task.interval_type || 'ONCE',
-        status:          this.task.status || 'TODO',
-        priority:        this.task.priority || 'MEDIUM',
-        simulator_id:    this.task.simulator_id ?? this.task.simulator?.id ?? null,
-        assigned_to:     this.task.assigned_to ?? this.task.assignee?.id ?? null,
-        estimated_hours: this.task.estimated_hours ?? null,
-        actual_hours:    this.task.actual_hours ?? null,
-        due_date:        this.task.due_date ? new Date(this.task.due_date) : null,
-        parent_id:       this.task.parent_id ?? null
+        title:               this.task.title || '',
+        description:         this.task.description || '',
+        interval_type:       this.task.interval_type || 'ONCE',
+        repeat_every:        this.task.repeat_every || 1,
+        recurrence_end_date: this.task.recurrence_end_date ? new Date(this.task.recurrence_end_date) : null,
+        is_private:          isPriv,
+        private_team:        teamVal,
+        status:              this.task.status || 'TODO',
+        priority:            this.task.priority || 'MEDIUM',
+        simulator_id:        this.task.simulator_id ?? this.task.simulator?.id ?? null,
+        assigned_to:         assigneeVal,
+        estimated_hours:     this.task.estimated_hours ?? null,
+        actual_hours:        this.task.actual_hours ?? null,
+        due_date:            this.task.due_date ? new Date(this.task.due_date) : null,
+        parent_id:           this.task.parent_id ?? null
       };
+      if (isPriv) {
+        if (teamVal) {
+          this.privateAudience = 'team';
+        } else if (assigneeVal && Number(assigneeVal) !== Number(this.currentUser?.id)) {
+          this.privateAudience = 'person';
+        } else {
+          this.privateAudience = 'self';
+        }
+      } else {
+        this.privateAudience = 'self';
+      }
       this.tagsList     = [...(this.task.tags || [])];
       this.subtasksList = [...(this.task.subtasks || [])];
       this.loadComments(this.task.id);
     } else {
       this.form = this.createEmptyForm();
+      this.privateAudience = 'self';
       this.tagsList     = [];
       this.subtasksList = [];
       this.comments     = [];
@@ -166,19 +251,84 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   }
 
   private createEmptyForm(): any {
+    const isPriv = Boolean(this.defaultPrivate) && this.auth.isAdmin;
     return {
-      title:           this.defaultTitle || '',
-      description:     '',
-      interval_type:   this.defaultInterval || 'ONCE',
-      status:          this.defaultStatus || 'TODO',
-      priority:        'MEDIUM' as Priority,
-      simulator_id:    null,
-      assigned_to:     null,
-      estimated_hours: null,
-      actual_hours:    null,
-      due_date:        null,
-      parent_id:       null
+      title:               this.defaultTitle || '',
+      description:         '',
+      interval_type:       this.defaultInterval || 'ONCE',
+      repeat_every:        1,
+      recurrence_end_date: null,
+      is_private:          isPriv,
+      private_team:        null,
+      status:              this.defaultStatus || 'TODO',
+      priority:            'MEDIUM' as Priority,
+      simulator_id:        null,
+      assigned_to:         isPriv ? (this.currentUser?.id ?? null) : null,
+      estimated_hours:     null,
+      actual_hours:        null,
+      due_date:            null,
+      parent_id:           null
     };
+  }
+
+  togglePrivateMode(isPriv: boolean): void {
+    if (!this.auth.isAdmin) return;
+    if (!isPriv) {
+      this.privateAudience = 'self';
+      this.form = {
+        ...this.form,
+        is_private: false,
+        private_team: null,
+        parent_id: null
+      };
+      return;
+    }
+    const existingAssignee = this.form.assigned_to;
+    const isOtherPerson = existingAssignee && Number(existingAssignee) !== Number(this.currentUser?.id);
+    this.privateAudience = isOtherPerson ? 'person' : 'self';
+    this.form = {
+      ...this.form,
+      is_private: true,
+      private_team: null,
+      assigned_to: isOtherPerson ? existingAssignee : (this.currentUser?.id ?? null),
+      parent_id: null
+    };
+  }
+
+  setPrivateAudience(audience: 'self' | 'person' | 'team'): void {
+    if (!this.auth.isAdmin) return;
+    this.privateAudience = audience;
+    if (audience === 'self') {
+      this.form = {
+        ...this.form,
+        private_team: null,
+        assigned_to: this.currentUser?.id ?? null
+      };
+    } else if (audience === 'person') {
+      const keepAssignee = this.form.assigned_to && Number(this.form.assigned_to) !== Number(this.currentUser?.id);
+      this.form = {
+        ...this.form,
+        private_team: null,
+        assigned_to: keepAssignee ? this.form.assigned_to : null
+      };
+    } else {
+      const defaultTeam = this.form.private_team || this.teamOptions[0]?.value || '';
+      this.form = {
+        ...this.form,
+        private_team: defaultTeam || null,
+        assigned_to: null
+      };
+    }
+  }
+
+  quickCreatePrivateTeam(rawName: string): void {
+    const clean = rawName.trim().slice(0, 100);
+    if (!clean) return;
+    if (!this.customTeams.includes(clean)) {
+      this.customTeams = [...this.customTeams, clean];
+    }
+    this.form = { ...this.form, private_team: clean };
+    this.cdr.markForCheck();
   }
 
   assignToMe(): void {
@@ -242,20 +392,45 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
     if (this.showFormField('title') && !String(this.form.title || '').trim()) return;
     this.commitTagDraft();
 
-    const payload = {
-      title:           String(this.form.title || '').trim(),
-      description:     this.form.description ? String(this.form.description).trim() : null,
-      interval_type:   this.form.interval_type,
-      status:          this.form.status,
-      priority:        this.form.priority,
-      simulator_id:    this.form.simulator_id ? Number(this.form.simulator_id) : null,
-      assigned_to:     this.form.assigned_to || null,
-      estimated_hours: this.form.estimated_hours === '' ? null : this.form.estimated_hours,
-      actual_hours:    this.form.actual_hours === '' ? null : this.form.actual_hours,
-      due_date:        this.form.due_date || null,
-      parent_id:       this.form.parent_id || null,
-      tags:            [...this.tagsList]
+    const isPrivAdmin = this.auth.isAdmin && Boolean(this.form.is_private);
+    if (isPrivAdmin && this.privateAudience === 'person' && !this.form.assigned_to) {
+      this.toast.warning('Select the person for this private task.');
+      return;
+    }
+    if (isPrivAdmin && this.privateAudience === 'team' && !String(this.form.private_team || '').trim()) {
+      this.toast.warning('Select a team for this private task.');
+      return;
+    }
+
+    let resolvedAssignee = this.form.assigned_to || null;
+    if (isPrivAdmin && this.privateAudience === 'self') {
+      resolvedAssignee = this.currentUser?.id ?? null;
+    }
+
+    const repeatEvery = Math.min(365, Math.max(1, Math.trunc(Number(this.form.repeat_every) || 1)));
+    const payload: any = {
+      title:               String(this.form.title || '').trim(),
+      description:         this.form.description ? String(this.form.description).trim() : null,
+      interval_type:       this.form.interval_type,
+      repeat_every:        this.form.interval_type === 'ONCE' ? 1 : repeatEvery,
+      recurrence_end_date: this.form.interval_type === 'ONCE' ? null : (this.form.recurrence_end_date || null),
+      status:              this.form.status,
+      priority:            this.form.priority,
+      simulator_id:        this.form.simulator_id ? Number(this.form.simulator_id) : null,
+      assigned_to:         resolvedAssignee,
+      estimated_hours:     this.form.estimated_hours === '' ? null : this.form.estimated_hours,
+      actual_hours:        this.form.actual_hours === '' ? null : this.form.actual_hours,
+      due_date:            this.form.due_date || null,
+      parent_id:           this.form.parent_id || null,
+      tags:                [...this.tagsList]
     };
+
+    if (this.auth.isAdmin) {
+      payload.is_private = isPrivAdmin;
+      payload.private_team = (isPrivAdmin && this.privateAudience === 'team')
+        ? (String(this.form.private_team || '').trim() || null)
+        : null;
+    }
 
     this.save.emit({ id: this.task ? this.task.id : null, payload });
   }
@@ -295,6 +470,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
     this.api.post<any>('/tasks', {
       title,
       parent_id:     this.task.id,
+      is_private:    Boolean(this.task.is_private),
       interval_type: 'ONCE',
       status:        'TODO',
       priority:      'MEDIUM'
@@ -378,6 +554,10 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   }
 
   onCommentInput(event: Event): void {
+    if (this.task?.is_private && !this.task.assigned_to && !this.task.private_team) {
+      this.clearMentions();
+      return;
+    }
     const el = event.target as HTMLTextAreaElement;
     const caret = el.selectionStart ?? this.commentText.length;
     const beforeCaret = this.commentText.slice(0, caret);
@@ -531,12 +711,13 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
     return this.uiCustomization.getLabel(this.uiPrefs, scope, fieldKey, fallback);
   }
 
-  readonly initials        = getInitials;
-  readonly avatarColor     = getAvatarColor;
-  readonly userName        = getUserDisplayName;
-  readonly priorityBadge   = getPriorityBadge;
-  readonly doneSubtasks    = getDoneSubtasks;
-  readonly relativeTime    = formatRelativeTime;
+  readonly initials          = getInitials;
+  readonly avatarColor       = getAvatarColor;
+  readonly userName          = getUserDisplayName;
+  readonly priorityBadge     = getPriorityBadge;
+  readonly doneSubtasks      = getDoneSubtasks;
+  readonly relativeTime      = formatRelativeTime;
+  readonly privateTeamLabel  = formatPrivateTeamLabel;
 
   trackById = (_: number, item: { id: number }) => item.id;
 

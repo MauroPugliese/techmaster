@@ -26,6 +26,7 @@ const {
 const { Op, fn, col, literal } = require('sequelize');
 const { getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
 const { expandOccurrencesInRange, formatDateOnly } = require('../services/planned-recurrence.service');
+const { buildTaskVisibilityWhere, buildTaskVisibilitySql } = require('../services/task-payload.service');
 const {
   computeSimulatorTelemetry,
   computeTestingDurationMinutes,
@@ -149,9 +150,12 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       ? (kindSimIds.length ? { [Op.in]: kindSimIds } : -1)
       : null;
 
+    const taskVisibilityWhere = buildTaskVisibilityWhere(req.user);
+    const overviewTaskVisSql = buildTaskVisibilitySql(req.user, { includeArchived: false });
+
     const opsDateWhere = {};
     const maintDateWhere = {};
-    const taskDateWhere = {};
+    const taskDateWhere = { [Op.and]: [taskVisibilityWhere, { is_archived: false }] };
     if (kindSimFilter !== null) {
       maintDateWhere.simulator_id = kindSimFilter;
     }
@@ -265,8 +269,14 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       canSee('tasks') ? Task.count({ where: { ...taskDateWhere, status: 'DONE' } }) : Promise.resolve(0),
       canSee('tasks') ? Task.count({
         where: {
-          status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
-          due_date: { [Op.lt]: now }
+          [Op.and]: [
+            taskVisibilityWhere,
+            {
+              is_archived: false,
+              status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
+              due_date: { [Op.lt]: now }
+            }
+          ]
         }
       }) : Promise.resolve(0),
       canSee('tasks') ? countGrouped(Task, 'interval_type', taskDateWhere) : Promise.resolve([]),
@@ -309,10 +319,10 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       canSee('tasks') ? sequelize.query(
         `SELECT DATE(created_at) AS date, COUNT(*) AS count
          FROM tasks
-         WHERE created_at BETWEEN :start AND :end
+         WHERE created_at BETWEEN :start AND :end ${overviewTaskVisSql.sql}
          GROUP BY DATE(created_at)
          ORDER BY date ASC`,
-        { replacements: { start: window.startDate, end: window.endDate } }
+        { replacements: { start: window.startDate, end: window.endDate, ...overviewTaskVisSql.replacements } }
       ) : Promise.resolve([[]]),
 
       Promise.resolve([]),
@@ -336,10 +346,16 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       }) : Promise.resolve([]),
       canSee('tasks') ? Task.findAll({
         where: {
-          status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
-          [Op.or]: [
-            { due_date: { [Op.lt]: now } },
-            { priority: 'CRITICAL' }
+          [Op.and]: [
+            taskVisibilityWhere,
+            {
+              is_archived: false,
+              status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
+              [Op.or]: [
+                { due_date: { [Op.lt]: now } },
+                { priority: 'CRITICAL' }
+              ]
+            }
           ]
         },
         limit: 8,
@@ -418,6 +434,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         ]
       }) : Promise.resolve([]),
       canSee('tasks') ? Task.findAll({
+        where: taskVisibilityWhere,
         limit: 8,
         order: [['updated_at', 'DESC']],
         include: [{ model: User, as: 'assignee', attributes: ['id', 'first_name', 'last_name', 'avatar_url'] }]
@@ -928,12 +945,18 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
     const { from, to } = req.dateRange || {};
     const hiddenSections = await getHiddenSectionKeysForUser(req.user);
     const canSee = (key) => !hiddenSections.has(key);
+    const kpisTaskVisibility = buildTaskVisibilityWhere(req.user);
+    const kpisVisSql = buildTaskVisibilitySql(req.user, { includeArchived: false });
     const where = {};
     if (from || to) {
       where.created_at = {};
       if (from) where.created_at[Op.gte] = from;
       if (to)   where.created_at[Op.lte] = to;
     }
+    const taskWhere = {
+      [Op.and]: [kpisTaskVisibility, { is_archived: false }],
+      ...(where.created_at ? { created_at: where.created_at } : {})
+    };
 
     const [
       totalOps, activeOps, pendingMaint, lowStockCount, totalSkus, openTasks, activeUsers,
@@ -950,15 +973,21 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
         }
       }) : Promise.resolve(0),
       canSee('warehouse') ? InventoryItem.count({ where: { is_active: true } }) : Promise.resolve(0),
-      canSee('tasks') ? Task.count({ where: { ...where, status: { [Op.in]: ['TODO', 'IN_PROGRESS'] } } }) : Promise.resolve(0),
+      canSee('tasks') ? Task.count({ where: { ...taskWhere, status: { [Op.in]: ['TODO', 'IN_PROGRESS'] } } }) : Promise.resolve(0),
       User.count({ where: { is_active: true } }),
       canSee('maintenance') ? Asset.count({ where: { status: { [Op.ne]: 'RETIRED' } } }) : Promise.resolve(0),
       canSee('maintenance') ? Asset.count({ where: { status: 'ACTIVE' } }) : Promise.resolve(0),
       canSee('maintenance') ? Asset.count({ where: { status: 'UNDER_MAINTENANCE' } }) : Promise.resolve(0),
       canSee('tasks') ? Task.count({
         where: {
-          status: { [Op.in]: ['TODO', 'IN_PROGRESS'] },
-          due_date: { [Op.lt]: now }
+          [Op.and]: [
+            kpisTaskVisibility,
+            {
+              is_archived: false,
+              status: { [Op.in]: ['TODO', 'IN_PROGRESS'] },
+              due_date: { [Op.lt]: now }
+            }
+          ]
         }
       }) : Promise.resolve(0),
       canSee('maintenance') ? MaintenanceRecord.count({
@@ -976,16 +1005,16 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
       canSee('tasks') ? sequelize.query(`
         SELECT DATE(due_date) as date, interval_type, COUNT(*) as count, status
         FROM tasks
-        WHERE due_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
+        WHERE due_date >= DATE_SUB(NOW(), INTERVAL 30 DAY) ${kpisVisSql.sql}
         GROUP BY DATE(due_date), interval_type, status
-        ORDER BY date`) : Promise.resolve([[]]),
+        ORDER BY date`, { replacements: kpisVisSql.replacements }) : Promise.resolve([[]]),
       canSee('maintenance') ? sequelize.query(`
         SELECT DATE(scheduled_date) as date, COUNT(*) as count, status
         FROM maintenance_records
         WHERE deleted_at IS NULL AND scheduled_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
         GROUP BY DATE(scheduled_date), status
         ORDER BY date`) : Promise.resolve([[]]),
-      canSee('tasks') ? countGrouped(Task, 'interval_type', where) : Promise.resolve([])
+      canSee('tasks') ? countGrouped(Task, 'interval_type', taskWhere) : Promise.resolve([])
     ]);
 
     res.json({
@@ -1035,6 +1064,7 @@ router.get('/recent-activity', async (req, res, next) => {
         ]
       }) : Promise.resolve([]),
       canSee('tasks') ? Task.findAll({
+        where: taskVisibilityWhere,
         limit: 8,
         order: [['updated_at', 'DESC']],
         include: [
@@ -1080,10 +1110,16 @@ router.get('/urgent-alerts', async (req, res, next) => {
       }) : Promise.resolve([]),
       canSee('tasks') ? Task.findAll({
         where: {
-          status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
-          [Op.or]: [
-            { due_date: { [Op.lt]: now } },
-            { priority: 'CRITICAL' }
+          [Op.and]: [
+            taskVisibilityWhere,
+            {
+              is_archived: false,
+              status: { [Op.in]: ['TODO', 'IN_PROGRESS', 'REVIEW', 'OVERDUE'] },
+              [Op.or]: [
+                { due_date: { [Op.lt]: now } },
+                { priority: 'CRITICAL' }
+              ]
+            }
           ]
         },
         limit: 5,

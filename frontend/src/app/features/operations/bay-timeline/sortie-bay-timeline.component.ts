@@ -29,7 +29,10 @@ import {
   SHIFT_USAGE_STATUS_META,
   SIM_STATUS_META,
   STATION_KIND_LABELS,
+  TestProgramStyle,
+  buildTestProgramLegend,
   computeOperatingWindowHours,
+  getTestProgramStyle,
   resolveSimulatorSchedulingMode
 } from '../../simulators/simulator-helpers';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
@@ -49,6 +52,8 @@ interface PositionedSortie {
   durationLabel: string;
 }
 
+export type BarDisplayTier = 'icon' | 'compact' | 'medium' | 'full';
+
 interface PositionedShiftBlock {
   block: TimelineShiftBlock;
   leftPct: number;
@@ -56,6 +61,12 @@ interface PositionedShiftBlock {
   topPx: number;
   isBackground: boolean;
   toneClass: string;
+  displayTier: BarDisplayTier;
+  programStyle: TestProgramStyle | null;
+  compactTag: string;
+  tierIcon: string;
+  deviceCode: string;
+  deviceName: string;
   timeRangeLabel: string;
   primaryLabel: string;
   secondaryLabel: string;
@@ -69,6 +80,8 @@ interface PositionedMaintenanceBlock {
   leftPct: number;
   widthPct: number;
   topPx: number;
+  displayTier: BarDisplayTier;
+  deviceCode: string;
   timeRangeLabel: string;
   durationLabel: string;
 }
@@ -94,6 +107,16 @@ export interface TimelineHoverCard {
   timeRange: string;
   duration: string;
   status: string;
+  statusLabel?: string;
+  statusTone?: 'in-use' | 'ready' | 'na' | 'maint' | 'sortie';
+  deviceCode?: string;
+  deviceName?: string;
+  shiftName?: string;
+  testProgram?: string;
+  programDot?: string;
+  programBg?: string;
+  programColor?: string;
+  testLeader?: string;
   mission?: string;
   instructor?: string;
   pilots?: string;
@@ -153,6 +176,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   laneMetaBySimulator = new Map<number, SimLaneMeta>();
   unassignedBars: PositionedSortie[] = [];
   unassignedHeightPx = 66;
+  programLegend: TestProgramStyle[] = buildTestProgramLegend();
 
   nowLinePct: number | null = null;
   nowPillPct: number | null = null;
@@ -337,13 +361,34 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   showShiftHover(sb: PositionedShiftBlock, ev: MouseEvent): void {
     const b = sb.block;
     const pilots = [b.pilot_name, b.copilot_name].filter(Boolean).join(' / ');
+    const statusLabel = b.usage_status === 'IN_USE'
+      ? 'In Use'
+      : (b.usage_status === 'NA' ? 'NA / Offline' : 'Ready');
+    const statusTone: TimelineHoverCard['statusTone'] = b.usage_status === 'IN_USE'
+      ? 'in-use'
+      : (b.usage_status === 'NA' ? 'na' : 'ready');
+    const title = b.test_program
+      ? `${b.shift_name} · ${b.test_program}`
+      : (b.mission_name || (b.usage_status === 'NA' ? `${b.shift_name} · Offline / NA` : (b.usage_status === 'READY' ? `${b.shift_name} · Ready` : b.shift_name)));
+
     this.openHoverCard(ev, {
       kind: 'SHIFT',
-      badge: `${b.shift_name} · ${b.usage_status === 'IN_USE' ? 'IN USE' : b.usage_status}`,
-      title: b.mission_name || (b.usage_status === 'NA' ? 'Station Not Available' : (b.usage_status === 'READY' ? 'Ready / Standby' : 'Active Shift Session')),
+      badge: b.shift_name,
+      statusLabel,
+      statusTone,
+      deviceCode: sb.deviceCode,
+      deviceName: sb.deviceName,
+      shiftName: b.shift_name,
+      testProgram: b.test_program || undefined,
+      programDot: sb.programStyle?.dot,
+      programBg: sb.programStyle?.bg,
+      programColor: sb.programStyle?.color,
+      title,
       timeRange: `${sb.continuedFromPrev ? '← -1d · ' : ''}${sb.timeRangeLabel}${sb.continuesNextDay ? ' → +1d' : ''}`,
       duration: sb.durationLabel,
       status: b.usage_status,
+      testLeader: b.test_leader_name || undefined,
+      mission: b.mission_name || undefined,
       instructor: b.instructor_name || undefined,
       pilots: pilots || undefined,
       scenario: b.scenario_code || undefined,
@@ -356,6 +401,9 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     this.openHoverCard(ev, {
       kind: 'MAINTENANCE',
       badge: mb.block.source === 'PLANNED_MAINT' ? 'PLANNED PM' : `MAINT · ${mb.block.severity || 'WO'}`,
+      statusLabel: mb.block.status || 'SCHEDULED',
+      statusTone: 'maint',
+      deviceCode: mb.deviceCode,
       title: mb.block.title,
       timeRange: mb.timeRangeLabel,
       duration: mb.durationLabel,
@@ -376,7 +424,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   ): void {
     const target = ev.currentTarget as HTMLElement | null;
     const rect = target?.getBoundingClientRect();
-    const cardW = 300;
+    const cardW = 324;
     const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
     const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
 
@@ -384,10 +432,13 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     x = Math.max(12, Math.min(vw - cardW - 12, x));
 
     const spaceBelow = rect ? vh - rect.bottom : vh - ev.clientY;
-    const placeAbove = spaceBelow < 210;
-    const y = rect ? (placeAbove ? rect.top - 8 : rect.bottom + 8) : ev.clientY + 12;
+    const placeAbove = spaceBelow < 250;
+    let y = rect ? (placeAbove ? rect.top - 8 : rect.bottom + 8) : ev.clientY + 12;
+    if (placeAbove && y < 220) {
+      y = Math.max(12, rect ? rect.bottom + 8 : 12);
+    }
 
-    this.hoverCard = { ...data, x, y, placeAbove };
+    this.hoverCard = { ...data, x, y, placeAbove: placeAbove && y > 220 };
     this.cdr.markForCheck();
   }
 
@@ -415,6 +466,22 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     const rem = m % 60;
     if (h === 0) return `${rem}m`;
     return rem === 0 ? `${h}h` : `${h}h ${String(rem).padStart(2, '0')}m`;
+  }
+
+  private resolveDisplayTier(widthPct: number): BarDisplayTier {
+    const trackPx = this.viewWindow === 'prime' ? 920 : 1106;
+    const estPx = (widthPct / 100) * trackPx;
+    if (estPx < 54) return 'icon';
+    if (estPx < 108) return 'compact';
+    if (estPx < 190) return 'medium';
+    return 'full';
+  }
+
+  private shortenShiftName(name?: string | null): string {
+    const clean = String(name || '').trim().toUpperCase();
+    const m = /^SHIFT\s*(\d+)$/.exec(clean);
+    if (m) return `S${m[1]}`;
+    return clean.slice(0, 5) || 'SH';
   }
 
   private projectRange(startMin: number, endMin: number): { leftPct: number; widthPct: number } | null {
@@ -523,6 +590,8 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
       });
 
     const visibleSimIds = new Set(this.sortedSimulators.map((s) => s.id));
+    const simById = new Map(this.sortedSimulators.map((s) => [Number(s.id), s]));
+    this.programLegend = buildTestProgramLegend((this.shiftBlocks || []).map((b) => b.test_program));
     this.updateNowMarker();
 
     type PackedWrapper = {
@@ -585,26 +654,41 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
       const dispEnd = block.display_end_time || block.end_time;
       const timeRangeLabel = `${dispStart}–${dispEnd}`;
       const durationLabel = this.fmtMinsDuration(block.duration_minutes || (endMin - startMin));
+      const simObj = simById.get(simId);
+      const isBackground = block.block_kind === 'SHIFT_READY';
+      const programStyle = block.block_kind === 'SHIFT_IN_USE' ? getTestProgramStyle(block.test_program) : null;
 
       let toneClass = 'tone-shift-ready';
       let primaryLabel = 'READY';
+      let tierIcon = 'check_circle';
       if (block.block_kind === 'SHIFT_IN_USE') {
         toneClass = 'tone-shift-in-use';
-        primaryLabel = block.mission_name ? `${block.shift_name} · ${block.mission_name}` : `${block.shift_name} · IN USE`;
+        primaryLabel = block.shift_name;
+        tierIcon = programStyle?.icon || 'play_circle';
       } else if (block.block_kind === 'SHIFT_NA') {
         toneClass = 'tone-shift-na';
         primaryLabel = `${block.shift_name} · NA`;
+        tierIcon = 'block';
       }
 
-      const crewBits: string[] = [];
-      if (block.instructor_name) crewBits.push(`I: ${block.instructor_name}`);
-      const pilots = [block.pilot_name, block.copilot_name].filter(Boolean).join('/');
-      if (pilots) crewBits.push(`P: ${pilots}`);
-      const secondaryLabel = crewBits.length > 0
-        ? crewBits.join(' · ')
-        : (block.notes || (block.block_kind === 'SHIFT_READY' ? 'Ready for testing' : (block.block_kind === 'SHIFT_NA' ? 'Not available' : 'Active shift')));
+      const displayTier: BarDisplayTier = isBackground
+        ? (proj.widthPct < 9 ? 'compact' : 'full')
+        : this.resolveDisplayTier(proj.widthPct);
 
-      const isBackground = block.block_kind === 'SHIFT_READY';
+      const compactTag = block.block_kind === 'SHIFT_NA'
+        ? 'NA'
+        : (programStyle ? programStyle.shortLabel : this.shortenShiftName(block.shift_name));
+
+      const detailBits: string[] = [];
+      if (block.test_leader_name) detailBits.push(block.test_leader_name);
+      if (block.notes) detailBits.push(block.notes);
+      if (!detailBits.length && block.mission_name) detailBits.push(block.mission_name);
+      const secondaryLabel = detailBits.length > 0
+        ? detailBits.join(' · ')
+        : (block.block_kind === 'SHIFT_READY'
+          ? 'Ready for testing'
+          : (block.block_kind === 'SHIFT_NA' ? 'Not available' : (programStyle?.label || 'Active shift')));
+
       const posBlock: PositionedShiftBlock = {
         block,
         leftPct: proj.leftPct,
@@ -612,6 +696,12 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
         topPx: TOP_PAD_PX,
         isBackground,
         toneClass,
+        displayTier,
+        programStyle,
+        compactTag,
+        tierIcon,
+        deviceCode: simObj?.bay_code || simObj?.code || `#${simId}`,
+        deviceName: simObj?.name || '',
         timeRangeLabel,
         primaryLabel,
         secondaryLabel,
@@ -657,11 +747,14 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
       const proj = this.projectRange(startMin, endMin);
       if (!proj) continue;
 
+      const simObj = simById.get(simId);
       const posMaint: PositionedMaintenanceBlock = {
         block: mb,
         leftPct: proj.leftPct,
         widthPct: proj.widthPct,
         topPx: TOP_PAD_PX,
+        displayTier: this.resolveDisplayTier(proj.widthPct),
+        deviceCode: simObj?.bay_code || simObj?.code || `#${simId}`,
         timeRangeLabel,
         durationLabel: this.fmtMinsDuration(endMin - startMin)
       };
