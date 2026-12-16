@@ -24,11 +24,11 @@
 .rail-header {
   display: flex; align-items: center; justify-content: space-between; gap: 6px;
   padding: 12px 14px; border-bottom: 1px solid var(--border);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
 }
 
 .rail-title {
-  font-weight: 700; font-size: 0.9rem; color: var(--blue-950);
+  font-weight: 700; font-size: 0.9rem; color: var(--text-primary);
 }
 
 .rail-head-actions { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
@@ -38,7 +38,7 @@
   font-family: var(--font-sans);
   border-radius: 7px; cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
   .mat-i { font-size: 19px; }
-  &:hover { background: var(--blue-100); color: var(--primary); }
+  &:hover { background: var(--primary-soft); color: var(--primary); }
 }
 
 .rail-body {
@@ -52,26 +52,26 @@
   font-family: var(--font-sans);
   display: flex; align-items: center; gap: 7px;
   padding: 7px 8px; border-radius: var(--radius-md); cursor: pointer;
-  color: var(--blue-900); font-size: 0.85rem; font-weight: 600;
+  color: var(--text-secondary); font-size: 0.85rem; font-weight: 600;
   border-left: 3px solid transparent; transition: background .14s, color .14s;
 
   &.all-row { padding-left: 10px; margin-bottom: 4px; }
   .cat-ic { font-size: 18px; color: var(--text-muted); flex-shrink: 0; }
   .cat-name { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
   .cat-count {
-    font-size: 0.7rem; font-weight: 700; color: var(--text-muted); background: var(--blue-50);
+    font-size: 0.7rem; font-weight: 700; color: var(--text-muted); background: var(--primary-soft);
     padding: 1px 7px; border-radius: 999px; flex-shrink: 0;
   }
 
   .cat-row-tools { display: none; gap: 2px; }
 
   &:hover {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     .cat-row-tools { display: inline-flex; }
   }
 
   &.active {
-    background: var(--blue-100); color: var(--primary); border-left-color: var(--primary);
+    background: var(--primary-soft); color: var(--primary); border-left-color: var(--primary);
     .cat-ic { color: var(--primary); }
     .cat-count { background: var(--surface); color: var(--primary); }
   }
@@ -82,7 +82,7 @@
   font-family: var(--font-sans);
   border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center;
   .mat-i { font-size: 17px; }
-  &:hover { background: rgba(21, 101, 192, 0.12); color: var(--primary); }
+  &:hover { background: var(--primary-soft); color: var(--primary); }
 }
 
 .leaf-spacer { width: 19px; flex-shrink: 0; }
@@ -99,7 +99,7 @@
   font-family: var(--font-sans);
   border-radius: 4px; cursor: pointer; display: inline-flex;
   .mat-i { font-size: 15px; }
-  &:hover { background: rgba(21, 101, 192, 0.14); color: var(--primary); }
+  &:hover { background: var(--primary-soft); color: var(--primary); }
   &.danger:hover { background: #fee2e2; color: #dc2626; }
 }
 
@@ -118,11 +118,11 @@
   width: 100%; border: 0; background: transparent; text-align: left;
   font-family: var(--font-sans);
   display: flex; align-items: center; gap: 7px; padding: 6px 8px;
-  border-radius: var(--radius-sm); cursor: pointer; color: var(--blue-900); font-size: 0.81rem;
+  border-radius: var(--radius-sm); cursor: pointer; color: var(--text-secondary); font-size: 0.81rem;
   .mat-i { font-size: 15px; color: #f59e0b; flex-shrink: 0; }
   .pin-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  &:hover { background: var(--blue-50); color: var(--primary); }
-  &.active { background: var(--blue-100); color: var(--primary); font-weight: 700; }
+  &:hover { background: var(--primary-soft); color: var(--primary); }
+  &.active { background: var(--primary-soft); color: var(--primary); font-weight: 700; }
 }
 
 .rail-collapsed-icons {
@@ -136,8 +136,8 @@
   border-radius: var(--radius-md); color: var(--text-muted); cursor: pointer;
   display: flex; align-items: center; justify-content: center;
   .mat-i { font-size: 20px; }
-  &:hover { background: var(--blue-50); color: var(--primary); }
-  &.active { background: var(--blue-100); color: var(--primary); }
+  &:hover { background: var(--primary-soft); color: var(--primary); }
+  &.active { background: var(--primary-soft); color: var(--primary); }
 }
 
 // ── Category Modal ─────────────────────────────────────────────────────────
@@ -150,10 +150,10 @@
 .icon-choice {
   height: 38px; border: 1px solid var(--border); background: var(--surface);
   font-family: var(--font-sans);
-  border-radius: var(--radius-sm); cursor: pointer; color: var(--blue-900);
+  border-radius: var(--radius-sm); cursor: pointer; color: var(--text-secondary);
   display: flex; align-items: center; justify-content: center;
   .mat-i { font-size: 20px; }
-  &:hover { border-color: var(--primary); color: var(--primary); background: var(--blue-50); }
+  &:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
   &.selected { background: var(--primary); border-color: var(--primary); color: #fff; }
 }
 
