@@ -100,8 +100,8 @@ app-datetime-picker.daily-date-picker {
   margin-left: 2px;
   padding: 3px 8px;
   border-radius: var(--radius-sm);
-  border: 1px solid var(--blue-200);
-  background: var(--blue-50);
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
   color: var(--primary);
   font-family: var(--font-sans);
   font-size: 0.72rem;
@@ -164,7 +164,7 @@ app-datetime-picker.daily-date-picker {
   height: 32px;
   padding: 0 4px 0 10px;
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   font-size: 0.74rem;
   font-weight: 700;
@@ -179,7 +179,7 @@ app-datetime-picker.daily-date-picker {
 
   &:hover,
   &:focus-within {
-    border-color: var(--blue-300);
+    border-color: var(--primary-border);
     background: var(--surface);
   }
 }
@@ -211,13 +211,13 @@ app-time-picker.row-time-picker {
 
   &:hover,
   &.open {
-    border-color: var(--blue-300);
+    border-color: var(--primary-border);
     color: var(--primary);
-    background: var(--blue-50);
+    background: var(--primary-soft);
   }
 
   &.has-note {
-    border-color: var(--blue-300);
+    border-color: var(--primary-border);
     color: var(--primary);
   }
 
@@ -247,7 +247,7 @@ app-time-picker.row-time-picker {
   border-radius: 999px;
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 0.74rem;
   font-weight: 600;
@@ -265,13 +265,13 @@ app-time-picker.row-time-picker {
   }
 
   &:hover {
-    border-color: var(--blue-300);
-    background: var(--surface-raised);
+    border-color: var(--primary-border);
+    background: var(--surface-subtle);
   }
 
   &.active {
     border-color: var(--primary);
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
@@ -298,11 +298,11 @@ app-time-picker.row-time-picker {
   height: 30px;
   padding: 0 9px;
   border-radius: 999px;
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   font-size: 0.74rem;
   font-weight: 800;
-  color: var(--blue-950);
+  color: var(--text-primary);
   white-space: nowrap;
   flex-shrink: 0;
 }
@@ -359,7 +359,7 @@ app-time-picker.row-time-picker {
   flex-shrink: 0;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   transition: var(--transition);
 
   .shift-del-btn {
@@ -379,7 +379,7 @@ app-time-picker.row-time-picker {
   &.active {
     background: var(--primary);
     border-color: var(--primary);
-    box-shadow: 0 2px 6px rgba(21, 101, 192, 0.2);
+    box-shadow: var(--shadow-xs);
 
     .shift-tab-btn { color: #FFFFFF; }
 
@@ -404,7 +404,7 @@ app-time-picker.row-time-picker {
   padding: 0 10px;
   border: none;
   background: transparent;
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 800;
@@ -456,7 +456,7 @@ app-time-picker.row-time-picker {
   height: 30px;
   padding: 0 10px;
   border-radius: var(--radius-md);
-  border: 1px dashed var(--blue-300);
+  border: 1px dashed var(--primary-border);
   background: transparent;
   color: var(--primary);
   font-family: var(--font-sans);
@@ -471,7 +471,7 @@ app-time-picker.row-time-picker {
 
   &:hover:not(:disabled),
   &.active {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     border-style: solid;
   }
 
@@ -518,7 +518,7 @@ app-time-picker.row-time-picker {
 .custom-pop-title {
   font-size: 0.75rem;
   font-weight: 800;
-  color: var(--blue-950);
+  color: var(--text-primary);
   letter-spacing: 0.02em;
 }
 
@@ -537,8 +537,8 @@ app-time-picker.row-time-picker {
 
 .preset-chip {
   border: 1px solid var(--border);
-  background: var(--surface-raised);
-  color: var(--blue-900);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
   border-radius: 999px;
   padding: 2px 8px;
   font-family: var(--font-sans);
@@ -572,12 +572,13 @@ app-time-picker.row-time-picker {
   width: 112px;
   border: none;
   background: transparent;
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.76rem;
   font-weight: 800;
   text-transform: uppercase;
   outline: none;
+  &:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-radius: var(--radius-xs); }
 }
 
 @media (max-width: 720px) {
@@ -669,9 +670,9 @@ app-time-picker.row-time-picker {
 
   &:hover {
     .station-mnt-chip {
-      background: var(--blue-100);
+      background: var(--primary-soft);
       color: var(--primary);
-      border-color: var(--blue-200);
+      border-color: var(--primary-border);
     }
   }
 }
@@ -717,7 +718,7 @@ app-time-picker.row-time-picker {
 .station-name-txt {
   font-size: 0.86rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
   white-space: nowrap;
   transition: color 0.12s ease;
 }
@@ -725,7 +726,7 @@ app-time-picker.row-time-picker {
 .station-mnt-chip {
   padding: 1px 6px;
   border-radius: 5px;
-  background: var(--blue-50);
+  background: var(--primary-soft);
   border: 1px solid var(--border);
   color: var(--text-muted);
   font-size: 0.65rem;
@@ -762,8 +763,8 @@ app-time-picker.row-time-picker {
   .mat-i { font-size: 16px; }
 
   &:hover {
-    background: var(--blue-50);
-    border-color: var(--blue-200);
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
     color: var(--primary);
   }
 }
@@ -839,7 +840,7 @@ app-time-picker.row-time-picker {
   border: none;
   border-radius: 7px;
   background: transparent;
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.76rem;
   font-weight: 700;
@@ -852,7 +853,7 @@ app-time-picker.row-time-picker {
   &.opt-na:hover     { background: #FEE2E2; color: #B91C1C; }
 
   &.current {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
@@ -874,7 +875,7 @@ app-time-picker.row-time-picker {
   font-family: var(--font-sans);
   font-size: 0.82rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
   transition: var(--transition);
 
   &.is-zero {
@@ -883,14 +884,14 @@ app-time-picker.row-time-picker {
   }
 
   &:hover {
-    border-color: var(--blue-300);
+    border-color: var(--primary-border);
   }
 
   &:focus {
     border-color: var(--primary);
-    color: var(--blue-950);
+    color: var(--text-primary);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.12);
+    box-shadow: var(--ring-focus);
   }
 }
 
@@ -915,8 +916,8 @@ app-time-picker.row-time-picker {
   flex-shrink: 0;
 
   &.has-val {
-    background: var(--blue-50);
-    border: 1px solid var(--blue-200);
+    background: var(--primary-soft);
+    border: 1px solid var(--primary-border);
     color: var(--primary);
     font-weight: 700;
   }
@@ -966,8 +967,8 @@ app-dropdown.inline-table-dd {
   }
 
   ::ng-deep .dropdown-trigger:hover:not(:disabled) {
-    border-color: var(--blue-300);
-    background: var(--blue-50);
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
     color: var(--text-muted);
 
     .dropdown-icon {
@@ -983,14 +984,14 @@ app-dropdown.inline-table-dd {
 
   &.has-value ::ng-deep .dropdown-trigger {
     border-style: solid;
-    border-color: #bfdbfe;
-    background: #eff6ff;
-    color: #1d4ed8;
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
+    color: var(--primary-hover);
     font-size: 0.78rem;
     font-weight: 700;
 
     .dropdown-icon {
-      color: #1d4ed8;
+      color: var(--primary-hover);
       opacity: 0.85;
     }
   }
@@ -999,7 +1000,7 @@ app-dropdown.inline-table-dd {
 app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   border-color: #cbd5e1;
   background: #f8fafc;
-  color: var(--blue-950);
+  color: var(--text-primary);
 
   .dropdown-icon {
     color: var(--text-muted);
@@ -1031,7 +1032,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   font-family: var(--font-sans);
   font-size: 0.82rem;
   line-height: 1.4;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   resize: vertical;
   overflow-y: auto;
   white-space: pre-wrap;
@@ -1054,7 +1055,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
     border-color: var(--primary);
     background: var(--surface);
     outline: none;
-    box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.12);
+    box-shadow: var(--ring-focus);
   }
 
   &.is-dirty {
@@ -1064,7 +1065,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 
   &.has-text {
     font-weight: 600;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 
   &.is-alert {
@@ -1101,7 +1102,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 
   &:hover {
     opacity: 1;
-    background: var(--blue-100);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 }
@@ -1231,7 +1232,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
   background: var(--surface);
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 0.74rem;
   font-weight: 700;
@@ -1243,8 +1244,8 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   .mat-i { font-size: 15px; }
 
   &:hover:not(:disabled) {
-    border-color: var(--blue-300);
-    background: var(--blue-50);
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
@@ -1280,8 +1281,8 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   .mat-i { font-size: 16px; }
 
   &:hover {
-    background: var(--blue-50);
-    border-color: var(--blue-200);
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
     color: var(--primary);
   }
 }
@@ -1309,18 +1310,18 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   transition: var(--transition);
 
   &:hover {
-    border-color: var(--blue-300);
-    background: var(--blue-50);
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
   }
 
   &.has-data {
     border-style: solid;
-    border-color: #dbeafe;
+    border-color: var(--primary-soft);
     background: #f8fafc;
 
     &:hover {
       border-color: var(--primary);
-      background: #eff6ff;
+      background: var(--primary-soft);
     }
   }
 }
@@ -1331,7 +1332,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   gap: 4px;
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1370,9 +1371,9 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 }
 
 .shift-preset-chip {
-  border: 1px solid #bfdbfe;
-  background: #eff6ff;
-  color: #1d4ed8;
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary-hover);
   border-radius: 999px;
   padding: 3px 10px;
   font-family: var(--font-sans);
@@ -1381,7 +1382,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   cursor: pointer;
 
   &:hover {
-    background: #dbeafe;
+    background: var(--primary-soft);
   }
 }
 
@@ -1392,8 +1393,8 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   flex-wrap: wrap;
   gap: 8px 12px;
   padding: 8px 12px;
-  background: linear-gradient(90deg, #eff6ff 0%, #f8fafc 100%);
-  border: 1px solid #bfdbfe;
+  background: linear-gradient(90deg, var(--primary-soft) 0%, #f8fafc 100%);
+  border: 1px solid var(--primary-border);
 
   &.is-leave {
     background: linear-gradient(90deg, #fef3c7 0%, #fffbeb 100%);
@@ -1416,7 +1417,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 .tp-plan-kw {
   font-size: 0.74rem;
   font-weight: 800;
-  color: var(--blue-950);
+  color: var(--text-primary);
   padding: 2px 8px;
   border-radius: 999px;
   background: var(--surface);
@@ -1433,8 +1434,8 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   font-weight: 600;
 
   &.is-full {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
   }
 
   &.is-jtac {

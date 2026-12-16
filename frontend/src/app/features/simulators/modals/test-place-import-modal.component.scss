@@ -15,7 +15,7 @@
   color: var(--text-muted);
 
   code {
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
     border: 1px solid var(--border);
     padding: 1px 5px;
     border-radius: 4px;
@@ -27,7 +27,7 @@
   display: inline-flex;
   gap: 6px;
   padding: 4px;
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   margin-bottom: 14px;
@@ -60,7 +60,7 @@
 .tp-tab-count {
   padding: 1px 6px;
   border-radius: 999px;
-  background: var(--blue-50);
+  background: var(--primary-soft);
   color: var(--primary);
   font-size: 0.7rem;
 }
@@ -73,16 +73,16 @@
   text-align: center;
   gap: 10px;
   padding: 34px 20px;
-  border: 2px dashed var(--blue-200);
+  border: 2px dashed var(--primary-border);
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   cursor: pointer;
   transition: var(--transition);
 
   &:hover,
   &.drag-over {
     border-color: var(--primary);
-    background: var(--blue-50);
+    background: var(--primary-soft);
   }
 }
 
@@ -94,7 +94,7 @@
 .tp-drop-title {
   font-size: 0.94rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .tp-drop-sub {
@@ -117,12 +117,12 @@
 
   .mat-i {
     font-size: 36px;
-    color: var(--blue-300);
+    color: var(--primary-border);
   }
 
   h4 {
     margin: 0;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 
   p {
@@ -160,10 +160,10 @@
   gap: 6px;
   padding: 5px 10px;
   border-radius: var(--radius-sm);
-  background: var(--blue-50);
-  border: 1px solid var(--blue-200);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
   font-size: 0.8rem;
-  color: var(--blue-950);
+  color: var(--text-primary);
 
   .mat-i {
     font-size: 16px;
@@ -183,12 +183,12 @@
   flex-direction: column;
   padding: 10px 12px;
   border-radius: var(--radius-sm);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
 
   &.is-full {
-    background: #eff6ff;
-    border-color: #bfdbfe;
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
   }
 
   &.is-jtac {
@@ -200,13 +200,13 @@
 .tp-kpi-val {
   font-size: 1.25rem;
   font-weight: 800;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .tp-kpi-lbl {
   font-size: 0.75rem;
   font-weight: 700;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 }
 
 .tp-kpi-sub {
@@ -244,7 +244,7 @@
   margin-bottom: 12px;
   padding: 8px 10px;
   border-radius: var(--radius-sm);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
 
@@ -253,7 +253,7 @@
   align-items: center;
   gap: 6px;
   font-size: 0.78rem;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   cursor: pointer;
 
   input {
@@ -342,8 +342,8 @@
   text-align: center;
 
   &.is-full {
-    background: #dbeafe;
-    color: #1d4ed8;
+    background: var(--primary-soft);
+    color: var(--primary-hover);
   }
 
   &.is-jtac {

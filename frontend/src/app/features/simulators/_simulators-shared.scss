@@ -224,7 +224,7 @@
     height: 20px;
     padding: 0 6px;
     border-radius: 999px;
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
     font-size: 0.72rem;
     font-weight: 700;
@@ -277,14 +277,14 @@
     cursor: pointer;
 
     &:hover {
-      border-color: var(--blue-300);
+      border-color: var(--primary-border);
     }
   }
 
   &.active {
     border-color: var(--kpi-color, var(--primary));
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--kpi-color, var(--primary)) 18%, transparent);
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
   }
 }
 
@@ -301,7 +301,7 @@
   font-size: 1.45rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--blue-950);
+  color: var(--text-primary);
   line-height: 1.1;
 }
 
@@ -346,7 +346,7 @@
   padding: 2px;
 
   &:hover {
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 }
 
@@ -364,7 +364,7 @@ app-dropdown.sim-filter-select {
   gap: 2px;
   padding: 3px;
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
 
@@ -389,7 +389,7 @@ app-dropdown.sim-filter-select {
 
   &:hover:not(.active) {
     color: var(--primary);
-    background: var(--blue-50);
+    background: var(--primary-soft);
   }
 
   &.active {
@@ -420,7 +420,7 @@ app-dropdown.sim-filter-select {
   transition: var(--transition);
 
   &:hover {
-    border-color: var(--blue-300);
+    border-color: var(--primary-border);
     box-shadow: var(--shadow-md);
     transform: translateY(-2px);
   }
@@ -454,7 +454,7 @@ app-dropdown.sim-filter-select {
   justify-content: center;
   padding: 4px 8px;
   border-radius: 7px;
-  background: var(--blue-950);
+  background: var(--sidebar-bg);
   color: #FFFFFF;
   font-size: 0.72rem;
   font-weight: 700;
@@ -472,7 +472,7 @@ app-dropdown.sim-filter-select {
 .sim-code {
   font-size: 0.98rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .cat-chip {
@@ -480,9 +480,9 @@ app-dropdown.sim-filter-select {
   font-weight: 600;
   padding: 2px 7px;
   border-radius: 999px;
-  background: var(--blue-50);
-  border: 1px solid var(--blue-200);
-  color: var(--blue-800);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary-hover);
 }
 
 .sim-name {
@@ -506,7 +506,7 @@ app-dropdown.sim-filter-select {
   gap: 8px;
   padding: 9px 10px;
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
 
@@ -528,7 +528,7 @@ app-dropdown.sim-filter-select {
 .qual-val {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--blue-950);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -545,7 +545,7 @@ app-dropdown.sim-filter-select {
   &.tone-success { background: #DCFCE7; color: #15803D; }
   &.tone-warning { background: #FEF3C7; color: #B45309; }
   &.tone-danger  { background: #FEE2E2; color: #B91C1C; }
-  &.tone-neutral { background: var(--blue-50); color: var(--blue-900); }
+  &.tone-neutral { background: var(--primary-soft); color: var(--text-secondary); }
 }
 
 .sim-specs {
@@ -559,7 +559,7 @@ app-dropdown.sim-filter-select {
   align-items: center;
   gap: 6px;
   font-size: 0.78rem;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 
   .spec-icon {
     font-family: 'Material Icons Round';
@@ -603,7 +603,7 @@ app-dropdown.sim-filter-select {
 .tel-val {
   font-size: 0.84rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 
   &.text-danger {
     color: #DC2626;
@@ -613,14 +613,14 @@ app-dropdown.sim-filter-select {
 .util-bar-track {
   height: 5px;
   border-radius: 999px;
-  background: var(--blue-100);
+  background: var(--primary-soft);
   overflow: hidden;
 }
 
 .util-bar-fill {
   height: 100%;
   border-radius: 999px;
-  background: linear-gradient(90deg, var(--blue-700), var(--accent));
+  background: linear-gradient(90deg, var(--primary), var(--accent));
   transition: width 0.25s ease;
 }
 
@@ -630,9 +630,9 @@ app-dropdown.sim-filter-select {
   gap: 8px;
   padding: 6px 10px;
   border-radius: var(--radius-sm);
-  background: var(--blue-50);
-  border: 1px solid var(--blue-200);
-  color: var(--blue-900);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--text-secondary);
   font-size: 0.77rem;
 
   .live-dot {
@@ -713,7 +713,7 @@ app-dropdown.sim-card-status-dd {
   border: none;
   background: transparent;
   padding: 0;
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-weight: 700;
   text-align: left;
@@ -741,13 +741,13 @@ app-dropdown.sim-card-status-dd {
   .empty-icon {
     font-family: 'Material Icons Round';
     font-size: 46px;
-    color: var(--blue-300);
+    color: var(--primary-border);
     margin-bottom: 8px;
   }
 
   h3 {
     margin: 0 0 6px;
-    color: var(--blue-950);
+    color: var(--text-primary);
     font-size: 1.05rem;
   }
 
@@ -772,8 +772,8 @@ app-dropdown.sim-card-status-dd {
   border-radius: 999px;
   font-weight: 700;
   font-size: 0.76rem;
-  background: var(--blue-50);
-  color: var(--blue-900);
+  background: var(--primary-soft);
+  color: var(--text-secondary);
 
   &.has-dr {
     background: #FEE2E2;
@@ -803,7 +803,7 @@ app-dropdown.sim-card-status-dd {
 
   strong {
     font-size: 0.84rem;
-    color: var(--blue-950);
+    color: var(--text-primary);
     margin-right: 8px;
   }
 
@@ -855,7 +855,7 @@ app-dropdown.sim-card-status-dd {
 .rep-comp-card {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   overflow: hidden;
 }
 
@@ -869,7 +869,7 @@ app-dropdown.sim-card-status-dd {
   cursor: pointer;
 
   &:hover {
-    background: var(--blue-50);
+    background: var(--primary-soft);
   }
 }
 
@@ -880,7 +880,7 @@ app-dropdown.sim-card-status-dd {
 
   strong {
     font-size: 0.85rem;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 }
 
@@ -898,8 +898,8 @@ app-dropdown.sim-card-status-dd {
 .rep-ratio-pill {
   padding: 2px 9px;
   border-radius: 999px;
-  background: var(--blue-50);
-  border: 1px solid var(--blue-200);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
   color: var(--primary);
   font-size: 0.74rem;
 }
@@ -949,7 +949,7 @@ app-dropdown.sim-card-status-dd {
   padding: 4px 9px;
   border-radius: 7px;
   border: 1px solid var(--border);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   font-family: var(--font-sans);
   font-size: 0.73rem;
   cursor: pointer;

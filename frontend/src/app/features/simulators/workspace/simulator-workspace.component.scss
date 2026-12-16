@@ -74,7 +74,7 @@ app-dropdown.sim-ws-dropdown {
     margin: 8px 0 4px;
     font-size: 1.35rem;
     font-weight: 800;
-    color: var(--blue-950);
+    color: var(--text-primary);
     letter-spacing: -0.02em;
   }
 }
@@ -89,7 +89,7 @@ app-dropdown.sim-ws-dropdown {
 .sim-bay-badge {
   padding: 3px 9px;
   border-radius: 7px;
-  background: var(--blue-950);
+  background: var(--sidebar-bg);
   color: #FFFFFF;
   font-size: 0.74rem;
   font-weight: 800;
@@ -101,7 +101,7 @@ app-dropdown.sim-ws-dropdown {
   border-radius: 999px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-size: 0.74rem;
   font-weight: 700;
 }
@@ -162,7 +162,7 @@ app-dropdown.sim-ws-dropdown {
   .hs-val {
     font-size: 1.08rem;
     font-weight: 800;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
   .hs-lbl {
     margin-top: 2px;
@@ -209,7 +209,7 @@ app-dropdown.sim-ws-dropdown {
   }
 
   &:not(.active):hover {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 }
@@ -260,7 +260,7 @@ app-dropdown.sim-ws-dropdown {
   .spec-val {
     font-size: 0.84rem;
     font-weight: 700;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 }
 
@@ -274,19 +274,19 @@ app-dropdown.sim-ws-dropdown {
 .meter-box {
   padding: 11px 12px;
   border-radius: var(--radius-md);
-  background: var(--blue-50);
-  border: 1px solid var(--blue-200);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
   display: flex;
   flex-direction: column;
 
   .meter-val {
     font-size: 1.05rem;
     font-weight: 800;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
   .meter-lbl {
     font-size: 0.72rem;
-    color: var(--blue-800);
+    color: var(--primary-hover);
     font-weight: 600;
   }
 }
@@ -303,13 +303,13 @@ app-dropdown.sim-ws-dropdown {
   gap: 10px;
 
   .cert-lbl { font-size: 0.7rem; font-weight: 700; text-transform: uppercase; color: var(--text-subtle); }
-  .cert-code { font-size: 0.88rem; font-weight: 800; color: var(--blue-950); }
+  .cert-code { font-size: 0.88rem; font-weight: 800; color: var(--text-primary); }
   .cert-dates { font-size: 0.76rem; color: var(--text-muted); margin-top: 2px; }
 }
 
 .sim-inline-form {
   padding: 16px 20px;
-  background: var(--blue-50);
+  background: var(--primary-soft);
   border-bottom: 1px solid var(--border);
 }
 
@@ -317,7 +317,7 @@ app-dropdown.sim-ws-dropdown {
   padding: 18px 20px;
   border-radius: 12px;
   background: #FFFFFF;
-  border: 1px solid var(--blue-200);
+  border: 1px solid var(--primary-border);
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -342,7 +342,7 @@ app-dropdown.sim-ws-dropdown {
     font-size: 20px;
     padding: 7px;
     border-radius: 8px;
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
     flex-shrink: 0;
   }
@@ -351,7 +351,7 @@ app-dropdown.sim-ws-dropdown {
     margin: 0;
     font-size: 0.94rem;
     font-weight: 800;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 
   p {
@@ -369,7 +369,7 @@ app-dropdown.sim-ws-dropdown {
   padding: 10px 12px;
   border-radius: 9px;
   background: var(--surface-alt);
-  border: 1px solid var(--blue-200);
+  border: 1px solid var(--primary-border);
 }
 
 .repl-wh-label {
@@ -380,7 +380,7 @@ app-dropdown.sim-ws-dropdown {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.03em;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   white-space: nowrap;
 
   .mat-i {
@@ -417,7 +417,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 6px;
   font-size: 0.78rem;
   font-weight: 600;
-  color: var(--blue-950);
+  color: var(--text-primary);
   cursor: pointer;
   white-space: nowrap;
 
@@ -533,11 +533,11 @@ app-dropdown.sim-ws-dropdown {
   cursor: pointer;
 
   &.active {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     border-color: var(--primary);
   }
 
-  .qtg-q-name { font-weight: 800; color: var(--blue-950); }
+  .qtg-q-name { font-weight: 800; color: var(--text-primary); }
   .qtg-q-val { font-weight: 700; color: var(--primary); }
 }
 
@@ -562,7 +562,7 @@ app-dropdown.sim-ws-dropdown {
 
   &:hover {
     border-color: var(--primary);
-    background: var(--blue-50);
+    background: var(--primary-soft);
   }
 }
 
@@ -651,7 +651,7 @@ app-dropdown.sim-ws-dropdown {
   flex: 1 1 auto;
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .mel-exp {
@@ -724,7 +724,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 10px;
 
   .meter-box {
-    &.is-test { background: #EFF6FF; border-color: #BFDBFE; }
+    &.is-test { background: var(--primary-soft); border-color: var(--primary-border); }
     &.is-idle { background: #F8FAFC; border-color: #E2E8F0; }
     &.is-off  { background: #FEF2F2; border-color: #FECACA; }
   }
@@ -769,7 +769,7 @@ app-dropdown.sim-ws-dropdown {
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.04em;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 }
 
 .bench-missing-pill {
@@ -843,7 +843,7 @@ app-dropdown.sim-ws-dropdown {
   th {
     position: sticky;
     top: 0;
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
     font-size: 0.68rem;
     font-weight: 700;
     text-transform: uppercase;
@@ -924,7 +924,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 7px;
   margin-bottom: 10px;
   font-size: 0.78rem;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 
   .mat-i {
     font-family: 'Material Icons Round';
@@ -981,7 +981,7 @@ app-dropdown.sim-ws-dropdown {
   padding: 10px 12px;
   border-radius: var(--radius-md);
   background: var(--surface-alt);
-  border: 1px solid var(--blue-200);
+  border: 1px solid var(--primary-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -1079,7 +1079,7 @@ app-dropdown.sim-ws-dropdown {
 .sub-history-row td {
   padding: 0;
   background: #F8FAFC;
-  border-bottom: 2px solid var(--blue-200);
+  border-bottom: 2px solid var(--primary-border);
 }
 
 .sub-history-panel {
@@ -1095,7 +1095,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 8px;
   flex-wrap: wrap;
   font-size: 0.8rem;
-  color: var(--blue-950);
+  color: var(--text-primary);
 
   .mat-i {
     font-family: 'Material Icons Round';
@@ -1122,8 +1122,8 @@ app-dropdown.sim-ws-dropdown {
   border: 1px solid var(--border);
 
   &.is-current {
-    border-color: var(--blue-200);
-    background: #EFF6FF;
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
   }
 }
 
@@ -1156,16 +1156,16 @@ app-dropdown.sim-ws-dropdown {
   flex-wrap: wrap;
   gap: 10px;
   font-size: 0.78rem;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .hist-date { font-weight: 700; }
-.hist-sn { color: var(--blue-900); }
+.hist-sn { color: var(--text-secondary); }
 .hist-pn { color: var(--text-muted); }
 .hist-runtime {
   padding: 1px 6px;
   border-radius: 5px;
-  background: rgba(21, 101, 192, 0.08);
+  background: var(--primary-soft);
   color: var(--primary);
   font-size: 0.72rem;
 }
