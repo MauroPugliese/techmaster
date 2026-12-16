@@ -39,11 +39,11 @@
   min-width: 0;
   max-width: 100%;
   height: 38px;
-  padding: 0 8px 0 10px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
+  padding: 0 8px 0 11px;
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.84rem;
   font-weight: 500;
@@ -58,24 +58,25 @@
   transition: var(--transition);
 
   &:hover:not(:disabled) {
-    border-color: var(--blue-400);
+    border-color: var(--text-subtle);
+    background: var(--surface-subtle);
   }
 
   &:focus-visible {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.14);
+    border-color: var(--border-focus);
+    box-shadow: var(--ring-focus);
   }
 
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-    background: var(--surface-raised);
+    background: var(--surface-alt);
   }
 }
 
 .dtp-shell.open .dtp-trigger {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.14);
+  border-color: var(--border-focus);
+  box-shadow: var(--ring-focus);
 }
 
 .dtp-lead-ic {
@@ -139,8 +140,8 @@
   }
 
   &:hover {
-    background: #fee2e2;
-    color: #dc2626;
+    background: var(--danger-bg);
+    color: var(--danger);
   }
 }
 
@@ -154,12 +155,12 @@
   max-width: calc(100vw - 20px);
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  color: var(--blue-950);
+  color: var(--text-primary);
 
   &.has-time {
     width: 368px;
@@ -190,9 +191,9 @@
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   display: inline-flex;
   align-items: center;
@@ -205,7 +206,7 @@
   }
 
   &:hover {
-    background: var(--blue-50);
+    background: var(--surface-hover);
     color: var(--primary);
   }
 }
@@ -213,12 +214,12 @@
 .dtp-month-btn {
   border: 0;
   background: transparent;
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.84rem;
   font-weight: 700;
   padding: 4px 8px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   display: inline-flex;
   align-items: center;
   gap: 2px;
@@ -232,7 +233,7 @@
   }
 
   &:hover {
-    background: var(--blue-50);
+    background: var(--surface-hover);
     color: var(--primary);
   }
 }
@@ -263,9 +264,9 @@
   height: 29px;
   padding: 0;
   border: 1px solid transparent;
-  border-radius: 7px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 500;
@@ -276,17 +277,18 @@
   transition: background 0.1s ease, color 0.1s ease, border-color 0.1s ease;
 
   &.outside {
-    color: var(--border-strong);
+    color: var(--text-subtle);
   }
 
   &.today:not(.selected) {
-    border-color: var(--blue-300);
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
     color: var(--primary);
     font-weight: 700;
   }
 
   &:hover:not(:disabled):not(.selected) {
-    background: var(--blue-50);
+    background: var(--surface-hover);
     color: var(--primary);
   }
 
@@ -319,7 +321,7 @@
 .dtp-year-label {
   font-size: 0.84rem;
   font-weight: 700;
-  color: var(--blue-900);
+  color: var(--text-primary);
 }
 
 .dtp-months-grid {
@@ -331,9 +333,9 @@
 .dtp-month-opt {
   height: 34px;
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: var(--surface);
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 0.8rem;
   font-weight: 600;
@@ -341,8 +343,8 @@
   transition: var(--transition);
 
   &:hover:not(.active) {
-    border-color: var(--primary);
-    background: var(--blue-50);
+    border-color: var(--primary-border);
+    background: var(--surface-hover);
     color: var(--primary);
   }
 
@@ -378,21 +380,21 @@
   width: 36px;
   height: 26px;
   padding: 0 2px;
-  border: 1px solid var(--border);
-  border-radius: 6px;
-  background: var(--surface-raised);
-  color: var(--blue-950);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-weight: 600;
   font-size: 0.8rem;
-  font-weight: 600;
   text-align: center;
   outline: none;
 
   &:focus {
-    border-color: var(--primary);
+    border-color: var(--border-focus);
     background: var(--surface);
+    box-shadow: var(--ring-focus);
   }
 }
 
@@ -425,12 +427,11 @@
   height: 26px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
   font-size: 0.77rem;
   font-weight: 500;
   cursor: pointer;
@@ -438,7 +439,7 @@
   transition: background 0.1s ease, color 0.1s ease;
 
   &:hover:not(.active) {
-    background: var(--blue-100);
+    background: var(--surface-hover);
     color: var(--primary);
   }
 
@@ -474,16 +475,16 @@
   font-size: 0.78rem;
   font-weight: 700;
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
 
   &:hover {
-    background: var(--blue-50);
+    background: var(--surface-hover);
   }
 
   &.danger {
-    color: #dc2626;
-    &:hover { background: #fee2e2; }
+    color: var(--danger);
+    &:hover { background: var(--danger-bg); }
   }
 }
 

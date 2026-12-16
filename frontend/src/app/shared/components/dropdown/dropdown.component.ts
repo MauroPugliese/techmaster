@@ -288,12 +288,12 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       min-height: 40px;
       height: auto;
       padding: 8px 12px;
-      border: 1.5px solid var(--border);
-      border-radius: var(--radius-md);
+      border: 1px solid var(--border-strong);
+      border-radius: var(--radius-sm);
       font-family: var(--font-sans);
-      font-size: 0.9rem;
+      font-size: 0.875rem;
       font-weight: 500;
-      color: var(--blue-900);
+      color: var(--text-primary);
       background: var(--surface);
       text-align: left;
       cursor: pointer;
@@ -305,19 +305,19 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     }
 
     .dropdown-trigger:hover:not(:disabled) {
-      border-color: var(--blue-300);
-      background: var(--blue-50);
+      border-color: var(--text-subtle);
+      background: var(--surface-subtle);
     }
 
     .dropdown-trigger:focus-visible,
     .dropdown-shell.open .dropdown-trigger {
       border-color: var(--border-focus);
-      box-shadow: 0 0 0 3px rgba(33, 150, 243, 0.12);
+      box-shadow: var(--ring-focus);
       outline: none;
     }
 
     .dropdown-trigger:disabled {
-      background: var(--background);
+      background: var(--surface-alt);
       cursor: not-allowed;
     }
 
@@ -361,11 +361,12 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     }
 
     .dropdown-icon {
-      color: var(--primary);
-      transition: transform 0.2s ease;
+      color: var(--text-muted);
+      transition: transform 0.2s ease, color 0.16s ease;
     }
 
     .dropdown-shell.open .dropdown-icon {
+      color: var(--primary);
       transform: rotate(180deg);
     }
 
@@ -384,9 +385,9 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       max-width: min(560px, calc(100vw - 24px));
       max-height: min(360px, calc(100vh - 32px));
       background: var(--surface, #ffffff);
-      border: 1px solid var(--border, #cbd5e1);
-      border-radius: var(--radius-md, 10px);
-      box-shadow: 0 12px 32px rgba(10, 22, 40, 0.18), 0 2px 6px rgba(10, 22, 40, 0.08);
+      border: 1px solid var(--border, #e4e8f0);
+      border-radius: var(--radius-md, 12px);
+      box-shadow: var(--shadow-lg, 0 12px 28px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06));
       overflow: hidden;
       font-family: var(--font-sans);
     }
@@ -396,15 +397,15 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       align-items: center;
       gap: 6px;
       padding: 8px 10px;
-      border-bottom: 1px solid var(--border, #e2e8f0);
-      background: var(--surface-raised, #f8fafc);
+      border-bottom: 1px solid var(--border, #e4e8f0);
+      background: var(--surface-subtle, #f8fafc);
       flex-shrink: 0;
     }
 
     .dropdown-search-ico {
       font-family: 'Material Icons Round';
       font-size: 17px;
-      color: var(--text-subtle, #64748b);
+      color: var(--text-subtle, #7c8798);
       flex-shrink: 0;
     }
 
@@ -415,7 +416,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       background: transparent;
       font-family: var(--font-sans);
       font-size: 0.84rem;
-      color: var(--blue-950, #0a1628);
+      color: var(--text-primary, #0f172a);
       outline: none;
     }
 
@@ -425,7 +426,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       border: none;
       border-radius: 50%;
       background: transparent;
-      color: var(--text-subtle, #64748b);
+      color: var(--text-subtle, #7c8798);
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -439,8 +440,8 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     }
 
     .dropdown-search-clear:hover {
-      background: var(--border, #e2e8f0);
-      color: var(--blue-950, #0a1628);
+      background: var(--surface-alt, #f1f5f9);
+      color: var(--text-primary, #0f172a);
     }
 
     .dropdown-options-scroll {
@@ -455,35 +456,35 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       min-width: 100%;
       border: 0;
       background: transparent;
-      border-radius: var(--radius-sm, 6px);
-      color: var(--blue-900, #0f172a);
+      border-radius: var(--radius-xs, 6px);
+      color: var(--text-secondary, #334155);
       cursor: pointer;
       display: flex;
       align-items: center;
       justify-content: space-between;
       gap: 12px;
       font-family: var(--font-sans);
-      font-size: 0.88rem;
+      font-size: 0.875rem;
       line-height: 1.35;
-      padding: 9px 11px;
+      padding: 8px 10px;
       text-align: left;
       transition: background 0.12s ease, color 0.12s ease;
     }
 
     .dropdown-item:hover:not(:disabled),
     .dropdown-item.active:not(:disabled) {
-      background: var(--blue-50, #eff6ff);
-      color: var(--primary, #1565c0);
+      background: var(--surface-hover, #f4f6fa);
+      color: var(--text-primary, #0f172a);
     }
 
     .dropdown-item.selected {
-      background: linear-gradient(135deg, rgba(33, 150, 243, 0.16), rgba(66, 165, 245, 0.08));
-      color: var(--primary, #1565c0);
+      background: var(--primary-soft, #eff6ff);
+      color: var(--primary, #2563eb);
       font-weight: 600;
     }
 
     .dropdown-item:disabled {
-      color: var(--text-subtle, #94a3b8);
+      color: var(--text-subtle, #7c8798);
       cursor: not-allowed;
     }
 
@@ -497,19 +498,19 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     }
 
     .dropdown-item-check {
-      color: var(--primary, #1565c0);
+      color: var(--primary, #2563eb);
     }
 
     .dropdown-empty {
       padding: 14px 12px;
       text-align: center;
       font-size: 0.82rem;
-      color: var(--text-muted, #64748b);
+      color: var(--text-muted, #5b6678);
     }
 
     .dropdown-create-footer {
-      border-top: 1px solid var(--border, #e2e8f0);
-      background: var(--surface-raised, #f8fafc);
+      border-top: 1px solid var(--border, #e4e8f0);
+      background: var(--surface-subtle, #f8fafc);
       padding: 6px;
       flex-shrink: 0;
     }
@@ -517,10 +518,10 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     .dropdown-create-trigger-btn,
     .dropdown-create-quick-btn {
       width: 100%;
-      border: 1px dashed var(--blue-300, #93c5fd);
-      border-radius: var(--radius-sm, 6px);
-      background: var(--blue-50, #eff6ff);
-      color: var(--primary, #1565c0);
+      border: 1px dashed var(--primary-border, #bfdbfe);
+      border-radius: var(--radius-xs, 6px);
+      background: var(--primary-soft, #eff6ff);
+      color: var(--primary, #2563eb);
       font-family: var(--font-sans);
       font-size: 0.82rem;
       font-weight: 700;
@@ -535,9 +536,9 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
 
     .dropdown-create-trigger-btn:hover,
     .dropdown-create-quick-btn:hover {
-      background: var(--blue-100, #dbeafe);
+      background: var(--surface, #ffffff);
       border-style: solid;
-      border-color: var(--primary, #1565c0);
+      border-color: var(--primary, #2563eb);
     }
 
     .dropdown-create-ico {
@@ -562,12 +563,12 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       min-width: 140px;
       height: 32px;
       padding: 0 9px;
-      border: 1px solid var(--border-focus, #2196f3);
-      border-radius: var(--radius-sm, 6px);
+      border: 1px solid var(--border-focus, #2563eb);
+      border-radius: var(--radius-xs, 6px);
       background: var(--surface, #ffffff);
       font-family: var(--font-sans);
       font-size: 0.83rem;
-      color: var(--blue-950, #0a1628);
+      color: var(--text-primary, #0f172a);
       outline: none;
     }
 
@@ -575,8 +576,8 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       height: 32px;
       padding: 0 12px;
       border: none;
-      border-radius: var(--radius-sm, 6px);
-      background: var(--primary, #1565c0);
+      border-radius: var(--radius-xs, 6px);
+      background: var(--primary, #2563eb);
       color: #ffffff;
       font-family: var(--font-sans);
       font-size: 0.8rem;

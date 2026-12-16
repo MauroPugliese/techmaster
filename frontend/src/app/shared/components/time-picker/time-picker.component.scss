@@ -30,13 +30,13 @@
   width: 100%;
   height: 40px;
   padding: 0 10px 0 12px;
-  border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
   background: var(--surface);
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 0.9rem;
+  font-size: 0.875rem;
   font-weight: 600;
   display: inline-flex;
   align-items: center;
@@ -47,18 +47,19 @@
   white-space: nowrap;
 
   &:hover:not(:disabled) {
-    border-color: var(--blue-400);
+    border-color: var(--text-subtle);
+    background: var(--surface-subtle);
   }
 
   &:focus-visible {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.14);
+    border-color: var(--border-focus);
+    box-shadow: var(--ring-focus);
   }
 
   &:disabled {
     opacity: 0.55;
     cursor: not-allowed;
-    background: var(--surface-raised);
+    background: var(--surface-alt);
   }
 
   &.is-zero {
@@ -68,8 +69,8 @@
 }
 
 .tp-shell.open .tp-trigger {
-  border-color: var(--primary);
-  box-shadow: 0 0 0 3px rgba(21, 101, 192, 0.14);
+  border-color: var(--border-focus);
+  box-shadow: var(--ring-focus);
 }
 
 .tp-shell.compact .tp-trigger {
@@ -135,12 +136,12 @@
   width: 176px;
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .tp-head {
@@ -157,10 +158,10 @@
   width: 44px;
   height: 30px;
   padding: 0 4px;
-  border: 1.5px solid var(--border);
-  border-radius: 7px;
-  background: var(--surface-raised);
-  color: var(--blue-950);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-xs);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.88rem;
@@ -170,9 +171,9 @@
   transition: var(--transition);
 
   &:focus {
-    border-color: var(--primary);
+    border-color: var(--border-focus);
     background: var(--surface);
-    box-shadow: 0 0 0 2px rgba(21, 101, 192, 0.12);
+    box-shadow: var(--ring-focus);
   }
 }
 
@@ -185,7 +186,7 @@
 .tp-cols-head {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  background: var(--blue-50);
+  background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
 
   span {
@@ -202,7 +203,7 @@
   display: grid;
   grid-template-columns: 1fr 1fr;
   height: 196px;
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
 }
 
 .tp-col {
@@ -222,9 +223,9 @@
   height: 27px;
   padding: 0;
   border: 0;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   background: transparent;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
@@ -234,7 +235,7 @@
   transition: background 0.1s ease, color 0.1s ease;
 
   &:hover:not(.active) {
-    background: var(--blue-100);
+    background: var(--surface-hover);
     color: var(--primary);
   }
 
@@ -269,14 +270,14 @@
   font-size: 0.74rem;
   font-weight: 700;
   padding: 4px 6px;
-  border-radius: 6px;
+  border-radius: var(--radius-xs);
   cursor: pointer;
 
-  &:hover { background: var(--blue-50); }
+  &:hover { background: var(--surface-hover); }
 
   &.danger {
-    color: #DC2626;
-    &:hover { background: #FEE2E2; }
+    color: var(--danger);
+    &:hover { background: var(--danger-bg); }
   }
 }
 

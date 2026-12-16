@@ -261,10 +261,10 @@ function formatShortHumanDate(d: Date): string {
       right: 0;
       width: 312px;
       max-width: 92vw;
-      background: var(--surface, #ffffff);
-      border: 1px solid var(--border, #e1eaf5);
-      border-radius: var(--radius-md, 10px);
-      box-shadow: var(--shadow-lg, 0 12px 32px rgba(15, 23, 42, 0.18));
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      box-shadow: var(--shadow-lg);
       padding: 8px;
       z-index: 220;
       font-family: var(--font-sans);
@@ -279,12 +279,12 @@ function formatShortHumanDate(d: Date): string {
       font-weight: 700;
       letter-spacing: 0.06em;
       text-transform: uppercase;
-      color: var(--blue-800, #1565c0);
+      color: var(--text-muted);
     }
     .export-period-box {
-      background: var(--surface-raised, #f8fafc);
-      border: 1px solid var(--border, #e1eaf5);
-      border-radius: 8px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-sm);
       padding: 8px;
       margin-bottom: 8px;
     }
@@ -303,26 +303,27 @@ function formatShortHumanDate(d: Date): string {
     }
     .period-pill {
       padding: 5px 4px;
-      border-radius: 6px;
-      border: 1px solid var(--border, #d8e2ef);
-      background: var(--surface, #ffffff);
-      color: var(--blue-900, #1e293b);
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border);
+      background: var(--surface);
+      color: var(--text-secondary);
       font-family: var(--font-sans);
       font-size: 0.72rem;
       font-weight: 600;
       cursor: pointer;
       text-align: center;
-      transition: all 0.14s ease;
+      transition: var(--transition);
     }
     .period-pill:hover {
-      border-color: var(--primary, #1976d2);
-      color: var(--primary, #1976d2);
+      border-color: var(--border-strong);
+      background: var(--surface-hover);
+      color: var(--text-primary);
     }
     .period-pill.active {
-      background: var(--primary, #1976d2);
-      border-color: var(--primary, #1976d2);
+      background: var(--primary);
+      border-color: var(--primary);
       color: #ffffff;
-      box-shadow: 0 1px 4px rgba(25, 118, 210, 0.25);
+      box-shadow: var(--shadow-xs);
     }
     .export-period-caption {
       margin-top: 6px;
@@ -336,9 +337,9 @@ function formatShortHumanDate(d: Date): string {
       align-items: center;
       justify-content: space-between;
       gap: 6px;
-      background: var(--surface, #ffffff);
-      border: 1px solid var(--border, #e1eaf5);
-      border-radius: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-xs);
       padding: 3px 6px;
     }
     .period-step-btn {
@@ -347,7 +348,7 @@ function formatShortHumanDate(d: Date): string {
       border: none;
       border-radius: 5px;
       background: transparent;
-      color: var(--blue-900);
+      color: var(--text-secondary);
       font-size: 0.95rem;
       font-weight: 700;
       line-height: 1;
@@ -357,14 +358,14 @@ function formatShortHumanDate(d: Date): string {
       justify-content: center;
     }
     .period-step-btn:hover {
-      background: var(--blue-50, #eff6ff);
-      color: var(--primary, #1976d2);
+      background: var(--surface-hover);
+      color: var(--primary);
     }
     .period-window-text {
       font-size: 0.72rem;
       font-weight: 600;
       font-variant-numeric: tabular-nums;
-      color: var(--blue-950);
+      color: var(--text-primary);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
@@ -403,7 +404,7 @@ function formatShortHumanDate(d: Date): string {
       gap: 10px;
       padding: 8px 10px;
       border: none;
-      border-radius: var(--radius-sm, 6px);
+      border-radius: var(--radius-xs);
       background: transparent;
       cursor: pointer;
       text-align: left;
@@ -411,7 +412,7 @@ function formatShortHumanDate(d: Date): string {
       transition: background-color 0.14s ease;
     }
     .export-dropdown-item:hover:not(:disabled) {
-      background: var(--blue-50, #f0f7ff);
+      background: var(--surface-hover);
     }
     .export-dropdown-item:disabled {
       opacity: 0.55;
@@ -459,7 +460,7 @@ function formatShortHumanDate(d: Date): string {
     .export-item-title {
       font-size: 0.85rem;
       font-weight: 600;
-      color: var(--blue-950, #0a1628);
+      color: var(--text-primary);
       line-height: 1.2;
     }
     .export-item-desc {
@@ -473,8 +474,8 @@ function formatShortHumanDate(d: Date): string {
       font-weight: 700;
       font-family: var(--font-sans);
       font-variant-numeric: tabular-nums;
-      color: var(--blue-900);
-      background: var(--surface-raised);
+      color: var(--text-secondary);
+      background: var(--surface-alt);
       border: 1px solid var(--border);
       padding: 2px 6px;
       border-radius: 4px;
