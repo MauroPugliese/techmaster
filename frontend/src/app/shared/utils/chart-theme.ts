@@ -3,9 +3,9 @@
 // =============================================================================
 import { Chart } from 'chart.js';
 
-export const SMART_CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, sans-serif";
-export const SMART_CHART_TEXT_COLOR = '#6B7280';
-export const SMART_CHART_GRID_COLOR = '#E1EAF5';
+export const SMART_CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
+export const SMART_CHART_TEXT_COLOR = '#5B6678';
+export const SMART_CHART_GRID_COLOR = '#E4E8F0';
 
 /**
  * Applies SMaRT global typography and color defaults to a registered Chart class
@@ -18,6 +18,11 @@ export function applySmartChartDefaults(chartClass: typeof Chart): void {
 
   const tooltipDefaults = chartClass.defaults.plugins?.tooltip;
   if (tooltipDefaults) {
+    tooltipDefaults.backgroundColor = '#0F172A';
+    tooltipDefaults.titleColor = '#F8FAFC';
+    tooltipDefaults.bodyColor = '#E2E8F0';
+    tooltipDefaults.cornerRadius = 8;
+    tooltipDefaults.padding = 10;
     tooltipDefaults.titleFont = {
       family: SMART_CHART_FONT_FAMILY,
       weight: 'bold',
