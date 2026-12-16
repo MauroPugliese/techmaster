@@ -21,7 +21,7 @@
   flex-wrap: wrap;
   gap: 12px;
   padding: 10px 14px;
-  background: var(--blue-900);
+  background: var(--sidebar-bg);
   color: #fff;
   border-radius: var(--radius-md);
   box-shadow: var(--shadow-md);
@@ -114,7 +114,7 @@
   thead th {
     position: sticky;
     top: 0;
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
     border-bottom: 1px solid var(--border);
     padding: 11px 12px;
     text-align: left;
@@ -146,8 +146,8 @@
     transition: background .12s;
 
     &:last-child { border-bottom: 0; }
-    &:hover { background: var(--blue-50); }
-    &.row-selected { background: rgba(21, 101, 192, 0.08); }
+    &:hover { background: var(--primary-soft); }
+    &.row-selected { background: var(--primary-soft); }
     &.row-overdue td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
     &.row-done .title-text { text-decoration: line-through; color: #64748b; }
   }
@@ -179,11 +179,11 @@
 
 .title-text {
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .pill-interval {
-  background: var(--blue-100);
+  background: var(--primary-soft);
   color: var(--primary);
   font-size: 0.64rem;
   font-weight: 700;
@@ -226,7 +226,7 @@
   font-size: 0.66rem;
   font-weight: 600;
   color: var(--text-muted);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   padding: 1px 6px;
   border-radius: 4px;
@@ -269,8 +269,8 @@
 }
 
 .assignee-select {
-  --pill-color: var(--blue-900);
-  background: var(--surface-raised);
+  --pill-color: var(--text-secondary);
+  background: var(--surface-subtle);
   border-color: var(--border);
   font-weight: 600;
   max-width: 145px;
@@ -286,7 +286,7 @@
 .sub-fraction {
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 }
 
 .mini-bar {
@@ -308,7 +308,7 @@
 .hours-badge {
   font-size: 0.74rem;
   font-weight: 600;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   white-space: nowrap;
 
   &.warn { color: #b45309; font-weight: 700; }
@@ -321,8 +321,8 @@
   font-weight: 600;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--surface-raised);
-  color: var(--blue-900);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
   white-space: nowrap;
 
   &.soon { background: #fef3c7; color: #b45309; }
@@ -351,7 +351,7 @@
   justify-content: center;
   .mat-i { font-size: 17px; }
 
-  &:hover { background: var(--blue-100); color: var(--primary); }
+  &:hover { background: var(--primary-soft); color: var(--primary); }
   &.danger:hover { background: #fee2e2; color: #ef4444; }
 }
 
@@ -420,7 +420,7 @@
 .readonly-assignee {
   font-size: 0.8rem;
   font-weight: 600;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 }
 
 .static-pill {

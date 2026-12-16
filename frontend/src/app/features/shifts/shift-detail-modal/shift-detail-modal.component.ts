@@ -38,8 +38,8 @@ import {
       color: #0F766E;
     }
     .sh-badge-time {
-      background: var(--blue-50);
-      color: var(--blue-900);
+      background: var(--primary-soft);
+      color: var(--text-secondary);
     }
     .sh-badge-ot {
       background: #EDE9FE;
@@ -138,7 +138,7 @@ import {
 
             <div class="detail-section">
               <span class="detail-section-title">Notes</span>
-              <div class="detail-text-box" [style.color]="shift.notes ? 'var(--blue-900)' : 'var(--text-muted)'">
+              <div class="detail-text-box" [style.color]="shift.notes ? 'var(--text-secondary)' : 'var(--text-muted)'">
                 {{shift.notes || 'No notes recorded for this entry.'}}
               </div>
             </div>

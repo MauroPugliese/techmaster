@@ -219,8 +219,8 @@ const SHIFT_CODE_LABELS: Record<string, string> = {
     .handover-modal { max-width: 820px; width: 95vw; font-family: var(--font-sans); }
     .ho-num { font-variant-numeric: tabular-nums; }
     .ho-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted); }
-    .ho-form-card { padding: 12px 14px; border-radius: 10px; border: 1px solid var(--border); background: var(--surface-raised); margin-bottom: 14px; }
-    .ho-form-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.88rem; color: var(--blue-950); }
+    .ho-form-card { padding: 12px 14px; border-radius: var(--radius-sm); border: 1px solid var(--border); background: var(--surface-subtle); margin-bottom: 14px; }
+    .ho-form-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap; font-size: 0.88rem; color: var(--text-primary); }
     .ho-head-btns { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .ho-form-grid { margin-top: 10px; display: flex; flex-direction: column; gap: 10px; }
     .ho-shift-row { grid-template-columns: repeat(3, minmax(0, 1fr)); }
@@ -232,14 +232,14 @@ const SHIFT_CODE_LABELS: Record<string, string> = {
     .ho-entry-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; font-size: 0.82rem; }
     .ho-entry-actions { display: inline-flex; align-items: center; gap: 6px; flex-wrap: wrap; }
     .ho-date-pill { padding: 2px 8px; border-radius: 6px; background: #0f172a; color: #f8fafc; font-size: 0.72rem; font-weight: 700; }
-    .ho-flow { color: var(--blue-950); }
+    .ho-flow { color: var(--text-primary); }
     .ho-author { color: var(--text-muted); font-size: 0.78rem; }
     .ho-ack-pill { padding: 3px 9px; border-radius: 999px; background: #dcfce7; color: #15803d; font-size: 0.73rem; font-weight: 700; }
     .ho-wait-pill { padding: 3px 9px; border-radius: 999px; background: #f1f5f9; color: #64748b; font-size: 0.72rem; font-weight: 600; }
     .ho-del-btn { color: var(--text-muted); }
     .ho-del-btn:hover { color: var(--danger); }
     .ho-notes-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 8px; }
-    .ho-note { padding: 8px 10px; border-radius: 8px; background: var(--surface-raised); border: 1px solid var(--border); font-size: 0.79rem; }
+    .ho-note { padding: 8px 10px; border-radius: var(--radius-xs); background: var(--surface-subtle); border: 1px solid var(--border); font-size: 0.79rem; }
     .ho-note.is-loto { background: #fffbeb; border-color: #fde68a; color: #92400e; }
     .note-lbl { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 3px; }
     @media (max-width: 620px) { .ho-shift-row { grid-template-columns: 1fr; } }

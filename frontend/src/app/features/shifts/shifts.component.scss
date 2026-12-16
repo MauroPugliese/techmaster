@@ -158,7 +158,7 @@
   padding: 2px;
 
   &:hover {
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 }
 
@@ -239,7 +239,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 0.96rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .jump-picker-wrap {
@@ -261,7 +261,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 18px;
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border-bottom: 1px solid var(--border);
 }
 
@@ -297,14 +297,14 @@
   border: 1px solid var(--border);
   background: var(--surface);
   font-family: var(--font-sans);
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-size: 0.78rem;
   cursor: pointer;
   transition: var(--transition);
 
   &:hover {
     border-color: var(--pill-color, var(--primary));
-    background: var(--blue-50);
+    background: var(--primary-soft);
   }
 
   &.active {
@@ -353,7 +353,7 @@
   }
 
   thead th.sticky-emp-col {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     z-index: 3;
   }
 }
@@ -377,7 +377,7 @@
   }
 
   &.col-today {
-    background: var(--blue-100);
+    background: var(--primary-soft);
 
     .day-name {
       color: var(--primary);
@@ -385,7 +385,7 @@
   }
 
   &.col-weekend {
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
   }
 }
 
@@ -407,7 +407,7 @@
   width: 32px;
   height: 32px;
   border-radius: 50%;
-  background: var(--blue-200);
+  background: var(--primary-border);
   color: var(--primary);
   display: flex;
   align-items: center;
@@ -426,7 +426,7 @@
   font-family: var(--font-sans);
   font-weight: 600;
   font-size: 0.85rem;
-  color: var(--blue-950);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -447,11 +447,11 @@
   vertical-align: middle;
 
   &.col-today {
-    background: color-mix(in srgb, var(--blue-100) 45%, transparent);
+    background: color-mix(in srgb, var(--primary-soft) 45%, transparent);
   }
 
   &.col-weekend {
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
   }
 }
 
@@ -579,7 +579,7 @@
   &:hover {
     border-color: var(--primary);
     color: var(--primary);
-    background: var(--blue-50);
+    background: var(--primary-soft);
   }
 }
 
@@ -588,7 +588,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .summary-meta {
@@ -613,7 +613,7 @@
 }
 
 .coverage-row td {
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border-top: 1.5px solid var(--border);
   border-bottom: none;
   padding: 10px 8px;
@@ -638,7 +638,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 0.76rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
   margin-bottom: 4px;
 }
 
@@ -683,7 +683,7 @@
 
 .sh-emp-name {
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 }
 
 .sh-ot-val {
@@ -724,7 +724,7 @@
   font-variant-numeric: tabular-nums;
   font-size: 0.85rem;
   font-weight: 600;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 }
 
 .list-custom-tag {
@@ -743,7 +743,7 @@
   gap: 8px;
   font-family: var(--font-sans);
   font-size: 0.84rem;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   cursor: pointer;
 
   input[type="checkbox"] {
@@ -781,8 +781,8 @@
   padding: 12px 14px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--surface-raised);
-  color: var(--blue-950);
+  background: var(--surface-subtle);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -845,9 +845,9 @@
   align-items: center;
   padding: 1px 5px;
   border-radius: 4px;
-  background: #eff6ff;
+  background: var(--primary-soft);
   border: 1px solid #bfdbfe;
-  color: #1d4ed8;
+  color: var(--primary-hover);
   font-size: 0.65rem;
   font-weight: 700;
 }
@@ -876,7 +876,7 @@
   }
 
   thead th.sticky-emp-col {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     z-index: 4;
   }
 }
@@ -900,16 +900,16 @@
   .sh-md-num {
     font-size: 0.76rem;
     font-weight: 700;
-    color: var(--blue-950);
+    color: var(--text-primary);
     line-height: 1.1;
   }
 
   &.col-weekend {
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
   }
 
   &.col-today {
-    background: var(--blue-100);
+    background: var(--primary-soft);
 
     .sh-md-dow,
     .sh-md-num {
@@ -931,7 +931,7 @@
 }
 
 thead th.sh-month-summary-th {
-  background: var(--blue-50);
+  background: var(--primary-soft);
   z-index: 4;
 }
 
@@ -945,11 +945,11 @@ thead th.sh-month-summary-th {
   border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 
   &.col-weekend {
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
   }
 
   &.col-today {
-    background: color-mix(in srgb, var(--blue-100) 45%, transparent);
+    background: color-mix(in srgb, var(--primary-soft) 45%, transparent);
   }
 }
 
@@ -1027,7 +1027,7 @@ thead th.sh-month-summary-th {
   &:hover {
     border-color: var(--primary) !important;
     color: var(--primary) !important;
-    background: var(--blue-50) !important;
+    background: var(--primary-soft) !important;
   }
 }
 
@@ -1037,18 +1037,18 @@ thead th.sh-month-summary-th {
   border-left: 1px solid color-mix(in srgb, var(--border) 60%, transparent);
 
   &.col-weekend {
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
   }
 
   &.col-today {
-    background: color-mix(in srgb, var(--blue-100) 45%, transparent);
+    background: color-mix(in srgb, var(--primary-soft) 45%, transparent);
   }
 }
 
 .sh-month-cov-num {
   font-size: 0.74rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
 
   &.is-zero {
     color: var(--text-muted);

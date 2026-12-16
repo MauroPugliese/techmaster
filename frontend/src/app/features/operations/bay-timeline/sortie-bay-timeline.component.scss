@@ -19,7 +19,7 @@
   gap: 14px;
   padding: 12px 16px;
   border-bottom: 1px solid var(--border);
-  background: var(--surface-raised, #f8fafc);
+  background: var(--surface-subtle);
   flex-wrap: wrap;
 }
 
@@ -133,7 +133,7 @@
     font-weight: 800;
     text-transform: uppercase;
     letter-spacing: 0.04em;
-    color: var(--blue-900, #1e3a8a);
+    color: var(--text-secondary);
   }
 
   .leg-item {
@@ -141,7 +141,7 @@
     align-items: center;
     gap: 5px;
     font-weight: 600;
-    color: var(--blue-950, #0a1628);
+    color: var(--text-primary);
   }
 
   .leg-dot {
@@ -297,7 +297,7 @@ app-datetime-picker.tl-date-picker {
   text-transform: uppercase;
   letter-spacing: 0.04em;
   color: var(--text-muted);
-  background: var(--surface-raised, #f8fafc);
+  background: var(--surface-subtle);
   display: flex;
   align-items: center;
 }
@@ -306,7 +306,7 @@ app-datetime-picker.tl-date-picker {
   position: relative;
   flex: 1;
   display: grid;
-  background: var(--surface-raised, #f8fafc);
+  background: var(--surface-subtle);
 }
 
 .tl-now-axis-pill {
@@ -350,7 +350,7 @@ app-datetime-picker.tl-date-picker {
   cursor: pointer;
 
   &:hover {
-    background: var(--surface-raised, #f8fafc);
+    background: var(--surface-subtle);
   }
 }
 
@@ -397,7 +397,7 @@ app-datetime-picker.tl-date-picker {
 .bay-sim-code {
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--blue-950, #0a1628);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

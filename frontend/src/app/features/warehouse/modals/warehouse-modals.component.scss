@@ -47,7 +47,7 @@
   padding: 8px 6px;
   border-radius: var(--radius-md);
   border: 1.5px solid var(--border);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 0.74rem;
@@ -60,7 +60,7 @@
   &:hover:not(.active) {
     border-color: var(--mt-color, var(--primary));
     color: var(--mt-color, var(--primary));
-    background: var(--mt-bg, var(--blue-50));
+    background: var(--mt-bg, var(--primary-soft));
   }
 
   &.active {
@@ -88,8 +88,8 @@
   transition: var(--transition);
 
   &:hover {
-    border-color: var(--blue-300);
-    background: var(--blue-50);
+    border-color: var(--primary-border);
+    background: var(--primary-soft);
   }
 }
 
@@ -112,9 +112,9 @@
   }
 
   &.is-device {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
-    border: 1px solid var(--blue-200);
+    border: 1px solid var(--primary-border);
   }
 
   &.is-maint {
@@ -142,7 +142,7 @@
 .wh-currency-switch {
   display: inline-flex;
   align-items: center;
-  background: var(--surface-raised, #f8fafc);
+  background: var(--surface-subtle);
   border: 1.5px solid var(--border);
   border-radius: var(--radius-md);
   padding: 2px;
@@ -164,7 +164,7 @@
     transition: var(--transition);
 
     &:hover:not(.active) {
-      background: var(--blue-50);
+      background: var(--primary-soft);
       color: var(--primary);
     }
 

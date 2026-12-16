@@ -31,9 +31,9 @@
   }
 
   &.is-device {
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
-    border: 1px solid var(--blue-200);
+    border: 1px solid var(--primary-border);
   }
 
   &.is-maint {
