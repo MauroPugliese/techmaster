@@ -49,8 +49,8 @@
   </div>
 
   <!-- ── Telemetry Error Banner ──────────────────────────────────────────── -->
-  <div *ngIf="loadError" class="alert-banner alert-danger" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:10px 14px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">
-    <div style="display:flex;align-items:center;gap:8px">
+  <div *ngIf="loadError" class="dash-error-banner">
+    <div class="dash-error-banner-left">
       <span class="mat-i">cloud_off</span>
       <span>Unable to load live dashboard telemetry. {{overview ? 'Showing last cached snapshot.' : 'Check your connection or retry.'}}</span>
     </div>
@@ -60,7 +60,7 @@
   </div>
 
   <!-- ── Device Class Filter Bar (separates Test Places / IOS / Proc. Devices) ─ -->
-  <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;margin-bottom:14px">
+  <div class="dash-class-bar">
     <div class="ux-segmented-tabs" role="tablist" aria-label="Filter dashboard by device class">
       <button type="button" class="ux-seg-tab" [class.active]="deviceKindFilter === 'ALL'" (click)="setDeviceKindFilter('ALL')">
         <span>All Devices</span>
@@ -84,7 +84,7 @@
   <!-- ── BAND 1: 4 Core High-Signal KPI Cards (Miller's Law / 5-Second Rule) ─ -->
   <div class="dash-kpi-grid">
 
-    <a class="kpi-card dash-kpi-card"
+    <a class="kpi-card dash-kpi-card dash-kpi-anchor"
        [routerLink]="totalTestDevices > 0 ? '/test-devices' : '/maintenance'"
        [queryParams]="totalTestDevices > 0 ? {} : { tab: 'assets' }"
        [style.--kpi-color]="simulatorReadinessStatus === 'CRITICAL' ? '#DC2626' : (simulatorReadinessStatus === 'ATTENTION' ? '#D97706' : '#10B981')"
@@ -193,7 +193,7 @@
     </div>
 
     <!-- Clean Device Class Tabs -->
-    <div style="margin-bottom:12px">
+    <div class="dash-wall-tabs">
       <div class="ux-segmented-tabs" role="tablist" aria-label="Device class">
         <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'TEST_PLACE'" (click)="setWallKindFilter('TEST_PLACE')">
           <span>Test Places</span>
@@ -220,7 +220,7 @@
         [queryParams]="{ id: sim.id }">
         <div class="dash-sim-top">
           <span class="dash-bay-tag">{{sim.bay_code}}</span>
-          <span class="dash-sim-st" style="background:#f1f5f9;color:#334155">
+          <span class="dash-sim-st dash-sim-power-pill">
             {{devicePowerLabel(sim)}}
           </span>
           <span
@@ -252,7 +252,7 @@
       </a>
     </div>
     <ng-template #emptySimWallTpl>
-      <div class="text-sm text-muted" style="padding:18px 8px;text-align:center">
+      <div class="text-sm text-muted dash-sim-empty">
         No Test Devices registered in this class.
       </div>
     </ng-template>
@@ -523,9 +523,9 @@
         <div class="dash-list dash-roster-scroll" *ngIf="overview?.todayShifts?.length">
           <div *ngFor="let shift of overview?.todayShifts"
                class="dash-row-item dash-roster-row"
-               [style.border-left-color]="shift.shiftType?.color || '#1565C0'">
-            <div class="dash-roster-avatar" [style.background]="(shift.shiftType?.color || '#1565C0') + '18'"
-                 [style.color]="shift.shiftType?.color || '#1565C0'">
+               [style.border-left-color]="shift.shiftType?.color || '#2563EB'">
+            <div class="dash-roster-avatar" [style.background]="(shift.shiftType?.color || '#2563EB') + '18'"
+                 [style.color]="shift.shiftType?.color || '#2563EB'">
               {{shiftInitials(shift)}}
             </div>
 
@@ -565,15 +565,15 @@
         </div>
 
         <div class="dash-asset-boxes">
-          <a class="dash-asset-box" routerLink="/tasks" style="text-decoration:none">
+          <a class="dash-asset-box dash-asset-link" routerLink="/tasks">
             <div class="dash-asset-val dash-num">{{kpis?.openTasks ?? 0}}</div>
             <div class="dash-asset-lbl">Open Tasks</div>
           </a>
-          <a class="dash-asset-box" [class.is-warn]="(kpis?.overdueTasks ?? 0) > 0" routerLink="/tasks" style="text-decoration:none">
+          <a class="dash-asset-box dash-asset-link" [class.is-warn]="(kpis?.overdueTasks ?? 0) > 0" routerLink="/tasks">
             <div class="dash-asset-val dash-num">{{kpis?.overdueTasks ?? 0}}</div>
             <div class="dash-asset-lbl">Overdue Tasks</div>
           </a>
-          <a class="dash-asset-box is-ok" routerLink="/tasks" style="text-decoration:none">
+          <a class="dash-asset-box dash-asset-link is-ok" routerLink="/tasks">
             <div class="dash-asset-val dash-num">{{kpis?.completedTasks ?? 0}}</div>
             <div class="dash-asset-lbl">Completed</div>
           </a>
