@@ -22,8 +22,8 @@
 .pr-avatar-lg {
   width: 60px;
   height: 60px;
-  border-radius: 16px;
-  background: linear-gradient(135deg, var(--blue-800), var(--primary));
+  border-radius: var(--radius-md);
+  background: linear-gradient(135deg, var(--sidebar-bg) 0%, var(--primary) 100%);
   color: #FFFFFF;
   display: flex;
   align-items: center;
@@ -31,7 +31,7 @@
   font-size: 1.25rem;
   font-weight: 800;
   overflow: hidden;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
   flex-shrink: 0;
 
   img {
@@ -42,7 +42,7 @@
 }
 
 .pr-eyebrow {
-  font-size: 0.72rem;
+  font-size: var(--text-xs);
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -51,10 +51,10 @@
 }
 
 .pr-page-head h1 {
-  font-size: 1.55rem;
+  font-size: var(--text-xl);
   font-weight: 800;
-  color: var(--blue-950);
-  letter-spacing: -0.02em;
+  color: var(--text-primary);
+  letter-spacing: -0.025em;
   line-height: 1.2;
 }
 
@@ -69,15 +69,15 @@
 }
 
 .pr-dot {
-  color: var(--blue-300);
+  color: var(--border-strong);
 }
 
 .pr-role-pill {
   padding: 2px 9px;
-  border-radius: 999px;
-  background: #EFF6FF;
-  border: 1px solid var(--blue-200);
-  color: var(--blue-800);
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
   font-size: 0.75rem;
   font-weight: 700;
 }
@@ -102,7 +102,7 @@
 }
 
 .pr-card {
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 
   .card-subtitle {
     margin-top: 2px;
@@ -118,8 +118,8 @@
   gap: 10px;
   padding: 12px 14px;
   margin-bottom: 18px;
-  border-radius: var(--radius-md);
-  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
 
@@ -141,7 +141,7 @@
 .pr-ro-val {
   font-size: 0.84rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -185,8 +185,8 @@
   }
 
   &:hover {
-    background: var(--blue-50);
-    color: var(--blue-900);
+    background: var(--surface-hover);
+    color: var(--text-primary);
   }
 }
 
@@ -207,14 +207,14 @@
 
 .pr-bar {
   height: 5px;
-  border-radius: 999px;
-  background: var(--blue-100);
+  border-radius: var(--radius-pill);
+  background: var(--surface-alt);
   transition: background 0.18s ease;
 
-  &.filled.tone-danger  { background: #EF4444; }
-  &.filled.tone-warning { background: #F59E0B; }
-  &.filled.tone-info    { background: #3B82F6; }
-  &.filled.tone-success { background: #10B981; }
+  &.filled.tone-danger  { background: var(--danger); }
+  &.filled.tone-warning { background: var(--warning); }
+  &.filled.tone-info    { background: var(--primary); }
+  &.filled.tone-success { background: var(--success); }
 }
 
 .pr-strength-label {
@@ -222,10 +222,10 @@
   font-weight: 700;
 
   &.tone-neutral { color: var(--text-subtle); }
-  &.tone-danger  { color: #DC2626; }
-  &.tone-warning { color: #D97706; }
-  &.tone-info    { color: #2563EB; }
-  &.tone-success { color: #059669; }
+  &.tone-danger  { color: var(--danger); }
+  &.tone-warning { color: var(--warning); }
+  &.tone-info    { color: var(--primary); }
+  &.tone-success { color: var(--success); }
 }
 
 .pr-pw-checks {
@@ -250,7 +250,7 @@
   }
 
   &.met {
-    color: #059669;
+    color: var(--success);
   }
 }
 
@@ -258,7 +258,7 @@
   margin-top: 6px;
   font-size: 0.76rem;
   font-weight: 600;
-  color: #DC2626;
+  color: var(--danger);
 }
 
 /* ── Active Sessions ────────────────────────────────────────────────────── */
@@ -270,10 +270,10 @@
 
 .pr-session-count {
   padding: 3px 10px;
-  border-radius: 999px;
-  background: var(--blue-50);
-  border: 1px solid var(--blue-200);
-  color: var(--blue-800);
+  border-radius: var(--radius-pill);
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
   font-size: 0.74rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
@@ -299,9 +299,14 @@
   align-items: center;
   gap: 10px;
   padding: 10px 12px;
-  border-radius: var(--radius-md);
-  background: var(--surface-alt);
+  border-radius: var(--radius-sm);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
+  transition: background 0.14s ease;
+
+  &:hover {
+    background: var(--surface-hover);
+  }
 }
 
 .pr-session-icon {
@@ -319,7 +324,7 @@
 .pr-session-id {
   font-size: 0.83rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
   font-variant-numeric: tabular-nums;
 }
 
@@ -331,9 +336,10 @@
 
 .pr-active-badge {
   padding: 2px 8px;
-  border-radius: 999px;
-  background: #DCFCE7;
-  color: #15803D;
+  border-radius: var(--radius-pill);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success);
   font-size: 0.7rem;
   font-weight: 700;
 }
