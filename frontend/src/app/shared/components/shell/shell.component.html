@@ -10,7 +10,7 @@
 
     <div class="sidebar-logo">
       <div class="logo-icon">
-        <span style="font-family:'Material Icons Round';font-style:normal;color:#fff;font-size:22px">dns</span>
+        <span class="logo-glyph">dns</span>
       </div>
       <div class="logo-text">
         SMaRT
@@ -194,16 +194,10 @@
 
       <!-- Live Local Clock -->
       <div class="aviation-clock-pill" title="Local Time">
+        <span class="clock-live-dot" aria-hidden="true"></span>
         <span class="clock-ico">schedule</span>
         <span class="clock-val">LOCAL {{ localClock }}</span>
       </div>
-
-      <!-- Command Palette Trigger -->
-      <button type="button" class="cmd-trigger" (click)="openCommandPalette()" title="Search or jump to page">
-        <span class="cmd-trigger-icon">search</span>
-        <span class="cmd-trigger-text">Search…</span>
-        <span class="cmd-trigger-kbd">{{ isMac ? '⌘K' : 'Ctrl+K' }}</span>
-      </button>
 
       <!-- Unified Compact Global Date Filter (Presets live inside the dialog to keep topbar calm) -->
       <div class="header-date-controls" *ngIf="showGlobalDateFilter">
@@ -221,6 +215,15 @@
           <span class="btn-icon">close</span>
         </button>
       </div>
+
+      <span class="header-divider" aria-hidden="true"></span>
+
+      <!-- Command Palette Trigger -->
+      <button type="button" class="cmd-trigger" (click)="openCommandPalette()" title="Search or jump to page">
+        <span class="cmd-trigger-icon">search</span>
+        <span class="cmd-trigger-text">Search…</span>
+        <span class="cmd-trigger-kbd">{{ isMac ? '⌘K' : 'Ctrl+K' }}</span>
+      </button>
 
       <!-- Notifications -->
       <div class="notif-anchor">
@@ -300,7 +303,7 @@
 
 <!-- Date Picker Modal -->
 <div class="modal-overlay" *ngIf="showDatePicker" (click)="closeDatePicker($event)">
-  <div class="modal" role="dialog" aria-modal="true" aria-label="Select Time Period" style="max-width:540px">
+  <div class="modal date-picker-modal" role="dialog" aria-modal="true" aria-label="Select Time Period">
     <div class="modal-header">
       <h3>Filter by Time Period</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showDatePicker=false" aria-label="Close">
@@ -323,7 +326,7 @@
       <div class="date-modal-divider"><span>Or custom range</span></div>
 
       <div class="form-row">
-        <div class="form-group" style="margin-bottom:0">
+        <div class="form-group date-modal-field">
           <label class="form-label">From Date &amp; Time</label>
           <app-datetime-picker
             class="form-control"
@@ -333,7 +336,7 @@
             placeholder="Start date &amp; time">
           </app-datetime-picker>
         </div>
-        <div class="form-group" style="margin-bottom:0">
+        <div class="form-group date-modal-field">
           <label class="form-label">To Date &amp; Time</label>
           <app-datetime-picker
             class="form-control"
