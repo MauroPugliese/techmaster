@@ -1,6 +1,6 @@
 /* ============================================================================
    _admin-shared.scss — Shared Admin Settings Design System Styles
-   Uses global SMaRT tokens exclusively (--font-sans, tabular-nums, --blue-*)
+   Uses global SMaRT semantic design tokens exclusively (--font-sans, tabular-nums)
    ============================================================================ */
 
 .admin-page-head {
@@ -268,8 +268,8 @@
   height: 36px;
   border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  background: var(--surface-raised);
-  color: var(--blue-900);
+  background: var(--surface-subtle);
+  color: var(--text-secondary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -280,7 +280,7 @@
 
   &:hover {
     border-color: var(--primary);
-    background: var(--blue-50);
+    background: var(--primary-soft);
     color: var(--primary);
   }
 
@@ -311,7 +311,7 @@
   }
 
   &.active {
-    border-color: var(--blue-950);
+    border-color: var(--text-primary);
     box-shadow: 0 0 0 2px #fff inset;
   }
 }
@@ -359,9 +359,9 @@
   margin: 0;
   padding: 14px 16px;
   border-radius: var(--radius-md);
-  background: var(--blue-950);
+  background: var(--surface-dark);
   color: #E2E8F0;
-  border: 1px solid var(--blue-900);
+  border: 1px solid var(--surface-dark-2);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.8rem;
@@ -375,9 +375,9 @@
   align-items: center;
   padding: 2px 7px;
   border-radius: 5px;
-  background: var(--blue-50);
+  background: var(--primary-soft);
   border: 1px solid var(--border);
-  color: var(--blue-900);
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.76rem;

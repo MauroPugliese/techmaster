@@ -23,7 +23,7 @@
     margin: 0 0 2px;
     font-size: 1rem;
     font-weight: 800;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 
   p {
@@ -48,7 +48,7 @@
   gap: 10px;
   padding: 10px 12px;
   border-radius: var(--radius-md);
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
 }
 
@@ -64,7 +64,7 @@
   font-weight: 800;
   text-transform: uppercase;
   letter-spacing: 0.05em;
-  color: var(--blue-800);
+  color: var(--primary-hover);
 }
 
 .an-cadence-nav {
@@ -80,7 +80,7 @@
 .an-cadence-window {
   font-size: 0.8rem;
   font-weight: 700;
-  color: var(--blue-950);
+  color: var(--text-primary);
   min-width: 170px;
   text-align: center;
 }
@@ -173,7 +173,7 @@
   align-items: center;
 
   .mat-i { font-size: 16px; }
-  &:hover { color: var(--blue-950); }
+  &:hover { color: var(--text-primary); }
 }
 
 .an-reports-grid {
@@ -217,7 +217,7 @@
     margin: 0 0 4px;
     font-size: 0.94rem;
     font-weight: 800;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 
   p {
@@ -245,7 +245,7 @@
 
   &.fmt-pdf:hover:not(:disabled) { border-color: #FCA5A5; color: #B91C1C; background: #FEF2F2; }
   &.fmt-xlsx:hover:not(:disabled) { border-color: #86EFAC; color: #15803D; background: #F0FDF4; }
-  &.fmt-docx:hover:not(:disabled) { border-color: #93C5FD; color: #1D4ED8; background: #EFF6FF; }
+  &.fmt-docx:hover:not(:disabled) { border-color: var(--primary-border); color: var(--primary-hover); background: var(--primary-soft); }
   &.fmt-pptx:hover:not(:disabled) { border-color: #FDBA74; color: #C2410C; background: #FFF7ED; }
 }
 
@@ -260,6 +260,6 @@
   color: var(--text-muted);
 
   .mat-i { font-size: 32px; color: var(--text-subtle); }
-  h4 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--blue-950); }
+  h4 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
   p { margin: 0; font-size: 0.8rem; }
 }

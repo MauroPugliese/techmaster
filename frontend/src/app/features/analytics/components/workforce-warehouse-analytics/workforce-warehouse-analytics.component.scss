@@ -19,17 +19,17 @@
   gap: 5px;
   padding: 3px 9px;
   border-radius: 999px;
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
   font-size: 0.74rem;
 
   strong {
     font-weight: 800;
-    color: var(--blue-950);
+    color: var(--text-primary);
   }
 }
 
 .an-move-lbl {
   font-weight: 600;
-  color: var(--blue-900);
+  color: var(--text-secondary);
 }
