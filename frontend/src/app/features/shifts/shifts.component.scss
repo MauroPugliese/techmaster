@@ -26,10 +26,10 @@
   h2 {
     margin: 0 0 2px;
     font-family: var(--font-sans);
-    font-size: 1.35rem;
+    font-size: var(--text-xl);
     font-weight: 800;
-    color: var(--blue-950);
-    letter-spacing: -0.02em;
+    color: var(--text-primary);
+    letter-spacing: -0.025em;
   }
 
   p {
@@ -73,14 +73,14 @@
     cursor: pointer;
 
     &:hover {
-      border-color: var(--blue-300);
+      border-color: var(--primary-border);
     }
   }
 
   &.active {
     border-color: var(--kpi-color, var(--primary));
     box-shadow: 0 0 0 2px color-mix(in srgb, var(--kpi-color, var(--primary)) 18%, transparent);
-    background: var(--surface-raised);
+    background: var(--surface-subtle);
   }
 }
 
@@ -98,7 +98,7 @@
   font-size: 1.42rem;
   font-weight: 800;
   letter-spacing: -0.02em;
-  color: var(--blue-950);
+  color: var(--text-primary);
   line-height: 1.1;
 }
 
@@ -106,7 +106,7 @@
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 700;
-  color: var(--blue-900);
+  color: var(--text-secondary);
   line-height: 1.2;
 }
 
@@ -124,9 +124,9 @@
 .sh-toolbar-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   padding: 12px 14px;
-  box-shadow: var(--shadow-sm);
+  box-shadow: var(--shadow-xs);
 }
 
 .sh-filter-row {
@@ -171,9 +171,9 @@
 .view-toggle {
   margin-left: auto;
   display: inline-flex;
-  background: var(--surface-raised);
+  background: var(--surface-subtle);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-sm);
   padding: 3px;
   gap: 2px;
 }
@@ -184,7 +184,7 @@
   gap: 5px;
   padding: 5px 10px;
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: transparent;
   font-family: var(--font-sans);
   color: var(--text-muted);
@@ -198,8 +198,8 @@
   }
 
   &:hover:not(.active) {
-    color: var(--primary);
-    background: var(--blue-50);
+    color: var(--text-primary);
+    background: var(--surface-hover);
   }
 
   &.active {
