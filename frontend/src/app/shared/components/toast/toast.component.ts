@@ -74,7 +74,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       gap: 12px;
       box-shadow: var(--shadow-lg);
       font-family: var(--font-sans);
-      animation: slideInRight 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
+      animation: slideInRight 0.3s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
     }
 
     .toast-icon-wrap {
@@ -151,8 +151,8 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
     }
 
     @keyframes slideInRight {
-      from { transform: translateX(110%); opacity: 0; }
-      to   { transform: translateX(0);    opacity: 1; }
+      from { transform: translateX(36px) scale(0.97); opacity: 0; }
+      to   { transform: none; opacity: 1; }
     }
   `]
 })
