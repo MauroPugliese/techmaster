@@ -21,11 +21,11 @@
 
   h1 {
     margin: 0;
-    font-size: 1.55rem;
+    font-size: 1.85rem;
     font-weight: 800;
     color: var(--text-primary);
-    letter-spacing: -0.025em;
-    line-height: 1.2;
+    letter-spacing: -0.035em;
+    line-height: 1.15;
   }
 
   .admin-sub {
@@ -43,14 +43,15 @@
 }
 
 .admin-sidebar {
-  padding: 12px;
+  padding: 14px;
   position: sticky;
   top: 12px;
   max-height: calc(100vh - 96px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 14px;
+  border-radius: var(--radius-lg);
 }
 
 .admin-nav-group {
@@ -73,9 +74,9 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 11px;
+  padding: 9px 13px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-secondary);
   font-family: var(--font-sans);
@@ -120,18 +121,19 @@
   }
 
   &.active {
-    background: var(--primary-soft);
-    color: var(--primary);
+    background: var(--sidebar-bg);
+    color: #FFFFFF;
     font-weight: 700;
+    box-shadow: 0 4px 12px rgba(11, 23, 42, 0.2);
 
     .admin-nav-ic {
-      color: var(--primary);
+      color: #FFFFFF;
     }
 
     .admin-nav-badge {
-      background: var(--surface);
-      color: var(--primary);
-      border-color: var(--primary-border);
+      background: rgba(255, 255, 255, 0.2);
+      color: #FFFFFF;
+      border-color: rgba(255, 255, 255, 0.24);
     }
   }
 }

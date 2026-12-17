@@ -154,8 +154,8 @@
   width: 248px;
   max-width: calc(100vw - 20px);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 1px solid rgba(15, 23, 42, 0.08);
+  border-radius: 18px;
   box-shadow: var(--shadow-lg);
   overflow: hidden;
   font-family: var(--font-sans);

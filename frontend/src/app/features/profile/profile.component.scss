@@ -20,18 +20,18 @@
 }
 
 .pr-avatar-lg {
-  width: 60px;
-  height: 60px;
-  border-radius: var(--radius-md);
+  width: 64px;
+  height: 64px;
+  border-radius: 50%;
   background: linear-gradient(135deg, var(--sidebar-bg) 0%, var(--primary) 100%);
   color: #FFFFFF;
   display: flex;
   align-items: center;
   justify-content: center;
-  font-size: 1.25rem;
+  font-size: 1.3rem;
   font-weight: 800;
   overflow: hidden;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-md);
   flex-shrink: 0;
 
   img {
@@ -51,11 +51,11 @@
 }
 
 .pr-page-head h1 {
-  font-size: var(--text-xl);
+  font-size: 1.85rem;
   font-weight: 800;
   color: var(--text-primary);
-  letter-spacing: -0.025em;
-  line-height: 1.2;
+  letter-spacing: -0.035em;
+  line-height: 1.15;
 }
 
 .pr-sub {

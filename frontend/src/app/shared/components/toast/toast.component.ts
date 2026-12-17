@@ -63,23 +63,24 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       width: min(368px, calc(100vw - 24px));
       max-width: 100%;
       box-sizing: border-box;
-      background: var(--surface, #ffffff);
-      border: 1px solid var(--border, #e4e8f0);
-      border-left: 3px solid var(--primary, #2563eb);
-      border-radius: var(--radius-md, 12px);
-      padding: 13px 14px;
+      background: rgba(255, 255, 255, 0.96);
+      backdrop-filter: blur(14px);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-left: 4px solid var(--primary, #2563eb);
+      border-radius: 18px;
+      padding: 14px 16px;
       display: flex;
       align-items: flex-start;
-      gap: 11px;
-      box-shadow: var(--shadow-lg, 0 12px 28px -6px rgba(15, 23, 42, 0.14));
+      gap: 12px;
+      box-shadow: var(--shadow-lg);
       font-family: var(--font-sans);
       animation: slideInRight 0.25s cubic-bezier(0.34, 1.56, 0.64, 1);
     }
 
     .toast-icon-wrap {
-      width: 30px;
-      height: 30px;
-      border-radius: var(--radius-sm, 8px);
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;

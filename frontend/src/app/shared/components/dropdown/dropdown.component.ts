@@ -385,9 +385,9 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       max-width: min(560px, calc(100vw - 24px));
       max-height: min(360px, calc(100vh - 32px));
       background: var(--surface, #ffffff);
-      border: 1px solid var(--border, #e4e8f0);
-      border-radius: var(--radius-md, 12px);
-      box-shadow: var(--shadow-lg, 0 12px 28px -6px rgba(15, 23, 42, 0.12), 0 4px 10px -4px rgba(15, 23, 42, 0.06));
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 18px;
+      box-shadow: var(--shadow-lg);
       overflow: hidden;
       font-family: var(--font-sans);
     }

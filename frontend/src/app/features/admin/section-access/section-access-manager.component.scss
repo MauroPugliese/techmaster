@@ -13,9 +13,9 @@
 /* ── Top Header ─────────────────────────────────────────────────────────── */
 .header-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: var(--radius-lg);
-  padding: 20px 24px;
+  padding: 22px 24px;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -30,8 +30,9 @@
     .header-icon-wrap {
       width: 48px;
       height: 48px;
-      border-radius: var(--radius-md);
+      border-radius: 50%;
       background: var(--primary-soft);
+      border: 1px solid var(--primary-border);
       color: var(--primary);
       display: flex;
       align-items: center;
@@ -66,9 +67,9 @@
 /* ── Target Card ────────────────────────────────────────────────────────── */
 .target-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: var(--radius-lg);
-  padding: 16px;
+  padding: 18px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -82,8 +83,8 @@
     .target-tab {
       background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      padding: 12px 14px;
+      border-radius: 18px;
+      padding: 14px 16px;
       display: flex;
       align-items: center;
       gap: 12px;

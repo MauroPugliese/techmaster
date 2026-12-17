@@ -13,10 +13,10 @@
 
   h2 {
     margin: 0 0 4px;
-    font-size: var(--text-xl);
+    font-size: 1.75rem;
     font-weight: 800;
     color: var(--text-primary);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.035em;
   }
 
   p {
@@ -53,10 +53,10 @@
 
 .admin-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 18px 20px;
-  box-shadow: var(--shadow-xs);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: var(--radius-lg);
+  padding: 20px 22px;
+  box-shadow: var(--shadow-sm);
 }
 
 .admin-card-head {
@@ -83,10 +83,10 @@
 
 .admin-toolbar-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  border-radius: var(--radius-lg);
   padding: 14px 16px;
-  box-shadow: var(--shadow-xs);
+  box-shadow: var(--shadow-sm);
   margin-bottom: 16px;
   display: flex;
   flex-direction: column;
@@ -141,12 +141,12 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 10px 14px;
+  padding: 12px 18px;
   margin-bottom: 14px;
   background: var(--sidebar-bg);
   color: #fff;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
+  border-radius: 18px;
+  box-shadow: var(--shadow-dock);
 }
 
 .admin-dirty-bar {

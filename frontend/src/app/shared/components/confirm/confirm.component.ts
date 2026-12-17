@@ -65,9 +65,9 @@ import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.s
     }
 
     .confirm-icon-wrap {
-      width: 34px;
-      height: 34px;
-      border-radius: var(--radius-sm, 8px);
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
