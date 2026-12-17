@@ -20,9 +20,15 @@ import {
 } from '../../analytics-helpers';
 import {
   applySmartChartDefaults,
-  SMART_CHART_FONT_FAMILY,
-  SMART_CHART_GRID_COLOR,
-  SMART_CHART_TEXT_COLOR
+  buildCategoryXAxis,
+  buildSmartTooltip,
+  buildValueYAxis,
+  createVerticalAreaGradient,
+  createVerticalBarGradient,
+  highlightDoughnutSlice,
+  SMART_CHART_PALETTE,
+  smartCrosshairPlugin,
+  smartLinePointStyle
 } from '../../../../shared/utils/chart-theme';
 
 Chart.register(...registerables);
@@ -55,6 +61,18 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
 
   statusLegend: StatusLegendRow[] = [];
   statusTotal = 0;
+  hoveredStatusIndex: number | null = null;
+
+  visibleVelocity = {
+    sessions: true,
+    maintenance: true,
+    tasks: true
+  };
+
+  visibleKindSeries = {
+    scheduled: true,
+    actual: true
+  };
 
   private viewReady = false;
   private velocityChart: Chart | null = null;
@@ -83,19 +101,20 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
 
   private computeStatusLegend(): void {
     const statusColorMap: Record<string, { label: string; color: string }> = {
-      IN_USE: { label: 'In Use', color: '#0288D1' },
-      READY:  { label: 'Ready',  color: '#10B981' },
-      NA:     { label: 'NA / Offline', color: '#DC2626' }
+      IN_USE: { label: 'In Use', color: SMART_CHART_PALETTE.sky },
+      READY:  { label: 'Ready',  color: SMART_CHART_PALETTE.emerald },
+      NA:     { label: 'NA / Offline', color: SMART_CHART_PALETTE.rose }
     };
 
     const rows = (this.shiftUsageBreakdown || []).filter(r => Number(r.count) > 0);
     const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
     this.statusTotal = total;
+    this.hoveredStatusIndex = null;
     this.statusLegend = rows.map(r => ({
       label: statusColorMap[r.status]?.label || formatEnumLabel(r.status),
       count: Number(r.count) || 0,
       pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
-      color: statusColorMap[r.status]?.color || '#94A3B8'
+      color: statusColorMap[r.status]?.color || SMART_CHART_PALETTE.slate
     }));
   }
 
@@ -103,6 +122,70 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     this.velocityChart?.destroy();
     this.opsTypeChart?.destroy();
     this.statusChart?.destroy();
+  }
+
+  toggleVelocity(key: 'sessions' | 'maintenance' | 'tasks'): void {
+    const activeCount = Object.values(this.visibleVelocity).filter(Boolean).length;
+    if (this.visibleVelocity[key] && activeCount === 1) return;
+    this.visibleVelocity = { ...this.visibleVelocity, [key]: !this.visibleVelocity[key] };
+    this.renderVelocity();
+  }
+
+  toggleKindSeries(key: 'scheduled' | 'actual'): void {
+    const activeCount = Object.values(this.visibleKindSeries).filter(Boolean).length;
+    if (this.visibleKindSeries[key] && activeCount === 1) return;
+    this.visibleKindSeries = { ...this.visibleKindSeries, [key]: !this.visibleKindSeries[key] };
+    this.renderKindHours();
+  }
+
+  onStatusHover(index: number | null): void {
+    this.hoveredStatusIndex = index;
+    highlightDoughnutSlice(this.statusChart, this.statusTotal > 0 ? index : null);
+  }
+
+  get sessionsTotal(): number {
+    const arr = this.activityTrend?.testSessions ?? this.activityTrend?.operations ?? [];
+    return arr.reduce((s, v) => s + (Number(v) || 0), 0);
+  }
+
+  get maintTotal(): number {
+    return (this.activityTrend?.maintenance || []).reduce((s, v) => s + (Number(v) || 0), 0);
+  }
+
+  get tasksTotal(): number {
+    return (this.activityTrend?.tasks || []).reduce((s, v) => s + (Number(v) || 0), 0);
+  }
+
+  get velocityGrandTotal(): number {
+    return this.sessionsTotal + this.maintTotal + this.tasksTotal;
+  }
+
+  get sessionsSharePct(): number {
+    return this.velocityGrandTotal > 0 ? Math.round((this.sessionsTotal / this.velocityGrandTotal) * 100) : 0;
+  }
+
+  get maintSharePct(): number {
+    return this.velocityGrandTotal > 0 ? Math.round((this.maintTotal / this.velocityGrandTotal) * 100) : 0;
+  }
+
+  get tasksSharePct(): number {
+    if (!this.velocityGrandTotal) return 0;
+    return Math.max(0, 100 - this.sessionsSharePct - this.maintSharePct);
+  }
+
+  get totalScheduledKindHours(): number {
+    const sum = (this.testingHoursByKind || []).reduce((s, r) => s + (Number(r.scheduledHours) || 0), 0);
+    return Math.round(sum * 10) / 10;
+  }
+
+  get totalActualKindHours(): number {
+    const sum = (this.testingHoursByKind || []).reduce((s, r) => s + (Number(r.actualHours) || 0), 0);
+    return Math.round(sum * 10) / 10;
+  }
+
+  get overallKindUtilPct(): number {
+    if (!this.totalScheduledKindHours) return 0;
+    return Math.round((this.totalActualKindHours / this.totalScheduledKindHours) * 100);
   }
 
   get hasVelocityData(): boolean {
@@ -121,26 +204,25 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   }
 
   private initCharts(): void {
-    const tickFont = { family: SMART_CHART_FONT_FAMILY, size: 11 };
-
     const velCtx = this.velocityCanvas?.nativeElement?.getContext('2d');
     if (velCtx) {
       this.velocityChart = new Chart(velCtx, {
         type: 'line',
         data: { labels: [], datasets: [] },
+        plugins: [smartCrosshairPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { position: 'top', labels: { usePointStyle: true, padding: 14, font: tickFont } },
-            tooltip: { backgroundColor: '#0A1628', padding: 10, cornerRadius: 8 }
+            legend: { display: false },
+            tooltip: buildSmartTooltip()
           },
           scales: {
-            x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: tickFont, color: SMART_CHART_TEXT_COLOR } },
-            y: { beginAtZero: true, grid: { color: SMART_CHART_GRID_COLOR }, ticks: { precision: 0, font: tickFont } }
+            x: buildCategoryXAxis(10),
+            y: buildValueYAxis({ precision: 0 })
           },
-          elements: { line: { tension: 0.35, borderWidth: 2.2 } }
+          elements: { line: { tension: 0.4, borderWidth: 2.5 } }
         }
       });
     }
@@ -153,13 +235,23 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { position: 'top', labels: { usePointStyle: true, padding: 12, font: tickFont } },
-            tooltip: { backgroundColor: '#0A1628', padding: 10, cornerRadius: 8 }
+            legend: { display: false },
+            tooltip: buildSmartTooltip({
+              label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}h`,
+              afterBody: items => {
+                const idx = items[0]?.dataIndex;
+                const row = idx !== undefined ? this.testingHoursByKind?.[idx] : undefined;
+                if (!row || !Number(row.scheduledHours)) return [];
+                const util = Math.round(((Number(row.actualHours) || 0) / Number(row.scheduledHours)) * 100);
+                return [`Utilization: ${util}%`];
+              }
+            })
           },
           scales: {
-            x: { grid: { display: false }, ticks: { font: tickFont } },
-            y: { beginAtZero: true, grid: { color: SMART_CHART_GRID_COLOR }, ticks: { precision: 0, font: tickFont } }
+            x: buildCategoryXAxis(8),
+            y: buildValueYAxis({ tickCallback: v => `${v}h` })
           }
         }
       });
@@ -171,15 +263,29 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
         type: 'doughnut',
         data: {
           labels: [],
-          datasets: [{ data: [], backgroundColor: [], borderWidth: 2, borderColor: '#FFFFFF', hoverOffset: 5 }]
+          datasets: [{
+            data: [],
+            backgroundColor: [],
+            borderWidth: 0,
+            borderRadius: 10,
+            spacing: 4,
+            hoverOffset: 7
+          }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '72%',
+          cutout: '76%',
           plugins: {
             legend: { display: false },
-            tooltip: { backgroundColor: '#0A1628', padding: 10, cornerRadius: 8 }
+            tooltip: buildSmartTooltip({
+              label: ctx => {
+                if (!this.statusTotal) return ' No entries';
+                const val = Number(ctx.raw) || 0;
+                const pct = Math.round((val / this.statusTotal) * 100);
+                return ` ${ctx.label}: ${val} (${pct}%)`;
+              }
+            })
           }
         }
       });
@@ -196,75 +302,85 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     if (!this.velocityChart) return;
     const t = this.activityTrend;
     const dates = t?.dates || [];
-    const pointR = dates.length > 35 ? 0 : 2.5;
+    const showDots = dates.length <= 14;
     const sessions = t?.testSessions ?? t?.operations ?? [];
 
-    this.velocityChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
-    this.velocityChart.data.datasets = [
-      {
-        label: 'Test Sessions',
-        data: sessions,
-        borderColor: '#1565C0',
-        backgroundColor: 'rgba(21, 101, 192, 0.10)',
-        fill: true,
-        pointRadius: pointR,
-        pointHoverRadius: 5
-      },
-      {
-        label: 'Maintenance',
-        data: t?.maintenance || [],
-        borderColor: '#D97706',
-        backgroundColor: 'rgba(217, 119, 6, 0.08)',
-        fill: true,
-        pointRadius: pointR,
-        pointHoverRadius: 5
-      },
-      {
-        label: 'Tasks',
-        data: t?.tasks || [],
-        borderColor: '#7C3AED',
-        backgroundColor: 'rgba(124, 58, 237, 0.08)',
-        fill: true,
-        pointRadius: pointR,
-        pointHoverRadius: 5
-      }
+    const defs: Array<{
+      key: 'sessions' | 'maintenance' | 'tasks';
+      label: string;
+      color: string;
+      data: number[];
+    }> = [
+      { key: 'sessions', label: 'Test Sessions', color: SMART_CHART_PALETTE.blue, data: sessions },
+      { key: 'maintenance', label: 'Maintenance', color: SMART_CHART_PALETTE.amber, data: t?.maintenance || [] },
+      { key: 'tasks', label: 'Tasks', color: SMART_CHART_PALETTE.violet, data: t?.tasks || [] }
     ];
-    this.velocityChart.update('none');
+
+    this.velocityChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
+    this.velocityChart.data.datasets = defs
+      .filter(s => this.visibleVelocity[s.key])
+      .map(s => ({
+        label: s.label,
+        data: s.data,
+        borderColor: s.color,
+        backgroundColor: createVerticalAreaGradient(s.color, 0.24, 0.0),
+        fill: true,
+        ...smartLinePointStyle(s.color, showDots)
+      }));
+    this.velocityChart.update();
   }
 
   private renderKindHours(): void {
     if (!this.opsTypeChart) return;
     const rows = this.testingHoursByKind || [];
+    const datasets: any[] = [];
 
-    this.opsTypeChart.data.labels = rows.map(r => r.label);
-    this.opsTypeChart.data.datasets = [
-      {
+    if (this.visibleKindSeries.scheduled) {
+      datasets.push({
         label: 'Scheduled Hours',
         data: rows.map(r => Number(r.scheduledHours) || 0),
-        backgroundColor: '#93C5FD',
-        borderColor: '#3B82F6',
-        borderWidth: 1.5,
-        borderRadius: 6
-      },
-      {
+        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.skySoft, '#BFDBFE'),
+        borderWidth: 0,
+        borderRadius: 10,
+        borderSkipped: false,
+        maxBarThickness: 28,
+        categoryPercentage: 0.62,
+        barPercentage: 0.76
+      });
+    }
+
+    if (this.visibleKindSeries.actual) {
+      datasets.push({
         label: 'Actual Testing Hours',
         data: rows.map(r => Number(r.actualHours) || 0),
-        backgroundColor: '#0288D1',
-        borderColor: '#0369A1',
-        borderWidth: 1.5,
-        borderRadius: 6
-      }
-    ];
-    this.opsTypeChart.update('none');
+        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.blue, SMART_CHART_PALETTE.sky),
+        borderWidth: 0,
+        borderRadius: 10,
+        borderSkipped: false,
+        maxBarThickness: 28,
+        categoryPercentage: 0.62,
+        barPercentage: 0.76
+      });
+    }
+
+    this.opsTypeChart.data.labels = rows.map(r => r.label);
+    this.opsTypeChart.data.datasets = datasets;
+    this.opsTypeChart.update();
   }
 
   private renderStatusDonut(): void {
     if (!this.statusChart) return;
     const total = this.statusTotal;
+    const hasValues = total > 0;
+    const ds: any = this.statusChart.data.datasets[0];
 
-    this.statusChart.data.labels = total > 0 ? this.statusLegend.map(i => i.label) : ['No data'];
-    this.statusChart.data.datasets[0].data = total > 0 ? this.statusLegend.map(i => i.count) : [1];
-    this.statusChart.data.datasets[0].backgroundColor = total > 0 ? this.statusLegend.map(i => i.color) : ['#E2E8F0'];
-    this.statusChart.update('none');
+    this.statusChart.data.labels = hasValues ? this.statusLegend.map(i => i.label) : ['No data'];
+    ds.data = hasValues ? this.statusLegend.map(i => i.count) : [1];
+    ds.backgroundColor = hasValues ? this.statusLegend.map(i => i.color) : ['rgba(148, 163, 184, 0.22)'];
+    ds.spacing = hasValues ? 4 : 0;
+    ds.borderRadius = hasValues ? 10 : 0;
+
+    highlightDoughnutSlice(this.statusChart, null);
+    this.statusChart.update();
   }
 }

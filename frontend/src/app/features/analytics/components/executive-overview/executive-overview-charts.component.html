@@ -7,7 +7,45 @@
         <h3>Cross-Module Activity Velocity</h3>
         <p class="an-num">Daily continuous timeline of Test Sessions, Maintenance &amp; Tasks</p>
       </div>
-      <span class="an-badge-pill">Continuous Stream</span>
+      <div class="an-chart-top-bar">
+        <span class="an-badge-pill an-num">{{velocityGrandTotal}} events</span>
+        <span class="an-badge-pill">Continuous Stream</span>
+      </div>
+    </div>
+
+    <div class="an-share-bar" *ngIf="velocityGrandTotal > 0" aria-hidden="true">
+      <div class="an-share-seg" *ngIf="visibleVelocity.sessions && sessionsTotal > 0" [style.width.%]="sessionsSharePct" style="background:#2563EB"></div>
+      <div class="an-share-seg" *ngIf="visibleVelocity.maintenance && maintTotal > 0" [style.width.%]="maintSharePct" style="background:#F59E0B"></div>
+      <div class="an-share-seg" *ngIf="visibleVelocity.tasks && tasksTotal > 0" [style.width.%]="tasksSharePct" style="background:#7C3AED"></div>
+    </div>
+
+    <div class="an-series-pills">
+      <button type="button"
+              class="an-series-pill"
+              [class.muted]="!visibleVelocity.sessions"
+              (click)="toggleVelocity('sessions')">
+        <span class="an-series-dot" style="background:#2563EB"></span>
+        <span>Test Sessions</span>
+        <strong class="an-num">{{sessionsTotal}}</strong>
+      </button>
+
+      <button type="button"
+              class="an-series-pill"
+              [class.muted]="!visibleVelocity.maintenance"
+              (click)="toggleVelocity('maintenance')">
+        <span class="an-series-dot" style="background:#F59E0B"></span>
+        <span>Maintenance</span>
+        <strong class="an-num">{{maintTotal}}</strong>
+      </button>
+
+      <button type="button"
+              class="an-series-pill"
+              [class.muted]="!visibleVelocity.tasks"
+              (click)="toggleVelocity('tasks')">
+        <span class="an-series-dot" style="background:#7C3AED"></span>
+        <span>Tasks</span>
+        <strong class="an-num">{{tasksTotal}}</strong>
+      </button>
     </div>
 
     <div class="an-canvas-wrap">
@@ -28,7 +66,27 @@
           <h3>Testing Hours by Device Class</h3>
           <p>Scheduled capacity vs actual testing hours across Test Places, IOS &amp; Proc. Devices</p>
         </div>
-        <span class="an-badge-pill">Hours</span>
+        <span class="an-badge-pill an-num">{{overallKindUtilPct}}% util</span>
+      </div>
+
+      <div class="an-series-pills">
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleKindSeries.scheduled"
+                (click)="toggleKindSeries('scheduled')">
+          <span class="an-series-dot" style="background:#93C5FD"></span>
+          <span>Scheduled</span>
+          <strong class="an-num">{{totalScheduledKindHours}}h</strong>
+        </button>
+
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleKindSeries.actual"
+                (click)="toggleKindSeries('actual')">
+          <span class="an-series-dot" style="background:#2563EB"></span>
+          <span>Actual Testing</span>
+          <strong class="an-num">{{totalActualKindHours}}h</strong>
+        </button>
       </div>
 
       <div class="an-canvas-wrap">
@@ -50,24 +108,37 @@
       </div>
 
       <div class="an-donut-layout">
-        <div class="an-donut-box">
-          <canvas #statusCanvas></canvas>
-          <div class="an-donut-center">
-            <div class="an-donut-total an-num">{{statusTotal}}</div>
-            <div class="an-donut-sub">Entries</div>
+        <div class="an-donut-stage-dark">
+          <div class="an-donut-box">
+            <canvas #statusCanvas></canvas>
+            <div class="an-donut-center-dark">
+              <div class="an-donut-total-dark an-num">{{statusTotal}}</div>
+              <div class="an-donut-sub-dark">Entries</div>
+            </div>
           </div>
         </div>
 
         <div class="an-donut-legend" *ngIf="statusLegend.length > 0">
-          <div *ngFor="let item of statusLegend" class="an-legend-row">
-            <span class="an-legend-left">
-              <span class="an-legend-dot" [style.background]="item.color"></span>
-              <span class="an-legend-lbl">{{item.label}}</span>
-            </span>
-            <span class="an-legend-val an-num">
-              <strong>{{item.count}}</strong>
-              <span class="text-muted">({{item.pct}}%)</span>
-            </span>
+          <div *ngFor="let item of statusLegend; let i = index"
+               class="an-legend-card"
+               [class.is-active]="hoveredStatusIndex === i"
+               (mouseenter)="onStatusHover(i)"
+               (mouseleave)="onStatusHover(null)">
+            <div class="an-legend-top">
+              <span class="an-legend-left">
+                <span class="an-legend-dot" [style.background]="item.color"></span>
+                <span class="an-legend-lbl">{{item.label}}</span>
+              </span>
+              <span class="an-legend-val an-num">
+                <strong>{{item.count}}</strong>
+                <span class="text-muted">({{item.pct}}%)</span>
+              </span>
+            </div>
+            <div class="an-legend-bar-track">
+              <div class="an-legend-bar-fill"
+                   [style.width.%]="item.pct"
+                   [style.background]="item.color"></div>
+            </div>
           </div>
         </div>
 

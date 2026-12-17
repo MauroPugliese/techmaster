@@ -31,9 +31,15 @@ import {
 import { DeviceClassFilter, STATION_KIND_LABELS, sortByDeviceClass } from '../../../simulators/simulator-helpers';
 import {
   applySmartChartDefaults,
-  SMART_CHART_FONT_FAMILY,
-  SMART_CHART_GRID_COLOR,
-  SMART_CHART_TEXT_COLOR
+  buildCategoryXAxis,
+  buildSmartTooltip,
+  buildValueYAxis,
+  createVerticalAreaGradient,
+  createVerticalBarGradient,
+  highlightDoughnutSlice,
+  SMART_CHART_PALETTE,
+  smartCrosshairPlugin,
+  smartLinePointStyle
 } from '../../../../shared/utils/chart-theme';
 
 Chart.register(...registerables);
@@ -74,6 +80,17 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   payload: OperationsMetricsPayload | null = null;
   statusLegend: Array<{ label: string; count: number; pct: number; color: string }> = [];
   statusTotal = 0;
+  hoveredStatusIndex: number | null = null;
+
+  visibleTrend = {
+    scheduled: true,
+    actual: true
+  };
+
+  visibleDist = {
+    scheduled: true,
+    actual: true
+  };
 
   private trendChart: Chart | null = null;
   private timeChart: Chart | null = null;
@@ -158,6 +175,50 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     if (this.granularity === g) return;
     this.granularity = g;
     this.reload$.next();
+  }
+
+  toggleTrendSeries(key: 'scheduled' | 'actual'): void {
+    const activeCount = Object.values(this.visibleTrend).filter(Boolean).length;
+    if (this.visibleTrend[key] && activeCount === 1) return;
+    this.visibleTrend = { ...this.visibleTrend, [key]: !this.visibleTrend[key] };
+    this.renderTrendChart();
+  }
+
+  toggleDistSeries(key: 'scheduled' | 'actual'): void {
+    const activeCount = Object.values(this.visibleDist).filter(Boolean).length;
+    if (this.visibleDist[key] && activeCount === 1) return;
+    this.visibleDist = { ...this.visibleDist, [key]: !this.visibleDist[key] };
+    this.renderTimeDistChart();
+  }
+
+  onStatusHover(index: number | null): void {
+    this.hoveredStatusIndex = index;
+    highlightDoughnutSlice(this.statusChart, this.statusTotal > 0 ? index : null);
+  }
+
+  get trendScheduledTotal(): number {
+    const sum = (this.testingCharts?.trend || []).reduce((s, r) => s + (Number(r.scheduledHours) || 0), 0);
+    return Math.round(sum * 10) / 10;
+  }
+
+  get trendActualTotal(): number {
+    const sum = (this.testingCharts?.trend || []).reduce((s, r) => s + (Number(r.actualHours) || 0), 0);
+    return Math.round(sum * 10) / 10;
+  }
+
+  get distScheduledTotal(): number {
+    const sum = (this.testingCharts?.byKind || []).reduce((s, r) => s + (Number(r.scheduledHours) || 0), 0);
+    return Math.round(sum * 10) / 10;
+  }
+
+  get distActualTotal(): number {
+    const sum = (this.testingCharts?.byKind || []).reduce((s, r) => s + (Number(r.actualHours) || 0), 0);
+    return Math.round(sum * 10) / 10;
+  }
+
+  get distUtilPct(): number {
+    if (!this.distScheduledTotal) return 0;
+    return Math.round((this.distActualTotal / this.distScheduledTotal) * 100);
   }
 
   get metrics() {
@@ -262,26 +323,27 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   }
 
   private initCharts(): void {
-    const tickFont = { family: SMART_CHART_FONT_FAMILY, size: 11 };
-
     const trCtx = this.trendCanvas?.nativeElement?.getContext('2d');
     if (trCtx) {
       this.trendChart = new Chart(trCtx, {
         type: 'line',
         data: { labels: [], datasets: [] },
+        plugins: [smartCrosshairPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
           interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { position: 'top', labels: { usePointStyle: true, padding: 14, font: tickFont } },
-            tooltip: { backgroundColor: '#0A1628', padding: 10, cornerRadius: 8 }
+            legend: { display: false },
+            tooltip: buildSmartTooltip({
+              label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}h`
+            })
           },
           scales: {
-            x: { grid: { display: false }, ticks: { maxTicksLimit: 10, font: tickFont, color: SMART_CHART_TEXT_COLOR } },
-            y: { beginAtZero: true, grid: { color: SMART_CHART_GRID_COLOR }, ticks: { font: tickFont, callback: val => `${val}h` } }
+            x: buildCategoryXAxis(10),
+            y: buildValueYAxis({ tickCallback: val => `${val}h` })
           },
-          elements: { line: { tension: 0.35, borderWidth: 2.2 } }
+          elements: { line: { tension: 0.4, borderWidth: 2.5 } }
         }
       });
     }
@@ -294,20 +356,23 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { position: 'top', labels: { usePointStyle: true, padding: 12, font: tickFont } },
-            tooltip: {
-              backgroundColor: '#0A1628',
-              padding: 10,
-              cornerRadius: 8,
-              callbacks: {
-                label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}h`
+            legend: { display: false },
+            tooltip: buildSmartTooltip({
+              label: ctx => ` ${ctx.dataset.label}: ${ctx.raw}h`,
+              afterBody: items => {
+                const idx = items[0]?.dataIndex;
+                const row = idx !== undefined ? this.testingCharts?.byKind?.[idx] : undefined;
+                if (!row || !Number(row.scheduledHours)) return [];
+                const util = Math.round(((Number(row.actualHours) || 0) / Number(row.scheduledHours)) * 100);
+                return [`Utilization: ${util}%`];
               }
-            }
+            })
           },
           scales: {
-            x: { grid: { display: false }, ticks: { font: tickFont } },
-            y: { beginAtZero: true, grid: { color: SMART_CHART_GRID_COLOR }, ticks: { font: tickFont, callback: v => `${v}h` } }
+            x: buildCategoryXAxis(8),
+            y: buildValueYAxis({ tickCallback: v => `${v}h` })
           }
         }
       });
@@ -319,15 +384,29 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
         type: 'doughnut',
         data: {
           labels: [],
-          datasets: [{ data: [], backgroundColor: [], borderWidth: 2, borderColor: '#FFFFFF', hoverOffset: 5 }]
+          datasets: [{
+            data: [],
+            backgroundColor: [],
+            borderWidth: 0,
+            borderRadius: 10,
+            spacing: 4,
+            hoverOffset: 7
+          }]
         },
         options: {
           responsive: true,
           maintainAspectRatio: false,
-          cutout: '70%',
+          cutout: '76%',
           plugins: {
             legend: { display: false },
-            tooltip: { backgroundColor: '#0A1628', padding: 10, cornerRadius: 8 }
+            tooltip: buildSmartTooltip({
+              label: ctx => {
+                if (!this.statusTotal) return ' No entries';
+                const val = Number(ctx.raw) || 0;
+                const pct = Math.round((val / this.statusTotal) * 100);
+                return ` ${ctx.label}: ${val} (${pct}%)`;
+              }
+            })
           }
         }
       });
@@ -336,82 +415,118 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
 
   private computeStatusLegend(): void {
     const statusColors: Record<string, { label: string; color: string }> = {
-      IN_USE: { label: 'In Use', color: '#0288D1' },
-      READY:  { label: 'Ready',  color: '#10B981' },
-      NA:     { label: 'NA / Offline', color: '#DC2626' }
+      IN_USE: { label: 'In Use', color: SMART_CHART_PALETTE.sky },
+      READY:  { label: 'Ready',  color: SMART_CHART_PALETTE.emerald },
+      NA:     { label: 'NA / Offline', color: SMART_CHART_PALETTE.rose }
     };
     const rows = (this.testingCharts?.usageBreakdown || []).filter(r => Number(r.count) > 0);
     const total = rows.reduce((s, r) => s + (Number(r.count) || 0), 0);
     this.statusTotal = total;
+    this.hoveredStatusIndex = null;
     this.statusLegend = rows.map(r => ({
       label: statusColors[r.status]?.label || formatEnumLabel(r.status),
       count: Number(r.count) || 0,
       pct: total > 0 ? Math.round(((Number(r.count) || 0) / total) * 100) : 0,
-      color: statusColors[r.status]?.color || '#94A3B8'
+      color: statusColors[r.status]?.color || SMART_CHART_PALETTE.slate
     }));
   }
 
   private renderAllCharts(): void {
+    this.renderTrendChart();
+    this.renderTimeDistChart();
+    this.renderStatusDonut();
+  }
+
+  private renderTrendChart(): void {
     const tCharts = this.testingCharts;
-    if (!tCharts) return;
+    if (!this.trendChart || !tCharts) return;
 
-    if (this.trendChart) {
-      const trend = tCharts.trend || [];
-      const pointR = trend.length > 35 ? 0 : 3;
-      this.trendChart.data.labels = trend.map(r => formatShortDateLabel(r.date, this.granularity));
-      this.trendChart.data.datasets = [
-        {
-          label: 'Scheduled Hours',
-          data: trend.map(r => Number(r.scheduledHours) || 0),
-          borderColor: '#5C6BC0',
-          backgroundColor: 'rgba(92, 107, 192, 0.10)',
-          fill: false,
-          pointRadius: pointR,
-          pointHoverRadius: 5
-        },
-        {
-          label: 'Actual Testing Hours',
-          data: trend.map(r => Number(r.actualHours) || 0),
-          borderColor: '#0288D1',
-          backgroundColor: 'rgba(2, 136, 209, 0.14)',
-          fill: true,
-          pointRadius: pointR,
-          pointHoverRadius: 5
-        }
-      ];
-      this.trendChart.update('none');
+    const trend = tCharts.trend || [];
+    const showDots = trend.length <= 14;
+    const datasets: any[] = [];
+
+    if (this.visibleTrend.scheduled) {
+      datasets.push({
+        label: 'Scheduled Hours',
+        data: trend.map(r => Number(r.scheduledHours) || 0),
+        borderColor: SMART_CHART_PALETTE.indigo,
+        borderDash: [6, 4],
+        borderWidth: 2,
+        fill: false,
+        ...smartLinePointStyle(SMART_CHART_PALETTE.indigo, false)
+      });
     }
 
-    if (this.timeChart) {
-      const dist = tCharts.byKind || [];
-      this.timeChart.data.labels = dist.map(d => d.label);
-      this.timeChart.data.datasets = [
-        {
-          label: 'Scheduled Hours',
-          data: dist.map(d => Number(d.scheduledHours) || 0),
-          backgroundColor: '#93C5FD',
-          borderColor: '#3B82F6',
-          borderWidth: 1.5,
-          borderRadius: 6
-        },
-        {
-          label: 'Actual Testing Hours',
-          data: dist.map(d => Number(d.actualHours) || 0),
-          backgroundColor: '#0288D1',
-          borderColor: '#0369A1',
-          borderWidth: 1.5,
-          borderRadius: 6
-        }
-      ];
-      this.timeChart.update('none');
+    if (this.visibleTrend.actual) {
+      datasets.push({
+        label: 'Actual Testing Hours',
+        data: trend.map(r => Number(r.actualHours) || 0),
+        borderColor: SMART_CHART_PALETTE.blue,
+        backgroundColor: createVerticalAreaGradient(SMART_CHART_PALETTE.blue, 0.28, 0.0),
+        borderWidth: 2.75,
+        fill: true,
+        ...smartLinePointStyle(SMART_CHART_PALETTE.blue, showDots)
+      });
     }
 
-    if (this.statusChart) {
-      const total = this.statusTotal;
-      this.statusChart.data.labels = total > 0 ? this.statusLegend.map(i => i.label) : ['No data'];
-      this.statusChart.data.datasets[0].data = total > 0 ? this.statusLegend.map(i => i.count) : [1];
-      this.statusChart.data.datasets[0].backgroundColor = total > 0 ? this.statusLegend.map(i => i.color) : ['#E2E8F0'];
-      this.statusChart.update('none');
+    this.trendChart.data.labels = trend.map(r => formatShortDateLabel(r.date, this.granularity));
+    this.trendChart.data.datasets = datasets;
+    this.trendChart.update();
+  }
+
+  private renderTimeDistChart(): void {
+    const tCharts = this.testingCharts;
+    if (!this.timeChart || !tCharts) return;
+
+    const dist = tCharts.byKind || [];
+    const datasets: any[] = [];
+
+    if (this.visibleDist.scheduled) {
+      datasets.push({
+        label: 'Scheduled Hours',
+        data: dist.map(d => Number(d.scheduledHours) || 0),
+        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.skySoft, '#BFDBFE'),
+        borderWidth: 0,
+        borderRadius: 10,
+        borderSkipped: false,
+        maxBarThickness: 28,
+        categoryPercentage: 0.62,
+        barPercentage: 0.76
+      });
     }
+
+    if (this.visibleDist.actual) {
+      datasets.push({
+        label: 'Actual Testing Hours',
+        data: dist.map(d => Number(d.actualHours) || 0),
+        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.blue, SMART_CHART_PALETTE.sky),
+        borderWidth: 0,
+        borderRadius: 10,
+        borderSkipped: false,
+        maxBarThickness: 28,
+        categoryPercentage: 0.62,
+        barPercentage: 0.76
+      });
+    }
+
+    this.timeChart.data.labels = dist.map(d => d.label);
+    this.timeChart.data.datasets = datasets;
+    this.timeChart.update();
+  }
+
+  private renderStatusDonut(): void {
+    if (!this.statusChart) return;
+    const total = this.statusTotal;
+    const hasValues = total > 0;
+    const ds: any = this.statusChart.data.datasets[0];
+
+    this.statusChart.data.labels = hasValues ? this.statusLegend.map(i => i.label) : ['No data'];
+    ds.data = hasValues ? this.statusLegend.map(i => i.count) : [1];
+    ds.backgroundColor = hasValues ? this.statusLegend.map(i => i.color) : ['rgba(148, 163, 184, 0.22)'];
+    ds.spacing = hasValues ? 4 : 0;
+    ds.borderRadius = hasValues ? 10 : 0;
+
+    highlightDoughnutSlice(this.statusChart, null);
+    this.statusChart.update();
   }
 }

@@ -97,6 +97,26 @@
       </div>
     </div>
 
+    <div class="an-series-pills">
+      <button type="button"
+              class="an-series-pill"
+              [class.muted]="!visibleTrend.scheduled"
+              (click)="toggleTrendSeries('scheduled')">
+        <span class="an-series-dot an-dot-dashed"></span>
+        <span>Scheduled Capacity</span>
+        <strong class="an-num">{{trendScheduledTotal}}h</strong>
+      </button>
+
+      <button type="button"
+              class="an-series-pill"
+              [class.muted]="!visibleTrend.actual"
+              (click)="toggleTrendSeries('actual')">
+        <span class="an-series-dot" style="background:#2563EB"></span>
+        <span>Actual Testing</span>
+        <strong class="an-num">{{trendActualTotal}}h</strong>
+      </button>
+    </div>
+
     <div class="an-canvas-wrap tall">
       <canvas #trendCanvas></canvas>
       <div class="an-empty-overlay" *ngIf="!loading && !hasTrendData">
@@ -114,7 +134,27 @@
           <h3>Testing Hours by Device Class</h3>
           <p>Scheduled vs actual testing hours across Test Places, IOS &amp; Proc. Devices</p>
         </div>
-        <span class="an-badge-pill">Hours</span>
+        <span class="an-badge-pill an-num">{{distUtilPct}}% util</span>
+      </div>
+
+      <div class="an-series-pills">
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleDist.scheduled"
+                (click)="toggleDistSeries('scheduled')">
+          <span class="an-series-dot" style="background:#93C5FD"></span>
+          <span>Scheduled</span>
+          <strong class="an-num">{{distScheduledTotal}}h</strong>
+        </button>
+
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleDist.actual"
+                (click)="toggleDistSeries('actual')">
+          <span class="an-series-dot" style="background:#2563EB"></span>
+          <span>Actual Testing</span>
+          <strong class="an-num">{{distActualTotal}}h</strong>
+        </button>
       </div>
 
       <div class="an-canvas-wrap">
@@ -136,24 +176,37 @@
       </div>
 
       <div class="an-ops-donut-layout">
-        <div class="an-ops-donut-box">
-          <canvas #statusCanvas></canvas>
-          <div class="an-ops-donut-center">
-            <div class="an-ops-donut-num an-num">{{statusTotal}}</div>
-            <div class="an-ops-donut-lbl">Entries</div>
+        <div class="an-donut-stage-dark">
+          <div class="an-ops-donut-box">
+            <canvas #statusCanvas></canvas>
+            <div class="an-donut-center-dark">
+              <div class="an-donut-total-dark an-num">{{statusTotal}}</div>
+              <div class="an-donut-sub-dark">Entries</div>
+            </div>
           </div>
         </div>
 
         <div class="an-ops-legend" *ngIf="statusLegend.length > 0">
-          <div *ngFor="let item of statusLegend" class="an-legend-row">
-            <span class="an-legend-left">
-              <span class="an-legend-dot" [style.background]="item.color"></span>
-              <span>{{item.label}}</span>
-            </span>
-            <span class="an-legend-right an-num">
-              <strong>{{item.count}}</strong>
-              <span class="text-muted">({{item.pct}}%)</span>
-            </span>
+          <div *ngFor="let item of statusLegend; let i = index"
+               class="an-legend-card"
+               [class.is-active]="hoveredStatusIndex === i"
+               (mouseenter)="onStatusHover(i)"
+               (mouseleave)="onStatusHover(null)">
+            <div class="an-legend-top">
+              <span class="an-legend-left">
+                <span class="an-legend-dot" [style.background]="item.color"></span>
+                <span>{{item.label}}</span>
+              </span>
+              <span class="an-legend-right an-num">
+                <strong>{{item.count}}</strong>
+                <span class="text-muted">({{item.pct}}%)</span>
+              </span>
+            </div>
+            <div class="an-legend-bar-track">
+              <div class="an-legend-bar-fill"
+                   [style.width.%]="item.pct"
+                   [style.background]="item.color"></div>
+            </div>
           </div>
         </div>
 
@@ -202,12 +255,12 @@
                 <div class="an-rel-track">
                   <div class="an-rel-fill"
                        [style.width.%]="row.utilization_pct ?? 0"
-                       [style.background]="(row.utilization_pct ?? 0) >= 60 ? '#0288D1' : ((row.utilization_pct ?? 0) >= 25 ? '#10B981' : '#94A3B8')"></div>
+                       [style.background]="(row.utilization_pct ?? 0) >= 60 ? 'linear-gradient(90deg, #2563EB, #0EA5E9)' : ((row.utilization_pct ?? 0) >= 25 ? 'linear-gradient(90deg, #10B981, #34D399)' : '#94A3B8')"></div>
                 </div>
                 <strong class="an-num">{{row.utilization_pct ?? 0}}%</strong>
               </div>
             </td>
-            <td class="an-num" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#b91c1c' : '#475569'">
+            <td class="an-num" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#DC2626' : '#64748B'">
               {{row.downtime_hours ?? 0}}h
             </td>
           </tr>
@@ -230,10 +283,10 @@
       <div class="an-bar-row" *ngFor="let s of simulatorMetrics.snagsBySubsystem">
         <div class="an-bar-top">
           <strong>{{s.subsystem}}</strong>
-          <span class="an-num text-muted">{{s.count}} WO(s) · {{s.lost_hours}}h downtime<ng-container *ngIf="s.aog_count > 0"> · <span style="color:#dc2626">{{s.aog_count}} critical</span></ng-container></span>
+          <span class="an-num text-muted">{{s.count}} WO(s) · {{s.lost_hours}}h downtime<ng-container *ngIf="s.aog_count > 0"> · <span style="color:#DC2626;font-weight:700">{{s.aog_count}} critical</span></ng-container></span>
         </div>
         <div class="an-bar-track">
-          <div class="an-bar-fill" style="background:#f59e0b" [style.width.%]="(s.count / maxSubSnags) * 100"></div>
+          <div class="an-bar-fill" style="background:linear-gradient(90deg, #F59E0B, #FBBF24)" [style.width.%]="(s.count / maxSubSnags) * 100"></div>
         </div>
       </div>
     </div>
