@@ -104,7 +104,7 @@
     <ng-container *ngIf="pageMode === 'devices'">
 
       <!-- Device Class Separation Tabs -->
-      <div style="margin-bottom:12px">
+      <div class="sim-kind-tabs-wrap">
         <div class="ux-segmented-tabs" role="tablist" aria-label="Device class">
           <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'ALL'" (click)="setStationKindFilter('ALL')">
             <span>All Devices</span>

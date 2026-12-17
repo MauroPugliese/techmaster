@@ -7,8 +7,12 @@
 .sim-page {
   display: flex;
   flex-direction: column;
-  gap: 14px;
+  gap: 16px;
   font-family: var(--font-sans);
+}
+
+.sim-kind-tabs-wrap {
+  margin-bottom: 4px;
 }
 
 .sim-num {
@@ -18,18 +22,18 @@
 
 .sim-page-head {
   display: flex;
-  align-items: flex-start;
+  align-items: flex-end;
   justify-content: space-between;
   flex-wrap: wrap;
-  gap: 12px;
+  gap: 14px;
 
   h2 {
-    margin: 0 0 2px;
+    margin: 0 0 3px;
     font-family: var(--font-sans);
-    font-size: var(--text-xl);
+    font-size: 1.8rem;
     font-weight: 800;
     color: var(--text-primary);
-    letter-spacing: -0.025em;
+    letter-spacing: -0.035em;
   }
 
   p {
@@ -53,11 +57,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 6px 8px;
-  border-radius: var(--radius-md);
+  padding: 10px 14px;
+  border-radius: var(--radius-lg);
   background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: var(--shadow-sm);
 }
 
 .sim-tabs-inline {
@@ -68,15 +72,17 @@
 }
 
 .sim-tabs-bar {
-  display: flex;
+  display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 5px;
-  border-radius: var(--radius-md);
-  background: var(--surface);
-  border: 1px solid var(--border);
-  box-shadow: var(--shadow-xs);
+  gap: 4px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: #E4E9F2;
+  border: none;
+  box-shadow: none;
   flex-wrap: wrap;
+  width: fit-content;
+  max-width: 100%;
 }
 
 .sim-inline-stats {
@@ -201,9 +207,9 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 7px 14px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
+  padding: 8px 16px;
+  border-radius: var(--radius-pill);
+  border: none;
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-sans);
@@ -222,24 +228,24 @@
     justify-content: center;
     min-width: 22px;
     height: 20px;
-    padding: 0 6px;
-    border-radius: 999px;
-    background: var(--primary-soft);
-    color: var(--primary);
+    padding: 0 7px;
+    border-radius: var(--radius-pill);
+    background: rgba(15, 23, 42, 0.08);
+    color: var(--text-secondary);
     font-size: 0.72rem;
     font-weight: 700;
     font-variant-numeric: tabular-nums;
   }
 
   &:hover:not(.active) {
-    background: var(--surface-hover);
+    background: rgba(255, 255, 255, 0.6);
     color: var(--text-primary);
   }
 
   &.active {
-    background: var(--primary);
+    background: var(--sidebar-bg);
     color: #fff;
-    box-shadow: var(--shadow-xs);
+    box-shadow: 0 4px 12px rgba(11, 23, 42, 0.2);
 
     .tab-count {
       background: rgba(255, 255, 255, 0.2);
@@ -305,12 +311,12 @@
   line-height: 1.1;
 }
 
-/* ── Single-Row Filter Toolbar & View Switcher (Solid White Card) ──────── */
+/* ── Single-Row Filter Toolbar & View Switcher (Bento Card) ──────────────── */
 .sim-toolbar-card {
   background: var(--surface);
-  border: 1px solid var(--border);
+  border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: var(--radius-lg);
-  padding: 12px 14px;
+  padding: 14px 16px;
   box-shadow: var(--shadow-sm);
   display: flex;
   flex-direction: column;
@@ -361,22 +367,22 @@ app-dropdown.sim-filter-select {
   margin-left: auto;
   display: inline-flex;
   align-items: center;
-  gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  gap: 3px;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: #E4E9F2;
+  border: none;
 }
 
 .sim-view-btn {
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: var(--radius-sm);
-  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  padding: 6px 12px;
   font-family: var(--font-sans);
   font-size: 0.78rem;
-  font-weight: 600;
+  font-weight: 700;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -408,11 +414,10 @@ app-dropdown.sim-filter-select {
 
 .sim-card {
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 4px solid var(--primary);
+  border: 1px solid rgba(15, 23, 42, 0.06);
+  box-shadow: var(--shadow-sm), inset 4px 0 0 var(--primary);
   border-radius: var(--radius-lg);
-  padding: 16px;
-  box-shadow: var(--shadow-sm);
+  padding: 18px 20px;
   display: flex;
   flex-direction: column;
   gap: 12px;
@@ -421,16 +426,16 @@ app-dropdown.sim-filter-select {
 
   &:hover {
     border-color: var(--primary-border);
-    box-shadow: var(--shadow-md);
+    box-shadow: var(--shadow-md), inset 4px 0 0 var(--primary);
     transform: translateY(-2px);
   }
 
   &.is-aog {
-    border-left-color: #DC2626;
+    box-shadow: var(--shadow-sm), inset 4px 0 0 #DC2626;
   }
 
   &.is-degraded {
-    border-left-color: #D97706;
+    box-shadow: var(--shadow-sm), inset 4px 0 0 #D97706;
   }
 }
 
