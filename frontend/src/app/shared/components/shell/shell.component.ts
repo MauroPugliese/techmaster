@@ -95,6 +95,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   routeAnimKey = '';
   routeLoading = false;
   isPageScrolled = false;
+  showBackToTop = false;
   readonly reduceMotion = reducedMotionEnabled();
 
   currentUser!: User;
@@ -478,10 +479,16 @@ export class ShellComponent implements OnInit, OnDestroy {
   onPageScroll(event: Event): void {
     const scrollTop = (event.target as HTMLElement | null)?.scrollTop ?? 0;
     const scrolled = scrollTop > 12;
-    if (scrolled !== this.isPageScrolled) {
+    const backTop = scrollTop > 360;
+    if (scrolled !== this.isPageScrolled || backTop !== this.showBackToTop) {
       this.isPageScrolled = scrolled;
+      this.showBackToTop = backTop;
       this.cdr.markForCheck();
     }
+  }
+
+  scrollToTop(): void {
+    this.scrollPageToTop();
   }
 
   private cleanRouteKey(rawUrl: string): string {
@@ -496,6 +503,7 @@ export class ShellComponent implements OnInit, OnDestroy {
       el?.scrollTo({ top: 0, behavior: this.reduceMotion ? 'auto' : 'smooth' });
     }
     this.isPageScrolled = false;
+    this.showBackToTop = false;
   }
 
   private resolvePageFromUrl(rawUrl: string): void {

@@ -297,6 +297,15 @@
       </div>
     </main>
 
+    <button type="button"
+            class="back-to-top-pill"
+            [class.visible]="showBackToTop"
+            (click)="scrollToTop()"
+            aria-label="Scroll to top"
+            title="Back to top">
+      <span class="btn-icon" aria-hidden="true">arrow_upward</span>
+    </button>
+
   </div>
 
   <app-toast></app-toast>
