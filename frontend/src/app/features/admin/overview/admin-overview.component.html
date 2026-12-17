@@ -209,7 +209,21 @@
 </ng-container>
 
 <ng-template #loadingTpl>
-  <div class="loading-box">
-    <div class="spinner"></div>
+  <div style="display:flex;flex-direction:column;gap:16px" aria-busy="true" aria-label="Loading system overview">
+    <div class="sk-grid-4">
+      <div class="sk-card" *ngFor="let i of [1,2,3,4]">
+        <span class="sk-bone sk-line-sm" style="width:52%"></span>
+        <span class="sk-bone sk-line-lg" style="width:46%"></span>
+        <span class="sk-bone sk-line-sm" style="width:70%"></span>
+      </div>
+    </div>
+    <div class="sk-table">
+      <div class="sk-table-row" *ngFor="let i of [1,2,3,4]">
+        <span class="sk-bone sk-line" style="width:75%"></span>
+        <span class="sk-bone sk-line" style="width:60%"></span>
+        <span class="sk-bone sk-pill"></span>
+        <span class="sk-bone sk-line-sm" style="width:50%"></span>
+      </div>
+    </div>
   </div>
 </ng-template>

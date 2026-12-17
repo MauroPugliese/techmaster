@@ -333,10 +333,17 @@
         </button>
       </div>
 
-      <!-- Loading -->
-      <div class="sim-loading-box" *ngIf="loading && simulators.length === 0">
-        <div class="spinner"></div>
-        <p>Loading Test Devices...</p>
+      <!-- Loading Skeleton -->
+      <div class="sk-grid-3" *ngIf="loading && simulators.length === 0" aria-busy="true" aria-label="Loading Test Devices">
+        <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]">
+          <div class="sk-row-between">
+            <span class="sk-bone sk-pill" style="width:68px"></span>
+            <span class="sk-bone sk-pill" style="width:88px"></span>
+          </div>
+          <span class="sk-bone sk-line-lg" style="width:72%"></span>
+          <span class="sk-bone sk-line" style="width:90%"></span>
+          <span class="sk-bone sk-line-sm" style="width:52%"></span>
+        </div>
       </div>
 
       <!-- Empty State -->

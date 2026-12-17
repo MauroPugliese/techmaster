@@ -215,9 +215,15 @@
   </div>
 
   <!-- ── Sections Grid ────────────────────────────────────────────────────── -->
-  <div class="loading-state" *ngIf="loading">
-    <div class="spinner"></div>
-    <p>Loading section configuration...</p>
+  <div class="sk-grid-3" *ngIf="loading" aria-busy="true" aria-label="Loading section configuration">
+    <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]">
+      <div class="sk-row-between">
+        <span class="sk-bone sk-circle" style="width:36px;height:36px"></span>
+        <span class="sk-bone sk-pill" style="width:52px"></span>
+      </div>
+      <span class="sk-bone sk-line" style="width:68%"></span>
+      <span class="sk-bone sk-line-sm" style="width:82%"></span>
+    </div>
   </div>
 
   <div class="sections-grid" *ngIf="!loading && filteredSections.length">

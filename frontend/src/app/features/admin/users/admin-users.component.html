@@ -208,7 +208,14 @@
   </ng-container>
 
   <ng-template #loadingTpl>
-    <div class="loading-box"><div class="spinner"></div></div>
+    <div class="sk-table" aria-busy="true" aria-label="Loading users">
+      <div class="sk-table-row" *ngFor="let i of [1,2,3,4,5,6]">
+        <span class="sk-bone sk-line" style="width:78%"></span>
+        <span class="sk-bone sk-line" style="width:64%"></span>
+        <span class="sk-bone sk-pill"></span>
+        <span class="sk-bone sk-line-sm" style="width:55%"></span>
+      </div>
+    </div>
   </ng-template>
 </div>
 

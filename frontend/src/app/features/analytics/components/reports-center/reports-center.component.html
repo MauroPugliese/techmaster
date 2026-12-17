@@ -113,9 +113,16 @@
   </div>
 
   <!-- ── Loading Skeleton ────────────────────────────────────────────────── -->
-  <div *ngIf="loading" class="card an-empty-box">
-    <div class="spinner" style="width:24px;height:24px"></div>
-    <p>Loading export catalog…</p>
+  <div *ngIf="loading" class="sk-grid-3" aria-busy="true" aria-label="Loading export catalog">
+    <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]">
+      <div class="sk-row-between">
+        <span class="sk-bone sk-pill" style="width:74px"></span>
+        <span class="sk-bone sk-line-sm" style="width:28%"></span>
+      </div>
+      <span class="sk-bone sk-line-lg" style="width:76%"></span>
+      <span class="sk-bone sk-line"></span>
+      <span class="sk-bone sk-line-sm" style="width:58%"></span>
+    </div>
   </div>
 
   <!-- ── Catalog Grid ────────────────────────────────────────────────────── -->

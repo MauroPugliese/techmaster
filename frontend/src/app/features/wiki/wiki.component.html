@@ -172,9 +172,17 @@
         </button>
       </div>
 
-      <!-- Loading -->
-      <div *ngIf="loading" class="loading-wrap">
-        <div class="spinner"></div>
+      <!-- Loading Skeleton -->
+      <div *ngIf="loading" class="sk-grid-3" aria-busy="true" aria-label="Loading articles">
+        <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]">
+          <div class="sk-row-between">
+            <span class="sk-bone sk-pill"></span>
+            <span class="sk-bone sk-line-sm" style="width:24%"></span>
+          </div>
+          <span class="sk-bone sk-line-lg" style="width:78%"></span>
+          <span class="sk-bone sk-line"></span>
+          <span class="sk-bone sk-line-sm" style="width:64%"></span>
+        </div>
       </div>
 
       <!-- CARDS GRID VIEW -->

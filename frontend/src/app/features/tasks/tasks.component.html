@@ -236,9 +236,22 @@
     </button>
   </div>
 
-  <!-- ── Loading State ────────────────────────────────────────────────────── -->
-  <div *ngIf="loading" class="loading-wrap">
-    <div class="spinner"></div>
+  <!-- ── Loading Skeleton ────────────────────────────────────────────────── -->
+  <div *ngIf="loading" class="sk-board" aria-busy="true" aria-label="Loading tasks">
+    <div class="sk-board-col" *ngFor="let col of [1,2,3,4]">
+      <div class="sk-row-between">
+        <span class="sk-bone sk-line" style="width:55%"></span>
+        <span class="sk-bone sk-pill" style="width:32px;height:18px"></span>
+      </div>
+      <div class="sk-card" *ngFor="let c of [1,2]">
+        <span class="sk-bone sk-line" style="width:82%"></span>
+        <span class="sk-bone sk-line-sm" style="width:60%"></span>
+        <div class="sk-row-between">
+          <span class="sk-bone sk-pill" style="width:64px"></span>
+          <span class="sk-bone sk-circle" style="width:24px;height:24px"></span>
+        </div>
+      </div>
+    </div>
   </div>
 
   <!-- ════════════════════════════════════════════════════════════════════════

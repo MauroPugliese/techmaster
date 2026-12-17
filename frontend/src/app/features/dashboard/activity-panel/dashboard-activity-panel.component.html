@@ -24,10 +24,15 @@
     </div>
   </div>
 
-  <!-- Only show spinner on very first load when feed has no items yet -->
-  <div *ngIf="loading && !feedItems.length" class="dash-empty-box">
-    <div class="spinner" style="width:20px;height:20px"></div>
-    <p>Loading recent events…</p>
+  <!-- Only show skeleton on very first load when feed has no items yet -->
+  <div *ngIf="loading && !feedItems.length" class="sk-list" aria-busy="true" aria-label="Loading recent events">
+    <div class="sk-list-item" *ngFor="let i of [1,2,3,4]">
+      <span class="sk-bone sk-circle" style="width:34px;height:34px"></span>
+      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+        <span class="sk-bone sk-line" style="width:68%"></span>
+        <span class="sk-bone sk-line-sm" style="width:44%"></span>
+      </div>
+    </div>
   </div>
 
   <div class="dash-list dash-activity-scroll" *ngIf="feedItems.length > 0">
