@@ -611,7 +611,7 @@
         <div class="ops-log-list" *ngIf="!detailLoading && detailLogs.length > 0">
           <div class="ops-log-row" *ngFor="let l of detailLogs">
             <div class="flex items-center justify-between gap-2">
-              <strong style="color:var(--blue-950)">{{l.action}}</strong>
+              <strong style="color:var(--text-primary)">{{l.action}}</strong>
               <span class="ops-subtext">{{userName(l.user)}} · {{l.logged_at | date:'MMM d, HH:mm'}}</span>
             </div>
             <div class="ops-subtext" *ngIf="l.details">{{l.details}}</div>

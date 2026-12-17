@@ -132,9 +132,9 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
     .bp-num { font-variant-numeric: tabular-nums; }
     .bp-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted); }
     .bp-program-card {
-      padding: 14px;
+      padding: 16px;
       border-radius: var(--radius-md);
-      background: var(--surface-raised);
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       margin-bottom: 16px;
       .form-group { margin-bottom: 10px; }
@@ -145,15 +145,15 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
     .bp-preset-chip {
       border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--blue-900);
-      border-radius: 999px;
-      padding: 4px 11px;
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 4px 12px;
       font-family: var(--font-sans);
       font-size: 0.76rem;
       font-weight: 700;
       cursor: pointer;
       transition: var(--transition);
-      &:hover { border-color: var(--primary); color: var(--primary); background: var(--blue-50); }
+      &:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
       &.active { border-color: var(--primary); background: var(--primary); color: #fff; }
       &.is-clear { color: var(--text-muted); }
       &.is-clear.active { background: #475569; border-color: #475569; color: #fff; }
@@ -166,7 +166,7 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       flex-wrap: wrap;
       margin-bottom: 10px;
       font-size: 0.85rem;
-      color: var(--blue-950);
+      color: var(--text-primary);
     }
     .bp-sel-btns { display: flex; align-items: center; gap: 4px; }
     .bp-check-grid {
@@ -197,16 +197,16 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       }
       &.checked {
         border-color: var(--primary);
-        background: var(--blue-50);
+        background: var(--primary-soft);
       }
       &.is-na {
-        border-color: #FECACA;
-        background: #FEF2F2;
+        border-color: var(--danger-border);
+        background: var(--danger-bg);
       }
     }
     .bp-tile-body { min-width: 0; flex: 1; }
     .bp-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .bp-tile-code { font-size: 0.8rem; font-weight: 700; color: var(--blue-950); }
+    .bp-tile-code { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); }
     .bp-st-dot-pill {
       padding: 1px 6px;
       border-radius: 999px;

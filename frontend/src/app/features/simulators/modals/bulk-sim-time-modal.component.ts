@@ -160,28 +160,28 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
       display: inline-flex;
       gap: 4px;
       padding: 4px;
-      border-radius: var(--radius-md);
-      background: var(--blue-50);
-      border: 1px solid var(--blue-200);
+      border-radius: var(--radius-pill);
+      background: #E4E9F2;
+      border: none;
       margin-bottom: 14px;
       flex-wrap: wrap;
     }
     .bt-mode-btn {
       border: none;
       background: transparent;
-      color: var(--blue-900);
-      padding: 6px 12px;
-      border-radius: var(--radius-sm);
+      color: var(--text-muted);
+      padding: 7px 14px;
+      border-radius: var(--radius-pill);
       font-family: var(--font-sans);
       font-size: 0.8rem;
       font-weight: 700;
       cursor: pointer;
-      &.active { background: var(--primary); color: #fff; box-shadow: var(--shadow-sm); }
+      &.active { background: var(--sidebar-bg); color: #fff; box-shadow: 0 3px 10px rgba(11, 23, 42, 0.18); }
     }
     .bt-time-card {
-      padding: 14px;
+      padding: 16px;
       border-radius: var(--radius-md);
-      background: var(--surface-raised);
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       margin-bottom: 16px;
     }
@@ -198,14 +198,14 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
     .bt-preset-chip {
       border: 1px solid var(--border);
       background: var(--surface);
-      color: var(--blue-900);
-      border-radius: 999px;
-      padding: 2px 7px;
+      color: var(--text-secondary);
+      border-radius: var(--radius-pill);
+      padding: 3px 9px;
       font-family: var(--font-sans);
       font-size: 0.7rem;
       font-weight: 600;
       cursor: pointer;
-      &:hover { border-color: var(--primary); color: var(--primary); background: var(--blue-50); }
+      &:hover { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
       &.active { border-color: var(--primary); background: var(--primary); color: #fff; }
     }
     .bt-sec-head {
@@ -216,7 +216,7 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
       flex-wrap: wrap;
       margin-bottom: 10px;
       font-size: 0.85rem;
-      color: var(--blue-950);
+      color: var(--text-primary);
     }
     .bt-sel-btns { display: flex; align-items: center; gap: 4px; }
     .bt-check-grid {
@@ -247,16 +247,16 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
       }
       &.checked {
         border-color: var(--primary);
-        background: var(--blue-50);
+        background: var(--primary-soft);
       }
       &.is-na {
-        border-color: #FECACA;
-        background: #FEF2F2;
+        border-color: var(--danger-border);
+        background: var(--danger-bg);
       }
     }
     .bt-tile-body { min-width: 0; flex: 1; }
     .bt-tile-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
-    .bt-tile-code { font-size: 0.8rem; font-weight: 700; color: var(--blue-950); }
+    .bt-tile-code { font-size: 0.8rem; font-weight: 700; color: var(--text-primary); }
     .bt-st-dot-pill {
       padding: 1px 6px;
       border-radius: 999px;

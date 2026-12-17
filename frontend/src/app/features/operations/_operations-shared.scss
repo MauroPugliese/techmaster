@@ -70,7 +70,7 @@
   grid-template-columns: 1.25fr repeat(4, minmax(0, 1fr));
   gap: 14px;
 
-  @media (max-width: 1180px) {
+  @media (max-width: 1320px) {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 
@@ -844,6 +844,14 @@
 
   .mat-i { font-size: 15px; }
   &:hover { background: var(--primary-soft); }
+
+  &.ops-bay-clear-pill {
+    width: auto;
+    height: 28px;
+    padding: 0 11px;
+    gap: 4px;
+    border-radius: var(--radius-pill);
+  }
 }
 
 .ops-fleet-deck-head {

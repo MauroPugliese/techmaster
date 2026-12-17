@@ -323,8 +323,8 @@
       </div>
 
       <!-- Error State -->
-      <div *ngIf="loadError && !loading" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:14px;padding:12px 16px;border-radius:10px;background:#fef2f2;border:1px solid #fecaca;color:#991b1b">
-        <div style="display:flex;align-items:center;gap:8px">
+      <div *ngIf="loadError && !loading" class="sim-error-banner">
+        <div class="sim-error-banner-left">
           <span class="mat-i">error_outline</span>
           <span>Could not load Test Devices data. Please check your connection and try again.</span>
         </div>
