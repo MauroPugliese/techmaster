@@ -117,6 +117,7 @@
 
   <!-- ── Active Tab Content ──────────────────────────────────────────────── -->
   <app-warehouse-inventory
+    class="tab-panel-enter"
     *ngIf="activeTab === 'inventory'"
     [categories]="categories"
     [locations]="locations"
@@ -138,12 +139,14 @@
   </app-warehouse-inventory>
 
   <app-warehouse-movements
+    class="tab-panel-enter"
     *ngIf="activeTab === 'movements'"
     [refreshTick]="refreshTick"
     [externalSearch]="externalSearch">
   </app-warehouse-movements>
 
   <app-warehouse-reorder
+    class="tab-panel-enter"
     *ngIf="activeTab === 'reorder'"
     [refreshTick]="refreshTick"
     [externalSearch]="externalSearch"

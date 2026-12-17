@@ -129,7 +129,7 @@
     </div>
 
     <!-- TAB 1: Overview & Power Config -->
-    <div *ngIf="activeTab === 'overview'" class="sim-tab-grid">
+    <div *ngIf="activeTab === 'overview'" class="sim-tab-grid tab-panel-enter">
       <div class="card sim-panel">
         <div class="card-header">
           <h3>Operating Hours Breakdown ({{ powerScheduleBadgeLabel }})</h3>
@@ -260,7 +260,7 @@
     </div>
 
     <!-- TAB 2: Subsystems & Replaced Components (Non-original parts only + automatic hours) -->
-    <div *ngIf="activeTab === 'subsystems'" class="card sim-panel">
+    <div *ngIf="activeTab === 'subsystems'" class="card sim-panel tab-panel-enter">
       <div class="card-header sim-panel-head">
         <div>
           <h3>Replaced Components &amp; Subsystems Log</h3>

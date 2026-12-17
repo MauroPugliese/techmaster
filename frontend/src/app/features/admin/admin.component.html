@@ -30,6 +30,7 @@
   <!-- ── Active Admin Workspace ──────────────────────────────────────────── -->
   <section class="admin-main">
     <app-admin-overview
+      class="tab-panel-enter"
       *ngIf="activeTab === 'overview'"
       [systemInfo]="systemInfo"
       [loading]="overviewLoading"
@@ -39,10 +40,12 @@
     </app-admin-overview>
 
     <app-admin-audit-logs
+      class="tab-panel-enter"
       *ngIf="activeTab === 'audit-logs'">
     </app-admin-audit-logs>
 
     <app-admin-users
+      class="tab-panel-enter"
       *ngIf="activeTab === 'users'"
       [roles]="roles"
       [initialRoleFilterId]="usersInitialRoleFilterId"
@@ -51,12 +54,14 @@
     </app-admin-users>
 
     <app-admin-roles
+      class="tab-panel-enter"
       *ngIf="activeTab === 'roles'"
       (viewRoleUsers)="onOpenUsersByRoleId($event)"
       (configureSectionAccess)="onOpenRoleSectionAccess($event)">
     </app-admin-roles>
 
     <app-section-access-manager
+      class="tab-panel-enter"
       *ngIf="activeTab === 'section-access'"
       [roles]="roles"
       [initialTarget]="sectionAccessTarget"
@@ -65,6 +70,7 @@
     </app-section-access-manager>
 
     <app-admin-catalogs
+      class="tab-panel-enter"
       *ngIf="activeCatalogTab"
       [activeTab]="activeCatalogTab"
       [tabLabel]="activeTabLabel"
@@ -72,6 +78,7 @@
     </app-admin-catalogs>
 
     <app-admin-customization
+      class="tab-panel-enter"
       *ngIf="activeTab === 'customization'"
       [roles]="roles">
     </app-admin-customization>

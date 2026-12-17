@@ -80,7 +80,7 @@
   </div>
 
   <!-- ── VIEW 1 (DEFAULT): Calendar & Daily Agenda Grid Immediately Visible ─ -->
-  <div class="bottom-row" *ngIf="activeView === 'agenda'">
+  <div class="bottom-row tab-panel-enter" *ngIf="activeView === 'agenda'">
 
     <!-- Monthly Recurrence Calendar -->
     <div class="card">
@@ -214,7 +214,7 @@
   </div>
 
   <!-- ── VIEW 2: Recurring Schedules Catalog & Filters ───────────────────── -->
-  <ng-container *ngIf="activeView === 'series'">
+  <div class="tab-panel-enter" *ngIf="activeView === 'series'">
     <div class="mnt-toolbar-card">
       <div class="mnt-filter-row">
         <div class="mnt-search-wrap">
@@ -401,7 +401,7 @@
         </div>
       </div>
     </div>
-  </ng-container>
+  </div>
 </div>
 
 <!-- ── Create / Edit Planned Task Modal ────────────────────────────────────── -->

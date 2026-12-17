@@ -88,7 +88,7 @@
   </div>
 
   <!-- ── Tab 1: Executive Overview ───────────────────────────────────────── -->
-  <ng-container *ngIf="activeTab === 'overview'">
+  <div class="an-page tab-panel-enter" *ngIf="activeTab === 'overview'">
 
     <!-- 6 Horizontal KPIs with Period Deltas -->
     <div class="an-kpi-grid">
@@ -201,10 +201,11 @@
       [loading]="loading">
     </app-executive-overview-charts>
 
-  </ng-container>
+  </div>
 
   <!-- ── Tab 2: Operations Deep-Dive ─────────────────────────────────────── -->
   <app-operations-deep-dive
+    class="tab-panel-enter"
     *ngIf="activeTab === 'operations'"
     [period]="period"
     [stationKind]="stationKind"
@@ -213,6 +214,7 @@
 
   <!-- ── Tab 3: Maintenance & Assets ─────────────────────────────────────── -->
   <app-maintenance-analytics
+    class="tab-panel-enter"
     *ngIf="activeTab === 'maintenance'"
     [maintSummary]="overview?.maintSummary ?? emptyArr"
     [topAssets]="overview?.topAssets ?? emptyArr"
@@ -222,6 +224,7 @@
 
   <!-- ── Tab 4: Stock & Workforce ────────────────────────────────────────── -->
   <app-workforce-warehouse-analytics
+    class="tab-panel-enter"
     *ngIf="activeTab === 'workforce'"
     [stockFlow]="overview?.stockFlow ?? null"
     [stockByType]="overview?.stockByType ?? emptyArr"
@@ -232,6 +235,7 @@
 
   <!-- ── Tab 5: Reports Center ───────────────────────────────────────────── -->
   <app-reports-center
+    class="tab-panel-enter"
     *ngIf="activeTab === 'reports'"
     [dateLabel]="dateLabel"
     [overview]="overview"

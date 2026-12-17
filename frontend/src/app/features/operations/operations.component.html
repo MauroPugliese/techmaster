@@ -203,6 +203,7 @@
 
   <!-- ── VIEW 0: 24-Hour Test Devices Shift Schedule ───────────────────────── -->
   <app-sortie-bay-timeline
+    class="tab-panel-enter"
     *ngIf="viewMode === 'timeline'"
     [simulators]="deckSimulators"
     [operations]="[]"
@@ -220,7 +221,7 @@
   </app-sortie-bay-timeline>
 
   <!-- ── VIEW 1: Daily Shift Log Table ─────────────────────────────────────── -->
-  <div class="table-container ops-table-wrap" *ngIf="viewMode === 'log'">
+  <div class="table-container ops-table-wrap tab-panel-enter" *ngIf="viewMode === 'log'">
     <table class="data-table ops-table" *ngIf="filteredShiftLogBlocks.length > 0">
       <thead>
         <tr>

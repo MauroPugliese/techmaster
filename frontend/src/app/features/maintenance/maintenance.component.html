@@ -57,6 +57,7 @@
 
   <!-- ── Active Tab Panel ────────────────────────────────────────────────── -->
   <app-maintenance-work-orders
+    class="tab-panel-enter"
     *ngIf="activeTab === 'work-orders'"
     [simulators]="simulators"
     [assets]="assets"
@@ -77,6 +78,7 @@
   </app-maintenance-work-orders>
 
   <app-maintenance-assets
+    class="tab-panel-enter"
     *ngIf="activeTab === 'assets'"
     [assetCategories]="assetCategories"
     [refreshTick]="refreshTick"
@@ -87,6 +89,7 @@
   </app-maintenance-assets>
 
   <app-maintenance-qtg
+    class="tab-panel-enter"
     *ngIf="activeTab === 'qtg'"
     [simulators]="simulators"
     [preselectedSimulatorId]="externalSimulatorId"
