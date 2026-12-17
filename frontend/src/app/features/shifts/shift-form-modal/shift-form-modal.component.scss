@@ -134,9 +134,9 @@
   }
 
   &.negative {
-    background: #FEF3C7;
-    border-color: #FDE68A;
-    color: #B45309;
+    background: var(--warning-bg);
+    border-color: var(--warning-border);
+    color: var(--warning);
   }
 }
 
@@ -284,11 +284,11 @@
   gap: 8px;
   margin-top: 14px;
   padding: 10px 12px;
-  border-radius: var(--radius-sm);
-  background: #FFFBEB;
-  border: 1px solid #FDE68A;
+  border-radius: var(--radius-md);
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
   font-family: var(--font-sans);
-  color: #92400E;
+  color: var(--warning);
   font-size: 0.82rem;
   line-height: 1.45;
 

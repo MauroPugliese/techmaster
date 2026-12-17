@@ -55,7 +55,7 @@
   align-items: center;
   background: var(--surface-subtle);
   border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   padding: 2px;
   gap: 2px;
   flex-shrink: 0;
@@ -69,8 +69,8 @@
     font-weight: 800;
     min-width: 28px;
     height: 100%;
-    padding: 0 7px;
-    border-radius: 6px;
+    padding: 0 9px;
+    border-radius: var(--radius-pill);
     cursor: pointer;
     transition: var(--transition);
 
@@ -112,22 +112,22 @@
 .mnt-serial-tag {
   display: inline-flex;
   align-items: center;
-  padding: 1px 6px;
-  border-radius: 4px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
   font-family: var(--font-mono, monospace);
   font-size: 0.72rem;
   font-weight: 600;
-  background: #e2e8f0;
-  color: #1e293b;
+  background: var(--surface-alt);
+  color: var(--text-primary);
 
   &.is-broken {
-    background: #fee2e2;
-    color: #991b1b;
+    background: var(--danger-bg);
+    color: var(--danger);
   }
 
   &.is-new {
-    background: #dcfce7;
-    color: #166534;
+    background: var(--success-bg);
+    color: var(--success);
   }
 }
 

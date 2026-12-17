@@ -50,7 +50,7 @@ const PRESET_COLORS = [
       gap: 20px;
     }
     .st-form-card {
-      background: var(--surface-raised);
+      background: var(--surface-subtle);
       border: 1px solid var(--border);
       border-radius: var(--radius-md);
       padding: 16px;
@@ -66,7 +66,7 @@ const PRESET_COLORS = [
       font-family: var(--font-sans);
       font-size: 0.92rem;
       font-weight: 700;
-      color: var(--blue-950);
+      color: var(--text-primary);
     }
     .st-time-row {
       display: grid;
@@ -96,7 +96,7 @@ const PRESET_COLORS = [
       padding: 0;
     }
     .st-swatch.active {
-      outline: 2px solid var(--blue-950);
+      outline: 2px solid var(--text-primary);
       outline-offset: 2px;
     }
     .st-color-native {
@@ -148,7 +148,7 @@ const PRESET_COLORS = [
       font-family: var(--font-sans);
       font-weight: 600;
       font-size: 0.88rem;
-      color: var(--blue-950);
+      color: var(--text-primary);
     }
     .st-item-sub {
       font-family: var(--font-sans);

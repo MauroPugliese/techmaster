@@ -35,7 +35,7 @@
       </div>
     </div>
 
-    <button type="button" class="kpi-card mnt-kpi-card mnt-kpi-clickable" [class.active]="activeView === 'series'" style="--kpi-color:#1565C0" (click)="activeView = 'series'">
+    <button type="button" class="kpi-card mnt-kpi-card mnt-kpi-clickable" [class.active]="activeView === 'series'" style="--kpi-color:#2563EB" (click)="activeView = 'series'">
       <div class="kpi-icon-wrap">event_repeat</div>
       <div class="mnt-kpi-body">
         <div class="mnt-kpi-value">{{summary?.active_series ?? 0}}</div>
@@ -420,7 +420,7 @@
         <span>{{modalError}}</span>
       </div>
 
-      <div *ngIf="editingScope === 'occurrence'" class="mnt-warn-banner mb-4" style="background:var(--blue-50);border-color:var(--blue-200);border-left-color:var(--primary);color:var(--blue-900)">
+      <div *ngIf="editingScope === 'occurrence'" class="mnt-warn-banner mb-4" style="background:var(--primary-soft);border-color:var(--primary-border);border-left-color:var(--primary);color:var(--text-secondary)">
         <span>Editing occurrence on <strong>{{occurrenceMeta?.occurrenceDate}}</strong> only. The master series remains unchanged.</span>
       </div>
 

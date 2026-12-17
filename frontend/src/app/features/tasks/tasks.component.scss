@@ -220,7 +220,7 @@
 
 .kanban-board {
   display: flex; align-items: stretch; width: 100%; min-width: 100%; gap: 0;
-  min-height: 500px; height: calc(100vh - 305px);
+  min-height: 500px; height: calc(100vh - 325px);
 }
 
 .kanban-col {
@@ -286,7 +286,7 @@
   display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px;
 
   .tag {
-    border-radius: 4px; padding: 2px 6px; font-size: 0.62rem; font-weight: 700;
+    border-radius: var(--radius-pill); padding: 2px 8px; font-size: 0.62rem; font-weight: 700;
     letter-spacing: 0.04em; background: #f3f4f6; color: #6b7280;
     display: inline-flex; align-items: center; gap: 3px;
     .mat-i { font-size: 11px; }

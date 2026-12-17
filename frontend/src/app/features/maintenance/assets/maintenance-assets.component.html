@@ -72,7 +72,7 @@
         </td>
         <td>
           <div class="mnt-num text-sm"
-               [style.color]="warrantyTone(a) === 'expired' ? '#DC2626' : (warrantyTone(a) === 'soon' ? '#D97706' : 'var(--blue-900)')">
+               [style.color]="warrantyTone(a) === 'expired' ? '#DC2626' : (warrantyTone(a) === 'soon' ? '#D97706' : 'var(--text-primary)')">
             <ng-container *ngIf="a.warranty_expiry; else noWarranty">
               {{a.warranty_expiry | date:'MMM d, y'}}
               <span *ngIf="warrantyTone(a) === 'expired'"> (Expired)</span>

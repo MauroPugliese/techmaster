@@ -97,8 +97,8 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 2px 7px;
-  border-radius: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
   font-size: 0.72rem;
   font-weight: 700;
   text-decoration: none;
@@ -118,12 +118,13 @@
   }
 
   &.is-maint {
-    background: #FEF3C7;
-    color: #92400E;
-    border: 1px solid #FCD34D;
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--warning-border);
 
     &:hover {
-      background: #FDE68A;
+      background: var(--warning-bg);
+      filter: brightness(0.96);
     }
   }
 }
@@ -144,7 +145,7 @@
   align-items: center;
   background: var(--surface-subtle);
   border: 1.5px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   padding: 2px;
   gap: 2px;
   flex-shrink: 0;
@@ -158,8 +159,8 @@
     font-weight: 800;
     min-width: 28px;
     height: 100%;
-    padding: 0 7px;
-    border-radius: 6px;
+    padding: 0 9px;
+    border-radius: var(--radius-pill);
     cursor: pointer;
     transition: var(--transition);
 
