@@ -34,10 +34,11 @@ export function applySmartChartDefaults(chartClass: typeof Chart): void {
   chartClass.defaults.font.size = 11.5;
   chartClass.defaults.color = SMART_CHART_TEXT_COLOR;
 
-  chartClass.defaults.animation = {
-    duration: 420,
-    easing: 'easeOutQuart'
-  };
+  const animDefaults = chartClass.defaults.animation;
+  if (animDefaults && typeof animDefaults === 'object') {
+    animDefaults.duration = 420;
+    animDefaults.easing = 'easeOutQuart';
+  }
 
   const tooltipDefaults = chartClass.defaults.plugins?.tooltip;
   if (tooltipDefaults) {
@@ -335,12 +336,14 @@ export const smartBarTrackPlugin: Plugin = {
  * Highlights a doughnut slice and triggers its tooltip when hovering a legend row.
  */
 export function highlightDoughnutSlice(chart: Chart | null, index: number | null): void {
-  if (!chart) return;
+  if (!chart || !chart.canvas) return;
   const dataset = chart.data?.datasets?.[0];
   const len = dataset?.data?.length || 0;
   if (index === null || index < 0 || index >= len) {
     chart.setActiveElements([]);
-    chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+    if (chart.chartArea) {
+      chart.tooltip?.setActiveElements([], { x: 0, y: 0 });
+    }
     chart.update('none');
     return;
   }
@@ -349,6 +352,8 @@ export function highlightDoughnutSlice(chart: Chart | null, index: number | null
   const el = meta?.data?.[index] as any;
   const pos = el?.getCenterPoint ? el.getCenterPoint() : { x: 0, y: 0 };
   chart.setActiveElements([{ datasetIndex: 0, index }]);
-  chart.tooltip?.setActiveElements([{ datasetIndex: 0, index }], pos);
+  if (chart.chartArea) {
+    chart.tooltip?.setActiveElements([{ datasetIndex: 0, index }], pos);
+  }
   chart.update('none');
 }
