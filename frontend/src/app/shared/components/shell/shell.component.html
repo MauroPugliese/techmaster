@@ -180,7 +180,8 @@
   <!-- ── Main Area ────────────────────────────────────────────────────────── -->
   <div class="main-area" [class.sidebar-collapsed]="sidebarCollapsed">
 
-    <header class="app-header" [class.sidebar-collapsed]="sidebarCollapsed">
+    <header class="app-header" [class.sidebar-collapsed]="sidebarCollapsed" [class.is-scrolled]="isPageScrolled">
+      <div class="route-progress-bar" *ngIf="routeLoading" aria-hidden="true"></div>
 
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="toggleSidebar()" aria-label="Toggle sidebar">
         <span class="btn-icon" aria-hidden="true">menu</span>
@@ -290,8 +291,10 @@
 
     </header>
 
-    <main id="main-content" class="page-content" tabindex="-1">
-      <router-outlet></router-outlet>
+    <main #pageContent id="main-content" class="page-content" tabindex="-1" (scroll)="onPageScroll($event)">
+      <div class="route-stage" [@routeTransition]="routeAnimKey" [@.disabled]="reduceMotion">
+        <router-outlet></router-outlet>
+      </div>
     </main>
 
   </div>

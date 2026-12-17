@@ -3,17 +3,26 @@
 // =============================================================================
 import {
   Component,
+  ElementRef,
   OnInit,
   OnDestroy,
   HostListener,
   ChangeDetectionStrategy,
-  ChangeDetectorRef
+  ChangeDetectorRef,
+  ViewChild
 } from '@angular/core';
-import { Router, RouterModule, NavigationEnd } from '@angular/router';
+import {
+  Router,
+  RouterModule,
+  NavigationCancel,
+  NavigationEnd,
+  NavigationError,
+  NavigationStart
+} from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Subject, interval } from 'rxjs';
-import { takeUntil, filter, debounceTime } from 'rxjs/operators';
+import { takeUntil, debounceTime } from 'rxjs/operators';
 import { AuthService, ApiService, DateFilterService, SocketService, SectionAccessService, NavSectionAccess, ToastService } from '../../../core/services/services';
 import { User, Notification, ApiResponse } from '../../../core/models/interfaces';
 import { ToastComponent } from '../toast/toast.component';
@@ -21,6 +30,7 @@ import { ConfirmComponent } from '../confirm/confirm.component';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { hasBlockingTopOverlay } from '../../utils/overlay-stack.util';
+import { routeTransitionAnimation, reducedMotionEnabled } from '../../animations/smart-animations';
 
 interface NavPage {
   path: string;
@@ -63,9 +73,12 @@ const PAGE_MAP: Record<string, NavPage> = {
   ],
   templateUrl: './shell.component.html',
   styleUrls: ['./shell.component.scss'],
+  animations: [routeTransitionAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ShellComponent implements OnInit, OnDestroy {
+  @ViewChild('pageContent') pageContentRef?: ElementRef<HTMLElement>;
+
   private destroy$ = new Subject<void>();
 
   sidebarCollapsed = false;
@@ -74,6 +87,11 @@ export class ShellComponent implements OnInit, OnDestroy {
   showNotifications = false;
   commandPaletteOpen = false;
   notifFilter: 'all' | 'unread' = 'all';
+
+  routeAnimKey = '';
+  routeLoading = false;
+  isPageScrolled = false;
+  readonly reduceMotion = reducedMotionEnabled();
 
   currentUser!: User;
   pageGroup = 'Overview';
@@ -122,6 +140,7 @@ export class ShellComponent implements OnInit, OnDestroy {
       this.sidebarCollapsed = false;
     }
 
+    this.routeAnimKey = this.cleanRouteKey(this.router.url);
     this.resolvePageFromUrl(this.router.url);
 
     this.sectionAccess.sections$.pipe(takeUntil(this.destroy$)).subscribe(sections => {
@@ -197,16 +216,34 @@ export class ShellComponent implements OnInit, OnDestroy {
     });
 
     this.router.events.pipe(
-      filter(e => e instanceof NavigationEnd),
       takeUntil(this.destroy$)
     ).subscribe((e: any) => {
-      this.resolvePageFromUrl(e.urlAfterRedirects || e.url || '');
-      this.mobileSidebarOpen = false;
-      this.showNotifications = false;
-      if (this.currentUser) {
-        this.loadNavBadges();
+      if (e instanceof NavigationStart) {
+        this.routeLoading = true;
+        this.cdr.markForCheck();
+        return;
       }
-      this.cdr.markForCheck();
+      if (e instanceof NavigationCancel || e instanceof NavigationError) {
+        this.routeLoading = false;
+        this.cdr.markForCheck();
+        return;
+      }
+      if (e instanceof NavigationEnd) {
+        this.routeLoading = false;
+        const rawUrl = e.urlAfterRedirects || e.url || '';
+        this.resolvePageFromUrl(rawUrl);
+        const nextKey = this.cleanRouteKey(rawUrl);
+        if (nextKey !== this.routeAnimKey) {
+          this.routeAnimKey = nextKey;
+          this.scrollPageToTop();
+        }
+        this.mobileSidebarOpen = false;
+        this.showNotifications = false;
+        if (this.currentUser) {
+          this.loadNavBadges();
+        }
+        this.cdr.markForCheck();
+      }
     });
 
     this.dateFilter.range$.pipe(takeUntil(this.destroy$)).subscribe(range => {
@@ -422,6 +459,26 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   trackByNotificationId(_: number, item: Notification): number {
     return item.id;
+  }
+
+  onPageScroll(event: Event): void {
+    const scrollTop = (event.target as HTMLElement | null)?.scrollTop ?? 0;
+    const scrolled = scrollTop > 12;
+    if (scrolled !== this.isPageScrolled) {
+      this.isPageScrolled = scrolled;
+      this.cdr.markForCheck();
+    }
+  }
+
+  private cleanRouteKey(rawUrl: string): string {
+    return (rawUrl || '/dashboard').split('?')[0].split('#')[0];
+  }
+
+  private scrollPageToTop(): void {
+    const el = this.pageContentRef?.nativeElement;
+    if (!el) return;
+    el.scrollTo({ top: 0, behavior: this.reduceMotion ? 'auto' : 'smooth' });
+    this.isPageScrolled = false;
   }
 
   private resolvePageFromUrl(rawUrl: string): void {
