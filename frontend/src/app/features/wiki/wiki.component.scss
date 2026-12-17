@@ -503,3 +503,8 @@
   .explorer-search { max-width: none; flex: 1 1 100%; }
   .tags-bar { flex-wrap: wrap; }
 }
+
+@media (max-width: 640px) {
+  .explorer-toolbar { padding: 12px; }
+  .pagination-bar { flex-wrap: wrap; gap: 10px; }
+}

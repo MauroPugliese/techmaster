@@ -19,14 +19,40 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
     <div class="auth-orb-bottom"></div>
   </div>
 
-  <div class="auth-card slide-up">
-    <div class="auth-header">
-      <div class="auth-brand-icon">
-        <span>dns</span>
+  <div class="auth-shell slide-up">
+    <aside class="auth-showcase" aria-hidden="true">
+      <div class="auth-showcase-badge">
+        <span class="mat-i">verified</span>
+        <span>SMaRT Operational Suite</span>
       </div>
-      <h1>Welcome back</h1>
-      <p>Sign in to SMaRT Platform</p>
-    </div>
+      <div class="auth-showcase-copy">
+        <h2>Operational Precision,<br>Unified.</h2>
+        <p>Monitor Test Devices readiness, shift scheduling, preventive maintenance, and spare inventory from one control room.</p>
+      </div>
+      <div class="auth-cap-list">
+        <div class="auth-cap-pill">
+          <span class="mat-i">flight_takeoff</span>
+          <span>Live Test Devices &amp; 24h Shift Timeline</span>
+        </div>
+        <div class="auth-cap-pill">
+          <span class="mat-i">build_circle</span>
+          <span>Preventive &amp; EASA/FAA QTG Tracking</span>
+        </div>
+        <div class="auth-cap-pill">
+          <span class="mat-i">insights</span>
+          <span>Executive Utilization &amp; Cost Analytics</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-brand-icon">
+          <span>dns</span>
+        </div>
+        <h1>Welcome back</h1>
+        <p>Sign in to SMaRT Platform</p>
+      </div>
 
     <div class="auth-forgot-notice" *ngIf="pendingNotice" style="margin-bottom:14px">
       <span class="mat-ic">info</span>
@@ -94,6 +120,7 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
       Don't have an account?
       <a routerLink="/auth/register">Create account</a>
     </p>
+    </div>
   </div>
 </div>
   `
@@ -173,14 +200,40 @@ export class LoginComponent {
     <div class="auth-orb-bottom"></div>
   </div>
 
-  <div class="auth-card auth-card-wide slide-up">
-    <div class="auth-header">
-      <div class="auth-brand-icon">
-        <span>person_add</span>
+  <div class="auth-shell auth-shell-wide slide-up">
+    <aside class="auth-showcase" aria-hidden="true">
+      <div class="auth-showcase-badge">
+        <span class="mat-i">shield</span>
+        <span>Team Access Request</span>
       </div>
-      <h1>Create your account</h1>
-      <p>Join the SMaRT Platform</p>
-    </div>
+      <div class="auth-showcase-copy">
+        <h2>Built for Engineering<br>&amp; Test Ops.</h2>
+        <p>Create your operator account to request workspace access and collaborate across shifts, tasks, and documentation.</p>
+      </div>
+      <div class="auth-cap-list">
+        <div class="auth-cap-pill">
+          <span class="mat-i">schedule</span>
+          <span>Synced Roster &amp; Shift Logs</span>
+        </div>
+        <div class="auth-cap-pill">
+          <span class="mat-i">inventory_2</span>
+          <span>StockTrace &amp; Spares Reorder</span>
+        </div>
+        <div class="auth-cap-pill">
+          <span class="mat-i">menu_book</span>
+          <span>Runbooks, LOTO &amp; Technical Wiki</span>
+        </div>
+      </div>
+    </aside>
+
+    <div class="auth-card auth-card-wide">
+      <div class="auth-header">
+        <div class="auth-brand-icon">
+          <span>person_add</span>
+        </div>
+        <h1>Create your account</h1>
+        <p>Join the SMaRT Platform</p>
+      </div>
 
     <form (ngSubmit)="register()" novalidate>
       <div class="form-row">
@@ -275,6 +328,7 @@ export class LoginComponent {
       Already have an account?
       <a routerLink="/auth/login">Sign in</a>
     </p>
+    </div>
   </div>
 </div>
   `
