@@ -244,6 +244,16 @@ pre     { padding: 16px; overflow-x: auto; }
   }
 }
 
+/* Force block layout on routed hosts and avoid double animation inside route-stage */
+.route-stage > :not(router-outlet) {
+  display: block;
+  width: 100%;
+}
+
+.route-stage > :not(router-outlet) > .fade-in {
+  animation: none;
+}
+
 /* ── Floating Dark-Navy Dock Sidebar ────────────────────────────────────────── */
 .sidebar {
   position: fixed;
@@ -1108,7 +1118,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   justify-content: center;
   z-index: 2000;
   padding: 20px;
-  animation: smartBackdropIn 0.22s var(--ease-out-expo);
+  animation: smartBackdropIn 0.24s var(--ease-out-expo);
 }
 
 .modal {
@@ -1126,7 +1136,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
   box-sizing: border-box;
   box-shadow: var(--shadow-xl);
-  animation: smartModalIn 0.28s var(--ease-out-expo);
+  animation: smartModalIn 0.32s var(--ease-out-expo);
 
   &::-webkit-scrollbar { width: 7px; }
   &::-webkit-scrollbar-track { background: transparent; }
@@ -1271,23 +1281,23 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 @keyframes slideUp         { from { transform: translateY(20px); opacity: 0; } to { transform: none; opacity: 1; } }
 @keyframes spin            { to   { transform: rotate(360deg); } }
 @keyframes smartBackdropIn { from { opacity: 0; } to { opacity: 1; } }
-@keyframes smartModalIn    { from { opacity: 0; transform: translateY(16px) scale(0.965); } to { opacity: 1; transform: none; } }
-@keyframes smartPageIn     { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
-@keyframes smartTabIn      { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
-@keyframes smartCardRise   { from { opacity: 0; transform: translateY(10px) scale(0.99); } to { opacity: 1; transform: none; } }
-@keyframes smartPopoverIn  { from { opacity: 0; transform: translateY(-8px) scale(0.97); } to { opacity: 1; transform: none; } }
+@keyframes smartModalIn    { from { opacity: 0; transform: translateY(24px) scale(0.94); } to { opacity: 1; transform: none; } }
+@keyframes smartPageIn     { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+@keyframes smartTabIn      { from { opacity: 0; transform: translateY(14px) scale(0.992); } to { opacity: 1; transform: none; } }
+@keyframes smartCardRise   { from { opacity: 0; transform: translateY(16px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes smartPopoverIn  { from { opacity: 0; transform: translateY(-10px) scale(0.95); } to { opacity: 1; transform: none; } }
 
-.fade-in         { animation: smartPageIn 0.34s var(--ease-out-expo); }
-.slide-up        { animation: smartModalIn 0.3s var(--ease-out-expo); }
+.fade-in         { animation: smartPageIn 0.36s var(--ease-out-expo); }
+.slide-up        { animation: smartModalIn 0.32s var(--ease-out-expo); }
 :where(.tab-panel-enter) { display: block; }
-.tab-panel-enter { animation: smartTabIn 0.28s var(--ease-out-expo); }
+.tab-panel-enter { animation: smartTabIn 0.32s var(--ease-out-expo); }
 
 .kpi-grid > .kpi-card,
 .an-kpi-grid > .kpi-card,
 .dash-kpi-grid > .kpi-card,
 .admin-kpi-grid > .kpi-card,
 .ops-kpi-grid > .kpi-card {
-  animation: smartCardRise 0.34s var(--ease-out-expo) backwards;
+  animation: smartCardRise 0.38s var(--ease-out-expo) backwards;
 }
 
 .kpi-grid > .kpi-card:nth-child(1),
@@ -1299,30 +1309,54 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 .an-kpi-grid > .kpi-card:nth-child(2),
 .dash-kpi-grid > .kpi-card:nth-child(2),
 .admin-kpi-grid > .kpi-card:nth-child(2),
-.ops-kpi-grid > .kpi-card:nth-child(2) { animation-delay: 28ms; }
+.ops-kpi-grid > .kpi-card:nth-child(2) { animation-delay: 38ms; }
 .kpi-grid > .kpi-card:nth-child(3),
 .an-kpi-grid > .kpi-card:nth-child(3),
 .dash-kpi-grid > .kpi-card:nth-child(3),
 .admin-kpi-grid > .kpi-card:nth-child(3),
-.ops-kpi-grid > .kpi-card:nth-child(3) { animation-delay: 56ms; }
+.ops-kpi-grid > .kpi-card:nth-child(3) { animation-delay: 76ms; }
 .kpi-grid > .kpi-card:nth-child(4),
 .an-kpi-grid > .kpi-card:nth-child(4),
 .dash-kpi-grid > .kpi-card:nth-child(4),
 .admin-kpi-grid > .kpi-card:nth-child(4),
-.ops-kpi-grid > .kpi-card:nth-child(4) { animation-delay: 84ms; }
+.ops-kpi-grid > .kpi-card:nth-child(4) { animation-delay: 114ms; }
 .kpi-grid > .kpi-card:nth-child(5),
 .an-kpi-grid > .kpi-card:nth-child(5),
 .dash-kpi-grid > .kpi-card:nth-child(5),
 .admin-kpi-grid > .kpi-card:nth-child(5),
-.ops-kpi-grid > .kpi-card:nth-child(5) { animation-delay: 112ms; }
+.ops-kpi-grid > .kpi-card:nth-child(5) { animation-delay: 152ms; }
 .kpi-grid > .kpi-card:nth-child(6),
 .an-kpi-grid > .kpi-card:nth-child(6),
 .dash-kpi-grid > .kpi-card:nth-child(6),
 .admin-kpi-grid > .kpi-card:nth-child(6),
-.ops-kpi-grid > .kpi-card:nth-child(6) { animation-delay: 140ms; }
+.ops-kpi-grid > .kpi-card:nth-child(6) { animation-delay: 190ms; }
 
 .chip:active { transform: scale(0.97); }
-.table-responsive { scroll-behavior: smooth; }
+.table-container,
+.table-responsive,
+.dash-radar-scroll,
+.shifts-grid-scroll,
+.sh-month-scroll,
+.an-table-wrap,
+.an-sim-table-wrap {
+  scroll-behavior: smooth;
+  scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.42) transparent;
+
+  &::-webkit-scrollbar { width: 7px; height: 7px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.42);
+    border-radius: 999px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+  &::-webkit-scrollbar-thumb:hover {
+    background: rgba(100, 116, 139, 0.65);
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+}
 
 /* ── Responsive ─────────────────────────────────────────────────────────────── */
 @media (max-width: 960px) {
