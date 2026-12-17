@@ -14,6 +14,7 @@ import {
 import {
   Router,
   RouterModule,
+  RouterOutlet,
   NavigationCancel,
   NavigationEnd,
   NavigationError,
@@ -31,6 +32,7 @@ import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.comp
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { hasBlockingTopOverlay } from '../../utils/overlay-stack.util';
 import { routeTransitionAnimation, reducedMotionEnabled } from '../../animations/smart-animations';
+import { SmoothScrollDirective } from '../../directives/smooth-scroll.directive';
 
 interface NavPage {
   path: string;
@@ -69,7 +71,8 @@ const PAGE_MAP: Record<string, NavPage> = {
     DateTimePickerComponent,
     ToastComponent,
     ConfirmComponent,
-    CommandPaletteComponent
+    CommandPaletteComponent,
+    SmoothScrollDirective
   ],
   templateUrl: './shell.component.html',
   styleUrls: ['./shell.component.scss'],
@@ -78,6 +81,7 @@ const PAGE_MAP: Record<string, NavPage> = {
 })
 export class ShellComponent implements OnInit, OnDestroy {
   @ViewChild('pageContent') pageContentRef?: ElementRef<HTMLElement>;
+  @ViewChild(SmoothScrollDirective) smoothScroll?: SmoothScrollDirective;
 
   private destroy$ = new Subject<void>();
 
@@ -461,6 +465,16 @@ export class ShellComponent implements OnInit, OnDestroy {
     return item.id;
   }
 
+  prepareRoute(outlet: RouterOutlet): string {
+    if (!outlet || !outlet.isActivated) return '';
+    const snap = outlet.activatedRoute.snapshot;
+    const data = snap.data || {};
+    const section = data['sectionKey'] || '';
+    const mode = data['pageMode'] || '';
+    const path = snap.routeConfig?.path ?? '';
+    return `${section}:${mode}:${path}` || this.routeAnimKey;
+  }
+
   onPageScroll(event: Event): void {
     const scrollTop = (event.target as HTMLElement | null)?.scrollTop ?? 0;
     const scrolled = scrollTop > 12;
@@ -475,9 +489,12 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   private scrollPageToTop(): void {
-    const el = this.pageContentRef?.nativeElement;
-    if (!el) return;
-    el.scrollTo({ top: 0, behavior: this.reduceMotion ? 'auto' : 'smooth' });
+    if (this.smoothScroll) {
+      this.smoothScroll.scrollToTop(!this.reduceMotion);
+    } else {
+      const el = this.pageContentRef?.nativeElement;
+      el?.scrollTo({ top: 0, behavior: this.reduceMotion ? 'auto' : 'smooth' });
+    }
     this.isPageScrolled = false;
   }
 

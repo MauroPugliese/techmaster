@@ -291,9 +291,9 @@
 
     </header>
 
-    <main #pageContent id="main-content" class="page-content" tabindex="-1" (scroll)="onPageScroll($event)">
-      <div class="route-stage" [@routeTransition]="routeAnimKey" [@.disabled]="reduceMotion">
-        <router-outlet></router-outlet>
+    <main #pageContent id="main-content" class="page-content" tabindex="-1" appSmoothScroll (scroll)="onPageScroll($event)">
+      <div class="route-stage" [@routeTransition]="prepareRoute(outlet)" [@.disabled]="reduceMotion">
+        <router-outlet #outlet="outlet"></router-outlet>
       </div>
     </main>
 
