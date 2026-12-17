@@ -476,8 +476,8 @@ pre     { padding: 16px; overflow-x: auto; }
 .app-header {
   position: fixed;
   top: var(--sidebar-gap);
-  right: 20px;
-  left: calc(var(--sidebar-width) + var(--sidebar-gap) + 20px);
+  right: 24px;
+  left: calc(var(--sidebar-width) + var(--sidebar-gap) + 24px);
   height: var(--header-height);
   border-radius: 20px;
   background: rgba(255, 255, 255, 0.84);
@@ -492,7 +492,7 @@ pre     { padding: 16px; overflow-x: auto; }
   z-index: 900;
   transition: left 0.3s ease;
 
-  &.sidebar-collapsed { left: calc(var(--sidebar-collapsed) + var(--sidebar-gap) + 20px); }
+  &.sidebar-collapsed { left: calc(var(--sidebar-collapsed) + var(--sidebar-gap) + 24px); }
 }
 
 .header-title {
@@ -830,6 +830,13 @@ select:focus-visible,
   padding: 0;
   border-radius: 50%;
   .btn-icon { font-size: 20px; }
+
+  &.btn-sm {
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    .btn-icon { font-size: 17px; }
+  }
 }
 
 /* ── Forms ──────────────────────────────────────────────────────────────────── */
@@ -1047,6 +1054,11 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 .badge-medium       { background: var(--warning-bg);  color: var(--warning);  border-color: var(--warning-border); }
 .badge-high         { background: var(--danger-bg);   color: var(--danger);   border-color: var(--danger-border); }
 .badge-critical     { background: var(--critical-bg); color: var(--critical); border-color: var(--critical-border); }
+.badge-info         { background: var(--info-bg);     color: var(--info);     border-color: var(--info-border); }
+.badge-success      { background: var(--success-bg);  color: var(--success);  border-color: var(--success-border); }
+.badge-warning      { background: var(--warning-bg);  color: var(--warning);  border-color: var(--warning-border); }
+.badge-danger       { background: var(--danger-bg);   color: var(--danger);   border-color: var(--danger-border); }
+.badge-neutral      { background: var(--surface-alt); color: var(--text-secondary); border-color: var(--border); }
 
 /* ── Modals ─────────────────────────────────────────────────────────────────── */
 .modal-overlay {
@@ -1081,14 +1093,14 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 20px 24px 16px;
+  padding: 22px 26px 18px;
   border-bottom: 1px solid var(--border);
 
   h3 { font-size: var(--text-lg); color: var(--text-primary); }
 }
 
-.modal-body   { padding: 20px 24px; min-width: 0; overflow-x: hidden; }
-.modal-footer { padding: 14px 24px 20px; border-top: 1px solid var(--border-subtle); display: flex; gap: 10px; justify-content: flex-end; }
+.modal-body   { padding: 22px 26px; min-width: 0; overflow-x: hidden; }
+.modal-footer { padding: 16px 26px 22px; background: var(--surface-subtle); border-top: 1px solid var(--border-subtle); display: flex; gap: 10px; justify-content: flex-end; }
 
 /* ── Search Bar ─────────────────────────────────────────────────────────────── */
 .search-bar {
@@ -1189,17 +1201,17 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     font-family: 'Material Icons Round';
     font-style: normal;
     font-size: 64px;
-    color: var(--blue-300);
+    color: var(--primary-border);
   }
 
-  h3 { color: var(--blue-900); font-size: 1.1rem; }
+  h3 { color: var(--text-primary); font-size: 1.1rem; }
   p  { color: var(--text-subtle); font-size: 0.875rem; max-width: 300px; }
 }
 
 /* ── Loader ─────────────────────────────────────────────────────────────────── */
 .spinner {
   width: 32px; height: 32px;
-  border: 3px solid var(--blue-100);
+  border: 3px solid var(--primary-soft);
   border-top-color: var(--primary);
   border-radius: 50%;
   animation: spin 0.7s linear infinite;
