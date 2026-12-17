@@ -1,6 +1,6 @@
 <div class="dash-grid-2">
 
-  <!-- ── Activity Velocity Line Chart ─────────────────────────────────────── -->
+  <!-- ── Activity Velocity Area Chart ─────────────────────────────────────── -->
   <div class="card dash-card">
     <div class="dash-card-head">
       <div>
@@ -27,15 +27,34 @@
       </div>
     </div>
 
+    <!-- Ramos-style Headline Summary & Proportional Share Strip -->
+    <div class="dash-velocity-summary">
+      <div class="dash-velocity-metric">
+        <span class="dash-velocity-num dash-num">{{totalVelocityEvents}}</span>
+        <span class="dash-velocity-lbl">total events</span>
+      </div>
+      <div class="dash-share-bar" *ngIf="totalVelocityEvents > 0" aria-hidden="true">
+        <div class="dash-share-seg"
+             *ngIf="visibleSeries.maintenance && (trends?.totals?.maintenance ?? 0) > 0"
+             [style.width.%]="maintSharePct"
+             style="background:#F59E0B"></div>
+        <div class="dash-share-seg"
+             *ngIf="visibleSeries.tasks && (trends?.totals?.tasks ?? 0) > 0"
+             [style.width.%]="tasksSharePct"
+             style="background:#7C3AED"></div>
+      </div>
+    </div>
+
     <!-- Interactive Series Toggle Pills -->
     <div class="dash-series-pills">
       <button type="button"
               class="dash-series-pill"
               [class.muted]="!visibleSeries.maintenance"
               (click)="toggleSeries('maintenance')">
-        <span class="dash-series-dot" style="background:#D97706"></span>
+        <span class="dash-series-dot" style="background:#F59E0B"></span>
         <span>Maintenance</span>
         <strong class="dash-num">{{trends?.totals?.maintenance ?? 0}}</strong>
+        <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{maintSharePct}}%</span>
       </button>
 
       <button type="button"
@@ -45,6 +64,7 @@
         <span class="dash-series-dot" style="background:#7C3AED"></span>
         <span>Tasks</span>
         <strong class="dash-num">{{trends?.totals?.tasks ?? 0}}</strong>
+        <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{tasksSharePct}}%</span>
       </button>
     </div>
 
@@ -78,23 +98,36 @@
     </div>
 
     <div class="dash-breakdown-body">
-      <div class="dash-doughnut-wrap">
-        <canvas #breakdownCanvas></canvas>
-        <div class="dash-doughnut-center">
-          <div class="dash-doughnut-num dash-num">{{breakdownTotal}}</div>
-          <div class="dash-doughnut-lbl">{{breakdownMode === 'tasks' ? 'Tasks' : 'Records'}}</div>
+      <div class="dash-donut-stage-dark">
+        <div class="dash-doughnut-wrap">
+          <canvas #breakdownCanvas></canvas>
+          <div class="dash-doughnut-center">
+            <div class="dash-doughnut-num dash-num">{{breakdownTotal}}</div>
+            <div class="dash-doughnut-lbl">{{breakdownMode === 'tasks' ? 'Tasks' : 'Records'}}</div>
+          </div>
         </div>
       </div>
 
       <div class="dash-breakdown-legend">
-        <div *ngFor="let item of legendItems" class="dash-legend-row">
-          <div class="dash-legend-left">
-            <span class="dash-series-dot" [style.background]="item.color"></span>
-            <span class="dash-legend-name">{{item.label}}</span>
+        <div *ngFor="let item of legendItems; let i = index"
+             class="dash-legend-row"
+             [class.is-active]="hoveredLegendIndex === i"
+             (mouseenter)="onLegendHover(i)"
+             (mouseleave)="onLegendHover(null)">
+          <div class="dash-legend-top">
+            <div class="dash-legend-left">
+              <span class="dash-series-dot" [style.background]="item.color"></span>
+              <span class="dash-legend-name">{{item.label}}</span>
+            </div>
+            <div class="dash-legend-right dash-num">
+              <strong>{{item.count}}</strong>
+              <span class="text-muted">({{item.pct}}%)</span>
+            </div>
           </div>
-          <div class="dash-legend-right dash-num">
-            <strong>{{item.count}}</strong>
-            <span class="text-muted">({{item.pct}}%)</span>
+          <div class="dash-legend-bar-track">
+            <div class="dash-legend-bar-fill"
+                 [style.width.%]="item.pct"
+                 [style.background]="item.color"></div>
           </div>
         </div>
       </div>

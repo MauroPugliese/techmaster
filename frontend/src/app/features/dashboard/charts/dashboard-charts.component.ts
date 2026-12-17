@@ -18,9 +18,14 @@ import { Chart, registerables } from 'chart.js';
 import { DashboardBreakdowns, DashboardTrendSeries } from '../../../core/models/interfaces';
 import {
   applySmartChartDefaults,
-  SMART_CHART_FONT_FAMILY,
-  SMART_CHART_GRID_COLOR,
-  SMART_CHART_TEXT_COLOR
+  buildCategoryXAxis,
+  buildSmartTooltip,
+  buildValueYAxis,
+  createVerticalAreaGradient,
+  highlightDoughnutSlice,
+  SMART_CHART_PALETTE,
+  smartCrosshairPlugin,
+  smartLinePointStyle
 } from '../../../shared/utils/chart-theme';
 
 Chart.register(...registerables);
@@ -60,6 +65,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
   breakdownMode: 'tasks' | 'status' = 'tasks';
   legendItems: BreakdownLegendItem[] = [];
   breakdownTotal = 0;
+  hoveredLegendIndex: number | null = null;
 
   private viewReady = false;
   private velocityChart: Chart | null = null;
@@ -109,11 +115,33 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
   setBreakdownMode(mode: 'tasks' | 'status'): void {
     if (this.breakdownMode === mode) return;
     this.breakdownMode = mode;
+    this.hoveredLegendIndex = null;
     this.renderBreakdownChart();
+  }
+
+  onLegendHover(index: number | null): void {
+    this.hoveredLegendIndex = index;
+    highlightDoughnutSlice(this.breakdownChart, this.breakdownTotal > 0 ? index : null);
   }
 
   get hasGlobalDateFilter(): boolean {
     return !!this.dateFilterLabel && this.dateFilterLabel !== 'All time';
+  }
+
+  get totalVelocityEvents(): number {
+    return (this.trends?.totals?.maintenance ?? 0) + (this.trends?.totals?.tasks ?? 0);
+  }
+
+  get maintSharePct(): number {
+    const total = this.totalVelocityEvents;
+    if (!total) return 50;
+    return Math.round(((this.trends?.totals?.maintenance ?? 0) / total) * 100);
+  }
+
+  get tasksSharePct(): number {
+    const total = this.totalVelocityEvents;
+    if (!total) return 50;
+    return Math.max(0, 100 - this.maintSharePct);
   }
 
   private initVelocityChart(): void {
@@ -123,40 +151,21 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     this.velocityChart = new Chart(ctx, {
       type: 'line',
       data: { labels: [], datasets: [] },
+      plugins: [smartCrosshairPlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
         interaction: { mode: 'index', intersect: false },
         plugins: {
           legend: { display: false },
-          tooltip: {
-            backgroundColor: '#0A1628',
-            padding: 10,
-            cornerRadius: 8
-          }
+          tooltip: buildSmartTooltip()
         },
         scales: {
-          x: {
-            grid: { display: false },
-            ticks: {
-              maxTicksLimit: 8,
-              color: SMART_CHART_TEXT_COLOR,
-              font: { family: SMART_CHART_FONT_FAMILY, size: 11 }
-            }
-          },
-          y: {
-            beginAtZero: true,
-            grid: { color: SMART_CHART_GRID_COLOR },
-            ticks: {
-              precision: 0,
-              color: SMART_CHART_TEXT_COLOR,
-              font: { family: SMART_CHART_FONT_FAMILY, size: 11 }
-            }
-          }
+          x: buildCategoryXAxis(8),
+          y: buildValueYAxis({ precision: 0 })
         },
         elements: {
-          line: { tension: 0.35, borderWidth: 2.25 },
-          point: { radius: 2.5, hoverRadius: 5, hitRadius: 10 }
+          line: { tension: 0.4, borderWidth: 2.5 }
         }
       }
     });
@@ -173,22 +182,26 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
         datasets: [{
           data: [],
           backgroundColor: [],
-          borderWidth: 2,
-          borderColor: '#FFFFFF',
-          hoverOffset: 5
+          borderWidth: 0,
+          borderRadius: 10,
+          spacing: 4,
+          hoverOffset: 7
         }]
       },
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        cutout: '72%',
+        cutout: '76%',
         plugins: {
           legend: { display: false },
-          tooltip: {
-            backgroundColor: '#0A1628',
-            padding: 10,
-            cornerRadius: 8
-          }
+          tooltip: buildSmartTooltip({
+            label: ctx => {
+              if (!this.breakdownTotal) return ' No records';
+              const val = Number(ctx.raw) || 0;
+              const pct = Math.round((val / this.breakdownTotal) * 100);
+              return ` ${ctx.label}: ${val} (${pct}%)`;
+            }
+          })
         }
       }
     });
@@ -204,26 +217,24 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     if (!this.velocityChart) return;
     const dates = this.trends?.dates || [];
     const labels = dates.map(d => this.formatShortDateLabel(d));
+    const showDots = dates.length <= 14;
 
     const seriesDefs: Array<{
       key: 'maintenance' | 'tasks';
       label: string;
       color: string;
-      fill: string;
       data: number[];
     }> = [
       {
         key: 'maintenance',
         label: 'Maintenance',
-        color: '#D97706',
-        fill: 'rgba(217, 119, 6, 0.08)',
+        color: SMART_CHART_PALETTE.amber,
         data: this.trends?.maintenance || []
       },
       {
         key: 'tasks',
         label: 'Tasks',
-        color: '#7C3AED',
-        fill: 'rgba(124, 58, 237, 0.08)',
+        color: SMART_CHART_PALETTE.violet,
         data: this.trends?.tasks || []
       }
     ];
@@ -235,14 +246,12 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
         label: s.label,
         data: s.data,
         borderColor: s.color,
-        backgroundColor: s.fill,
+        backgroundColor: createVerticalAreaGradient(s.color, 0.24, 0.0),
         fill: true,
-        pointRadius: dates.length > 35 ? 0 : 2.5,
-        pointHoverRadius: 5,
-        pointBackgroundColor: s.color
+        ...smartLinePointStyle(s.color, showDots)
       }));
 
-    this.velocityChart.update('none');
+    this.velocityChart.update();
   }
 
   private renderBreakdownChart(): void {
@@ -256,11 +265,11 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
         countsMap.set(String(b.label || 'ONCE'), Number(b.count) || 0);
       }
       const order = [
-        { key: 'DAILY', label: 'Daily', color: '#1565C0' },
-        { key: 'WEEKLY', label: 'Weekly', color: '#0288D1' },
-        { key: 'MONTHLY', label: 'Monthly', color: '#00B0FF' },
-        { key: 'YEARLY', label: 'Yearly', color: '#7C3AED' },
-        { key: 'ONCE', label: 'One-time', color: '#10B981' }
+        { key: 'DAILY', label: 'Daily', color: SMART_CHART_PALETTE.blue },
+        { key: 'WEEKLY', label: 'Weekly', color: SMART_CHART_PALETTE.sky },
+        { key: 'MONTHLY', label: 'Monthly', color: '#38BDF8' },
+        { key: 'YEARLY', label: 'Yearly', color: '#8B5CF6' },
+        { key: 'ONCE', label: 'One-time', color: SMART_CHART_PALETTE.emerald }
       ];
       rawItems = order.map(o => ({
         label: o.label,
@@ -276,22 +285,22 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
         {
           label: 'Scheduled',
           count: maintMap.get('SCHEDULED') || 0,
-          color: '#5C6BC0'
+          color: SMART_CHART_PALETTE.indigo
         },
         {
           label: 'In Progress',
           count: maintMap.get('IN_PROGRESS') || 0,
-          color: '#0288D1'
+          color: SMART_CHART_PALETTE.sky
         },
         {
           label: 'Failed / Deferred',
           count: (maintMap.get('FAILED') || 0) + (maintMap.get('DEFERRED') || 0),
-          color: '#DC2626'
+          color: SMART_CHART_PALETTE.rose
         },
         {
           label: 'Completed',
           count: maintMap.get('COMPLETED') || 0,
-          color: '#16A34A'
+          color: SMART_CHART_PALETTE.emerald
         }
       ];
     }
@@ -304,17 +313,19 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     }));
 
     const hasValues = total > 0;
+    const ds: any = this.breakdownChart.data.datasets[0];
     this.breakdownChart.data.labels = hasValues
       ? rawItems.map(i => i.label)
       : ['No data'];
-    this.breakdownChart.data.datasets[0].data = hasValues
-      ? rawItems.map(i => i.count)
-      : [1];
-    this.breakdownChart.data.datasets[0].backgroundColor = hasValues
+    ds.data = hasValues ? rawItems.map(i => i.count) : [1];
+    ds.backgroundColor = hasValues
       ? rawItems.map(i => i.color)
-      : ['#E2E8F0'];
+      : ['rgba(148, 163, 184, 0.22)'];
+    ds.spacing = hasValues ? 4 : 0;
+    ds.borderRadius = hasValues ? 10 : 0;
 
-    this.breakdownChart.update('none');
+    highlightDoughnutSlice(this.breakdownChart, null);
+    this.breakdownChart.update();
     this.cdr.markForCheck();
   }
 }
