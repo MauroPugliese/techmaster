@@ -8,7 +8,36 @@
           <h3>Inventory Movement Velocity</h3>
           <p>Continuous daily Stock IN vs Stock OUT units</p>
         </div>
-        <span class="an-badge-pill">Warehouse Flow</span>
+        <span class="an-net-pill an-num"
+              [class.is-pos]="stockNetFlow > 0"
+              [class.is-neg]="stockNetFlow < 0">
+          Net {{stockNetFlow > 0 ? '+' : ''}}{{stockNetFlow | number}}
+        </span>
+      </div>
+
+      <div class="an-share-bar" *ngIf="stockInTotal + stockOutTotal > 0" aria-hidden="true">
+        <div class="an-share-seg" *ngIf="visibleStock.in && stockInTotal > 0" [style.width.%]="stockInSharePct" style="background:#10B981"></div>
+        <div class="an-share-seg" *ngIf="visibleStock.out && stockOutTotal > 0" [style.width.%]="stockOutSharePct" style="background:#EF4444"></div>
+      </div>
+
+      <div class="an-series-pills">
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleStock.in"
+                (click)="toggleStockSeries('in')">
+          <span class="an-series-dot" style="background:#10B981"></span>
+          <span>Stock IN</span>
+          <strong class="an-num">{{stockInTotal | number}}</strong>
+        </button>
+
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleStock.out"
+                (click)="toggleStockSeries('out')">
+          <span class="an-series-dot" style="background:#EF4444"></span>
+          <span>Stock OUT</span>
+          <strong class="an-num">{{stockOutTotal | number}}</strong>
+        </button>
       </div>
 
       <div class="an-move-pills" *ngIf="stockByType.length > 0">
@@ -35,7 +64,27 @@
           <h3>Task Cadence Performance</h3>
           <p>Completed vs all open tasks (TODO, In Progress, Review, Overdue)</p>
         </div>
-        <span class="an-badge-pill">Task Velocity</span>
+        <span class="an-badge-pill an-num">{{overallTaskCompletionPct}}% done</span>
+      </div>
+
+      <div class="an-series-pills">
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleTasks.completed"
+                (click)="toggleTaskSeries('completed')">
+          <span class="an-series-dot" style="background:#10B981"></span>
+          <span>Completed</span>
+          <strong class="an-num">{{totalTasksCompleted}}</strong>
+        </button>
+
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleTasks.pending"
+                (click)="toggleTaskSeries('pending')">
+          <span class="an-series-dot" style="background:#F59E0B"></span>
+          <span>Open / Pending</span>
+          <strong class="an-num">{{totalTasksPending}}</strong>
+        </button>
       </div>
 
       <div class="an-move-pills" *ngIf="taskCadence.length > 0">
@@ -64,6 +113,18 @@
         <p>Daily workforce distribution by shift type and absence trend over full window</p>
       </div>
       <span class="an-badge-pill">Workforce</span>
+    </div>
+
+    <div class="an-series-pills" *ngIf="shiftPillItems.length > 0">
+      <button type="button"
+              *ngFor="let p of shiftPillItems"
+              class="an-series-pill"
+              [class.muted]="!p.visible"
+              (click)="toggleShiftSeries(p.key)">
+        <span class="an-series-dot" [style.background]="p.color"></span>
+        <span>{{p.label}}</span>
+        <strong class="an-num">{{p.total}}</strong>
+      </button>
     </div>
 
     <div class="an-canvas-wrap tall">

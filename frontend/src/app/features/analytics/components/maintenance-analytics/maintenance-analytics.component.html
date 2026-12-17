@@ -6,9 +6,29 @@
       <div class="an-card-head">
         <div>
           <h3>Spend &amp; Weighted Avg Downtime</h3>
-          <p>True record-weighted downtime &amp; cost by maintenance category</p>
+          <p>True record-weighted downtime overlay &amp; spend by maintenance category</p>
         </div>
-        <span class="an-badge-pill">Cost &amp; Downtime</span>
+        <span class="an-badge-pill">Combo View</span>
+      </div>
+
+      <div class="an-series-pills">
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleCostSeries.spend"
+                (click)="toggleCostSeries('spend')">
+          <span class="an-series-dot" style="background:#2563EB"></span>
+          <span>Total Spend</span>
+          <strong class="an-num">{{money(totalCost)}}</strong>
+        </button>
+
+        <button type="button"
+                class="an-series-pill"
+                [class.muted]="!visibleCostSeries.downtime"
+                (click)="toggleCostSeries('downtime')">
+          <span class="an-series-dot" style="background:#F59E0B"></span>
+          <span>Avg Downtime</span>
+          <strong class="an-num">{{downtimeLabel(overallAvgDowntimeHours)}}</strong>
+        </button>
       </div>
 
       <div class="an-canvas-wrap">
@@ -24,9 +44,9 @@
       <div class="an-card-head">
         <div>
           <h3>Top Costly Equipment &amp; Assets</h3>
-          <p>Assets generating the highest cumulative maintenance spend</p>
+          <p>Assets generating the highest cumulative maintenance spend (spotlighted peak)</p>
         </div>
-        <span class="an-badge-pill">Asset Load</span>
+        <span class="an-badge-pill an-num">{{topAssets.length}} Assets</span>
       </div>
 
       <div class="an-canvas-wrap">
@@ -96,7 +116,7 @@
                 <div class="progress-bar an-rate-bar">
                   <div class="progress-fill"
                        [style.width.%]="row.completion_rate"
-                       [style.background]="row.completion_rate >= 80 ? '#10B981' : (row.completion_rate >= 50 ? '#D97706' : '#DC2626')">
+                       [style.background]="row.completion_rate >= 80 ? 'linear-gradient(90deg, #10B981, #34D399)' : (row.completion_rate >= 50 ? 'linear-gradient(90deg, #F59E0B, #FBBF24)' : 'linear-gradient(90deg, #EF4444, #FB7185)')">
                   </div>
                 </div>
                 <span class="an-num an-rate-num">{{row.completion_rate | number:'1.0-0'}}%</span>

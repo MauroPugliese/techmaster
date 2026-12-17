@@ -13,7 +13,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { Chart, registerables } from 'chart.js';
+import { Chart, ChartDataset, registerables } from 'chart.js';
 import { UiCustomizationService, UiSectionPreferences } from '../../../../core/services/ui-customization.service';
 import { currencyChanges$, currencySymbol } from '../../../../shared/utils/currency.util';
 import {
@@ -25,9 +25,17 @@ import {
 } from '../../analytics-helpers';
 import {
   applySmartChartDefaults,
-  SMART_CHART_FONT_FAMILY,
-  SMART_CHART_GRID_COLOR,
-  SMART_CHART_TEXT_COLOR
+  buildCategoryXAxis,
+  buildHorizontalXAxis,
+  buildHorizontalYAxis,
+  buildSmartTooltip,
+  buildValueYAxis,
+  createSpotlightHorizontalGradient,
+  createVerticalBarGradient,
+  SMART_CHART_PALETTE,
+  smartBarTrackPlugin,
+  smartCrosshairPlugin,
+  smartLinePointStyle
 } from '../../../../shared/utils/chart-theme';
 
 Chart.register(...registerables);
@@ -54,6 +62,11 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
 
   sortBy: MaintSortCol = 'total_cost';
   sortDir: 'ASC' | 'DESC' = 'DESC';
+
+  visibleCostSeries = {
+    spend: true,
+    downtime: true
+  };
 
   private readonly destroy$ = new Subject<void>();
   private viewReady = false;
@@ -88,6 +101,13 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     this.destroy$.complete();
     this.costChart?.destroy();
     this.assetsChart?.destroy();
+  }
+
+  toggleCostSeries(key: 'spend' | 'downtime'): void {
+    const activeCount = Object.values(this.visibleCostSeries).filter(Boolean).length;
+    if (this.visibleCostSeries[key] && activeCount === 1) return;
+    this.visibleCostSeries = { ...this.visibleCostSeries, [key]: !this.visibleCostSeries[key] };
+    this.renderCharts();
   }
 
   private rebuildChartsForCurrency(): void {
@@ -174,44 +194,36 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
   }
 
   private initCharts(): void {
-    const tickFont = { family: SMART_CHART_FONT_FAMILY, size: 11 };
-
     const cCtx = this.costDowntimeCanvas?.nativeElement?.getContext('2d');
     if (cCtx) {
       this.costChart = new Chart(cCtx, {
         type: 'bar',
         data: { labels: [], datasets: [] },
+        plugins: [smartCrosshairPlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
+          interaction: { mode: 'index', intersect: false },
           plugins: {
-            legend: { position: 'top', labels: { usePointStyle: true, padding: 12, font: tickFont } },
-            tooltip: {
-              backgroundColor: '#0A1628',
-              padding: 10,
-              cornerRadius: 8,
-              callbacks: {
-                label: ctx => {
-                  if (ctx.datasetIndex === 0) return ` Spend: ${formatCurrency(Number(ctx.raw))}`;
-                  return ` Weighted Avg Downtime: ${formatDowntimeHours(Number(ctx.raw))}`;
-                }
+            legend: { display: false },
+            tooltip: buildSmartTooltip({
+              label: ctx => {
+                if (ctx.dataset.yAxisID === 'y') return ` Spend: ${formatCurrency(Number(ctx.raw))}`;
+                return ` Avg Downtime: ${formatDowntimeHours(Number(ctx.raw))}`;
               }
-            }
+            })
           },
           scales: {
-            x: { grid: { display: false }, ticks: { font: tickFont, color: SMART_CHART_TEXT_COLOR } },
-            y: {
-              beginAtZero: true,
+            x: buildCategoryXAxis(8),
+            y: buildValueYAxis({
               position: 'left',
-              grid: { color: SMART_CHART_GRID_COLOR },
-              ticks: { font: tickFont, callback: v => `${currencySymbol()}${v}` }
-            },
-            y1: {
-              beginAtZero: true,
+              tickCallback: v => `${currencySymbol()}${v}`
+            }),
+            y1: buildValueYAxis({
               position: 'right',
-              grid: { drawOnChartArea: false },
-              ticks: { font: tickFont, callback: v => formatDowntimeHours(Number(v)) }
-            }
+              drawGrid: false,
+              tickCallback: v => formatDowntimeHours(Number(v))
+            })
           }
         }
       });
@@ -222,32 +234,24 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
       this.assetsChart = new Chart(aCtx, {
         type: 'bar',
         data: { labels: [], datasets: [] },
+        plugins: [smartBarTrackPlugin],
         options: {
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
-            tooltip: {
-              backgroundColor: '#0A1628',
-              padding: 10,
-              cornerRadius: 8,
-              callbacks: {
-                label: ctx => {
-                  const asset = this.topAssets?.[ctx.dataIndex];
-                  if (!asset) return ` ${formatCurrency(Number(ctx.raw))}`;
-                  return ` ${formatCurrency(asset.total_cost)} · ${formatDowntimeHours(asset.total_downtime)} down (${asset.records_count} WO)`;
-                }
+            tooltip: buildSmartTooltip({
+              label: ctx => {
+                const asset = this.topAssets?.[ctx.dataIndex];
+                if (!asset) return ` ${formatCurrency(Number(ctx.raw))}`;
+                return ` ${formatCurrency(asset.total_cost)} · ${formatDowntimeHours(asset.total_downtime)} down (${asset.records_count} WO)`;
               }
-            }
+            })
           },
           scales: {
-            x: {
-              beginAtZero: true,
-              grid: { color: SMART_CHART_GRID_COLOR },
-              ticks: { font: tickFont, callback: v => `${currencySymbol()}${v}` }
-            },
-            y: { grid: { display: false }, ticks: { font: tickFont, color: SMART_CHART_TEXT_COLOR } }
+            x: buildHorizontalXAxis(v => `${currencySymbol()}${v}`),
+            y: buildHorizontalYAxis()
           }
         }
       });
@@ -257,28 +261,44 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
   private renderCharts(): void {
     const rows = this.maintSummary || [];
     if (this.costChart) {
-      this.costChart.data.labels = rows.map(r => formatEnumLabel(r.type));
-      this.costChart.data.datasets = [
-        {
+      const datasets: ChartDataset<any>[] = [];
+
+      if (this.visibleCostSeries.spend) {
+        datasets.push({
+          type: 'bar' as const,
           label: `Total Cost (${currencySymbol()})`,
           data: rows.map(r => r.total_cost),
-          backgroundColor: 'rgba(21, 101, 192, 0.72)',
-          borderColor: '#1565C0',
-          borderWidth: 1.5,
-          borderRadius: 6,
-          yAxisID: 'y'
-        },
-        {
+          backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.blue, SMART_CHART_PALETTE.blueLight),
+          borderWidth: 0,
+          borderRadius: 10,
+          borderSkipped: false,
+          maxBarThickness: 34,
+          yAxisID: 'y',
+          order: 1
+        });
+      }
+
+      if (this.visibleCostSeries.downtime) {
+        datasets.push({
+          type: 'line' as const,
           label: 'Weighted Avg Downtime',
           data: rows.map(r => r.avg_downtime),
-          backgroundColor: 'rgba(217, 119, 6, 0.78)',
-          borderColor: '#D97706',
-          borderWidth: 1.5,
-          borderRadius: 6,
-          yAxisID: 'y1'
-        }
-      ];
-      this.costChart.update('none');
+          borderColor: SMART_CHART_PALETTE.amber,
+          backgroundColor: SMART_CHART_PALETTE.amber,
+          borderWidth: 2.75,
+          tension: 0.35,
+          fill: false,
+          ...smartLinePointStyle(SMART_CHART_PALETTE.amber, true),
+          pointRadius: 4,
+          pointHoverRadius: 7,
+          yAxisID: 'y1',
+          order: 0
+        });
+      }
+
+      this.costChart.data.labels = rows.map(r => formatEnumLabel(r.type));
+      this.costChart.data.datasets = datasets;
+      this.costChart.update();
     }
 
     if (this.assetsChart) {
@@ -287,12 +307,19 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
       this.assetsChart.data.datasets = [{
         label: 'Maintenance Spend',
         data: assets.map(a => Number(a.total_cost) || 0),
-        backgroundColor: 'rgba(220, 38, 38, 0.72)',
-        borderColor: '#DC2626',
-        borderWidth: 1.5,
-        borderRadius: 6
+        backgroundColor: createSpotlightHorizontalGradient(
+          '#DC2626',
+          '#FB7185',
+          '#FCA5A5',
+          '#F87171'
+        ),
+        borderWidth: 0,
+        borderRadius: 999,
+        borderSkipped: false,
+        maxBarThickness: 22,
+        barPercentage: 0.72
       }];
-      this.assetsChart.update('none');
+      this.assetsChart.update();
     }
   }
 }
