@@ -7,6 +7,7 @@
   <!-- ── Command Header Bar ──────────────────────────────────────────────── -->
   <div class="dash-page-head">
     <div>
+      <span class="dash-eyebrow"><span class="dash-eyebrow-dot" aria-hidden="true"></span>Operational Telemetry</span>
       <h2>Operational Command Center</h2>
       <p class="dash-num">
         {{today | date:'EEEE, MMM d'}} · Scope: {{dateFilterLabel}}
@@ -81,15 +82,18 @@
     </div>
   </div>
 
-  <!-- ── BAND 1: 4 Core High-Signal KPI Cards (Miller's Law / 5-Second Rule) ─ -->
+  <!-- ── BAND 1: Asymmetric Outcrowd Bento KPI Grid ──────────────────────── -->
   <div class="dash-kpi-grid">
 
-    <a class="kpi-card dash-kpi-card dash-kpi-anchor"
+    <a class="kpi-card dash-kpi-card dash-kpi-anchor bento-tile"
        [routerLink]="totalTestDevices > 0 ? '/test-devices' : '/maintenance'"
        [queryParams]="totalTestDevices > 0 ? {} : { tab: 'assets' }"
        [style.--kpi-color]="simulatorReadinessStatus === 'CRITICAL' ? '#DC2626' : (simulatorReadinessStatus === 'ATTENTION' ? '#D97706' : '#10B981')"
        [title]="totalTestDevices > 0 ? 'Open Test Devices Registry' : 'Open Assets Registry'">
-      <div class="kpi-icon-wrap">{{totalTestDevices > 0 ? 'devices' : 'precision_manufacturing'}}</div>
+      <div class="dash-kpi-top-row">
+        <div class="kpi-icon-wrap">{{totalTestDevices > 0 ? 'devices' : 'precision_manufacturing'}}</div>
+        <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
+      </div>
       <div class="dash-kpi-body">
         <div class="dash-kpi-value">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>
         <div class="dash-kpi-title">{{totalTestDevices > 0 ? 'Test Devices Readiness' : 'Facility Readiness'}}</div>
@@ -102,13 +106,21 @@
           </ng-template>
         </div>
       </div>
+      <div class="dash-anchor-progress" aria-hidden="true">
+        <div class="dash-anchor-progress-fill"
+             [style.width.%]="overview ? simulatorReadinessPct : 0"
+             [style.background]="simulatorReadinessStatus === 'CRITICAL' ? '#EF4444' : (simulatorReadinessStatus === 'ATTENTION' ? '#F59E0B' : '#10B981')"></div>
+      </div>
     </a>
 
-    <a class="kpi-card dash-kpi-card"
+    <a class="kpi-card dash-kpi-card bento-tile"
        routerLink="/operations"
-       style="--kpi-color: #1565C0"
+       style="--kpi-color: #2563EB"
        title="Open 24h Test Shift Schedule">
-      <div class="kpi-icon-wrap">schedule</div>
+      <div class="dash-kpi-top-row">
+        <div class="kpi-icon-wrap">schedule</div>
+        <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
+      </div>
       <div class="dash-kpi-body">
         <div class="dash-kpi-value dash-num">{{overview ? (todayActualTestingHours + 'h') : '—'}}</div>
         <div class="dash-kpi-title">Testing Hours (Today)</div>
@@ -118,12 +130,15 @@
       </div>
     </a>
 
-    <a class="kpi-card dash-kpi-card"
+    <a class="kpi-card dash-kpi-card bento-tile"
        routerLink="/maintenance"
        [queryParams]="(kpis?.overdueMaint ?? 0) > 0 ? { status: 'OVERDUE' } : { status: 'SCHEDULED' }"
        style="--kpi-color: #D97706"
        title="Open Maintenance Work Orders">
-      <div class="kpi-icon-wrap">build_circle</div>
+      <div class="dash-kpi-top-row">
+        <div class="kpi-icon-wrap">build_circle</div>
+        <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
+      </div>
       <div class="dash-kpi-body">
         <div class="dash-kpi-value">{{kpis?.pendingMaint ?? '—'}}</div>
         <div class="dash-kpi-title">Open Maintenance</div>
@@ -138,12 +153,15 @@
       </div>
     </a>
 
-    <a class="kpi-card dash-kpi-card"
+    <a class="kpi-card dash-kpi-card bento-tile"
        routerLink="/warehouse"
        [queryParams]="{ tab: 'reorder' }"
        [style.--kpi-color]="(kpis?.lowStockCount ?? 0) > 0 ? '#DC2626' : '#059669'"
        title="Open Warehouse Reorder Planner">
-      <div class="kpi-icon-wrap">inventory_2</div>
+      <div class="dash-kpi-top-row">
+        <div class="kpi-icon-wrap">inventory_2</div>
+        <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
+      </div>
       <div class="dash-kpi-body">
         <div class="dash-kpi-value">{{kpis?.lowStockCount ?? '—'}}</div>
         <div class="dash-kpi-title">Below Reorder</div>
@@ -242,6 +260,11 @@
         <ng-template #idleDeviceTpl>
           <div class="dash-sim-sortie is-idle">Standby / Ready for testing</div>
         </ng-template>
+
+        <div class="dash-sim-bar-track" aria-hidden="true">
+          <div class="dash-sim-bar-fill"
+               [style.width.%]="(sim.telemetry?.todayScheduledHours ?? 0) > 0 ? ((sim.telemetry?.todayActualHours ?? 0) / (sim.telemetry?.todayScheduledHours ?? 1) * 100) : 0"></div>
+        </div>
 
         <div class="dash-sim-foot dash-num">
           <span>Actual {{sim.telemetry?.todayActualHours ?? 0}}h / Sched {{sim.telemetry?.todayScheduledHours ?? 0}}h</span>
