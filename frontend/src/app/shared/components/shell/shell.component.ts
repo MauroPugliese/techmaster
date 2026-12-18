@@ -385,6 +385,11 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  setDensity(compact: boolean): void {
+    if (this.compactMode === compact) return;
+    this.toggleDensity();
+  }
+
   private applyDensityClass(): void {
     if (typeof document !== 'undefined') {
       document.body.classList.toggle('density-compact', this.compactMode);

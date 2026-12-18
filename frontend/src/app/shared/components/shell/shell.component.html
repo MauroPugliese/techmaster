@@ -439,11 +439,26 @@
       <div class="shortcut-density-card">
         <div class="shortcut-density-info">
           <strong>Display Density</strong>
-          <span>{{ compactMode ? 'Compact — tighter tables & cards for dense operations' : 'Comfortable — balanced Outcrowd bento spacing' }}</span>
+          <span>{{ compactMode ? 'Tighter tables &amp; cards for dense operations' : 'Balanced spacing for everyday operations' }}</span>
         </div>
-        <button type="button" class="chip" [class.active]="compactMode" (click)="toggleDensity()">
-          {{ compactMode ? 'Compact' : 'Comfortable' }}
-        </button>
+        <div class="ux-segmented-tabs density-segmented" role="group" aria-label="Display density">
+          <button type="button"
+                  class="ux-seg-tab"
+                  [class.active]="!compactMode"
+                  [attr.aria-pressed]="!compactMode"
+                  (click)="setDensity(false)">
+            <span class="mat-i" aria-hidden="true">view_agenda</span>
+            Comfortable
+          </button>
+          <button type="button"
+                  class="ux-seg-tab"
+                  [class.active]="compactMode"
+                  [attr.aria-pressed]="compactMode"
+                  (click)="setDensity(true)">
+            <span class="mat-i" aria-hidden="true">view_headline</span>
+            Compact
+          </button>
+        </div>
       </div>
     </div>
     <div class="modal-footer">
