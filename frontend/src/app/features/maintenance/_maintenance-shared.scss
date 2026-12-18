@@ -601,6 +601,7 @@
 @media (max-width: 1024px) {
   .mnt-table-wrap {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
   }
 }
 
@@ -608,5 +609,26 @@
   .mnt-filter-select {
     min-width: 135px;
     flex: 1 1 135px;
+  }
+
+  .mnt-tab-bar {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .mnt-tab-btn {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .mnt-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 }

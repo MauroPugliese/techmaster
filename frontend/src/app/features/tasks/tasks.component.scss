@@ -68,6 +68,11 @@
   display: inline-flex; background: #E4E9F2; border: none;
   border-radius: var(--radius-pill); padding: 4px; gap: 3px;
   margin-left: auto; flex-shrink: 0;
+  max-width: 100%;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-overflow-scrolling: touch;
+  &::-webkit-scrollbar { display: none; }
 
   .view-btn {
     display: inline-flex; align-items: center; gap: 5px;
@@ -75,6 +80,7 @@
     font-family: var(--font-sans);
     padding: 6px 13px; border-radius: var(--radius-pill); font-size: 0.8rem; font-weight: 700;
     cursor: pointer; transition: background .15s, color .15s;
+    white-space: nowrap; flex-shrink: 0;
 
     .mat-i { font-size: 17px; }
     &:hover { background: rgba(255, 255, 255, 0.6); color: var(--text-primary); }
@@ -477,9 +483,45 @@
   line-height: 1; vertical-align: middle; user-select: none; display: inline-block;
 }
 
-@media (max-width: 1024px) { .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 900px)  { .kanban-board { height: auto; } .search-box { max-width: none; flex: 1 1 100%; } }
-@media (max-width: 560px)  { .stats-grid { grid-template-columns: 1fr; } }
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lane-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+@media (max-width: 900px)  {
+  .kanban-board { height: auto; }
+  .search-box { max-width: none; flex: 1 1 100%; }
+}
+@media (max-width: 768px) {
+  .kanban-scroll {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .kanban-col {
+    min-width: min(300px, 84vw);
+    scroll-snap-align: start;
+  }
+  .view-switcher {
+    margin-left: 0;
+    width: 100%;
+  }
+}
+@media (max-width: 640px)  {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .lane-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 400px)  { .stats-grid { grid-template-columns: 1fr; } }
+
+@media (hover: none) {
+  .task-actions,
+  .drag-handle {
+    opacity: 0.82;
+    pointer-events: auto;
+  }
+  .task-actions .ta-btn {
+    min-width: 34px;
+    min-height: 34px;
+  }
+}
 
 
 .tag.bay-tag {

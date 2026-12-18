@@ -194,3 +194,16 @@
   background: var(--planned-bg);
   color: var(--planned);
 }
+
+@media (max-width: 640px) {
+  .cal-day {
+    min-height: 44px;
+    padding: 4px 2px;
+    border-radius: 10px;
+  }
+
+  .event-item {
+    flex-wrap: wrap;
+    align-items: flex-start;
+  }
+}

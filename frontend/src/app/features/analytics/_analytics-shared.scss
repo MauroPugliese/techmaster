@@ -158,9 +158,10 @@
 
   @media (max-width: 720px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
-  @media (max-width: 480px) {
+  @media (max-width: 400px) {
     grid-template-columns: 1fr;
   }
 }
@@ -565,6 +566,14 @@
 
   &.tall {
     height: 300px;
+  }
+
+  @media (max-width: 640px) {
+    height: 220px;
+
+    &.tall {
+      height: 240px;
+    }
   }
 }
 

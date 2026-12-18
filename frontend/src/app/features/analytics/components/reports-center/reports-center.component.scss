@@ -263,3 +263,31 @@
   h4 { margin: 0; font-size: 0.95rem; font-weight: 700; color: var(--text-primary); }
   p { margin: 0; font-size: 0.8rem; }
 }
+
+@media (max-width: 640px) {
+  .an-scope-row {
+    flex-wrap: wrap;
+  }
+
+  .an-scope-dd {
+    flex: 1 1 180px;
+  }
+
+  .an-scope-year {
+    flex: 1 1 110px;
+    width: auto;
+  }
+
+  .an-search-wrap {
+    min-width: 0;
+    width: 100%;
+  }
+
+  .an-report-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .an-fmt-btn {
+    min-height: 40px;
+  }
+}

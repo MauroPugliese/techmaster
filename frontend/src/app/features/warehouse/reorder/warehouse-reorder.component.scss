@@ -32,3 +32,19 @@
   letter-spacing: 0.04em;
   color: var(--text-muted);
 }
+
+@media (max-width: 640px) {
+  .wh-reorder-summary {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  td .flex {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  td .btn-sm,
+  td button {
+    min-height: 36px;
+  }
+}

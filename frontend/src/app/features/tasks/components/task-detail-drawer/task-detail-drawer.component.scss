@@ -28,9 +28,17 @@
   animation: drawerSlideIn 0.34s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
 
   @media (max-width: 640px) {
-    width: 100vw;
+    width: 100%;
     height: 100vh;
+    height: 100dvh;
     border-radius: 0;
+    border: none;
+  }
+}
+
+@media (max-width: 640px) {
+  .drawer-backdrop {
+    padding: 0;
   }
 }
 
@@ -542,11 +550,17 @@
   .drawer-body {
     grid-template-columns: 1fr;
     overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
   .drawer-main {
     border-right: 0;
     border-bottom: 1px solid var(--border);
     overflow: visible;
+  }
+  .comments-stream {
+    flex: none;
+    overflow-y: visible;
+    max-height: none;
   }
   .form-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
