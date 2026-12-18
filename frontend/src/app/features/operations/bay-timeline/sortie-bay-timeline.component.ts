@@ -139,6 +139,20 @@ const KIND_ORDER: Record<SimulatorStationKind, number> = {
 const ROW_STEP_PX = 48;
 const TOP_PAD_PX = 7;
 
+interface TimelineLaneGroup {
+  kind: SimulatorStationKind;
+  label: string;
+  icon: string;
+  simulators: Simulator[];
+}
+
+const LANE_GROUP_META: Record<SimulatorStationKind, { label: string; icon: string }> = {
+  FFS_BAY: { label: 'FFS Bays', icon: 'flight_takeoff' },
+  TEST_PLACE: { label: 'Test Places', icon: 'flight_takeoff' },
+  IOS_CONSOLE: { label: 'IOS Consoles', icon: 'desktop_windows' },
+  PROC_DEVICE: { label: 'Proc. Devices', icon: 'memory' }
+};
+
 @Component({
   selector: 'app-sortie-bay-timeline',
   standalone: true,
@@ -170,6 +184,8 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   hours: number[] = Array.from({ length: 24 }, (_, i) => i);
 
   sortedSimulators: Simulator[] = [];
+  laneGroups: TimelineLaneGroup[] = [];
+  showGroupHeaders = false;
   barsBySimulator = new Map<number, PositionedSortie[]>();
   shiftBarsBySimulator = new Map<number, PositionedShiftBlock[]>();
   maintBarsBySimulator = new Map<number, PositionedMaintenanceBlock[]>();
@@ -181,6 +197,9 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   nowLinePct: number | null = null;
   nowPillPct: number | null = null;
   nowTimeLabel = '';
+  currentHour: number | null = null;
+  hoveredHour: number | null = null;
+  highlightedProgramKey: string | null = null;
   daySortieCount = 0;
   dayShiftInUseCount = 0;
   dayShiftReadyCount = 0;
@@ -253,7 +272,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   jumpToNow(): void {
     if (!this.tlScroll?.nativeElement || this.nowLinePct === null) return;
     const container = this.tlScroll.nativeElement;
-    const bayColPx = 212;
+    const bayColPx = 226;
     const trackWidth = Math.max(0, container.scrollWidth - bayColPx);
     const targetX = bayColPx + (this.nowLinePct / 100) * trackWidth - container.clientWidth / 2;
     container.scrollTo({ left: Math.max(0, targetX), behavior: 'smooth' });
@@ -308,6 +327,46 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
 
   hourLabel(h: number): string {
     return `${String(h).padStart(2, '0')}:00`;
+  }
+
+  hourShort(h: number): string {
+    return `${String(h).padStart(2, '0')}h`;
+  }
+
+  setHoveredHour(h: number | null): void {
+    if (this.hoveredHour === h) return;
+    this.hoveredHour = h;
+    this.cdr.markForCheck();
+  }
+
+  onTimelineScroll(): void {
+    this.hoveredHour = null;
+    this.clearHover();
+  }
+
+  toggleProgramHighlight(key: string): void {
+    this.highlightedProgramKey = this.highlightedProgramKey === key ? null : key;
+    this.cdr.markForCheck();
+  }
+
+  clearProgramHighlight(): void {
+    if (this.highlightedProgramKey === null) return;
+    this.highlightedProgramKey = null;
+    this.cdr.markForCheck();
+  }
+
+  isShiftBarDimmed(sb: PositionedShiftBlock): boolean {
+    return !!this.highlightedProgramKey && sb.programStyle?.key !== this.highlightedProgramKey;
+  }
+
+  isShiftBarHighlighted(sb: PositionedShiftBlock): boolean {
+    return !!this.highlightedProgramKey && sb.programStyle?.key === this.highlightedProgramKey;
+  }
+
+  utilToneClass(pct: number): string {
+    if (pct >= 90) return 'util-high';
+    if (pct >= 65) return 'util-med';
+    return 'util-low';
   }
 
   slotCellTitle(sim: Simulator, h: number): string {
@@ -533,10 +592,12 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
         this.nowLinePct = null;
         this.nowPillPct = null;
       }
+      this.currentHour = now.getHours();
       this.nowTimeLabel = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`;
     } else {
       this.nowLinePct = null;
       this.nowPillPct = null;
+      this.currentHour = null;
       this.nowTimeLabel = '';
     }
   }
@@ -589,9 +650,26 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
         return String(a.bay_code || a.code).localeCompare(String(b.bay_code || b.code));
       });
 
+    const groupMap = new Map<SimulatorStationKind, TimelineLaneGroup>();
+    for (const sim of this.sortedSimulators) {
+      const kind: SimulatorStationKind = sim.station_kind || 'TEST_PLACE';
+      let group = groupMap.get(kind);
+      if (!group) {
+        const meta = LANE_GROUP_META[kind] || { label: 'Test Devices', icon: 'devices' };
+        group = { kind, label: meta.label, icon: meta.icon, simulators: [] };
+        groupMap.set(kind, group);
+      }
+      group.simulators.push(sim);
+    }
+    this.laneGroups = Array.from(groupMap.values());
+    this.showGroupHeaders = this.laneGroups.length > 1;
+
     const visibleSimIds = new Set(this.sortedSimulators.map((s) => s.id));
     const simById = new Map(this.sortedSimulators.map((s) => [Number(s.id), s]));
     this.programLegend = buildTestProgramLegend((this.shiftBlocks || []).map((b) => b.test_program));
+    if (this.highlightedProgramKey && !this.programLegend.some(p => p.key === this.highlightedProgramKey)) {
+      this.highlightedProgramKey = null;
+    }
     this.updateNowMarker();
 
     type PackedWrapper = {
@@ -846,6 +924,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     return 'tone-planned';
   }
 
+  trackByGroupKind(_: number, g: TimelineLaneGroup): string { return g.kind; }
   trackBySimId(_: number, s: Simulator): number { return s.id; }
   trackByBarId(_: number, b: PositionedSortie): number { return b.op.id; }
   trackByShiftBlockId(_: number, b: PositionedShiftBlock): string { return b.block.id; }

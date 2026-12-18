@@ -3,16 +3,30 @@
   <!-- Header & Day Navigation -->
   <div class="tl-header">
     <div class="tl-title-group">
-      <div class="tl-badge-icon">view_timeline</div>
-      <div>
+      <div class="tl-badge-icon" aria-hidden="true">view_timeline</div>
+      <div class="tl-title-meta">
         <h3 class="tl-title">24-Hour Test Devices Shift Schedule</h3>
-        <p class="tl-sub tl-num">
-          {{ displayDateObj | date:'EEEE, MMM d, y' }}
-          · Actual {{ totalActualHours }}h / Scheduled {{ totalScheduledHours }}h ({{ totalUtilPct }}%)
-          <ng-container *ngIf="dayShiftInUseCount > 0"> · {{ dayShiftInUseCount }} active</ng-container>
-          <ng-container *ngIf="dayMaintCount > 0"> · {{ dayMaintCount }} maint.</ng-container>
-          · {{ sortedSimulators.length }} devices
-        </p>
+        <div class="tl-summary-strip tl-num">
+          <span class="tl-sum-pill tl-pill-date">
+            <span class="tl-date-dot" *ngIf="isTodaySelected" aria-hidden="true"></span>
+            {{ displayDateObj | date:'EEEE, MMM d, y' }}
+          </span>
+          <span class="tl-sum-pill tl-pill-util" [title]="'Fleet testing utilization: ' + totalUtilPct + '%'">
+            <span>Actual {{ totalActualHours }}h / {{ totalScheduledHours }}h ({{ totalUtilPct }}%)</span>
+            <span class="tl-mini-bar" aria-hidden="true">
+              <span class="tl-mini-fill" [style.width.%]="totalUtilPct"></span>
+            </span>
+          </span>
+          <span class="tl-sum-pill tl-pill-active" *ngIf="dayShiftInUseCount > 0">
+            {{ dayShiftInUseCount }} active
+          </span>
+          <span class="tl-sum-pill tl-pill-maint" *ngIf="dayMaintCount > 0">
+            {{ dayMaintCount }} maint.
+          </span>
+          <span class="tl-sum-pill tl-pill-devices">
+            {{ sortedSimulators.length }} devices
+          </span>
+        </div>
       </div>
     </div>
 
@@ -25,19 +39,20 @@
         <button type="button" class="tl-scale-btn" [class.active]="viewWindow === 'prime'" (click)="setViewWindow('prime')" title="Focus prime operating hours 06:00–22:00">
           06–22
         </button>
-        <button
-          *ngIf="isTodaySelected && nowLinePct !== null"
-          type="button"
-          class="tl-scale-btn tl-now-jump"
-          (click)="jumpToNow()"
-          title="Scroll directly to the current local time marker">
-          <span class="leg-now-dot"></span>NOW
-        </button>
       </div>
 
+      <button
+        *ngIf="isTodaySelected && nowLinePct !== null"
+        type="button"
+        class="tl-now-jump tl-num"
+        (click)="jumpToNow()"
+        title="Scroll directly to the current local time marker">
+        <span class="leg-now-dot"></span>NOW {{ nowTimeLabel }}
+      </button>
+
       <div class="tl-day-nav">
-        <button type="button" class="btn btn-ghost btn-sm" (click)="shiftDay(-1)" title="Previous Day">
-          <span class="btn-icon">chevron_left</span>
+        <button type="button" class="tl-day-arrow" (click)="shiftDay(-1)" title="Previous Day" aria-label="Previous Day">
+          <span class="mat-i" aria-hidden="true">chevron_left</span>
         </button>
         <app-datetime-picker
           class="tl-date-picker"
@@ -47,17 +62,17 @@
           [ngModel]="displayDateObj"
           (ngModelChange)="onDatePick($event)">
         </app-datetime-picker>
-        <button type="button" class="btn btn-secondary btn-sm" [class.active-today]="isTodaySelected" (click)="goToday()">
+        <button type="button" class="tl-today-btn" [class.active-today]="isTodaySelected" (click)="goToday()">
           Today
         </button>
-        <button type="button" class="btn btn-ghost btn-sm" (click)="shiftDay(1)" title="Next Day">
-          <span class="btn-icon">chevron_right</span>
+        <button type="button" class="tl-day-arrow" (click)="shiftDay(1)" title="Next Day" aria-label="Next Day">
+          <span class="mat-i" aria-hidden="true">chevron_right</span>
         </button>
       </div>
     </div>
   </div>
 
-  <!-- Compact Legend Strip + Right-Aligned Test Program Legend -->
+  <!-- Compact Legend Strip + Interactive Test Program Legend -->
   <div class="tl-legend-bar">
     <div class="tl-legend">
       <span class="leg-item"><span class="leg-dot live"></span>In Use (Testing)</span>
@@ -72,12 +87,28 @@
       </span>
     </div>
 
-    <div class="tl-program-legend" *ngIf="programLegend.length > 0" aria-label="Test Program color legend">
+    <div class="tl-program-legend" *ngIf="programLegend.length > 0" aria-label="Test Program color filter">
       <span class="leg-group-label">Test Program:</span>
-      <span class="leg-item" *ngFor="let prog of programLegend">
+      <button
+        type="button"
+        class="leg-prog-btn"
+        *ngFor="let prog of programLegend"
+        [class.active]="highlightedProgramKey === prog.key"
+        [class.dimmed]="highlightedProgramKey && highlightedProgramKey !== prog.key"
+        [attr.aria-pressed]="highlightedProgramKey === prog.key"
+        (click)="toggleProgramHighlight(prog.key)"
+        [title]="'Click to spotlight ' + prog.label + ' sessions'">
         <span class="leg-dot" [style.background]="prog.dot"></span>
         <span>{{ prog.label }}</span>
-      </span>
+      </button>
+      <button
+        *ngIf="highlightedProgramKey"
+        type="button"
+        class="leg-prog-clear"
+        (click)="clearProgramHighlight()"
+        title="Show all Test Programs">
+        Clear
+      </button>
     </div>
   </div>
 
@@ -87,14 +118,19 @@
   </div>
 
   <!-- Gantt Scroll Container -->
-  <div class="tl-scroll" #tlScroll *ngIf="sortedSimulators.length > 0" (scroll)="clearHover()">
+  <div class="tl-scroll" #tlScroll *ngIf="sortedSimulators.length > 0" (scroll)="onTimelineScroll()" (mouseleave)="setHoveredHour(null)">
     <div class="tl-canvas" [class.is-prime]="viewWindow === 'prime'">
 
       <!-- Hour Axis Row -->
       <div class="tl-axis-row">
         <div class="tl-bay-col tl-axis-corner">Test Device</div>
         <div class="tl-hours-track" [style.grid-template-columns]="'repeat(' + hours.length + ', minmax(46px, 1fr))'">
-          <div class="tl-hour-head tl-num" *ngFor="let h of hours">
+          <div
+            class="tl-hour-head tl-num"
+            *ngFor="let h of hours"
+            [class.is-major]="h % 6 === 0"
+            [class.is-current]="isTodaySelected && currentHour === h"
+            [class.is-hovered]="hoveredHour === h">
             {{ hourLabel(h) }}
           </div>
           <div
@@ -107,152 +143,178 @@
         </div>
       </div>
 
-      <!-- Test Device Lanes -->
-      <div class="tl-lane-row" *ngFor="let sim of sortedSimulators; trackBy: trackBySimId">
-        <div class="tl-bay-col tl-bay-cell" (click)="openSimulator.emit(sim.id)" title="Open Test Device Overview">
-          <div class="bay-top-line">
-            <span class="bay-tag tl-num">{{ sim.bay_code }}</span>
-            <span
-              class="bay-mode-pill"
-              [style.background]="kindBadge(sim).bg"
-              [style.color]="kindBadge(sim).color"
-              [style.border-color]="kindBadge(sim).border"
-              [title]="kindFullLabel(sim)">
-              {{ kindBadge(sim).label }}
-            </span>
-            <span
-              class="bay-st-pill"
-              [style.background]="laneStatusBadge(sim).bg"
-              [style.color]="laneStatusBadge(sim).color">
-              {{ laneStatusBadge(sim).label }}
-            </span>
+      <!-- Test Device Lanes Grouped by Class -->
+      <ng-container *ngFor="let grp of laneGroups; trackBy: trackByGroupKind">
+        <div class="tl-group-row" *ngIf="showGroupHeaders">
+          <div class="tl-bay-col tl-group-sticky">
+            <span class="mat-i tl-group-ico" aria-hidden="true">{{ grp.icon }}</span>
+            <span>{{ grp.label }}</span>
+            <span class="tl-group-count tl-num">{{ grp.simulators.length }}</span>
           </div>
-          <div class="bay-sim-code tl-num">{{ sim.code }}</div>
-          <div class="bay-util-row tl-num">
-            <div class="bay-util-bar">
-              <div
-                class="bay-util-fill is-shifts"
-                [style.width.%]="laneMeta(sim.id).utilPct">
-              </div>
+          <div class="tl-group-track"></div>
+        </div>
+
+        <div class="tl-lane-row" *ngFor="let sim of grp.simulators; trackBy: trackBySimId">
+          <div class="tl-bay-col tl-bay-cell" (click)="openSimulator.emit(sim.id)" title="Open Test Device Overview">
+            <div class="bay-top-line">
+              <span class="bay-tag tl-num">{{ sim.bay_code }}</span>
+              <span
+                class="bay-mode-pill"
+                [style.background]="kindBadge(sim).bg"
+                [style.color]="kindBadge(sim).color"
+                [style.border-color]="kindBadge(sim).border"
+                [title]="kindFullLabel(sim)">
+                {{ kindBadge(sim).label }}
+              </span>
+              <span
+                class="bay-st-pill"
+                [style.background]="laneStatusBadge(sim).bg"
+                [style.color]="laneStatusBadge(sim).color">
+                {{ laneStatusBadge(sim).label }}
+              </span>
             </div>
-            <span class="bay-util-txt">{{ laneMeta(sim.id).bookedHours }}h / {{ laneMeta(sim.id).availHours }}h</span>
-          </div>
-        </div>
-
-        <div class="tl-lane-track" [style.min-height.px]="laneMeta(sim.id).heightPx">
-          <!-- Off-Hours Operating Window Shading -->
-          <div
-            class="tl-off-window"
-            *ngFor="let band of laneMeta(sim.id).offBands"
-            [style.left.%]="band.leftPct"
-            [style.width.%]="band.widthPct">
-          </div>
-
-          <!-- Clickable Hour Cells -->
-          <div class="tl-cells-grid" [style.grid-template-columns]="'repeat(' + hours.length + ', minmax(46px, 1fr))'">
-            <ng-container *ngIf="canWrite; else readonlySlotCellsTpl">
-              <button
-                type="button"
-                class="tl-slot-cell"
-                *ngFor="let h of hours"
-                (click)="scheduleSlot.emit({ simulatorId: sim.id, simulator: sim, hour: h })"
-                [title]="slotCellTitle(sim, h)">
-                <span class="slot-plus">+</span>
-              </button>
-            </ng-container>
-            <ng-template #readonlySlotCellsTpl>
-              <div class="tl-slot-cell static-cell" *ngFor="let h of hours"></div>
-            </ng-template>
-          </div>
-
-          <!-- Current Time Marker -->
-          <div class="tl-now-line" *ngIf="nowLinePct !== null" [style.left.%]="nowLinePct">
-            <span class="now-dot"></span>
-          </div>
-
-          <!-- Daily Station Shift Usage Bars (Color-coded by Test Program + Width-Adaptive Tiers) -->
-          <button
-            type="button"
-            class="tl-shift-bar"
-            *ngFor="let sb of shiftBarsForSim(sim.id); trackBy: trackByShiftBlockId"
-            [ngClass]="[sb.toneClass, 'tier-' + sb.displayTier]"
-            [class.is-bg-ready]="sb.isBackground"
-            [class.has-program]="!!sb.programStyle"
-            [style.left.%]="sb.leftPct"
-            [style.width.%]="sb.widthPct"
-            [style.top.px]="sb.isBackground ? 5 : sb.topPx"
-            [style.bottom.px]="sb.isBackground ? 5 : null"
-            [style.height.px]="sb.isBackground ? null : 44"
-            [style.background]="sb.programStyle ? sb.programStyle.bg : null"
-            [style.border-color]="sb.programStyle ? sb.programStyle.border : null"
-            [style.color]="sb.programStyle ? sb.programStyle.color : null"
-            (mouseenter)="showShiftHover(sb, $event)"
-            (mouseleave)="clearHover()"
-            (click)="selectShiftBlock.emit(sb.block)">
-            <ng-container [ngSwitch]="sb.displayTier">
-              <ng-container *ngSwitchCase="'icon'">
-                <span class="bar-tier-ico">{{ sb.tierIcon }}</span>
-                <span class="bar-note-dot" *ngIf="sb.block.notes" [style.background]="sb.programStyle?.dot || 'currentColor'"></span>
-              </ng-container>
-
-              <ng-container *ngSwitchCase="'compact'">
-                <span class="bar-compact-tag tl-num">{{ sb.compactTag }}</span>
-                <span class="bar-compact-dur tl-num">{{ sb.durationLabel }}</span>
-              </ng-container>
-
-              <ng-container *ngSwitchCase="'medium'">
-                <div class="bar-top">
-                  <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.shortLabel }}</span>
-                  <span class="bar-code tl-num" *ngIf="!sb.programStyle">{{ sb.primaryLabel }}</span>
-                  <span class="bar-time tl-num">{{ sb.durationLabel }}</span>
+            <div class="bay-code-line">
+              <span class="bay-sim-code tl-num">{{ sim.code }}</span>
+              <span class="bay-open-ico" aria-hidden="true">arrow_outward</span>
+            </div>
+            <div class="bay-util-row tl-num" [title]="'Utilization: ' + laneMeta(sim.id).utilPct + '%'">
+              <div class="bay-util-bar">
+                <div
+                  class="bay-util-fill"
+                  [ngClass]="utilToneClass(laneMeta(sim.id).utilPct)"
+                  [style.width.%]="laneMeta(sim.id).utilPct">
                 </div>
-                <div class="bar-title">{{ sb.programStyle ? sb.primaryLabel : sb.secondaryLabel }}</div>
-              </ng-container>
-
-              <ng-container *ngSwitchDefault>
-                <div class="bar-top">
-                  <span class="bar-cont-tag" *ngIf="sb.continuedFromPrev">←</span>
-                  <span class="bar-code tl-num">{{ sb.primaryLabel }}</span>
-                  <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.label }}</span>
-                  <span class="bar-time tl-num">{{ sb.timeRangeLabel }}</span>
-                  <span class="bar-cont-tag" *ngIf="sb.continuesNextDay">+1d</span>
-                </div>
-                <div class="bar-title">{{ sb.secondaryLabel }}</div>
-              </ng-container>
-            </ng-container>
-          </button>
-
-          <!-- Scheduled & Planned Maintenance Windows -->
-          <button
-            type="button"
-            class="tl-maint-bar"
-            *ngFor="let mb of maintBarsForSim(sim.id); trackBy: trackByMaintBlockId"
-            [class.is-aog]="mb.block.severity === 'AOG'"
-            [class.tier-icon]="mb.displayTier === 'icon'"
-            [class.tier-compact]="mb.displayTier === 'compact'"
-            [style.left.%]="mb.leftPct"
-            [style.width.%]="mb.widthPct"
-            [style.top.px]="mb.topPx"
-            (mouseenter)="showMaintHover(mb, $event)"
-            (mouseleave)="clearHover()"
-            (click)="selectMaintenance.emit(mb.block)">
-            <ng-container *ngIf="mb.displayTier === 'icon'">
-              <span class="bar-tier-ico">build</span>
-            </ng-container>
-            <ng-container *ngIf="mb.displayTier === 'compact'">
-              <span class="bar-compact-tag tl-num">MNT</span>
-              <span class="bar-compact-dur tl-num">{{ mb.durationLabel }}</span>
-            </ng-container>
-            <ng-container *ngIf="mb.displayTier !== 'icon' && mb.displayTier !== 'compact'">
-              <div class="bar-top">
-                <span class="bar-code tl-num">MAINT</span>
-                <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
               </div>
-              <div class="bar-title">{{ mb.block.title }}</div>
-            </ng-container>
-          </button>
+              <span class="bay-util-txt">{{ laneMeta(sim.id).bookedHours }}h / {{ laneMeta(sim.id).availHours }}h</span>
+            </div>
+          </div>
+
+          <div class="tl-lane-track" [style.min-height.px]="laneMeta(sim.id).heightPx">
+            <!-- Off-Hours Operating Window Shading -->
+            <div
+              class="tl-off-window"
+              *ngFor="let band of laneMeta(sim.id).offBands"
+              [style.left.%]="band.leftPct"
+              [style.width.%]="band.widthPct">
+            </div>
+
+            <!-- Clickable Hour Cells -->
+            <div class="tl-cells-grid" [style.grid-template-columns]="'repeat(' + hours.length + ', minmax(46px, 1fr))'">
+              <ng-container *ngIf="canWrite; else readonlySlotCellsTpl">
+                <button
+                  type="button"
+                  class="tl-slot-cell"
+                  *ngFor="let h of hours"
+                  [class.is-major]="h % 6 === 0"
+                  [class.is-current-col]="isTodaySelected && currentHour === h"
+                  (mouseenter)="setHoveredHour(h)"
+                  (click)="scheduleSlot.emit({ simulatorId: sim.id, simulator: sim, hour: h })"
+                  [title]="slotCellTitle(sim, h)">
+                  <span class="slot-plus tl-num">+ {{ hourShort(h) }}</span>
+                </button>
+              </ng-container>
+              <ng-template #readonlySlotCellsTpl>
+                <div
+                  class="tl-slot-cell static-cell"
+                  *ngFor="let h of hours"
+                  [class.is-major]="h % 6 === 0"
+                  [class.is-current-col]="isTodaySelected && currentHour === h">
+                </div>
+              </ng-template>
+            </div>
+
+            <!-- Current Time Marker -->
+            <div class="tl-now-line" *ngIf="nowLinePct !== null" [style.left.%]="nowLinePct">
+              <span class="now-dot"></span>
+            </div>
+
+            <!-- Daily Station Shift Usage Bars (Color-coded by Test Program + Width-Adaptive Tiers) -->
+            <button
+              type="button"
+              class="tl-shift-bar"
+              *ngFor="let sb of shiftBarsForSim(sim.id); trackBy: trackByShiftBlockId"
+              [ngClass]="[sb.toneClass, 'tier-' + sb.displayTier]"
+              [class.is-bg-ready]="sb.isBackground"
+              [class.has-program]="!!sb.programStyle"
+              [class.is-dimmed]="isShiftBarDimmed(sb)"
+              [class.is-highlighted]="isShiftBarHighlighted(sb)"
+              [style.left.%]="sb.leftPct"
+              [style.width.%]="sb.widthPct"
+              [style.top.px]="sb.isBackground ? 5 : sb.topPx"
+              [style.bottom.px]="sb.isBackground ? 5 : null"
+              [style.height.px]="sb.isBackground ? null : 44"
+              [style.background]="sb.programStyle ? sb.programStyle.bg : null"
+              [style.border-color]="sb.programStyle ? sb.programStyle.border : null"
+              [style.color]="sb.programStyle ? sb.programStyle.color : null"
+              (mouseenter)="showShiftHover(sb, $event)"
+              (mouseleave)="clearHover()"
+              (click)="selectShiftBlock.emit(sb.block)">
+              <ng-container [ngSwitch]="sb.displayTier">
+                <ng-container *ngSwitchCase="'icon'">
+                  <span class="bar-tier-ico">{{ sb.tierIcon }}</span>
+                  <span class="bar-note-dot" *ngIf="sb.block.notes" [style.background]="sb.programStyle?.dot || 'currentColor'"></span>
+                </ng-container>
+
+                <ng-container *ngSwitchCase="'compact'">
+                  <span class="bar-compact-tag tl-num">{{ sb.compactTag }}</span>
+                  <span class="bar-compact-dur tl-num">{{ sb.durationLabel }}</span>
+                </ng-container>
+
+                <ng-container *ngSwitchCase="'medium'">
+                  <div class="bar-top">
+                    <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.shortLabel }}</span>
+                    <span class="bar-code tl-num" *ngIf="!sb.programStyle">{{ sb.primaryLabel }}</span>
+                    <span class="bar-time tl-num">{{ sb.durationLabel }}</span>
+                  </div>
+                  <div class="bar-title">{{ sb.programStyle ? sb.primaryLabel : sb.secondaryLabel }}</div>
+                </ng-container>
+
+                <ng-container *ngSwitchDefault>
+                  <div class="bar-top">
+                    <span class="bar-cont-tag" *ngIf="sb.continuedFromPrev">←</span>
+                    <span class="bar-code tl-num">{{ sb.primaryLabel }}</span>
+                    <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.label }}</span>
+                    <span class="bar-time tl-num">{{ sb.timeRangeLabel }}</span>
+                    <span class="bar-cont-tag" *ngIf="sb.continuesNextDay">+1d</span>
+                  </div>
+                  <div class="bar-title">{{ sb.secondaryLabel }}</div>
+                </ng-container>
+              </ng-container>
+            </button>
+
+            <!-- Scheduled & Planned Maintenance Windows -->
+            <button
+              type="button"
+              class="tl-maint-bar"
+              *ngFor="let mb of maintBarsForSim(sim.id); trackBy: trackByMaintBlockId"
+              [class.is-aog]="mb.block.severity === 'AOG'"
+              [class.is-dimmed]="!!highlightedProgramKey"
+              [class.tier-icon]="mb.displayTier === 'icon'"
+              [class.tier-compact]="mb.displayTier === 'compact'"
+              [style.left.%]="mb.leftPct"
+              [style.width.%]="mb.widthPct"
+              [style.top.px]="mb.topPx"
+              (mouseenter)="showMaintHover(mb, $event)"
+              (mouseleave)="clearHover()"
+              (click)="selectMaintenance.emit(mb.block)">
+              <ng-container *ngIf="mb.displayTier === 'icon'">
+                <span class="bar-tier-ico">build</span>
+              </ng-container>
+              <ng-container *ngIf="mb.displayTier === 'compact'">
+                <span class="bar-compact-tag tl-num">MNT</span>
+                <span class="bar-compact-dur tl-num">{{ mb.durationLabel }}</span>
+              </ng-container>
+              <ng-container *ngIf="mb.displayTier !== 'icon' && mb.displayTier !== 'compact'">
+                <div class="bar-top">
+                  <span class="bar-code tl-num">MAINT</span>
+                  <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
+                </div>
+                <div class="bar-title">{{ mb.block.title }}</div>
+              </ng-container>
+            </button>
+          </div>
         </div>
-      </div>
+      </ng-container>
 
     </div>
   </div>
@@ -326,5 +388,5 @@
     <div class="hp-notes-body">{{ hoverCard.notes }}</div>
   </div>
 
-  <div class="hp-foot">Click to open details / edit</div>
+  <div class="hp-foot">Click to inspect or edit entry</div>
 </div>
