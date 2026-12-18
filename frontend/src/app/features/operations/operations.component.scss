@@ -3,3 +3,9 @@
 :host {
   display: block;
 }
+
+@media (max-width: 768px) {
+  .ops-mobile-log-feed {
+    padding: 12px;
+  }
+}

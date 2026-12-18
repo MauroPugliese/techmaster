@@ -140,6 +140,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   employeeSummaries = new Map<number, EmployeeWeekSummary>();
   dayCoverages: DayCoverageSummary[] = [];
   kpis: ShiftWeekKpis = emptyShiftKpis();
+  mobileDayIndex = 0;
 
   // Child modal states
   detailShift: Shift | null = null;
@@ -649,7 +650,37 @@ export class ShiftsComponent implements OnInit, OnDestroy {
     this.kpis = computeWeekKpis(weekShiftsInScope, this.shiftTypes);
     this.employeeSummaries = computeEmployeeSummaries(this.filteredEmployees, activeDays, lookup, this.shiftTypes);
     this.dayCoverages = activeDays.map(day => computeDayCoverage(day, this.filteredEmployees, lookup, this.shiftTypes));
+    this.syncMobileDayIndex(activeDays);
     this.updateExportParams();
+  }
+
+  get mobileActiveDays(): Date[] {
+    return this.viewMode === 'month' ? this.monthDays : this.weekDays;
+  }
+
+  get mobileSelectedDay(): Date {
+    const days = this.mobileActiveDays;
+    if (!days.length) return new Date();
+    const idx = Math.min(Math.max(0, this.mobileDayIndex), days.length - 1);
+    return days[idx];
+  }
+
+  selectMobileDay(idx: number): void {
+    this.mobileDayIndex = idx;
+    this.cdr.markForCheck();
+  }
+
+  private syncMobileDayIndex(days: Date[]): void {
+    if (!days.length) {
+      this.mobileDayIndex = 0;
+      return;
+    }
+    const todayIdx = days.findIndex(d => this.isToday(d));
+    if (todayIdx >= 0 && this.mobileDayIndex === 0) {
+      this.mobileDayIndex = todayIdx;
+    } else if (this.mobileDayIndex >= days.length) {
+      this.mobileDayIndex = todayIdx >= 0 ? todayIdx : 0;
+    }
   }
 
   monthShiftTooltip(shift: Shift, info: ShiftEffectiveInfo): string {

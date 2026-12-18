@@ -118,7 +118,7 @@
   </div>
 
   <!-- Gantt Scroll Container -->
-  <div class="tl-scroll" #tlScroll *ngIf="sortedSimulators.length > 0" (scroll)="onTimelineScroll()" (mouseleave)="setHoveredHour(null)">
+  <div class="tl-scroll m-hide-mobile" #tlScroll *ngIf="sortedSimulators.length > 0" (scroll)="onTimelineScroll()" (mouseleave)="setHoveredHour(null)">
     <div class="tl-canvas" [class.is-prime]="viewWindow === 'prime'">
 
       <!-- Hour Axis Row -->
@@ -346,6 +346,104 @@
         </div>
       </ng-container>
 
+    </div>
+  </div>
+
+  <!-- Native Mobile Vertical 24h Bay Agenda (<= 768px) -->
+  <div class="mobile-agenda-view m-only" *ngIf="sortedSimulators.length > 0">
+    <div class="m-agenda-summary">
+      <div class="m-ag-stat">
+        <span class="m-meta-lbl">Actual / Sched</span>
+        <strong>{{ totalActualHours }}h / {{ totalScheduledHours }}h</strong>
+      </div>
+      <div class="m-ag-stat">
+        <span class="m-meta-lbl">Utilization</span>
+        <strong>{{ totalUtilPct }}%</strong>
+      </div>
+      <div class="m-ag-stat">
+        <span class="m-meta-lbl">Sessions / Maint</span>
+        <strong>{{ dayShiftInUseCount }} / {{ dayMaintCount }}</strong>
+      </div>
+      <span class="m-ag-now" *ngIf="isTodaySelected">
+        <span class="m-now-dot"></span> NOW {{ nowTimeLabel }}
+      </span>
+    </div>
+
+    <div class="m-agenda-group" *ngFor="let grp of laneGroups; trackBy: trackByGroupKind">
+      <div class="m-agenda-grp-head" *ngIf="showGroupHeaders">
+        <span class="mat-i">{{ grp.icon }}</span>
+        <span>{{ grp.label }}</span>
+        <span class="m-grp-cnt">{{ grp.simulators.length }}</span>
+      </div>
+
+      <div class="m-bay-card" *ngFor="let sim of grp.simulators; trackBy: trackBySimId">
+        <div class="m-bay-head">
+          <button type="button" class="m-bay-identity" (click)="openSimulator.emit(sim.id)">
+            <span class="bay-tag tl-num">{{ sim.bay_code || kindBadge(sim).label }}</span>
+            <span class="m-bay-name-col">
+              <strong>{{ sim.code }}</strong>
+              <span *ngIf="sim.name">{{ sim.name }}</span>
+            </span>
+          </button>
+          <div class="m-bay-head-right">
+            <span class="bay-st-pill"
+                  [style.background]="laneStatusBadge(sim).bg"
+                  [style.color]="laneStatusBadge(sim).color">
+              {{ laneStatusBadge(sim).label }}
+            </span>
+            <button *ngIf="canWrite"
+                    type="button"
+                    class="btn btn-primary btn-sm m-bay-log-btn"
+                    (click)="scheduleSlot.emit({ simulatorId: sim.id, simulator: sim, hour: currentHour ?? 8 })">
+              <span class="btn-icon">add</span> Log
+            </button>
+          </div>
+        </div>
+
+        <div class="m-bay-util">
+          <div class="m-bay-util-track">
+            <div class="m-bay-util-fill"
+                 [ngClass]="utilToneClass(laneMeta(sim.id).utilPct)"
+                 [style.width.%]="laneMeta(sim.id).utilPct"></div>
+          </div>
+          <span class="tl-num">{{ laneMeta(sim.id).bookedHours }}h / {{ laneMeta(sim.id).availHours }}h ({{ laneMeta(sim.id).utilPct }}%)</span>
+        </div>
+
+        <div class="m-bay-slots">
+          <ng-container *ngFor="let sb of shiftBarsForSim(sim.id); trackBy: trackByShiftBlockId">
+            <button *ngIf="!sb.isBackground"
+                    type="button"
+                    class="m-slot-pill"
+                    [ngClass]="[sb.toneClass, isShiftBarDimmed(sb) ? 'is-dimmed' : '', isShiftBarHighlighted(sb) ? 'is-highlighted' : '']"
+                    [style.border-left-color]="sb.programStyle?.dot || null"
+                    (click)="selectShiftBlock.emit(sb.block)">
+              <span class="m-slot-time tl-num">{{ sb.timeRangeLabel }}</span>
+              <span class="m-slot-main">
+                <strong>{{ sb.primaryLabel }}</strong>
+                <span class="m-slot-prog"
+                      *ngIf="sb.programStyle"
+                      [style.background]="sb.programStyle.bg"
+                      [style.color]="sb.programStyle.color">
+                  {{ sb.programStyle.shortLabel }}
+                </span>
+              </span>
+              <span class="m-slot-dur tl-num">{{ sb.durationLabel }}</span>
+            </button>
+          </ng-container>
+
+          <button *ngFor="let mb of maintBarsForSim(sim.id); trackBy: trackByMaintBlockId"
+                  type="button"
+                  class="m-slot-pill is-maint"
+                  (click)="selectMaintenance.emit(mb.block)">
+            <span class="m-slot-time tl-num">{{ mb.timeRangeLabel }}</span>
+            <span class="m-slot-main">
+              <strong>{{ mb.block.title }}</strong>
+              <span class="m-slot-prog is-maint-tag">{{ mb.block.severity }}</span>
+            </span>
+            <span class="m-slot-dur tl-num">{{ mb.durationLabel }}</span>
+          </button>
+        </div>
+      </div>
     </div>
   </div>
 

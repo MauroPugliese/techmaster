@@ -399,7 +399,7 @@
   </div>
 
   <!-- ══ UNIFIED POLISHED MULTI-STATION TABLE ══════════════════════════ -->
-  <section class="table-container daily-matrix-card" *ngIf="sheet && activeShift">
+  <section class="table-container daily-matrix-card m-hide-mobile" *ngIf="sheet && activeShift">
     <table class="data-table daily-matrix-table">
       <thead>
         <tr>
@@ -725,6 +725,138 @@
       <span class="slim-hint">
         Click a station for MNT Records · Click Start / End{{ showTestProgramColumn ? ' / Test Program' : '' }} headers for bulk entry
       </span>
+    </div>
+  </section>
+
+  <!-- ══ NATIVE MOBILE STATION CONTROL CARDS (<= 768px) ══════════════════ -->
+  <section class="mobile-ops-deck m-only-flex" *ngIf="sheet && activeShift">
+    <div *ngFor="let entry of visibleEntries; trackBy: trackByEntryId"
+         class="m-card has-accent m-ops-card"
+         [style.--m-accent]="statusMeta(entry.usage_status).dot">
+      <div class="m-card-top">
+        <button type="button" class="m-ops-station-btn" (click)="triggerWorkspace(entry, $event)">
+          <span class="station-code-pill sim-num">{{ entry.station?.code || ('ST-' + entry.simulator_id) }}</span>
+          <span class="m-ops-station-name">{{ entry.station?.name || ('Station #' + entry.simulator_id) }}</span>
+        </button>
+        <div class="m-ops-head-right">
+          <span class="hours-pill sim-num" [class.has-val]="(entry.duration_minutes || 0) > 0">
+            {{ fmtHoursCell(entry.duration_minutes) }}
+          </span>
+          <button type="button" class="btn btn-secondary btn-sm m-ops-mnt-btn" (click)="triggerMntModal(entry, $event)" title="MNT Records">
+            <span class="btn-icon">history</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Direct 3-way Touch Status Switcher -->
+      <div class="m-status-seg" role="group" aria-label="Station status">
+        <button *ngFor="let st of statusChoices"
+                type="button"
+                class="m-status-seg-btn"
+                [class.active]="entry.usage_status === st"
+                [disabled]="!canEditSheet || savingEntryIds.has(entry.id)"
+                [style.--st-dot]="statusMeta(st).dot"
+                [style.--st-bg]="statusMeta(st).bg"
+                [style.--st-color]="statusMeta(st).color"
+                [style.--st-border]="statusMeta(st).border"
+                (click)="setEntryStatus(entry, st)">
+          <span class="st-dot"></span>
+          <span>{{ statusMeta(st).label }}</span>
+        </button>
+      </div>
+
+      <!-- Start / End Times when IN_USE -->
+      <div class="m-ops-times" *ngIf="entry.usage_status === 'IN_USE'">
+        <div class="m-ops-time-col">
+          <span class="m-meta-lbl">Start</span>
+          <app-time-picker
+            [compact]="true"
+            [dimZero]="true"
+            [allowReset]="true"
+            [disabled]="!canEditSheet"
+            [ngModel]="entry.sim_testing_start"
+            (valueChange)="onEntryTimeChange(entry, 'start', $event)"
+            [ariaLabel]="'Start time for ' + (entry.station?.name || 'station')">
+          </app-time-picker>
+        </div>
+        <div class="m-ops-time-col">
+          <span class="m-meta-lbl">End</span>
+          <app-time-picker
+            [compact]="true"
+            [dimZero]="true"
+            [allowReset]="true"
+            [disabled]="!canEditSheet"
+            [ngModel]="entry.sim_testing_end"
+            (valueChange)="onEntryTimeChange(entry, 'end', $event)"
+            [ariaLabel]="'End time for ' + (entry.station?.name || 'station')">
+          </app-time-picker>
+        </div>
+      </div>
+
+      <!-- Test Program / Test Leader Dropdowns -->
+      <div class="m-ops-field" *ngIf="showTestProgramColumn">
+        <span class="m-meta-lbl">Test Program</span>
+        <app-dropdown
+          [disabled]="!canEditSheet"
+          [searchable]="true"
+          [creatable]="canEditSheet"
+          createLabel="Add Test Program"
+          createPlaceholder="Type program (e.g. Full, PMT, SMT)..."
+          searchPlaceholder="Search or add program..."
+          placeholder="None"
+          ariaLabel="Test Program"
+          [ngModel]="entry.test_program || null"
+          (ngModelChange)="onEntryTestProgramChange(entry, $event)"
+          (createOption)="onCreateTestProgram(entry, $event)">
+          <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
+          <app-dropdown-option *ngFor="let prog of testProgramOptions; trackBy: trackByString" [value]="prog">
+            {{ prog }}
+          </app-dropdown-option>
+        </app-dropdown>
+      </div>
+
+      <div class="m-ops-field" *ngIf="isIosConsole">
+        <span class="m-meta-lbl">Test Leader</span>
+        <app-dropdown
+          [disabled]="!canEditSheet"
+          [searchable]="true"
+          [creatable]="canEditSheet"
+          createLabel="Add Test Leader"
+          createPlaceholder="Type Test Leader name..."
+          searchPlaceholder="Search or add Test Leader..."
+          placeholder="None"
+          ariaLabel="Test Leader"
+          [ngModel]="entry.test_leader_name || null"
+          (ngModelChange)="onEntryTestLeaderChange(entry, $event)"
+          (createOption)="onCreateTestLeader(entry, $event)">
+          <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
+          <app-dropdown-option *ngFor="let tl of testLeaderOptions; trackBy: trackByString" [value]="tl">
+            {{ tl }}
+          </app-dropdown-option>
+        </app-dropdown>
+      </div>
+
+      <!-- Handover Notes & Actions -->
+      <div class="m-card-actions m-ops-footer">
+        <button type="button" class="btn btn-secondary btn-sm" (click)="openNoteModal(entry, $event)">
+          <span class="btn-icon">sticky_note_2</span>
+          {{ noteDrafts[entry.id]?.trim() ? 'Edit Note' : 'Add Note' }}
+        </button>
+        <button *ngIf="auth.canWrite && entry.usage_status === 'NA'"
+                type="button"
+                class="btn btn-danger btn-sm"
+                (click)="openFaultWoModal(entry, $event)">
+          <span class="btn-icon">build_circle</span> Log Fault WO
+        </button>
+      </div>
+      <div class="m-ops-note-preview" *ngIf="noteDrafts[entry.id]?.trim()">
+        {{ noteDrafts[entry.id] }}
+      </div>
+    </div>
+
+    <div class="m-ops-empty" *ngIf="visibleEntries.length === 0">
+      No stations match this status filter.
+      <button type="button" class="btn btn-secondary btn-sm" (click)="statusFilter = 'ALL'">Show all</button>
     </div>
   </section>
 </div>

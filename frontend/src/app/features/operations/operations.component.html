@@ -222,7 +222,7 @@
 
   <!-- ── VIEW 1: Daily Shift Log Table ─────────────────────────────────────── -->
   <div class="table-container ops-table-wrap tab-panel-enter" *ngIf="viewMode === 'log'">
-    <table class="data-table ops-table" *ngIf="filteredShiftLogBlocks.length > 0">
+    <table class="data-table ops-table m-hide-mobile" *ngIf="filteredShiftLogBlocks.length > 0">
       <thead>
         <tr>
           <th>Device</th>
@@ -296,6 +296,47 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="m-card-feed m-only-flex ops-mobile-log-feed" *ngIf="filteredShiftLogBlocks.length > 0">
+      <div *ngFor="let block of filteredShiftLogBlocks; trackBy: trackByBlockId"
+           class="m-card has-accent is-clickable"
+           [style.--m-accent]="blockStatusMeta(block).dot"
+           (click)="openShiftBlockInSimulators(block)">
+        <div class="m-card-top">
+          <div>
+            <div class="m-card-title">
+              <span class="ops-bay-pill" *ngIf="blockDevice(block)?.bay_code">{{ blockDevice(block)?.bay_code }}</span>
+              {{ blockDevice(block)?.code || ('Device #' + block.simulator_id) }}
+            </div>
+            <div class="m-card-sub" *ngIf="blockDevice(block)?.name">{{ blockDevice(block)?.name }} · {{ blockKindLabel(block) }}</div>
+          </div>
+          <span class="ops-sim-st-pill"
+                [style.background]="blockStatusMeta(block).bg"
+                [style.color]="blockStatusMeta(block).color">
+            {{ blockStatusMeta(block).label }}
+          </span>
+        </div>
+
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Shift / Window</span>
+            <span class="m-meta-val">{{ block.shift_name }} · {{ block.usage_status === 'NA' ? 'N/A' : (block.start_time + '–' + block.end_time) }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Actual Hours</span>
+            <span class="m-meta-val">{{ blockDurationLabel(block) }}</span>
+          </div>
+          <div class="m-card-meta-item span-2" *ngIf="block.test_program || block.mission_name || block.test_leader_name || block.notes">
+            <span class="m-meta-lbl">Program / Notes</span>
+            <span class="m-meta-val">
+              {{ block.test_program || block.mission_name || '' }}
+              <ng-container *ngIf="block.test_leader_name"> · {{ block.test_leader_name }}</ng-container>
+              <ng-container *ngIf="block.notes"> · {{ block.notes }}</ng-container>
+            </span>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="ops-empty" *ngIf="filteredShiftLogBlocks.length === 0">
       <span class="mat-i">event_note</span>

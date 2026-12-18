@@ -1251,3 +1251,110 @@ thead th.sh-month-summary-th {
     height: 36px;
   }
 }
+
+@media (max-width: 768px) {
+  .mobile-roster-view {
+    padding: 12px;
+  }
+
+  .m-day-strip {
+    display: flex;
+    align-items: stretch;
+    gap: 6px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    padding-bottom: 6px;
+    margin-bottom: 10px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .m-day-pill {
+    flex: 0 0 auto;
+    min-width: 50px;
+    min-height: 62px;
+    padding: 6px 8px;
+    border-radius: 14px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    cursor: pointer;
+
+    &.is-today:not(.active) {
+      border-color: var(--primary);
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
+
+    &.active {
+      background: var(--sidebar-bg);
+      border-color: var(--sidebar-bg);
+      color: #ffffff;
+      box-shadow: 0 4px 12px rgba(11, 23, 42, 0.22);
+
+      .m-day-dow { color: rgba(255, 255, 255, 0.72); }
+      .m-day-cnt { background: rgba(255, 255, 255, 0.2); color: #fff; }
+    }
+  }
+
+  .m-day-dow {
+    font-size: 0.64rem;
+    font-weight: 700;
+    text-transform: uppercase;
+  }
+
+  .m-day-num {
+    font-size: 0.96rem;
+    font-weight: 800;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .m-day-cnt {
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--primary-soft);
+    color: var(--primary);
+    font-size: 0.62rem;
+    font-weight: 800;
+  }
+
+  .m-roster-day-bar {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 10px;
+    border-radius: 12px;
+    background: var(--surface-subtle);
+    border: 1px solid var(--border);
+    margin-bottom: 4px;
+    font-size: 0.84rem;
+    color: var(--text-primary);
+  }
+
+  .m-roster-day-stats {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    flex-wrap: wrap;
+  }
+
+  .m-emp-head {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    min-width: 0;
+
+    .emp-avatar {
+      flex-shrink: 0;
+    }
+  }
+}
