@@ -603,6 +603,42 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       opacity: 0.5;
       cursor: not-allowed;
     }
+
+    @media (max-width: 768px) {
+      .dropdown-overlay-panel {
+        max-height: min(360px, calc(100dvh - 32px));
+      }
+
+      .dropdown-item {
+        min-height: 44px;
+        padding: 10px 12px;
+      }
+
+      .dropdown-search-wrap {
+        padding: 10px 12px;
+      }
+
+      .dropdown-search-clear {
+        width: 32px;
+        height: 32px;
+      }
+
+      .dropdown-create-input,
+      .dropdown-create-save {
+        height: 40px;
+      }
+
+      .dropdown-create-trigger-btn,
+      .dropdown-create-quick-btn {
+        min-height: 42px;
+        padding: 9px 12px;
+      }
+
+      :host(.table-page-size-select) .dropdown-trigger,
+      :host(.select-compact) .dropdown-trigger {
+        min-height: 38px;
+      }
+    }
   `],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
@@ -724,7 +760,8 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     if (this.disabled || this.open) return;
 
     const triggerWidth = this.triggerOrigin?.nativeElement?.getBoundingClientRect().width || 220;
-    this.panelMinWidth = Math.max(Math.round(triggerWidth), 200);
+    const maxW = typeof window !== 'undefined' ? Math.max(180, window.innerWidth - 24) : 560;
+    this.panelMinWidth = Math.min(Math.max(Math.round(triggerWidth), 200), maxW);
     this.searchQuery = '';
     this.showInlineCreate = false;
     this.newOptionDraft = '';
@@ -767,7 +804,8 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
     this.cdr.markForCheck();
     this.scrollActiveIntoView();
 
-    if (this.showSearchBar) {
+    const isCoarse = typeof window !== 'undefined' && window.matchMedia?.('(pointer: coarse)').matches;
+    if (this.showSearchBar && !isCoarse) {
       this.scheduleFocus(() => this.searchInputRef?.nativeElement?.focus());
     }
   }

@@ -309,3 +309,40 @@
   &:hover { background: var(--primary-hover); }
   &:active { transform: scale(0.97); }
 }
+
+@media (max-width: 768px) {
+  .tp-shell.compact .tp-trigger,
+  .tp-shell.borderless .tp-trigger {
+    min-height: 36px;
+    height: auto;
+  }
+
+  .tp-popover {
+    width: min(232px, calc(100vw - 24px));
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .tp-num-input {
+    width: 54px;
+    height: 38px;
+    font-size: 16px;
+  }
+
+  .tp-opt {
+    height: 36px;
+    font-size: 0.88rem;
+  }
+
+  .tp-foot {
+    padding: 8px 10px;
+  }
+
+  .tp-foot-link,
+  .tp-done-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+}

@@ -11,7 +11,7 @@
 
 .modal.detail-modal {
   max-width: 640px;
-  width: min(640px, calc(100vw - 24px));
+  width: 100%;
 }
 
 .detail-header-title {
@@ -227,12 +227,25 @@
     grid-template-columns: 1fr;
   }
 
+  .detail-field {
+    padding: 10px 12px;
+  }
+
   .detail-stock-banner {
     flex-direction: column;
     align-items: flex-start;
+    padding: 12px 14px;
+    gap: 10px;
+  }
+
+  .detail-footer {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
   }
 
   .detail-footer-actions {
+    order: 1;
     width: 100%;
     margin-left: 0;
 
@@ -244,6 +257,7 @@
   }
 
   .detail-delete-btn {
+    order: 2;
     width: 100%;
     min-height: 42px;
     justify-content: center;

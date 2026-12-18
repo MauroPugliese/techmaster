@@ -203,6 +203,7 @@ pre     { padding: 16px; overflow-x: auto; }
 .app-shell {
   display: flex;
   height: 100vh;
+  height: 100dvh;
   overflow: hidden;
 }
 
@@ -277,7 +278,7 @@ pre     { padding: 16px; overflow-x: auto; }
   }
 }
 
-@media (min-width: 961px) {
+@media (min-width: 1025px) {
   .sidebar.collapsed {
     .sidebar-logo {
       justify-content: center;
@@ -1174,6 +1175,8 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   display: flex;
   align-items: center;
   gap: 10px;
+  min-width: 0;
+  max-width: 100%;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   border-radius: var(--radius-pill);
@@ -1192,6 +1195,8 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     font-size: var(--text-base);
     background: transparent;
     flex: 1;
+    min-width: 0;
+    width: 100%;
     color: var(--text-primary);
     &::placeholder { color: var(--text-subtle); }
   }
@@ -1494,12 +1499,17 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   }
 }
 
+/* ── Grid Utilities (declared before responsive overrides) ─────────────────── */
+.grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+.grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
+.grid-4 { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
+
 /* ── Responsive & Touch Foundation ──────────────────────────────────────────── */
 button,
 a,
 [role="button"],
 .nav-item,
-.ux-tab {
+.ux-seg-tab {
   touch-action: manipulation;
 }
 
@@ -1542,7 +1552,7 @@ a,
     padding-top: calc(var(--header-height) + 22px + env(safe-area-inset-top, 0px));
   }
   .form-row { grid-template-columns: 1fr; }
-  .kpi-grid { grid-template-columns: repeat(2, 1fr); }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .grid-2 { grid-template-columns: minmax(0, 1fr); }
@@ -1553,29 +1563,25 @@ a,
     padding-bottom: calc(96px + env(safe-area-inset-bottom, 0px));
   }
   .btn-sm {
-    min-height: 36px;
+    min-height: 38px;
   }
   .btn-icon-only {
-    min-width: 36px;
+    min-width: 40px;
+    min-height: 40px;
+  }
+  .preset-chips .chip {
     min-height: 36px;
+    padding: 6px 14px;
+    font-size: 0.8rem;
+  }
+  .ux-filter-toggle {
+    min-height: 40px;
+    height: auto;
   }
   .table-wrap,
   .data-table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
-  }
-  .ux-segmented-tabs {
-    max-width: 100%;
-    overflow-x: auto;
-    flex-wrap: nowrap;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    &::-webkit-scrollbar { display: none; }
-    .ux-tab {
-      white-space: nowrap;
-      flex-shrink: 0;
-      min-height: 36px;
-    }
   }
 }
 
@@ -1586,7 +1592,7 @@ a,
   }
   to {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: none;
   }
 }
 
@@ -1601,6 +1607,9 @@ a,
     justify-content: center;
   }
   .modal {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
     width: 100%;
     max-width: 100%;
     max-height: 92dvh;
@@ -1609,7 +1618,8 @@ a,
     animation: smartSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
   }
   .modal-header {
-    padding: 18px 18px 12px;
+    flex-shrink: 0;
+    padding: 20px 16px 12px;
     position: relative;
     &::before {
       content: '';
@@ -1624,29 +1634,86 @@ a,
     }
   }
   .modal-body {
-    padding: 14px 18px;
+    flex: 1 1 auto;
+    min-height: 0;
+    padding: 14px 16px;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
   }
   .modal-footer {
-    padding: 12px 18px calc(16px + env(safe-area-inset-bottom, 0px));
+    flex-shrink: 0;
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
     flex-wrap: wrap;
     gap: 8px;
     .btn {
       flex: 1 1 auto;
       min-height: 42px;
       justify-content: center;
+      white-space: normal;
+      text-align: center;
     }
   }
-  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]),
-  select,
-  textarea {
+  :where(input:not([type="checkbox"]):not([type="radio"]):not([type="range"]), select, textarea) {
     font-size: max(16px, 1em);
   }
-  .kpi-grid { grid-template-columns: 1fr 1fr; }
+  .kpi-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; margin-bottom: 16px; }
+  .kpi-card {
+    padding: 14px;
+    gap: 6px;
+    border-radius: var(--radius-md);
+    min-width: 0;
+    .kpi-icon-wrap { width: 34px; height: 34px; font-size: 18px; }
+    .kpi-value { font-size: 1.45rem; word-break: break-word; }
+    .kpi-label { font-size: 0.74rem; line-height: 1.3; }
+  }
+  .card,
+  .chart-container {
+    padding: 16px;
+    border-radius: var(--radius-md);
+  }
+  .card-header {
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-bottom: 14px;
+  }
+  .table-container {
+    border-radius: var(--radius-md);
+  }
+  .data-table th {
+    padding: 10px 12px;
+    font-size: 0.66rem;
+  }
+  .data-table td {
+    padding: 10px 12px;
+    font-size: 0.82rem;
+  }
+  .select-w-140,
+  .select-w-150,
+  .select-w-160,
+  .select-w-220 {
+    width: 100% !important;
+    min-width: 0;
+  }
+  .ux-more-menu {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    min-width: 0;
+    max-width: none;
+    max-height: 60dvh;
+    overflow-y: auto;
+    z-index: 2100;
+    transform-origin: bottom center;
+  }
+  .ux-more-item {
+    min-height: 44px;
+    padding: 10px 12px;
+  }
   .grid-4,
   .grid-3,
-  .grid-2 { grid-template-columns: minmax(0, 1fr); }
+  .grid-2 { grid-template-columns: minmax(0, 1fr); gap: 12px; }
 }
 
 /* ── Utility ────────────────────────────────────────────────────────────────── */
@@ -1668,9 +1735,6 @@ a,
 .font-bold   { font-weight: 700; }
 .truncate    { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-full      { width: 100%; }
-.grid-2      { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
-.grid-3      { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 20px; }
-.grid-4      { display: grid; grid-template-columns: repeat(4, 1fr); gap: 20px; }
 
 .wiki-category-item {
   display: flex;
@@ -1993,6 +2057,25 @@ a,
   color: var(--primary);
 }
 
+@media (max-width: 768px) {
+  .ux-segmented-tabs {
+    display: flex;
+    width: max-content;
+    max-width: 100%;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+
+    .ux-seg-tab {
+      white-space: nowrap;
+      flex-shrink: 0;
+      min-height: 38px;
+    }
+  }
+}
+
 /* ── Canonical Outcrowd-Inspired Design System Primitives (Steps 2–4) ──────── */
 .ds-page-head {
   display: flex;
@@ -2178,6 +2261,23 @@ body.density-compact {
 
   .modal-footer {
     padding: 10px 18px 14px;
+  }
+}
+
+@media (max-width: 768px) {
+  body.density-compact .page-content {
+    padding-top: calc(var(--header-height) + 18px + env(safe-area-inset-top, 0px));
+    padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+  }
+}
+
+@media (max-width: 640px) {
+  body.density-compact .page-content {
+    padding-left: 12px;
+    padding-right: 12px;
+  }
+  body.density-compact .modal-footer {
+    padding: 12px 16px calc(16px + env(safe-area-inset-bottom, 0px));
   }
 }
 

@@ -88,11 +88,6 @@
   &:active {
     transform: scale(0.95);
   }
-
-  @media (max-width: 640px) {
-    right: 16px;
-    bottom: 16px;
-  }
 }
 
 main.page-content:focus {
@@ -366,6 +361,10 @@ main.page-content:focus {
   font-weight: 600;
   box-shadow: var(--shadow-xs);
 
+  .date-icon {
+    flex-shrink: 0;
+  }
+
   &:hover {
     background: var(--surface-hover);
     border-color: var(--primary-border);
@@ -383,6 +382,13 @@ main.page-content:focus {
       color: #FFFFFF;
     }
   }
+}
+
+.date-filter-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .date-picker-modal {
@@ -697,9 +703,15 @@ main.page-content:focus {
   }
   .mobile-drawer-close {
     display: inline-flex;
+    width: 40px;
+    height: 40px;
   }
   .nav-item {
-    min-height: 40px;
+    min-height: 44px;
+  }
+  .nav-badge[data-tooltip]::before,
+  .nav-badge[data-tooltip]::after {
+    display: none;
   }
   .header-divider,
   .shell-crumb-group,
@@ -708,18 +720,45 @@ main.page-content:focus {
   }
 }
 
-@media (max-width: 600px) {
+.app-header > .btn-icon-only {
+  flex-shrink: 0;
+}
+
+@media (max-width: 640px) {
   .app-header {
-    padding: 0 12px;
-    gap: 6px;
+    padding: 0 10px;
+    gap: 4px;
+  }
+  .app-header .btn-icon-only,
+  .app-header .cmd-trigger {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+    min-height: 36px;
+    flex-shrink: 0;
   }
   .date-filter-bar {
     padding: 0 8px;
+    gap: 4px;
     font-size: 0.74rem;
-    max-width: 120px;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    max-width: 104px;
+  }
+  .date-arrow-icon {
+    display: none;
+  }
+}
+
+@media (max-width: 480px) {
+  .date-filter-bar {
+    width: 36px;
+    height: 36px;
+    max-width: 36px;
+    padding: 0;
+    justify-content: center;
+  }
+  .date-filter-label,
+  .date-clear-btn {
+    display: none;
   }
 }
 
@@ -929,7 +968,7 @@ main.page-content:focus {
     left: 12px;
     right: 12px;
     bottom: calc(10px + env(safe-area-inset-bottom, 0px));
-    z-index: 95;
+    z-index: 880;
     display: flex;
     align-items: center;
     justify-content: space-around;
@@ -1005,6 +1044,11 @@ main.page-content:focus {
     background: #ef4444;
     box-shadow: 0 0 0 2px #0b172a;
   }
+
+  .notif-tab {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -1012,15 +1056,35 @@ main.page-content:focus {
     display: none;
   }
 
+  .date-picker-modal,
+  .shortcuts-modal {
+    max-width: 100%;
+  }
+
+  .density-segmented {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    .ux-seg-tab {
+      justify-content: center;
+      min-height: 38px;
+    }
+  }
+
   .notif-popover {
     position: fixed;
-    top: calc(var(--header-height) + 16px + env(safe-area-inset-top, 0px));
-    left: 10px;
-    right: 10px;
+    top: calc(100% + 8px);
+    left: 0;
+    right: 0;
     width: auto;
     max-width: none;
     max-height: 70dvh;
-    overflow-y: auto;
+    overflow: hidden;
+  }
+
+  .notif-list {
+    min-height: 0;
   }
 }
 

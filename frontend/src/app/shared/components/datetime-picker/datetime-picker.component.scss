@@ -522,22 +522,68 @@
   }
 }
 
-@media (max-width: 420px) {
+@media (max-width: 640px) {
+  .dtp-trigger {
+    min-height: 42px;
+    height: auto;
+  }
+
+  .dtp-clear {
+    width: 28px;
+    height: 28px;
+    right: 30px;
+  }
+
+  .dtp-popover,
   .dtp-popover.has-time {
-    width: 248px;
+    width: min(320px, calc(100vw - 24px));
+    max-height: calc(100dvh - 20px);
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
   }
 
   .dtp-body {
     flex-direction: column;
   }
 
+  .dtp-cal,
   .dtp-time {
     width: 100%;
+  }
+
+  .dtp-time {
     border-left: 0;
     border-top: 1px solid var(--border);
   }
 
+  .dtp-nav-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .dtp-day {
+    height: 36px;
+    font-size: 0.84rem;
+  }
+
+  .dtp-time-input {
+    width: 48px;
+    height: 36px;
+    font-size: 16px;
+  }
+
   .dtp-time-cols {
-    height: 132px;
+    height: 148px;
+  }
+
+  .dtp-t-opt {
+    height: 34px;
+    font-size: 0.84rem;
+  }
+
+  .dtp-foot-link,
+  .dtp-done-btn {
+    min-height: 36px;
+    padding: 6px 14px;
   }
 }

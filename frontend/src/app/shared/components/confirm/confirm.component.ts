@@ -32,7 +32,7 @@ import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.s
       <p class="confirm-message">{{current.message}}</p>
     </div>
 
-    <div class="modal-footer">
+    <div class="modal-footer confirm-footer">
       <button type="button" class="btn btn-ghost" (click)="answer(false)">{{current.cancelLabel || 'Cancel'}}</button>
       <button type="button"
               class="btn btn-primary"
@@ -86,6 +86,7 @@ import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.s
 
     .confirm-title {
       margin: 0;
+      overflow-wrap: anywhere;
     }
 
     .confirm-message {

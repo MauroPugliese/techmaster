@@ -343,6 +343,18 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       .toast-stack {
         bottom: calc(84px + env(safe-area-inset-bottom, 0px));
       }
+
+      .toast-close {
+        width: 36px;
+        height: 36px;
+        font-size: 18px;
+      }
+
+      .toast-clear-all {
+        min-height: 36px;
+        padding: 6px 14px;
+        font-size: 0.76rem;
+      }
     }
 
     @media (max-width: 640px) {
@@ -360,6 +372,7 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
 
       .toast-card {
         width: 100%;
+        border-radius: 18px;
       }
     }
   `]

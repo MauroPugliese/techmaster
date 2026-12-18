@@ -376,7 +376,7 @@ function formatShortHumanDate(d: Date): string {
     .export-custom-range {
       margin-top: 7px;
       display: grid;
-      grid-template-columns: 1fr 1fr;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
       gap: 6px;
     }
     .custom-date-col {
@@ -482,6 +482,41 @@ function formatShortHumanDate(d: Date): string {
       border: 1px solid var(--border);
       padding: 2px 6px;
       border-radius: 4px;
+    }
+    @media (max-width: 640px) {
+      .export-dropdown,
+      .export-dropdown.align-left {
+        position: fixed;
+        top: auto;
+        left: 12px;
+        right: 12px;
+        bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+        width: auto;
+        max-width: none;
+        max-height: 82dvh;
+        overflow-y: auto;
+        -webkit-overflow-scrolling: touch;
+        z-index: 2200;
+        transform-origin: bottom center;
+        animation: smartSheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .export-dropdown-item {
+        min-height: 48px;
+        padding: 10px 12px;
+      }
+      .period-pill {
+        min-height: 36px;
+        font-size: 0.76rem;
+      }
+      .period-step-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 1.1rem;
+      }
+      .export-custom-range {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
     }
   `],
 })

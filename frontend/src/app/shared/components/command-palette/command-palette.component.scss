@@ -301,21 +301,66 @@
   to { opacity: 1; transform: none; }
 }
 
+.cp-close-btn {
+  display: none;
+}
+
+@media (max-width: 1024px) {
+  .cp-dialog {
+    max-height: calc(100dvh - 110px);
+  }
+}
+
 @media (max-width: 640px) {
   .cp-overlay {
-    padding: 0;
-    align-items: flex-end;
+    padding: env(safe-area-inset-top, 0px) 0 0;
+    align-items: flex-start;
   }
 
   .cp-dialog {
     max-width: 100%;
-    max-height: 88dvh;
-    border-radius: 22px 22px 0 0;
+    max-height: 92dvh;
+    border-radius: 0 0 22px 22px;
+  }
+
+  .cp-close-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    border: none;
+    border-radius: 50%;
+    background: var(--surface-alt);
+    color: var(--text-secondary);
+    cursor: pointer;
+    flex-shrink: 0;
+
+    span {
+      font-family: 'Material Icons Round';
+      font-size: 20px;
+    }
+  }
+
+  .cp-clear-btn {
+    width: 34px;
+    height: 34px;
   }
 
   .cp-item {
     min-height: 44px;
     padding: 10px 14px;
+  }
+
+  .cp-item-arrow {
+    display: none;
+  }
+
+  .cp-item-badge {
+    max-width: 96px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .cp-footer {
