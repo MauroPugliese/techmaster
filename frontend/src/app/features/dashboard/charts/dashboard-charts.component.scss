@@ -251,7 +251,7 @@
   padding-top: 2px;
 }
 
-@media (max-width: 768px) {
+@media (max-width: 1024px), (pointer: coarse) {
   .dash-series-pill {
     min-height: 36px;
   }

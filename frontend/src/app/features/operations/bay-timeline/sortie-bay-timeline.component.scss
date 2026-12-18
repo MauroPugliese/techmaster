@@ -1454,6 +1454,18 @@ app-datetime-picker.tl-date-picker {
     width: 100%;
   }
 
+  .tl-scale-btn,
+  .tl-today-btn,
+  .leg-prog-btn,
+  .leg-prog-clear {
+    min-height: 36px;
+  }
+
+  .tl-day-arrow {
+    width: 36px;
+    height: 36px;
+  }
+
   .tl-bay-col {
     width: 176px;
     overflow: hidden;
@@ -1466,6 +1478,35 @@ app-datetime-picker.tl-date-picker {
 }
 
 @media (max-width: 768px) {
+  .tl-scale-group,
+  .tl-now-jump,
+  .tl-summary-strip,
+  .tl-legend {
+    display: none;
+  }
+
+  .tl-legend-bar {
+    padding: 8px 12px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .tl-program-legend {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    margin-left: 0;
+    white-space: nowrap;
+  }
+
+  .leg-prog-btn,
+  .leg-prog-clear {
+    min-height: 36px;
+    padding: 4px 10px;
+    flex-shrink: 0;
+  }
+
   .tl-scale-btn,
   .tl-now-jump,
   .tl-today-btn {
@@ -1689,7 +1730,8 @@ app-datetime-picker.tl-date-picker {
     gap: 8px;
     border: none;
     background: transparent;
-    padding: 0;
+    padding: 4px 0;
+    min-height: 40px;
     text-align: left;
     cursor: pointer;
     min-width: 0;
@@ -1700,8 +1742,22 @@ app-datetime-picker.tl-date-picker {
     display: flex;
     flex-direction: column;
     min-width: 0;
-    strong { font-size: 0.9rem; color: var(--text-primary); }
+    flex: 1;
+    strong {
+      font-size: 0.9rem;
+      color: var(--text-primary);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
     span { font-size: 0.73rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  }
+
+  .m-bay-open {
+    font-family: 'Material Icons Round';
+    font-size: 18px;
+    color: var(--text-subtle);
+    flex-shrink: 0;
   }
 
   .m-bay-head-right {
@@ -1736,35 +1792,35 @@ app-datetime-picker.tl-date-picker {
   .m-bay-util-fill {
     height: 100%;
     border-radius: 99px;
-    background: var(--primary);
-    &.util-high { background: #10b981; }
+    background: #0d9488;
+    &.util-low { background: #0d9488; }
     &.util-med { background: #2563eb; }
-    &.util-low { background: #94a3b8; }
+    &.util-high { background: #d97706; }
   }
 
   .m-bay-slots {
     display: flex;
     flex-direction: column;
     gap: 6px;
+  }
 
-    &:empty::before {
-      content: 'No active testing or maintenance blocks logged for this day.';
-      font-size: 0.75rem;
-      color: var(--text-muted);
-      padding: 6px 8px;
-      border-radius: 10px;
-      background: var(--surface-subtle);
-      text-align: center;
-    }
+  .m-bay-empty {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: var(--surface-subtle);
+    text-align: center;
   }
 
   .m-slot-pill {
     width: 100%;
     display: flex;
-    align-items: center;
-    gap: 8px;
-    padding: 9px 10px;
-    min-height: 42px;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    padding: 9px 11px;
+    min-height: 46px;
     border-radius: 12px;
     border: 1px solid var(--border);
     border-left: 4px solid var(--primary);
@@ -1773,27 +1829,67 @@ app-datetime-picker.tl-date-picker {
     cursor: pointer;
     font-family: var(--font-sans);
 
-    &.is-na { border-left-color: #dc2626; background: #fef2f2; }
+    &.tone-shift-na { border-left-color: #dc2626; background: #fef2f2; }
     &.is-maint { border-left-color: #d97706; background: #fffbeb; }
+    &.is-maint.is-aog { border-left-color: #dc2626; background: #fef2f2; }
     &.is-dimmed { opacity: 0.35; }
     &.is-highlighted { box-shadow: 0 0 0 2px var(--primary); }
   }
 
+  .m-slot-row-top {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    width: 100%;
+  }
+
   .m-slot-time {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
     font-size: 0.74rem;
     font-weight: 700;
     color: var(--text-secondary);
     white-space: nowrap;
   }
 
-  .m-slot-main {
-    flex: 1;
-    min-width: 0;
+  .m-slot-cont {
+    padding: 0 5px;
+    border-radius: 99px;
+    background: rgba(15, 23, 42, 0.08);
+    font-size: 0.65rem;
+    font-weight: 800;
+  }
+
+  .m-slot-row-sub {
     display: flex;
     align-items: center;
     gap: 6px;
-    flex-wrap: wrap;
-    strong { font-size: 0.82rem; color: var(--text-primary); }
+    min-width: 0;
+
+    strong {
+      font-size: 0.82rem;
+      color: var(--text-primary);
+      flex-shrink: 0;
+    }
+  }
+
+  .m-slot-sec {
+    font-size: 0.74rem;
+    color: var(--text-muted);
+    min-width: 0;
+    flex: 1;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .m-slot-note {
+    font-family: 'Material Icons Round';
+    font-size: 15px;
+    color: var(--warning, #d97706);
+    flex-shrink: 0;
+    margin-left: auto;
   }
 
   .m-slot-prog {
@@ -1801,13 +1897,17 @@ app-datetime-picker.tl-date-picker {
     border-radius: 999px;
     font-size: 0.67rem;
     font-weight: 700;
+    white-space: nowrap;
     &.is-maint-tag { background: #fef3c7; color: #92400e; }
+    &.is-maint-tag.is-aog { background: #fee2e2; color: #b91c1c; }
   }
 
   .m-slot-dur {
+    margin-left: auto;
     font-size: 0.74rem;
     font-weight: 800;
     color: var(--primary);
     white-space: nowrap;
+    flex-shrink: 0;
   }
 }

@@ -367,6 +367,12 @@
   flex-wrap: wrap;
 }
 
+@media (max-width: 1024px) {
+  .ops-modal-wide {
+    width: min(650px, calc(100vw - 24px));
+  }
+}
+
 @media (max-width: 680px) {
   .ops-ext-crew-grid {
     grid-template-columns: 1fr;
@@ -374,9 +380,14 @@
 }
 
 @media (max-width: 640px) {
-  .ops-detail-modal {
+  .ops-detail-modal,
+  .ops-modal-wide {
     width: 100%;
     max-width: 100%;
+  }
+
+  ::ng-deep .ux-acc-sub {
+    display: none;
   }
 
   .qs-status-grid {

@@ -162,10 +162,6 @@
   @media (max-width: 1180px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-
-  @media (max-width: 640px) {
-    grid-template-columns: 1fr;
-  }
 }
 
 .dash-kpi-top-row {
@@ -597,7 +593,33 @@
   }
 }
 
+@media (min-width: 900px) and (max-width: 1024px) {
+  .dash-grid-2 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 1024px), (pointer: coarse) {
+  .dash-seg-btn,
+  .dash-status-pill,
+  .dash-live-toggle,
+  .dash-page .ux-seg-tab {
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .dash-kpi-sub {
+    white-space: normal;
+    line-height: 1.35;
+  }
+}
+
 @media (max-width: 768px) {
+  #urgent-center {
+    scroll-margin-top: calc(var(--header-height) + 64px);
+  }
+
   .dash-seg-group {
     max-width: 100%;
     flex-wrap: nowrap;
@@ -637,9 +659,10 @@
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 16px;
     gap: 12px;
-    padding: 2px 12px 10px;
-    margin: 0 -12px;
+    padding: 2px 16px 18px;
+    margin: 0 -16px -6px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     &::-webkit-scrollbar { display: none; }
@@ -660,6 +683,12 @@
 @media (max-width: 640px) {
   .dash-page-head h2 {
     font-size: 1.45rem;
+  }
+
+  .dash-kpi-grid {
+    padding: 2px 12px 18px;
+    margin: 0 -12px -6px;
+    scroll-padding-inline: 12px;
   }
 
   .dash-kpi-card {

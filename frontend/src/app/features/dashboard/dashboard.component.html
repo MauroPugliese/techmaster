@@ -177,6 +177,8 @@
   <div class="m-only dash-band2-switcher" role="tablist" aria-label="Operational focus">
     <div class="ux-segmented-tabs dash-band2-tabs">
       <button type="button"
+              role="tab"
+              [attr.aria-selected]="mobileBand2Tab === 'urgent'"
               class="ux-seg-tab"
               [class.active]="mobileBand2Tab === 'urgent'"
               (click)="setMobileBand2Tab('urgent')">
@@ -184,10 +186,13 @@
         <span class="ux-seg-count" *ngIf="urgentTotal > 0">{{ urgentTotal }}</span>
       </button>
       <button type="button"
+              role="tab"
+              [attr.aria-selected]="mobileBand2Tab === 'radar'"
               class="ux-seg-tab"
               [class.active]="mobileBand2Tab === 'radar'"
               (click)="setMobileBand2Tab('radar')">
         Today's Radar
+        <span class="ux-seg-count" *ngIf="radarTotal > 0">{{ radarTotal }}</span>
       </button>
     </div>
   </div>
@@ -542,7 +547,12 @@
              [queryParams]="{ tab: 'inventory', search: item.sku }">
             <div class="m-card-top">
               <div class="m-card-title">{{ item.name }}</div>
-              <span class="dash-sku-pill">{{ item.sku }}</span>
+              <div class="m-card-badges">
+                <span class="badge" [ngClass]="item.quantity <= 0 ? 'badge-danger' : 'badge-warning'">
+                  {{ item.quantity <= 0 ? 'Depleted' : 'Low' }}
+                </span>
+                <span class="dash-sku-pill">{{ item.sku }}</span>
+              </div>
             </div>
             <div class="m-card-meta-grid">
               <div class="m-card-meta-item">

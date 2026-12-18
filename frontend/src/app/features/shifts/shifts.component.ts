@@ -85,6 +85,7 @@ export type ShiftViewMode = 'grid' | 'month';
 })
 export class ShiftsComponent implements OnInit, OnDestroy {
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
+  @ViewChild('mobileDayStrip') mobileDayStrip?: ElementRef<HTMLDivElement>;
 
   private readonly destroy$ = new Subject<void>();
   private actionHandled = false;
@@ -141,6 +142,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   dayCoverages: DayCoverageSummary[] = [];
   kpis: ShiftWeekKpis = emptyShiftKpis();
   mobileDayIndex = 0;
+  private mobileSelectedYmd: string | null = null;
 
   // Child modal states
   detailShift: Shift | null = null;
@@ -408,12 +410,14 @@ export class ShiftsComponent implements OnInit, OnDestroy {
 
   setViewMode(mode: ShiftViewMode): void {
     if (this.viewMode === mode) return;
+    const keepDay = this.mobileSelectedDay;
+    this.mobileSelectedYmd = formatLocalYmd(keepDay);
     this.viewMode = mode;
     if (mode === 'month') {
-      this.referenceDate = new Date(this.weekStart);
+      this.referenceDate = new Date(keepDay);
       this.monthOffset = 0;
     } else {
-      this.referenceDate = new Date(this.monthStart);
+      this.referenceDate = new Date(keepDay);
       this.weekOffset = 0;
     }
     this.rebuildPeriodState();
@@ -451,7 +455,9 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   }
 
   goToday(): void {
-    this.referenceDate = new Date();
+    const now = new Date();
+    this.referenceDate = now;
+    this.mobileSelectedYmd = formatLocalYmd(now);
     this.weekOffset = 0;
     this.monthOffset = 0;
     this.rebuildPeriodState();
@@ -461,6 +467,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   onJumpDatePicked(picked: Date | null): void {
     if (!picked) return;
     this.referenceDate = new Date(picked.getFullYear(), picked.getMonth(), picked.getDate());
+    this.mobileSelectedYmd = formatLocalYmd(this.referenceDate);
     this.weekOffset = 0;
     this.monthOffset = 0;
     this.rebuildPeriodState();
@@ -469,6 +476,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
 
   private rebuildPeriodState(): void {
     this.rebuildWeekState();
+    this.syncMobileDayIndex(this.mobileActiveDays);
   }
 
   private rebuildWeekState(): void {
@@ -666,8 +674,13 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   }
 
   selectMobileDay(idx: number): void {
-    this.mobileDayIndex = idx;
+    const days = this.mobileActiveDays;
+    if (!days.length) return;
+    const clamped = Math.min(Math.max(0, idx), days.length - 1);
+    this.mobileDayIndex = clamped;
+    this.mobileSelectedYmd = formatLocalYmd(days[clamped]);
     this.cdr.markForCheck();
+    this.scrollMobileDayIntoView();
   }
 
   private syncMobileDayIndex(days: Date[]): void {
@@ -675,12 +688,27 @@ export class ShiftsComponent implements OnInit, OnDestroy {
       this.mobileDayIndex = 0;
       return;
     }
-    const todayIdx = days.findIndex(d => this.isToday(d));
-    if (todayIdx >= 0 && this.mobileDayIndex === 0) {
-      this.mobileDayIndex = todayIdx;
-    } else if (this.mobileDayIndex >= days.length) {
-      this.mobileDayIndex = todayIdx >= 0 ? todayIdx : 0;
+    if (this.mobileSelectedYmd) {
+      const matchIdx = days.findIndex(d => formatLocalYmd(d) === this.mobileSelectedYmd);
+      if (matchIdx >= 0) {
+        this.mobileDayIndex = matchIdx;
+        this.scrollMobileDayIntoView();
+        return;
+      }
     }
+    const todayIdx = days.findIndex(d => this.isToday(d));
+    this.mobileDayIndex = todayIdx >= 0 ? todayIdx : Math.min(Math.max(0, this.mobileDayIndex), days.length - 1);
+    this.mobileSelectedYmd = formatLocalYmd(days[this.mobileDayIndex]);
+    this.scrollMobileDayIntoView();
+  }
+
+  private scrollMobileDayIntoView(): void {
+    if (typeof requestAnimationFrame === 'undefined') return;
+    requestAnimationFrame(() => {
+      const strip = this.mobileDayStrip?.nativeElement;
+      const activePill = strip?.querySelector('.m-day-pill.active') as HTMLElement | null;
+      activePill?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
   }
 
   monthShiftTooltip(shift: Shift, info: ShiftEffectiveInfo): string {
@@ -788,12 +816,20 @@ export class ShiftsComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  private canClockShift(shift: Shift): boolean {
+    if (this.auth.canManage) return true;
+    const uid = this.auth.currentUser?.id;
+    return this.auth.canWrite && !!uid && Number(shift.user_id) === Number(uid);
+  }
+
   canCheckIn(shift: Shift): boolean {
+    if (!this.canClockShift(shift)) return false;
     const info = this.getShiftInfo(shift);
     return !info.isLeave && (shift.status === 'SCHEDULED' || shift.status === 'CONFIRMED');
   }
 
   canCheckOut(shift: Shift): boolean {
+    if (!this.canClockShift(shift)) return false;
     const info = this.getShiftInfo(shift);
     return !info.isLeave && shift.status === 'IN_PROGRESS';
   }

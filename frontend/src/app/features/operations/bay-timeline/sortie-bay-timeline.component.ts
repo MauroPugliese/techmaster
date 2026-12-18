@@ -276,7 +276,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   jumpToNow(): void {
     if (!this.tlScroll?.nativeElement || this.nowLinePct === null) return;
     const container = this.tlScroll.nativeElement;
-    const bayColPx = 226;
+    const bayColPx = container.querySelector('.tl-bay-col')?.clientWidth || 226;
     const trackWidth = Math.max(0, container.scrollWidth - bayColPx);
     const targetX = bayColPx + (this.nowLinePct / 100) * trackWidth - container.clientWidth / 2;
     container.scrollTo({ left: Math.max(0, targetX), behavior: 'smooth' });
@@ -387,6 +387,10 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
 
   maintBarsForSim(simId: number): PositionedMaintenanceBlock[] {
     return this.maintBarsBySimulator.get(simId) || [];
+  }
+
+  hasMobileSlots(simId: number): boolean {
+    return this.shiftBarsForSim(simId).some(sb => !sb.isBackground) || this.maintBarsForSim(simId).length > 0;
   }
 
   laneMeta(simId: number): SimLaneMeta {

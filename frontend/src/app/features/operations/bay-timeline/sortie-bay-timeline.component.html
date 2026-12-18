@@ -384,6 +384,7 @@
               <strong>{{ sim.code }}</strong>
               <span *ngIf="sim.name">{{ sim.name }}</span>
             </span>
+            <span class="mat-i m-bay-open" aria-hidden="true">chevron_right</span>
           </button>
           <div class="m-bay-head-right">
             <span class="bay-st-pill"
@@ -417,31 +418,48 @@
                     [ngClass]="[sb.toneClass, isShiftBarDimmed(sb) ? 'is-dimmed' : '', isShiftBarHighlighted(sb) ? 'is-highlighted' : '']"
                     [style.border-left-color]="sb.programStyle?.dot || null"
                     (click)="selectShiftBlock.emit(sb.block)">
-              <span class="m-slot-time tl-num">{{ sb.timeRangeLabel }}</span>
-              <span class="m-slot-main">
-                <strong>{{ sb.primaryLabel }}</strong>
+              <div class="m-slot-row-top">
+                <span class="m-slot-time tl-num">
+                  <span class="m-slot-cont" *ngIf="sb.continuedFromPrev">←</span>
+                  {{ sb.timeRangeLabel }}
+                  <span class="m-slot-cont" *ngIf="sb.continuesNextDay">+1d</span>
+                </span>
                 <span class="m-slot-prog"
                       *ngIf="sb.programStyle"
                       [style.background]="sb.programStyle.bg"
                       [style.color]="sb.programStyle.color">
                   {{ sb.programStyle.shortLabel }}
                 </span>
-              </span>
-              <span class="m-slot-dur tl-num">{{ sb.durationLabel }}</span>
+                <span class="m-slot-dur tl-num">{{ sb.durationLabel }}</span>
+              </div>
+              <div class="m-slot-row-sub">
+                <strong>{{ sb.primaryLabel }}</strong>
+                <span class="m-slot-sec" *ngIf="sb.secondaryLabel">{{ sb.secondaryLabel }}</span>
+                <span class="mat-i m-slot-note" *ngIf="sb.hasNotes" aria-hidden="true">sticky_note_2</span>
+              </div>
             </button>
           </ng-container>
 
           <button *ngFor="let mb of maintBarsForSim(sim.id); trackBy: trackByMaintBlockId"
                   type="button"
                   class="m-slot-pill is-maint"
+                  [class.is-aog]="mb.block.severity === 'AOG'"
                   (click)="selectMaintenance.emit(mb.block)">
-            <span class="m-slot-time tl-num">{{ mb.timeRangeLabel }}</span>
-            <span class="m-slot-main">
+            <div class="m-slot-row-top">
+              <span class="m-slot-time tl-num">{{ mb.timeRangeLabel }}</span>
+              <span class="m-slot-prog is-maint-tag" [class.is-aog]="mb.block.severity === 'AOG'">
+                {{ mb.block.severity || (mb.block.source === 'PLANNED_MAINT' ? 'PM' : 'MAINT') }}
+              </span>
+              <span class="m-slot-dur tl-num">{{ mb.durationLabel }}</span>
+            </div>
+            <div class="m-slot-row-sub">
               <strong>{{ mb.block.title }}</strong>
-              <span class="m-slot-prog is-maint-tag">{{ mb.block.severity }}</span>
-            </span>
-            <span class="m-slot-dur tl-num">{{ mb.durationLabel }}</span>
+            </div>
           </button>
+
+          <div class="m-bay-empty" *ngIf="!hasMobileSlots(sim.id)">
+            No active testing or maintenance blocks logged for this day.
+          </div>
         </div>
       </div>
     </div>

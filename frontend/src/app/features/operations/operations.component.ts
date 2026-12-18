@@ -650,6 +650,21 @@ export class OperationsComponent implements OnInit, OnDestroy {
     this.applyFilters();
   }
 
+  get isTimelineToday(): boolean {
+    return this.timelineDate === SortieBayTimelineComponent.todayIso();
+  }
+
+  shiftTimelineDay(delta: number): void {
+    const [y, m, d] = this.timelineDate.split('-').map(Number);
+    const dt = new Date(y, (m || 1) - 1, (d || 1) + delta);
+    const next = `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, '0')}-${String(dt.getDate()).padStart(2, '0')}`;
+    this.onTimelineDateChange(next);
+  }
+
+  goTimelineToday(): void {
+    this.onTimelineDateChange(SortieBayTimelineComponent.todayIso());
+  }
+
   onTimelineDateChange(dateIso: string): void {
     this.timelineDate = dateIso;
     this.loadTimelineOps();

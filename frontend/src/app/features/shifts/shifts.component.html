@@ -285,13 +285,24 @@
     </div>
 
     <!-- ── Mobile Day-Strip & Vertical Roster (<= 768px) ───────────────────── -->
+    <div class="mobile-roster-view m-only" *ngIf="loading">
+      <div class="sk-list" style="padding:4px 0;">
+        <div class="sk-card" style="height:84px;"></div>
+        <div class="sk-card" style="height:84px;"></div>
+        <div class="sk-card" style="height:84px;"></div>
+      </div>
+    </div>
+
     <div class="mobile-roster-view m-only" *ngIf="!loading && mobileActiveDays.length > 0">
-      <div class="m-day-strip" role="tablist" aria-label="Select roster day">
+      <div class="m-day-strip" #mobileDayStrip role="tablist" aria-label="Select roster day">
         <button *ngFor="let day of mobileActiveDays; let i = index"
                 type="button"
+                role="tab"
+                [attr.aria-selected]="i === mobileDayIndex"
                 class="m-day-pill"
                 [class.active]="i === mobileDayIndex"
                 [class.is-today]="isToday(day)"
+                [class.is-weekend]="isWeekend(day)"
                 (click)="selectMobileDay(i)">
           <span class="m-day-dow">{{ day | date:'EEE' }}</span>
           <span class="m-day-num">{{ day | date:'d' }}</span>
@@ -308,52 +319,76 @@
           <span class="badge badge-info" *ngIf="dayCoverages[mobileDayIndex]?.leaveCount">
             {{ dayCoverages[mobileDayIndex].leaveCount }} Leave
           </span>
+          <span class="badge badge-danger" *ngIf="dayCoverages[mobileDayIndex]?.absentCount">
+            {{ dayCoverages[mobileDayIndex].absentCount }} Absent
+          </span>
         </div>
       </div>
 
       <div class="m-card-feed" *ngIf="pagedEmployees.length > 0">
         <div *ngFor="let emp of pagedEmployees; trackBy: trackByEmpId" class="m-roster-emp-card">
           <ng-container *ngIf="getShift(emp.id, mobileSelectedDay) as s; else unassignedShiftTpl">
-            <div class="m-card has-accent is-clickable"
-                 [style.--m-accent]="getShiftInfo(s).color"
-                 (click)="openDetailModal(s)">
-              <div class="m-card-top">
-                <div class="m-emp-head">
-                  <span class="emp-avatar">{{ getInitials(emp) }}</span>
-                  <div>
-                    <div class="m-card-title">{{ getPersonName(emp) }}</div>
-                    <div class="m-card-sub">
-                      {{ getShiftInfo(s).isLeave ? getLeaveInfo(s).label : (getShiftInfo(s).code + ' · ' + getShiftInfo(s).name) }}
+            <ng-container *ngIf="getShiftInfo(s) as info">
+              <div class="m-card has-accent is-clickable"
+                   [class.is-dimmed]="isCellDimmed(s)"
+                   [style.--m-accent]="info.color"
+                   (click)="openDetailModal(s)">
+                <div class="m-card-top">
+                  <div class="m-emp-head">
+                    <span class="emp-avatar">{{ getInitials(emp) }}</span>
+                    <div class="m-emp-title-col">
+                      <div class="m-card-title">{{ getPersonName(emp) }}</div>
+                      <div class="m-card-sub">
+                        {{ info.isLeave ? getLeaveInfo(s).label : (info.code + ' · ' + info.name) }}
+                        <ng-container *ngIf="emp.department"> · {{ emp.department }}</ng-container>
+                      </div>
                     </div>
                   </div>
+                  <div class="m-card-badges">
+                    <span class="badge" [ngClass]="getStatusInfo(s.status).badgeClass">
+                      {{ getStatusInfo(s.status).label }}
+                    </span>
+                    <span class="badge badge-neutral" *ngIf="info.isCustom">Custom</span>
+                    <span class="badge badge-warning" *ngIf="s.overtime_hours > 0">+{{ formatHours(s.overtime_hours) }} OT</span>
+                    <span class="mat-i m-note-ico" *ngIf="s.notes" title="Has handover notes" aria-hidden="true">sticky_note_2</span>
+                  </div>
                 </div>
-                <span class="badge"
-                      [style.background]="getShiftInfo(s).color + '1f'"
-                      [style.color]="getShiftInfo(s).color">
-                  {{ getStatusInfo(s.status).label }}
-                </span>
-              </div>
 
-              <div class="m-card-meta-grid">
-                <div class="m-card-meta-item" *ngIf="!getShiftInfo(s).isLeave">
-                  <span class="m-meta-lbl">Shift Window</span>
-                  <span class="m-meta-val">{{ formatTime(s.start_time) }} – {{ formatTime(s.end_time) }}</span>
+                <div class="m-card-meta-grid">
+                  <div class="m-card-meta-item" *ngIf="!info.isLeave">
+                    <span class="m-meta-lbl">Shift Window</span>
+                    <span class="m-meta-val">{{ info.start }} – {{ info.end }}</span>
+                  </div>
+                  <div class="m-card-meta-item">
+                    <span class="m-meta-lbl">Period Hours</span>
+                    <span class="m-meta-val">{{ formatHours(getEmployeeSummary(emp.id).workedHours) }}</span>
+                  </div>
                 </div>
-                <div class="m-card-meta-item">
-                  <span class="m-meta-lbl">Period Hours</span>
-                  <span class="m-meta-val">{{ formatHours(getEmployeeSummary(emp.id).workedHours) }}</span>
-                </div>
-              </div>
 
-              <div class="m-card-actions" *ngIf="canCheckIn(s) || canCheckOut(s)" (click)="$event.stopPropagation()">
-                <button *ngIf="canCheckIn(s)" type="button" class="btn btn-primary btn-sm" (click)="checkInShift(s)">
-                  <span class="btn-icon">login</span> Check In
-                </button>
-                <button *ngIf="canCheckOut(s)" type="button" class="btn btn-secondary btn-sm" (click)="checkOutShift(s)">
-                  <span class="btn-icon">logout</span> Check Out
-                </button>
+                <div class="m-card-actions" *ngIf="canCheckIn(s) || canCheckOut(s) || auth.canManage" (click)="$event.stopPropagation()">
+                  <button *ngIf="canCheckIn(s)"
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          [disabled]="checkingId === s.id"
+                          (click)="checkInShift(s)">
+                    <span class="btn-icon">login</span> Check In
+                  </button>
+                  <button *ngIf="canCheckOut(s)"
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          [disabled]="checkingId === s.id"
+                          (click)="checkOutShift(s)">
+                    <span class="btn-icon">logout</span> Check Out
+                  </button>
+                  <button *ngIf="auth.canManage"
+                          type="button"
+                          class="btn btn-ghost btn-sm"
+                          (click)="editShift(s)">
+                    <span class="btn-icon">edit</span> Edit
+                  </button>
+                </div>
               </div>
-            </div>
+            </ng-container>
           </ng-container>
 
           <ng-template #unassignedShiftTpl>
@@ -361,14 +396,17 @@
               <div class="m-card-top">
                 <div class="m-emp-head">
                   <span class="emp-avatar">{{ getInitials(emp) }}</span>
-                  <div>
+                  <div class="m-emp-title-col">
                     <div class="m-card-title">{{ getPersonName(emp) }}</div>
-                    <div class="m-card-sub">No shift scheduled · {{ formatHours(getEmployeeSummary(emp.id).workedHours) }} period</div>
+                    <div class="m-card-sub">
+                      No shift scheduled · {{ formatHours(getEmployeeSummary(emp.id).workedHours) }} period
+                      <ng-container *ngIf="emp.department"> · {{ emp.department }}</ng-container>
+                    </div>
                   </div>
                 </div>
                 <button *ngIf="auth.canManage"
                         type="button"
-                        class="btn btn-secondary btn-sm"
+                        class="btn btn-secondary btn-sm m-assign-btn"
                         (click)="openModal(emp.id, mobileSelectedDay)">
                   <span class="btn-icon">add</span> Assign
                 </button>

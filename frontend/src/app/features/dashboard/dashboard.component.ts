@@ -210,7 +210,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   scrollToUrgent(): void {
     this.mobileBand2Tab = 'urgent';
-    this.cdr.markForCheck();
+    this.cdr.detectChanges();
     if (typeof document === 'undefined') return;
     requestAnimationFrame(() => {
       document.getElementById('urgent-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -391,6 +391,14 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   get urgentTotal(): number {
     return this.overview?.alertCounts?.total ?? 0;
+  }
+
+  get radarTotal(): number {
+    const ts = this.overview?.todaySchedule;
+    if (!ts) return 0;
+    return (ts.testShifts?.length || 0)
+      + (ts.plannedDue?.pendingNext7d ?? ts.plannedDue?.items?.length ?? 0)
+      + (ts.upcomingWorkOrders?.length || 0);
   }
 
   get hasUrgentAlerts(): boolean {

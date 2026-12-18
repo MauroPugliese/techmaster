@@ -1097,6 +1097,51 @@ thead th.sh-month-summary-th {
   }
 }
 
+@media (max-width: 1024px) {
+  .view-toggle-btn,
+  .legend-pill {
+    min-height: 36px;
+  }
+
+  .shifts-grid-table,
+  .sh-month-table {
+    th.sticky-emp-col,
+    td.sticky-emp-col {
+      min-width: 150px;
+      max-width: 170px;
+    }
+  }
+}
+
+@media (max-width: 1024px) and (pointer: coarse) {
+  .sh-month-day-th,
+  .sh-month-cell {
+    min-width: 38px;
+  }
+
+  .sh-month-chip,
+  .sh-month-add {
+    min-width: 34px;
+    min-height: 34px;
+    height: 34px;
+  }
+}
+
+@media (max-width: 900px) {
+  .header-divider {
+    display: none;
+  }
+
+  .sh-month-table {
+    .sh-month-summary-th,
+    .sh-month-summary-td {
+      position: static;
+      box-shadow: none;
+      min-width: 82px;
+    }
+  }
+}
+
 @media (max-width: 768px) {
   .view-toggle {
     margin-left: 0;
@@ -1110,6 +1155,24 @@ thead th.sh-month-summary-th {
   .filter-dropdown {
     flex: 1 1 140px;
     min-width: 135px;
+  }
+
+  .shifts-legend-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .legend-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .legend-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
   }
 }
 
@@ -1162,6 +1225,8 @@ thead th.sh-month-summary-th {
 
   .sh-kpi-sub {
     font-size: 0.68rem;
+    white-space: normal;
+    line-height: 1.3;
   }
 
   .view-toggle {
@@ -1184,25 +1249,8 @@ thead th.sh-month-summary-th {
   }
 
   .jump-picker-wrap {
-    width: 100%;
-  }
-
-  .shifts-legend-strip {
-    flex-wrap: nowrap;
-    overflow-x: auto;
-    scrollbar-width: none;
-    -webkit-overflow-scrolling: touch;
-    &::-webkit-scrollbar { display: none; }
-  }
-
-  .legend-group {
-    flex-wrap: nowrap;
-    flex-shrink: 0;
-  }
-
-  .legend-pill {
-    flex-shrink: 0;
-    white-space: nowrap;
+    flex: 1 1 130px;
+    width: auto;
   }
 
   .copy-week-summary {
@@ -1287,6 +1335,11 @@ thead th.sh-month-summary-th {
     gap: 2px;
     cursor: pointer;
 
+    &.is-weekend:not(.active):not(.is-today) {
+      background: var(--surface-alt);
+      color: var(--text-muted);
+    }
+
     &.is-today:not(.active) {
       border-color: var(--primary);
       background: var(--primary-soft);
@@ -1347,14 +1400,34 @@ thead th.sh-month-summary-th {
     flex-wrap: wrap;
   }
 
+  .m-card.is-dimmed {
+    opacity: 0.34;
+  }
+
   .m-emp-head {
     display: flex;
     align-items: center;
     gap: 10px;
     min-width: 0;
+    flex: 1;
 
     .emp-avatar {
       flex-shrink: 0;
     }
+  }
+
+  .m-emp-title-col {
+    min-width: 0;
+    flex: 1;
+  }
+
+  .m-note-ico {
+    font-family: 'Material Icons Round';
+    font-size: 16px;
+    color: var(--warning, #d97706);
+  }
+
+  .m-assign-btn {
+    flex-shrink: 0;
   }
 }

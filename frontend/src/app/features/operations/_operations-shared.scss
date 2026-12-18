@@ -770,7 +770,8 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  flex: 1 1 280px;
+  flex: 1 1 auto;
+  min-width: 0;
   overflow-x: auto;
   padding: 2px 0;
   scrollbar-width: thin;
@@ -1164,6 +1165,14 @@
 @media (max-width: 1024px) {
   .ops-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > .ops-kpi-card:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+
+  .ops-preset-btn {
+    min-height: 36px;
   }
 
   .ops-table-wrap {
@@ -1219,8 +1228,15 @@
   }
 
   .ops-kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .ops-kpi-card {
+    padding: 12px 13px;
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
   }
 
   .ops-view-toggle {

@@ -169,6 +169,12 @@
   gap: 2px;
   min-width: 0;
 
+  &:last-child {
+    @media (max-width: 720px) {
+      grid-column: 1 / -1;
+    }
+  }
+
   strong {
     font-size: 0.96rem;
     font-weight: 800;
@@ -203,6 +209,10 @@
   td {
     padding: 8px 10px;
     font-size: 0.8rem;
+  }
+
+  @media (max-width: 1024px) {
+    table-layout: auto;
   }
 
   @media (max-width: 640px) {
@@ -593,6 +603,23 @@
   }
 }
 
+@media (max-width: 1024px), (pointer: coarse) {
+  .dash-quick-pill {
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 1024px) {
+  .dash-insights-head .ux-segmented-tabs {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+}
+
 @media (max-width: 768px) {
   .dash-quick-pill {
     min-height: 36px;
@@ -605,10 +632,17 @@
   .dash-quick-strip {
     flex-wrap: nowrap;
     overflow-x: auto;
+    scroll-snap-type: x proximity;
+    scroll-padding-inline: 12px;
+    padding: 10px 12px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
-    padding-bottom: 4px;
     &::-webkit-scrollbar { display: none; }
+
+    .dash-quick-label {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
 
     .dash-quick-pill {
       flex-shrink: 0;
@@ -628,6 +662,20 @@
       justify-content: center;
     }
   }
+
+  .dash-wh-mcard {
+    text-decoration: none;
+    color: inherit;
+
+    .dash-wh-bar {
+      max-width: 100%;
+    }
+
+    .dash-sku-pill {
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+  }
 }
 
 @media (max-width: 640px) {
@@ -635,8 +683,10 @@
     display: flex;
     overflow-x: auto;
     scroll-snap-type: x mandatory;
+    scroll-padding-inline: 14px;
     gap: 10px;
-    padding: 2px 2px 8px;
+    margin: 0 -14px -4px;
+    padding: 2px 14px 12px;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
     &::-webkit-scrollbar { display: none; }
@@ -645,11 +695,12 @@
       flex: 0 0 84%;
       max-width: 310px;
       scroll-snap-align: start;
-    }
-  }
 
-  .dash-wh-mcard {
-    text-decoration: none;
+      &:only-child {
+        flex: 1 0 100%;
+        max-width: none;
+      }
+    }
   }
 
   .dash-error-banner {

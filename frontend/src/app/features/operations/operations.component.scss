@@ -5,6 +5,21 @@
 }
 
 @media (max-width: 768px) {
+  .ops-mobile-log-datebar {
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+
+  .ops-mobile-log-date-actions {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+  }
+
   .ops-mobile-log-feed {
     padding: 12px;
   }
