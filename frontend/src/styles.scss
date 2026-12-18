@@ -2006,6 +2006,171 @@ button:hover .bento-arrow-btn,
   transition: width 0.4s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
+/* ── Compact Density Mode (body.density-compact) ───────────────────────────── */
+body.density-compact {
+  .page-content {
+    padding: 14px 18px 24px;
+    padding-top: calc(var(--header-height) + var(--sidebar-gap) + 14px);
+  }
+
+  .card {
+    padding: 14px 16px;
+    border-radius: 16px;
+  }
+
+  .card-header {
+    margin-bottom: 12px;
+  }
+
+  .kpi-grid {
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  .kpi-card {
+    padding: 13px 15px;
+    gap: 6px;
+    border-radius: 16px;
+
+    .kpi-icon-wrap {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+    }
+
+    .kpi-value {
+      font-size: 1.55rem;
+    }
+  }
+
+  .data-table {
+    th {
+      padding: 8px 12px;
+      font-size: 0.67rem;
+    }
+
+    td {
+      padding: 8px 12px;
+      font-size: 0.82rem;
+    }
+  }
+
+  .ds-page-head {
+    margin-bottom: 12px;
+  }
+
+  .badge {
+    padding: 2px 8px;
+    font-size: 0.72rem;
+  }
+
+  .btn:not(.btn-icon-only) {
+    padding: 6px 12px;
+    font-size: 0.8rem;
+  }
+
+  .form-group {
+    margin-bottom: 10px;
+  }
+
+  .modal-header {
+    padding: 14px 18px 12px;
+  }
+
+  .modal-body {
+    padding: 14px 18px;
+  }
+
+  .modal-footer {
+    padding: 10px 18px 14px;
+  }
+}
+
+/* ── Print / PDF Stylesheet ────────────────────────────────────────────────── */
+@media print {
+  @page {
+    margin: 12mm;
+  }
+
+  html,
+  body,
+  .app-shell,
+  .main-area,
+  .page-content {
+    height: auto !important;
+    min-height: 0 !important;
+    overflow: visible !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #0F172A !important;
+  }
+
+  .sidebar,
+  .sidebar-backdrop,
+  .sidebar-hover-tooltip,
+  .app-header,
+  .back-to-top-pill,
+  .toast-stack,
+  .modal-overlay,
+  .cp-overlay,
+  .skip-to-content,
+  .btn,
+  .ux-filter-toggle,
+  .ux-more-wrap,
+  .pagination-bar,
+  .table-pagination,
+  .export-menu-wrapper {
+    display: none !important;
+  }
+
+  .card,
+  .kpi-card,
+  .table-container,
+  .doc-surface {
+    box-shadow: none !important;
+    border: 1px solid #CBD5E1 !important;
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .table-container,
+  .table-responsive {
+    overflow: visible !important;
+  }
+
+  .data-table thead {
+    display: table-header-group;
+  }
+
+  .data-table tr {
+    break-inside: avoid;
+    page-break-inside: avoid;
+  }
+
+  .data-table th {
+    position: static !important;
+    background: #F1F5F9 !important;
+    color: #0F172A !important;
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .badge,
+  .bento-hero-kpi,
+  .ds-surface-dark,
+  canvas {
+    -webkit-print-color-adjust: exact;
+    print-color-adjust: exact;
+  }
+
+  .doc-surface {
+    max-width: 100% !important;
+    padding: 0 !important;
+    border: none !important;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
