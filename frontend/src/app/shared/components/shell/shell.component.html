@@ -26,7 +26,7 @@
 
       <div class="nav-section-label" *ngIf="showNavSection('dashboard')">Overview</div>
 
-      <a class="nav-item" routerLink="/dashboard" routerLinkActive="active" *ngIf="showNavSection('dashboard')" [attr.title]="sidebarCollapsed ? 'Dashboard' : null">
+      <a class="nav-item" routerLink="/dashboard" routerLinkActive="active" *ngIf="showNavSection('dashboard')" [attr.aria-label]="sidebarCollapsed ? 'Dashboard' : null" (mouseenter)="showCollapsedTooltip($event, 'Dashboard')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Dashboard')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">dashboard</span>
         <span class="nav-label">Dashboard</span>
         <span
@@ -40,7 +40,7 @@
 
       <div class="nav-section-label" *ngIf="showAnyNavSection(['simulators','operations','shifts'])">Test Lab</div>
 
-      <a class="nav-item" routerLink="/simulators" routerLinkActive="active" *ngIf="showNavSection('simulators')" [attr.title]="sidebarCollapsed ? 'Test Environment' : null">
+      <a class="nav-item" routerLink="/simulators" routerLinkActive="active" *ngIf="showNavSection('simulators')" [attr.aria-label]="sidebarCollapsed ? 'Test Environment' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Environment')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Environment')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">flight_takeoff</span>
         <span class="nav-label">Test Environment</span>
         <span
@@ -52,7 +52,7 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/operations" routerLinkActive="active" *ngIf="showNavSection('operations')" [attr.title]="sidebarCollapsed ? 'Test Schedule' : null">
+      <a class="nav-item" routerLink="/operations" routerLinkActive="active" *ngIf="showNavSection('operations')" [attr.aria-label]="sidebarCollapsed ? 'Test Schedule' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Schedule')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Schedule')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">calendar_month</span>
         <span class="nav-label">Test Schedule</span>
         <span
@@ -64,7 +64,7 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/shifts" routerLinkActive="active" *ngIf="showNavSection('shifts')" [attr.title]="sidebarCollapsed ? 'Shifts' : null">
+      <a class="nav-item" routerLink="/shifts" routerLinkActive="active" *ngIf="showNavSection('shifts')" [attr.aria-label]="sidebarCollapsed ? 'Shifts' : null" (mouseenter)="showCollapsedTooltip($event, 'Shifts')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Shifts')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">schedule</span>
         <span class="nav-label">Shifts</span>
         <span
@@ -78,7 +78,7 @@
 
       <div class="nav-section-label" *ngIf="showAnyNavSection(['simulators','maintenance','warehouse','tasks'])">Maintenance &amp; Stock</div>
 
-      <a class="nav-item" routerLink="/test-devices" routerLinkActive="active" *ngIf="showNavSection('simulators')" [attr.title]="sidebarCollapsed ? 'Test Devices' : null">
+      <a class="nav-item" routerLink="/test-devices" routerLinkActive="active" *ngIf="showNavSection('simulators')" [attr.aria-label]="sidebarCollapsed ? 'Test Devices' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Devices')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Devices')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">devices</span>
         <span class="nav-label">Test Devices</span>
         <span
@@ -90,7 +90,7 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" *ngIf="showNavSection('maintenance')" [attr.title]="sidebarCollapsed ? 'Maintenance' : null">
+      <a class="nav-item" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" *ngIf="showNavSection('maintenance')" [attr.aria-label]="sidebarCollapsed ? 'Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Maintenance')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">build_circle</span>
         <span class="nav-label">Maintenance</span>
         <span
@@ -102,7 +102,7 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/maintenance/planned" routerLinkActive="active" *ngIf="showNavSection('maintenance')" [attr.title]="sidebarCollapsed ? 'Planned Maintenance' : null">
+      <a class="nav-item" routerLink="/maintenance/planned" routerLinkActive="active" *ngIf="showNavSection('maintenance')" [attr.aria-label]="sidebarCollapsed ? 'Planned Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Planned Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Planned Maintenance')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">event_repeat</span>
         <span class="nav-label">Planned Maintenance</span>
         <span
@@ -114,7 +114,7 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/warehouse" routerLinkActive="active" *ngIf="showNavSection('warehouse')" [attr.title]="sidebarCollapsed ? 'Warehouse' : null">
+      <a class="nav-item" routerLink="/warehouse" routerLinkActive="active" *ngIf="showNavSection('warehouse')" [attr.aria-label]="sidebarCollapsed ? 'Warehouse' : null" (mouseenter)="showCollapsedTooltip($event, 'Warehouse')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Warehouse')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">inventory_2</span>
         <span class="nav-label">Warehouse</span>
         <span
@@ -126,7 +126,7 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/tasks" routerLinkActive="active" *ngIf="showNavSection('tasks')" [attr.title]="sidebarCollapsed ? 'Tasks' : null">
+      <a class="nav-item" routerLink="/tasks" routerLinkActive="active" *ngIf="showNavSection('tasks')" [attr.aria-label]="sidebarCollapsed ? 'Tasks' : null" (mouseenter)="showCollapsedTooltip($event, 'Tasks')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Tasks')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">task_alt</span>
         <span class="nav-label">Tasks</span>
         <span
@@ -140,12 +140,12 @@
 
       <div class="nav-section-label" *ngIf="showAnyNavSection(['analytics','wiki','admin'])">Workspace</div>
 
-      <a class="nav-item" routerLink="/analytics" routerLinkActive="active" *ngIf="showNavSection('analytics')" [attr.title]="sidebarCollapsed ? 'Analytics & Reports' : null">
+      <a class="nav-item" routerLink="/analytics" routerLinkActive="active" *ngIf="showNavSection('analytics')" [attr.aria-label]="sidebarCollapsed ? 'Analytics &amp; Reports' : null" (mouseenter)="showCollapsedTooltip($event, 'Analytics &amp; Reports')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Analytics &amp; Reports')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">insights</span>
         <span class="nav-label">Analytics &amp; Reports</span>
       </a>
 
-      <a class="nav-item" routerLink="/wiki" routerLinkActive="active" *ngIf="showNavSection('wiki')" [attr.title]="sidebarCollapsed ? 'Wiki & Docs' : null">
+      <a class="nav-item" routerLink="/wiki" routerLinkActive="active" *ngIf="showNavSection('wiki')" [attr.aria-label]="sidebarCollapsed ? 'Wiki &amp; Docs' : null" (mouseenter)="showCollapsedTooltip($event, 'Wiki &amp; Docs')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Wiki &amp; Docs')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">menu_book</span>
         <span class="nav-label">Wiki &amp; Docs</span>
         <span
@@ -157,14 +157,14 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/admin" routerLinkActive="active" *ngIf="showNavSection('admin')" [attr.title]="sidebarCollapsed ? 'Admin Settings' : null">
+      <a class="nav-item" routerLink="/admin" routerLinkActive="active" *ngIf="showNavSection('admin')" [attr.aria-label]="sidebarCollapsed ? 'Admin Settings' : null" (mouseenter)="showCollapsedTooltip($event, 'Admin Settings')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Admin Settings')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">admin_panel_settings</span>
         <span class="nav-label">Admin Settings</span>
       </a>
 
     </nav>
 
-    <a class="sidebar-user" routerLink="/profile" routerLinkActive="active" title="My Profile &amp; Security">
+    <a class="sidebar-user" routerLink="/profile" routerLinkActive="active" [attr.title]="sidebarCollapsed ? null : 'My Profile &amp; Security'" [attr.aria-label]="sidebarCollapsed ? 'My Profile &amp; Security' : null" (mouseenter)="showCollapsedTooltip($event, 'My Profile &amp; Security')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'My Profile &amp; Security')" (blur)="hideCollapsedTooltip()">
       <div class="user-avatar">
         <img *ngIf="currentUser?.avatar_url" [src]="currentUser!.avatar_url" [alt]="fullName">
         <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
@@ -176,6 +176,14 @@
     </a>
 
   </aside>
+
+  <!-- Floating Dark-Navy Tooltip when Sidebar is collapsed -->
+  <div class="sidebar-hover-tooltip"
+       *ngIf="sidebarCollapsed && hoveredNavTooltip"
+       [style.top.px]="hoveredNavTooltip.top"
+       aria-hidden="true">
+    {{ hoveredNavTooltip.label }}
+  </div>
 
   <!-- ── Main Area ────────────────────────────────────────────────────────── -->
   <div class="main-area" [class.sidebar-collapsed]="sidebarCollapsed">
@@ -225,6 +233,26 @@
         <span class="cmd-trigger-icon" aria-hidden="true">search</span>
         <span class="cmd-trigger-text">Search…</span>
         <span class="cmd-trigger-kbd">{{ isMac ? '⌘K' : 'Ctrl+K' }}</span>
+      </button>
+
+      <!-- Density Toggle (Comfortable / Compact) -->
+      <button type="button"
+              class="btn btn-ghost btn-icon-only density-btn"
+              [class.active]="compactMode"
+              [attr.aria-pressed]="compactMode"
+              (click)="toggleDensity()"
+              [title]="compactMode ? 'Switch to Comfortable view' : 'Switch to Compact density view'"
+              aria-label="Toggle display density">
+        <span class="btn-icon" aria-hidden="true">{{ compactMode ? 'view_headline' : 'view_agenda' }}</span>
+      </button>
+
+      <!-- Keyboard Shortcuts -->
+      <button type="button"
+              class="btn btn-ghost btn-icon-only shortcuts-btn"
+              (click)="openShortcutsModal()"
+              title="Keyboard shortcuts (?)"
+              aria-label="Keyboard shortcuts">
+        <span class="btn-icon" aria-hidden="true">keyboard</span>
       </button>
 
       <!-- Notifications -->
@@ -364,6 +392,62 @@
     <div class="modal-footer">
       <button type="button" class="btn btn-ghost" (click)="clearDate()">Reset to All time</button>
       <button type="button" class="btn btn-primary" (click)="applyDatePicker()">Apply Custom Range</button>
+    </div>
+  </div>
+</div>
+
+<!-- Keyboard Shortcuts Modal -->
+<div class="modal-overlay" *ngIf="showShortcutsModal" (click)="closeShortcutsModal($event)">
+  <div class="modal shortcuts-modal" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
+    <div class="modal-header">
+      <h3>Keyboard Shortcuts</h3>
+      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showShortcutsModal=false" aria-label="Close">
+        <span class="btn-icon" aria-hidden="true">close</span>
+      </button>
+    </div>
+    <div class="modal-body">
+      <div class="shortcut-list">
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Open Command Palette (search devices, tasks, wiki &amp; pages)</span>
+          <span class="shortcut-keys">
+            <kbd class="shortcut-kbd">{{ isMac ? '⌘' : 'Ctrl' }}</kbd>
+            <kbd class="shortcut-kbd">K</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Toggle this Keyboard Shortcuts guide</span>
+          <span class="shortcut-keys">
+            <kbd class="shortcut-kbd">?</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Close open modal, popover, or mobile drawer</span>
+          <span class="shortcut-keys">
+            <kbd class="shortcut-kbd">Esc</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Navigate &amp; confirm inside Command Palette and menus</span>
+          <span class="shortcut-keys">
+            <kbd class="shortcut-kbd">↑</kbd>
+            <kbd class="shortcut-kbd">↓</kbd>
+            <kbd class="shortcut-kbd">Enter</kbd>
+          </span>
+        </div>
+      </div>
+
+      <div class="shortcut-density-card">
+        <div class="shortcut-density-info">
+          <strong>Display Density</strong>
+          <span>{{ compactMode ? 'Compact — tighter tables & cards for dense operations' : 'Comfortable — balanced Outcrowd bento spacing' }}</span>
+        </div>
+        <button type="button" class="chip" [class.active]="compactMode" (click)="toggleDensity()">
+          {{ compactMode ? 'Compact' : 'Comfortable' }}
+        </button>
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button type="button" class="btn btn-primary" (click)="showShortcutsModal=false">Done</button>
     </div>
   </div>
 </div>

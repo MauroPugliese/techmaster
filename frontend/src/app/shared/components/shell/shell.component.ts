@@ -43,6 +43,7 @@ interface NavPage {
 }
 
 const SIDEBAR_STORAGE_KEY = 'smart_sidebar_collapsed';
+const DENSITY_STORAGE_KEY = 'smart_ui_density';
 
 const PAGE_MAP: Record<string, NavPage> = {
   '/admin':                 { path: '/admin',                 group: 'Administration',    title: 'Admin Settings',       subtitle: 'Platform configuration and user management',      showDateFilter: false },
@@ -90,6 +91,9 @@ export class ShellComponent implements OnInit, OnDestroy {
   showDatePicker = false;
   showNotifications = false;
   commandPaletteOpen = false;
+  showShortcutsModal = false;
+  compactMode = false;
+  hoveredNavTooltip: { label: string; top: number } | null = null;
   notifFilter: 'all' | 'unread' = 'all';
 
   routeAnimKey = '';
@@ -141,9 +145,12 @@ export class ShellComponent implements OnInit, OnDestroy {
   ngOnInit(): void {
     try {
       this.sidebarCollapsed = localStorage.getItem(SIDEBAR_STORAGE_KEY) === '1';
+      this.compactMode = localStorage.getItem(DENSITY_STORAGE_KEY) === 'compact';
     } catch {
       this.sidebarCollapsed = false;
+      this.compactMode = false;
     }
+    this.applyDensityClass();
 
     this.routeAnimKey = this.cleanRouteKey(this.router.url);
     this.resolvePageFromUrl(this.router.url);
@@ -244,6 +251,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         }
         this.mobileSidebarOpen = false;
         this.showNotifications = false;
+        this.hoveredNavTooltip = null;
         if (this.currentUser) {
           this.loadNavBadges();
         }
@@ -264,14 +272,36 @@ export class ShellComponent implements OnInit, OnDestroy {
       event.preventDefault();
       this.showNotifications = false;
       this.mobileSidebarOpen = false;
+      this.showShortcutsModal = false;
       this.commandPaletteOpen = !this.commandPaletteOpen;
       this.cdr.markForCheck();
       return;
     }
 
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && event.key === '?' && !this.isEditableTarget(event.target)) {
+      if (this.showShortcutsModal) {
+        event.preventDefault();
+        this.showShortcutsModal = false;
+        this.cdr.markForCheck();
+        return;
+      }
+      if (!hasBlockingTopOverlay()) {
+        event.preventDefault();
+        this.showNotifications = false;
+        this.mobileSidebarOpen = false;
+        this.showShortcutsModal = true;
+        this.cdr.markForCheck();
+        return;
+      }
+    }
+
     if (event.key === 'Escape') {
       if (hasBlockingTopOverlay()) return;
       let changed = false;
+      if (this.showShortcutsModal) {
+        this.showShortcutsModal = false;
+        changed = true;
+      }
       if (this.showDatePicker) {
         this.showDatePicker = false;
         changed = true;
@@ -329,6 +359,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   toggleSidebar(): void {
+    this.hoveredNavTooltip = null;
     if (typeof window !== 'undefined' && window.innerWidth <= 960) {
       this.mobileSidebarOpen = !this.mobileSidebarOpen;
       this.cdr.markForCheck();
@@ -341,6 +372,64 @@ export class ShellComponent implements OnInit, OnDestroy {
       // ignore storage failure
     }
     this.cdr.markForCheck();
+  }
+
+  toggleDensity(): void {
+    this.compactMode = !this.compactMode;
+    try {
+      localStorage.setItem(DENSITY_STORAGE_KEY, this.compactMode ? 'compact' : 'comfortable');
+    } catch {
+      // ignore storage failure
+    }
+    this.applyDensityClass();
+    this.cdr.markForCheck();
+  }
+
+  private applyDensityClass(): void {
+    if (typeof document !== 'undefined') {
+      document.body.classList.toggle('density-compact', this.compactMode);
+    }
+  }
+
+  showCollapsedTooltip(event: Event, label: string): void {
+    if (!this.sidebarCollapsed || (typeof window !== 'undefined' && window.innerWidth <= 960)) {
+      return;
+    }
+    const rect = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();
+    if (!rect) return;
+    this.hoveredNavTooltip = {
+      label,
+      top: Math.round(rect.top + rect.height / 2)
+    };
+  }
+
+  hideCollapsedTooltip(): void {
+    if (this.hoveredNavTooltip !== null) {
+      this.hoveredNavTooltip = null;
+    }
+  }
+
+  openShortcutsModal(): void {
+    this.showNotifications = false;
+    this.mobileSidebarOpen = false;
+    this.showShortcutsModal = true;
+    this.cdr.markForCheck();
+  }
+
+  closeShortcutsModal(event?: MouseEvent): void {
+    if (!event || (event.target as HTMLElement).classList.contains('modal-overlay')) {
+      this.showShortcutsModal = false;
+    }
+  }
+
+  private isEditableTarget(target: EventTarget | null): boolean {
+    const el = target as HTMLElement | null;
+    if (!el || typeof el.tagName !== 'string') return false;
+    const tag = el.tagName.toUpperCase();
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || el.isContentEditable) {
+      return true;
+    }
+    return !!el.closest?.('[contenteditable="true"], .ProseMirror');
   }
 
   closeMobileSidebar(): void {
@@ -581,6 +670,9 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (typeof document !== 'undefined') {
+      document.body.classList.remove('density-compact');
+    }
     this.socketService.disconnect();
     this.destroy$.next();
     this.destroy$.complete();
