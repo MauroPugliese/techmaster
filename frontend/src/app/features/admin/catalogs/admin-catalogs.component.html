@@ -35,7 +35,7 @@
 <!-- Catalog Table -->
 <div class="table-container">
   <ng-container *ngIf="!loading; else loadingTpl">
-    <table class="data-table">
+    <table class="data-table m-hide-mobile">
       <thead>
         <tr *ngIf="activeTab === 'shift-types'">
           <th>Shift Type</th><th>Code</th><th>Category</th><th>Window</th><th>Duration</th><th>Usage</th><th>Actions</th>
@@ -155,6 +155,96 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="paginatedItems.length > 0">
+      <div *ngFor="let item of paginatedItems"
+           class="m-card has-accent"
+           [style.--m-accent]="item.color || 'var(--primary)'">
+        <div class="m-card-top">
+          <div class="m-card-badges">
+            <span *ngIf="activeTab === 'shift-types'" class="color-dot" [style.background]="item.color || '#1565C0'"></span>
+            <span *ngIf="activeTab === 'wiki-categories'" class="mat-i" style="font-size:19px;color:var(--primary)">{{ item.icon || 'folder' }}</span>
+            <div class="m-card-title">{{ item.name }}</div>
+            <span class="badge badge-info" *ngIf="activeTab === 'shift-types' && isStandardShiftType(item)">Standard</span>
+          </div>
+          <span class="admin-usage-pill" [class.unused]="!item.used_count">
+            {{ item.used_count ? ('Used: ' + item.used_count) : 'Unused' }}
+          </span>
+        </div>
+
+        <div class="m-card-sub" *ngIf="item.description">{{ item.description }}</div>
+
+        <div class="m-card-meta-grid">
+          <ng-container *ngIf="activeTab === 'shift-types'">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Code</span>
+              <span class="m-meta-val">{{ item.code }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Category</span>
+              <span class="m-meta-val">{{ item.category === 'LEAVE' ? 'Leave / Off' : 'Work Shift' }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Window</span>
+              <span class="m-meta-val">{{ item.category === 'LEAVE' ? 'All Day' : ((item.start_time?.slice(0,5) || '—') + '–' + (item.end_time?.slice(0,5) || '—')) }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Duration</span>
+              <span class="m-meta-val">{{ item.category === 'LEAVE' ? '0h' : formatShiftDuration(item.start_time, item.end_time) }}</span>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="activeTab === 'asset-categories'">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Asset Kind</span>
+              <span class="m-meta-val">{{ item.type }}</span>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="activeTab === 'wiki-categories'">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Slug</span>
+              <span class="m-meta-val">{{ item.slug }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Sort Order</span>
+              <span class="m-meta-val">{{ item.sort_order }}</span>
+            </div>
+          </ng-container>
+
+          <ng-container *ngIf="activeTab === 'warehouse-locations'">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Code</span>
+              <span class="m-meta-val">{{ item.code }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Status</span>
+              <span class="m-meta-val">{{ item.is_active ? 'Active' : 'Inactive' }}</span>
+            </div>
+          </ng-container>
+        </div>
+
+        <div class="m-card-actions">
+          <div class="flex items-center gap-2" *ngIf="activeTab === 'warehouse-locations'" style="margin-right:auto">
+            <label class="admin-switch" [title]="item.is_active ? 'Deactivate location' : 'Activate location'">
+              <input type="checkbox" [checked]="!!item.is_active" (change)="toggleLocationActive(item)">
+              <span class="slider"></span>
+            </label>
+          </div>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openItemModal(item)">
+            <span class="btn-icon">edit</span> Edit
+          </button>
+          <button *ngIf="!isStandardShiftType(item)"
+                  type="button"
+                  class="btn btn-ghost btn-icon-only btn-sm"
+                  [disabled]="(item.used_count || 0) > 0"
+                  (click)="deleteItem(item)"
+                  title="Delete">
+            <span class="btn-icon" [style.color]="(item.used_count || 0) > 0 ? 'var(--text-subtle)' : '#EF4444'">delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <div class="empty-state" *ngIf="!filteredItems.length">
       <span class="empty-icon">category</span>

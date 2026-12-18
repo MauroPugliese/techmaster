@@ -39,6 +39,7 @@ export class WikiSidebarComponent implements OnChanges, OnDestroy {
 
   private destroy$ = new Subject<void>();
   expandedIds = new Set<number>();
+  mobileDrawerOpen = false;
 
   // Category modal state
   showCatModal = false;
@@ -159,6 +160,17 @@ export class WikiSidebarComponent implements OnChanges, OnDestroy {
   }
 
   trackById = (_: number, item: { id: number }) => item.id;
+
+  toggleMobileDrawer(): void {
+    this.mobileDrawerOpen = !this.mobileDrawerOpen;
+    this.cdr.markForCheck();
+  }
+
+  closeMobileDrawer(): void {
+    if (!this.mobileDrawerOpen) return;
+    this.mobileDrawerOpen = false;
+    this.cdr.markForCheck();
+  }
 
   ngOnDestroy(): void {
     this.destroy$.next();

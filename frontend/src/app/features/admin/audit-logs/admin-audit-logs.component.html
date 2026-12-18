@@ -119,7 +119,7 @@
 <!-- Audit Table -->
 <div class="table-container">
   <ng-container *ngIf="!loading; else loadingTpl">
-    <table class="data-table">
+    <table class="data-table m-hide-mobile">
       <thead>
         <tr>
           <th>Timestamp</th>
@@ -169,6 +169,45 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="logs.length > 0">
+      <div *ngFor="let log of logs"
+           class="m-card has-accent is-clickable"
+           [style.--m-accent]="getHttpStatusBadgeStyle(log.status).color"
+           (click)="openLogDetail(log)">
+        <div class="m-card-top">
+          <div class="m-card-badges">
+            <span class="badge"
+                  [style.background]="getMethodBadgeStyle(log.method).bg"
+                  [style.color]="getMethodBadgeStyle(log.method).color">
+              {{ log.method }}
+            </span>
+            <span class="badge"
+                  [style.background]="getHttpStatusBadgeStyle(log.status).bg"
+                  [style.color]="getHttpStatusBadgeStyle(log.status).color">
+              {{ log.status }}
+            </span>
+          </div>
+          <span class="mono-cell text-xs text-muted">{{ log.created_at | date:'MMM d, HH:mm:ss' }}</span>
+        </div>
+
+        <div>
+          <div class="m-card-title mono-cell">{{ log.path }}</div>
+          <div class="m-card-sub" *ngIf="log.action && log.action !== (log.method + ' ' + log.path)">{{ log.action }}</div>
+        </div>
+
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Actor</span>
+            <span class="m-meta-val">{{ log.user ? (log.user.first_name + ' ' + log.user.last_name) : (log.username || 'anonymous') }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">IP Address</span>
+            <span class="m-meta-val mono-cell">{{ log.ip || '—' }}</span>
+          </div>
+        </div>
+      </div>
+    </div>
 
     <div class="empty-state" *ngIf="!logs.length">
       <span class="empty-icon">policy</span>

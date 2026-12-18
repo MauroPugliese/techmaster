@@ -228,7 +228,7 @@
       <span class="an-badge-pill">Test Fleet</span>
     </div>
 
-    <div class="an-sim-table-wrap">
+    <div class="an-sim-table-wrap m-hide-mobile">
       <table class="data-table an-sim-table">
         <thead>
           <tr>
@@ -266,6 +266,41 @@
           </tr>
         </tbody>
       </table>
+    </div>
+
+    <div class="m-card-feed m-only-flex" *ngIf="simulatorMetrics.bySimulator.length > 0">
+      <div *ngFor="let row of simulatorMetrics.bySimulator"
+           class="m-card has-accent"
+           [style.--m-accent]="(row.utilization_pct ?? 0) >= 60 ? '#2563EB' : ((row.utilization_pct ?? 0) >= 25 ? '#10B981' : '#94A3B8')">
+        <div class="m-card-top">
+          <div class="m-card-badges">
+            <span class="an-bay-badge an-num">{{ row.bay_code }}</span>
+            <span class="m-card-title">{{ row.simulator_code }}</span>
+          </div>
+          <strong class="an-num text-primary">{{ row.utilization_pct ?? 0 }}%</strong>
+        </div>
+
+        <div class="m-card-sub">{{ stationKindLabel(row.station_kind) }}</div>
+
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Sessions</span>
+            <span class="m-meta-val">{{ row.sessions_count ?? 0 }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Scheduled Hrs</span>
+            <span class="m-meta-val">{{ row.scheduled_testing_hours ?? 0 }}h</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Actual Testing</span>
+            <span class="m-meta-val">{{ row.actual_testing_hours ?? row.shift_hours ?? 0 }}h</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Downtime</span>
+            <span class="m-meta-val" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#DC2626' : '#64748B'">{{ row.downtime_hours ?? 0 }}h</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 

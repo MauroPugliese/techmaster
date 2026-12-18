@@ -82,7 +82,7 @@
 <!-- Users Table -->
 <div class="table-container">
   <ng-container *ngIf="!loading; else loadingTpl">
-    <table class="data-table">
+    <table class="data-table m-hide-mobile">
       <thead>
         <tr>
           <th class="col-check">
@@ -176,6 +176,98 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="users.length > 0">
+      <div class="flex items-center justify-between" style="padding:4px 4px 2px">
+        <label class="flex items-center gap-2 text-sm font-bold" style="cursor:pointer">
+          <input type="checkbox"
+                 [checked]="allPageSelected"
+                 [disabled]="selectableUsers.length === 0"
+                 (change)="toggleSelectAllPage()"
+                 style="width:18px;height:18px">
+          <span>Select all on page</span>
+        </label>
+        <span class="text-xs text-muted">{{ users.length }} shown</span>
+      </div>
+
+      <div *ngFor="let u of users"
+           class="m-card has-accent is-clickable"
+           [style.--m-accent]="u.is_active ? '#10B981' : '#EF4444'"
+           (click)="openUserDetail(u)">
+        <div class="m-card-top">
+          <div class="m-card-badges">
+            <input type="checkbox"
+                   [checked]="selectedIds.has(u.id)"
+                   [disabled]="isSelf(u)"
+                   (click)="$event.stopPropagation()"
+                   (change)="toggleSelection(u)"
+                   [attr.aria-label]="'Select ' + u.username"
+                   style="width:18px;height:18px">
+            <div class="user-avatar-sm">{{ (u.first_name || '?')[0] }}{{ (u.last_name || '')[0] }}</div>
+            <div>
+              <div class="m-card-title">
+                {{ u.first_name }} {{ u.last_name }}
+                <span class="self-tag" *ngIf="isSelf(u)">You</span>
+              </div>
+              <div class="m-card-sub">&#64;{{ u.username }}</div>
+            </div>
+          </div>
+          <div class="m-card-badges">
+            <span class="badge"
+                  [style.background]="getRoleColor(u.role?.name) + '22'"
+                  [style.color]="getRoleColor(u.role?.name)"
+                  style="text-transform:capitalize">
+              {{ u.role?.name }}
+            </span>
+            <span class="badge"
+                  [style.background]="u.is_active ? '#DCFCE7' : '#FEE2E2'"
+                  [style.color]="u.is_active ? '#15803D' : '#B91C1C'">
+              {{ u.is_active ? 'Active' : 'Inactive' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item span-2">
+            <span class="m-meta-lbl">Email</span>
+            <span class="m-meta-val">{{ u.email }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Department</span>
+            <span class="m-meta-val">{{ u.department || '—' }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Last Login</span>
+            <span class="m-meta-val">{{ u.last_login ? (u.last_login | date:'MMM d, y') : 'Never' }}</span>
+          </div>
+        </div>
+
+        <div class="m-card-actions" (click)="$event.stopPropagation()">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openUserModal(u)">
+            <span class="btn-icon">edit</span> Edit
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="openResetModal(u)">
+            <span class="btn-icon" style="color:#F59E0B">lock_reset</span> Reset
+          </button>
+          <button type="button"
+                  class="btn btn-ghost btn-icon-only btn-sm"
+                  [disabled]="isSelf(u)"
+                  (click)="toggleUserActive(u)"
+                  [title]="u.is_active ? 'Deactivate' : 'Activate'">
+            <span class="btn-icon" [style.color]="isSelf(u) ? 'var(--text-subtle)' : (u.is_active ? '#EF4444' : '#10B981')">
+              {{ u.is_active ? 'person_off' : 'how_to_reg' }}
+            </span>
+          </button>
+          <button type="button"
+                  class="btn btn-ghost btn-icon-only btn-sm"
+                  [disabled]="isSelf(u)"
+                  (click)="deleteUser(u)"
+                  title="Delete">
+            <span class="btn-icon" [style.color]="isSelf(u) ? 'var(--text-subtle)' : '#EF4444'">delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <div class="empty-state" *ngIf="!users.length">
       <span class="empty-icon">group</span>

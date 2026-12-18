@@ -69,7 +69,7 @@
       <span class="an-badge-pill an-num">{{maintSummary.length}} categories</span>
     </div>
 
-    <div class="an-table-wrap">
+    <div class="an-table-wrap m-hide-mobile">
       <table class="data-table an-maint-table">
         <thead>
           <tr>
@@ -142,6 +142,55 @@
           </tr>
         </tfoot>
       </table>
+    </div>
+
+    <div class="m-card-feed m-only-flex">
+      <div *ngFor="let row of sortedSummary" class="m-card has-accent" [style.--m-accent]="row.completion_rate >= 80 ? '#10B981' : (row.completion_rate >= 50 ? '#F59E0B' : '#EF4444')">
+        <div class="m-card-top">
+          <span class="badge badge-in-progress">{{ enumLabel(row.type) }}</span>
+          <strong class="an-num">{{ row.completion_rate | number:'1.0-0' }}% complete</strong>
+        </div>
+
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Work Orders</span>
+            <span class="m-meta-val">{{ row.count }} ({{ row.open_count }} open)</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Total Cost</span>
+            <span class="m-meta-val">{{ money(row.total_cost) }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Avg Downtime</span>
+            <span class="m-meta-val">{{ downtimeLabel(row.avg_downtime) }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Total Downtime</span>
+            <span class="m-meta-val">{{ downtimeLabel(row.total_downtime) }}</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="m-card" *ngIf="sortedSummary.length > 0" style="background:var(--surface-subtle)">
+        <div class="m-card-top">
+          <strong>All Categories Total</strong>
+          <strong class="an-num text-primary">{{ overallCompletionRate }}%</strong>
+        </div>
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Total WOs</span>
+            <span class="m-meta-val">{{ totalRecords }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Total Cost</span>
+            <span class="m-meta-val">{{ money(totalCost) }}</span>
+          </div>
+          <div class="m-card-meta-item span-2">
+            <span class="m-meta-lbl">Overall Avg Downtime</span>
+            <span class="m-meta-val">{{ downtimeLabel(overallAvgDowntimeHours) }} avg</span>
+          </div>
+        </div>
+      </div>
     </div>
   </div>
 
