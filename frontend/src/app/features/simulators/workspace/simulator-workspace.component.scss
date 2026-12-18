@@ -71,55 +71,6 @@ app-dropdown.sim-ws-dropdown {
   align-items: center;
   border-radius: var(--radius-lg);
 
-  &.sim-ws-hero-dark {
-    background:
-      radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.2), transparent 46%),
-      var(--pattern-dots-dark),
-      linear-gradient(145deg, #0E1F3D 0%, #091529 100%);
-    background-size: auto, 18px 18px, auto;
-    border: 1px solid rgba(148, 163, 184, 0.2);
-    box-shadow: var(--shadow-dock);
-    color: #FFFFFF;
-
-    h2 {
-      color: #FFFFFF;
-    }
-
-    .sim-bay-badge {
-      background: rgba(37, 99, 235, 0.9);
-      border: 1px solid rgba(96, 165, 250, 0.45);
-    }
-
-    .sim-code-pill,
-    .sim-cat-pill {
-      background: rgba(255, 255, 255, 0.1);
-      border-color: rgba(255, 255, 255, 0.18);
-      color: rgba(241, 245, 249, 0.94);
-    }
-
-    .sim-ws-sub {
-      color: rgba(203, 213, 225, 0.85);
-    }
-
-    .hero-stat {
-      background: rgba(255, 255, 255, 0.06);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      border-radius: 14px;
-
-      .hs-val {
-        color: #FFFFFF;
-
-        &.hs-accent-blue   { color: #7DD3FC; }
-        &.hs-accent-ok     { color: #6EE7B7; }
-        &.hs-accent-danger { color: #FCA5A5; }
-      }
-
-      .hs-lbl {
-        color: rgba(203, 213, 225, 0.78);
-      }
-    }
-  }
-
   h2 {
     margin: 8px 0 4px;
     font-size: 1.65rem;
@@ -218,7 +169,7 @@ app-dropdown.sim-ws-dropdown {
 
 .hero-stat {
   padding: 12px 14px;
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
 
@@ -226,6 +177,10 @@ app-dropdown.sim-ws-dropdown {
     font-size: 1.08rem;
     font-weight: 800;
     color: var(--text-primary);
+
+    &.hs-accent-blue   { color: var(--primary); }
+    &.hs-accent-ok     { color: #15803D; }
+    &.hs-accent-danger { color: #DC2626; }
   }
   .hs-lbl {
     margin-top: 2px;
