@@ -415,6 +415,32 @@
   }
 }
 
+@media (max-width: 768px), (hover: none) {
+  .auth-pw-eye {
+    min-width: 38px;
+    min-height: 38px;
+    right: 4px;
+  }
+
+  .auth-input.auth-input-pw {
+    padding-right: 48px;
+  }
+
+  .auth-forgot-btn {
+    min-height: 36px;
+    padding: 6px 4px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .auth-footer a {
+    display: inline-flex;
+    align-items: center;
+    min-height: 36px;
+    padding: 4px 6px;
+  }
+}
+
 @media (max-width: 640px) {
   .auth-page {
     align-items: flex-start;
@@ -423,6 +449,34 @@
 
   .auth-card,
   .auth-card.auth-card-wide {
-    padding: 26px 20px;
+    padding: 24px 18px;
+  }
+
+  .auth-header {
+    margin-bottom: 20px;
+
+    h1 {
+      font-size: 1.38rem;
+    }
+  }
+
+  .auth-brand-icon {
+    width: 44px;
+    height: 44px;
+    margin-bottom: 10px;
+  }
+
+  .auth-label-row {
+    flex-wrap: wrap;
+  }
+
+  .auth-error {
+    align-items: flex-start;
+    overflow-wrap: break-word;
+    word-break: break-word;
+  }
+
+  .auth-forgot-notice {
+    overflow-wrap: break-word;
   }
 }

@@ -380,3 +380,53 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .wiki-prose {
+    .wiki-table-scroll,
+    .ProseMirror .tableWrapper {
+      max-width: 100%;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    table {
+      th, td {
+        word-break: normal;
+        overflow-wrap: break-word;
+        min-width: 110px;
+        padding: 8px 10px;
+      }
+    }
+
+    .wiki-copy-btn,
+    .wiki-mermaid-zoom {
+      min-height: 36px;
+      padding: 6px 12px;
+    }
+
+    .wiki-mermaid-svg {
+      justify-content: flex-start;
+      -webkit-overflow-scrolling: touch;
+
+      svg { margin: 0 auto; }
+    }
+
+    .wiki-mermaid-error pre {
+      overflow-x: auto;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+  }
+}
+
+@media (max-width: 640px) {
+  .wiki-prose {
+    font-size: 0.92rem;
+    h1 { font-size: 1.35rem; margin: 20px 0 10px; }
+    h2 { font-size: 1.15rem; margin: 18px 0 10px; }
+    blockquote, .wiki-callout { padding: 10px 14px; }
+    .wiki-mermaid-svg { padding: 10px; }
+    .wiki-code-block pre { padding: 12px; }
+  }
+}

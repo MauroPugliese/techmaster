@@ -290,6 +290,44 @@
 
 @media (max-width: 1080px) {
   .overview-split {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 960px) {
+  .health-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .health-grid {
     grid-template-columns: 1fr;
+  }
+
+  .health-head {
+    flex-wrap: wrap;
+  }
+
+  .mini-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .recent-row {
+    flex-wrap: wrap;
+    gap: 6px;
+  }
+
+  .recent-primary {
+    flex: 1 1 100%;
+  }
+
+  .recent-path {
+    order: 3;
+    flex: 1 1 100%;
+  }
+
+  .recent-time {
+    margin-left: auto;
   }
 }

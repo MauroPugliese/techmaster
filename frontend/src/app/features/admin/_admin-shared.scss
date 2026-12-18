@@ -403,7 +403,69 @@
   font-weight: 600;
 }
 
+@media (max-width: 1024px) {
+  .admin-pagination-bar {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+}
+
+@media (max-width: 768px), (hover: none) {
+  .admin-chip {
+    min-height: 36px;
+  }
+
+  .color-swatch-btn {
+    width: 36px;
+    height: 36px;
+  }
+
+  .color-swatch-row {
+    gap: 8px;
+  }
+}
+
 @media (max-width: 640px) {
+  .admin-page-head h2 {
+    font-size: 1.35rem;
+  }
+
+  .admin-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+
+    .kpi-card {
+      padding: 14px;
+    }
+
+    .kpi-value {
+      font-size: 1.5rem;
+    }
+  }
+
+  .admin-card {
+    padding: 14px 16px;
+  }
+
+  .admin-toolbar-card {
+    padding: 12px;
+  }
+
+  .admin-bulk-bar {
+    padding: 12px 14px;
+    border-radius: var(--radius-md);
+  }
+
+  .admin-pagination-bar {
+    padding: 12px 14px;
+  }
+
+  .audit-json-pre {
+    padding: 10px 12px;
+    font-size: 0.74rem;
+  }
+
   .icon-picker-grid {
     grid-template-columns: repeat(6, minmax(0, 1fr));
   }

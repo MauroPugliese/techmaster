@@ -365,23 +365,97 @@
 
 @media (max-width: 1024px) {
   .pr-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+@media (max-width: 768px), (hover: none) {
+  .pr-pw-toggle {
+    width: 38px;
+    height: 38px;
+    right: 4px;
+  }
+
+  .pr-pw-wrap .form-control {
+    padding-right: 46px;
   }
 }
 
 @media (max-width: 640px) {
   .pr-page-head {
-    padding: 20px;
+    padding: 18px 16px;
     border-radius: var(--radius-lg);
+
+    h1 {
+      font-size: 1.45rem;
+      overflow-wrap: anywhere;
+    }
   }
 
   .pr-identity {
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
+    width: 100%;
+
+    > div {
+      width: 100%;
+      min-width: 0;
+    }
+  }
+
+  .pr-avatar-lg {
+    width: 54px;
+    height: 54px;
+    font-size: 1.15rem;
+  }
+
+  .pr-sub {
+    gap: 4px 8px;
+
+    span {
+      overflow-wrap: anywhere;
+    }
+
+    .pr-dot {
+      display: none;
+    }
+  }
+
+  .pr-card {
+    padding: 16px;
   }
 
   .pr-readonly-strip {
     grid-template-columns: 1fr;
+  }
+
+  .pr-ro-val {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .pr-sessions-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .pr-session-count {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .pr-session-row {
+    align-items: flex-start;
+  }
+
+  .pr-session-icon {
+    flex-shrink: 0;
+    margin-top: 2px;
+  }
+
+  .pr-active-badge {
+    flex-shrink: 0;
   }
 
   .pr-revoke-row .btn,

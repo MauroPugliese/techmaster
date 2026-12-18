@@ -775,13 +775,169 @@
   to { transform: rotate(360deg); }
 }
 
+@media (max-width: 1024px) {
+  .sections-grid {
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 340px), 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .header-card {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 16px;
+    gap: 12px;
+
+    .header-content .header-icon-wrap {
+      flex-shrink: 0;
+    }
+
+    .header-actions {
+      width: 100%;
+      flex-wrap: wrap;
+
+      .btn {
+        flex: 1 1 auto;
+        justify-content: center;
+      }
+    }
+  }
+
+  .target-card {
+    padding: 14px;
+
+    .target-tabs {
+      grid-template-columns: 1fr;
+      gap: 8px;
+
+      .target-tab {
+        padding: 12px 14px;
+      }
+    }
+
+    .user-selector-area {
+      grid-template-columns: 1fr;
+      gap: 10px;
+    }
+
+    .subtarget-area .role-chips .role-chip {
+      min-height: 36px;
+    }
+  }
+
+  .metrics-bar .bulk-actions .bulk-btn,
+  .toolbar-card .filter-group .chip-group .chip,
+  .sections-grid .section-card .card-right .revert-btn {
+    min-height: 36px;
+  }
+
+  .toolbar-card .search-box .clear-btn {
+    min-width: 36px;
+    min-height: 36px;
+    right: 2px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+}
+
 @media (max-width: 640px) {
+  .target-card .subtarget-area {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .user-profile-banner {
+    align-items: flex-start;
+    padding: 12px 14px;
+
+    .user-avatar-badge {
+      flex-shrink: 0;
+    }
+
+    .user-banner-info {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .user-banner-meta {
+      flex-wrap: wrap;
+      gap: 6px 8px;
+
+      .email-text {
+        overflow-wrap: anywhere;
+      }
+
+      .inheritance-hint {
+        margin-left: 0;
+      }
+    }
+  }
+
+  .metrics-bar .bulk-actions {
+    width: 100%;
+    flex-wrap: wrap;
+
+    .bulk-btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
+  }
+
+  .safety-alert {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+
+    .alert-content {
+      flex: 1 1 200px;
+    }
+
+    .btn {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .toolbar-card {
+    padding: 12px;
+
+    .search-box {
+      flex: 1 1 100%;
+      min-width: 0;
+    }
+
+    .filter-group {
+      flex-direction: column;
+      align-items: flex-start;
+      width: 100%;
+      gap: 6px;
+    }
+  }
+
   .sections-grid {
     grid-template-columns: 1fr;
 
     .section-card {
       flex-wrap: wrap;
       align-items: flex-start;
+      padding: 12px 14px;
+
+      .card-left .section-info .section-title-row {
+        flex-wrap: wrap;
+      }
+
+      .card-right {
+        width: 100%;
+        justify-content: flex-end;
+        padding-top: 8px;
+        border-top: 1px solid var(--border);
+
+        .status-indicator-text {
+          width: auto;
+        }
+      }
     }
   }
 }

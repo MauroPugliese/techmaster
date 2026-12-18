@@ -499,22 +499,59 @@
 .loading-wrap  { display: flex; justify-content: center; padding: 60px; }
 
 @media (max-width: 1024px) {
-  .wiki-workspace { flex-direction: column; }
+  .wiki-workspace {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .wiki-main { width: 100%; }
   .explorer-search { max-width: none; flex: 1 1 100%; }
   .tags-bar { flex-wrap: wrap; }
+  .table-head-bar {
+    position: sticky;
+    left: 0;
+    background: var(--surface);
+  }
+}
+
+@media (max-width: 768px) {
+  .view-toggle .vt-btn,
+  .tag-picker-trigger,
+  .facet-tag,
+  .btn-reset-filters {
+    min-height: 36px;
+  }
+  .view-toggle .vt-btn { min-width: 38px; }
+  .explorer-search .clear-search,
+  .picker-search .picker-clear {
+    min-width: 36px;
+    min-height: 36px;
+    align-items: center;
+    justify-content: center;
+  }
+  .tag-mini {
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+  }
 }
 
 @media (max-width: 640px) {
   .explorer-toolbar { padding: 12px; }
+  .toolbar-controls { width: 100%; }
+  .ctrl-sm,
+  .ctrl-sort { flex: 1 1 calc(50% - 4px); width: auto; min-width: 130px; }
+  .cards-grid { grid-template-columns: 1fr; }
+  .doc-card { padding: 16px; }
+  .doc-card-foot { flex-wrap: wrap; }
   .pagination-bar { flex-wrap: wrap; gap: 10px; }
   .empty-actions { flex-wrap: wrap; width: 100%; justify-content: center; }
 }
 
 @media (hover: none) {
-  .hover-actions { opacity: 0.9; }
+  .hover-actions { opacity: 1; }
   .act-btn {
-    min-width: 34px;
-    min-height: 34px;
+    min-width: 36px;
+    min-height: 36px;
     align-items: center;
     justify-content: center;
   }
