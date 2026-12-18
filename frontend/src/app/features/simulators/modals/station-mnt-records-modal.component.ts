@@ -339,7 +339,7 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
     }
     .mr-num { font-variant-numeric: tabular-nums; }
     .mr-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted); }
-    .mr-head-right { display: flex; align-items: center; gap: 8px; }
+    .mr-head-right { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
     .mr-toolbar {
       display: flex;
       align-items: center;
@@ -476,8 +476,10 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       font-weight: 700;
     }
     @media (max-width: 640px) {
+      .mnt-records-modal .modal-header { flex-wrap: wrap; gap: 10px; }
       .mr-hours-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
       .mr-sn-row { grid-template-columns: 1fr; }
+      .mr-list { max-height: none; overflow-y: visible; }
     }
     .mr-state { padding: 36px; text-align: center; color: var(--text-muted); font-size: 0.88rem; }
     .mr-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }

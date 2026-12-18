@@ -220,6 +220,12 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       strong { color: var(--text-subtle); font-weight: 600; }
       strong.has-prog { color: var(--primary); font-weight: 700; }
     }
+    @media (max-width: 640px) {
+      .bulk-prog-modal { width: 100%; }
+      .bp-check-grid { grid-template-columns: 1fr; max-height: none; }
+      .bp-input-row { flex-wrap: wrap; }
+      .bp-preset-chip { min-height: 36px; }
+    }
   `]
 })
 export class BulkTestProgramModalComponent {

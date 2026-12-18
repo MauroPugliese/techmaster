@@ -581,7 +581,7 @@ app-time-picker.row-time-picker {
   &:focus-visible { outline: 2px solid var(--primary); outline-offset: 1px; border-radius: var(--radius-xs); }
 }
 
-@media (max-width: 720px) {
+@media (max-width: 1024px) {
   .bar-primary-group {
     flex-wrap: wrap;
   }
@@ -1111,6 +1111,14 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   opacity: 1;
 }
 
+@media (hover: none) {
+  .note-expand-btn {
+    opacity: 0.72;
+    min-width: 32px;
+    min-height: 32px;
+  }
+}
+
 .note-editor-modal {
   max-width: 560px;
   font-family: var(--font-sans);
@@ -1208,6 +1216,25 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 @media (max-width: 1280px) {
   .daily-matrix-card {
     overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+}
+
+@media (max-width: 1024px) {
+  .daily-matrix-table {
+    thead th:first-child,
+    tbody td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      box-shadow: 2px 0 8px -4px rgba(15, 23, 42, 0.14);
+    }
+
+    thead th:first-child {
+      background: var(--surface-subtle, #f8fafc);
+      z-index: 3;
+    }
   }
 }
 

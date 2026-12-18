@@ -561,3 +561,10 @@
     grid-template-columns: 1fr 16px 1fr 28px;
   }
 }
+
+@media (max-width: 640px) {
+  .kind-opt,
+  .mode-opt {
+    min-height: 44px;
+  }
+}

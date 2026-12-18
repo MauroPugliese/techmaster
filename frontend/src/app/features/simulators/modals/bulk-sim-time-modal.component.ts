@@ -264,7 +264,8 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
       font-weight: 700;
     }
     .bt-tile-time { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
-    @media (max-width: 600px) {
+    @media (max-width: 640px) {
+      .bulk-time-modal { width: 100%; }
       .bt-time-grid { grid-template-columns: 1fr; }
     }
   `]
