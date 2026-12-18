@@ -601,9 +601,57 @@
   .dash-sim-top {
     flex-wrap: wrap;
   }
+
+  .dash-quick-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    padding-bottom: 4px;
+    &::-webkit-scrollbar { display: none; }
+
+    .dash-quick-pill {
+      flex-shrink: 0;
+    }
+  }
+
+  .dash-band2-switcher {
+    margin-bottom: -4px;
+  }
+
+  .dash-band2-tabs {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+
+    .ux-seg-tab {
+      justify-content: center;
+    }
+  }
 }
 
 @media (max-width: 640px) {
+  .dash-sim-grid {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    gap: 10px;
+    padding: 2px 2px 8px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+
+    .dash-sim-card {
+      flex: 0 0 84%;
+      max-width: 310px;
+      scroll-snap-align: start;
+    }
+  }
+
+  .dash-wh-mcard {
+    text-decoration: none;
+  }
+
   .dash-error-banner {
     flex-wrap: wrap;
   }

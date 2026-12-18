@@ -174,15 +174,35 @@
   </div>
 
   <!-- ── BAND 2: Urgent Action Triage + Today's Radar ─────────────────────── -->
+  <div class="m-only dash-band2-switcher" role="tablist" aria-label="Operational focus">
+    <div class="ux-segmented-tabs dash-band2-tabs">
+      <button type="button"
+              class="ux-seg-tab"
+              [class.active]="mobileBand2Tab === 'urgent'"
+              (click)="setMobileBand2Tab('urgent')">
+        Urgent Triage
+        <span class="ux-seg-count" *ngIf="urgentTotal > 0">{{ urgentTotal }}</span>
+      </button>
+      <button type="button"
+              class="ux-seg-tab"
+              [class.active]="mobileBand2Tab === 'radar'"
+              (click)="setMobileBand2Tab('radar')">
+        Today's Radar
+      </button>
+    </div>
+  </div>
+
   <div class="dash-grid-2">
     <app-dashboard-urgent-center
       id="urgent-center"
+      [class.m-panel-hidden]="mobileBand2Tab !== 'urgent'"
       [alerts]="overview?.urgentAlerts ?? null"
       [alertCounts]="overview?.alertCounts ?? null"
       [loading]="loading">
     </app-dashboard-urgent-center>
 
     <app-dashboard-today-radar
+      [class.m-panel-hidden]="mobileBand2Tab !== 'radar'"
       [todaySchedule]="overview?.todaySchedule ?? null"
       [loading]="loading">
     </app-dashboard-today-radar>
@@ -470,7 +490,7 @@
           </div>
         </div>
 
-        <div class="dash-wh-table-wrap" *ngIf="warehouse?.criticalItems?.length">
+        <div class="dash-wh-table-wrap m-hide-mobile" *ngIf="warehouse?.criticalItems?.length">
           <table class="data-table dash-compact-table">
             <thead>
               <tr>
@@ -512,6 +532,39 @@
               </tr>
             </tbody>
           </table>
+        </div>
+
+        <div class="m-card-feed m-only-flex" *ngIf="warehouse?.criticalItems?.length">
+          <a *ngFor="let item of warehouse?.criticalItems?.slice(0, 5)"
+             class="m-card has-accent is-clickable dash-wh-mcard"
+             [style.--m-accent]="item.quantity <= 0 ? '#DC2626' : '#D97706'"
+             routerLink="/warehouse"
+             [queryParams]="{ tab: 'inventory', search: item.sku }">
+            <div class="m-card-top">
+              <div class="m-card-title">{{ item.name }}</div>
+              <span class="dash-sku-pill">{{ item.sku }}</span>
+            </div>
+            <div class="m-card-meta-grid">
+              <div class="m-card-meta-item">
+                <span class="m-meta-lbl">Stock</span>
+                <span class="m-meta-val dash-qty-warn">{{ item.quantity }} {{ item.unit }}</span>
+              </div>
+              <div class="m-card-meta-item">
+                <span class="m-meta-lbl">Reorder</span>
+                <span class="m-meta-val">{{ item.reorder_point }} {{ item.unit }}</span>
+              </div>
+              <div class="m-card-meta-item span-2" *ngIf="item.location">
+                <span class="m-meta-lbl">Location</span>
+                <span class="m-meta-val">{{ item.location.code }} · {{ item.location.name }}</span>
+              </div>
+            </div>
+            <div class="progress-bar dash-wh-bar">
+              <div class="progress-fill"
+                   [style.width.%]="item.stockRatioPct"
+                   [style.background]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
+              </div>
+            </div>
+          </a>
         </div>
 
         <div class="dash-empty-box ok" *ngIf="!loading && !(warehouse?.criticalItems?.length)">

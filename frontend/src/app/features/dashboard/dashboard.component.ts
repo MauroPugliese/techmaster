@@ -209,8 +209,12 @@ export class DashboardComponent implements OnInit, OnDestroy {
   }
 
   scrollToUrgent(): void {
+    this.mobileBand2Tab = 'urgent';
+    this.cdr.markForCheck();
     if (typeof document === 'undefined') return;
-    document.getElementById('urgent-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    requestAnimationFrame(() => {
+      document.getElementById('urgent-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
   }
 
   get kpis() {
@@ -231,6 +235,13 @@ export class DashboardComponent implements OnInit, OnDestroy {
 
   wallKindFilter: 'TEST_PLACE' | 'IOS_CONSOLE' | 'PROC_DEVICE' = 'TEST_PLACE';
   activeInsightsTab: 'trends' | 'assets' | 'roster' | 'activity' = 'trends';
+  mobileBand2Tab: 'urgent' | 'radar' = 'urgent';
+
+  setMobileBand2Tab(tab: 'urgent' | 'radar'): void {
+    if (this.mobileBand2Tab === tab) return;
+    this.mobileBand2Tab = tab;
+    this.cdr.markForCheck();
+  }
 
   setInsightsTab(tab: 'trends' | 'assets' | 'roster' | 'activity'): void {
     if (this.activeInsightsTab === tab) return;
