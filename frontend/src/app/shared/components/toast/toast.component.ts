@@ -41,6 +41,9 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
             (click)="toast.dismiss(t.id)">
       close
     </button>
+
+    <!-- Countdown bar (matches ToastService 4500ms timeout) -->
+    <span class="toast-progress" aria-hidden="true"></span>
   </div>
 
 </div>
@@ -59,6 +62,8 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
     }
 
     .toast-card {
+      position: relative;
+      overflow: hidden;
       pointer-events: all;
       width: min(368px, calc(100vw - 24px));
       max-width: 100%;
@@ -68,7 +73,7 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       border: 1px solid rgba(15, 23, 42, 0.08);
       border-left: 4px solid var(--primary, #2563eb);
       border-radius: 18px;
-      padding: 14px 16px;
+      padding: 14px 16px 16px;
       display: flex;
       align-items: flex-start;
       gap: 12px;
@@ -148,6 +153,29 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
     .toast-close:hover {
       background: var(--surface-alt, #f1f5f9);
       color: var(--text-primary, #0f172a);
+    }
+
+    .toast-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--primary, #2563eb);
+      opacity: 0.72;
+      pointer-events: none;
+      transform-origin: left center;
+      animation: toastCountdown 4.5s linear forwards;
+    }
+
+    .toast-card.toast-success .toast-progress { background: var(--success, #15803d); }
+    .toast-card.toast-error .toast-progress { background: var(--danger, #b91c1c); }
+    .toast-card.toast-info .toast-progress { background: var(--info, #0369a1); }
+    .toast-card.toast-warning .toast-progress { background: var(--warning, #b45309); }
+
+    @keyframes toastCountdown {
+      from { transform: scaleX(1); }
+      to   { transform: scaleX(0); }
     }
 
     @keyframes slideInRight {

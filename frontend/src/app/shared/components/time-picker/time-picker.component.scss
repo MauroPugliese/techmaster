@@ -137,11 +137,13 @@
   background: var(--surface);
   border: 1px solid rgba(15, 23, 42, 0.08);
   border-radius: 18px;
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-lg), 0 0 0 1px rgba(15, 23, 42, 0.04);
   overflow: hidden;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--text-primary);
+  animation: smartPopoverIn 0.2s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+  transform-origin: top left;
 }
 
 .tp-head {
@@ -212,7 +214,17 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
+  scroll-behavior: smooth;
+  overscroll-behavior: contain;
   scrollbar-width: thin;
+  scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+
+  &::-webkit-scrollbar { width: 5px; }
+  &::-webkit-scrollbar-track { background: transparent; }
+  &::-webkit-scrollbar-thumb {
+    background: rgba(148, 163, 184, 0.42);
+    border-radius: 999px;
+  }
 
   & + .tp-col {
     border-left: 1px solid var(--border);
@@ -270,8 +282,9 @@
   font-size: 0.74rem;
   font-weight: 700;
   padding: 4px 6px;
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease;
 
   &:hover { background: var(--surface-hover); }
 
@@ -288,9 +301,11 @@
   font-family: var(--font-sans);
   font-size: 0.74rem;
   font-weight: 700;
-  padding: 4px 10px;
-  border-radius: 6px;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
   cursor: pointer;
+  transition: background 0.14s ease, transform 0.14s ease;
 
   &:hover { background: var(--primary-hover); }
+  &:active { transform: scale(0.97); }
 }

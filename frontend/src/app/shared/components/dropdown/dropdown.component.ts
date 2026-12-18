@@ -387,9 +387,11 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       background: var(--surface, #ffffff);
       border: 1px solid rgba(15, 23, 42, 0.08);
       border-radius: 18px;
-      box-shadow: var(--shadow-lg);
+      box-shadow: var(--shadow-lg), 0 0 0 1px rgba(15, 23, 42, 0.04);
       overflow: hidden;
       font-family: var(--font-sans);
+      animation: smartPopoverIn 0.18s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+      transform-origin: top left;
     }
 
     .dropdown-search-wrap {
@@ -449,6 +451,17 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       padding: 6px;
       flex: 1 1 auto;
       min-height: 0;
+      scroll-behavior: smooth;
+      overscroll-behavior: contain;
+      scrollbar-width: thin;
+      scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
+    }
+
+    .dropdown-options-scroll::-webkit-scrollbar { width: 6px; }
+    .dropdown-options-scroll::-webkit-scrollbar-track { background: transparent; }
+    .dropdown-options-scroll::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.42);
+      border-radius: 999px;
     }
 
     .dropdown-item {
@@ -456,7 +469,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       min-width: 100%;
       border: 0;
       background: transparent;
-      border-radius: var(--radius-xs, 6px);
+      border-radius: 10px;
       color: var(--text-secondary, #334155);
       cursor: pointer;
       display: flex;
@@ -466,7 +479,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       font-family: var(--font-sans);
       font-size: 0.875rem;
       line-height: 1.35;
-      padding: 8px 10px;
+      padding: 8px 11px;
       text-align: left;
       transition: background 0.12s ease, color 0.12s ease;
     }
@@ -519,7 +532,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     .dropdown-create-quick-btn {
       width: 100%;
       border: 1px dashed var(--primary-border, #bfdbfe);
-      border-radius: var(--radius-xs, 6px);
+      border-radius: 10px;
       background: var(--primary-soft, #eff6ff);
       color: var(--primary, #2563eb);
       font-family: var(--font-sans);

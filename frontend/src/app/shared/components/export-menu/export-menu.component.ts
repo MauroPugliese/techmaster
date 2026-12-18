@@ -262,16 +262,19 @@ function formatShortHumanDate(d: Date): string {
       width: 312px;
       max-width: 92vw;
       background: var(--surface);
-      border: 1px solid var(--border);
-      border-radius: var(--radius-md);
-      box-shadow: var(--shadow-lg);
+      border: 1px solid rgba(15, 23, 42, 0.08);
+      border-radius: 18px;
+      box-shadow: var(--shadow-xl);
       padding: 8px;
-      z-index: 220;
+      z-index: 600;
       font-family: var(--font-sans);
+      animation: smartPopoverIn 0.2s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+      transform-origin: top right;
     }
     .export-dropdown.align-left {
       right: auto;
       left: 0;
+      transform-origin: top left;
     }
     .export-dropdown-header {
       padding: 4px 8px 6px;
@@ -284,7 +287,7 @@ function formatShortHumanDate(d: Date): string {
     .export-period-box {
       background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
+      border-radius: 12px;
       padding: 8px;
       margin-bottom: 8px;
     }
@@ -303,7 +306,7 @@ function formatShortHumanDate(d: Date): string {
     }
     .period-pill {
       padding: 5px 4px;
-      border-radius: var(--radius-xs);
+      border-radius: var(--radius-pill);
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
@@ -404,7 +407,7 @@ function formatShortHumanDate(d: Date): string {
       gap: 10px;
       padding: 8px 10px;
       border: none;
-      border-radius: var(--radius-xs);
+      border-radius: 10px;
       background: transparent;
       cursor: pointer;
       text-align: left;
@@ -421,7 +424,7 @@ function formatShortHumanDate(d: Date): string {
     .export-item-icon {
       width: 32px;
       height: 32px;
-      border-radius: 7px;
+      border-radius: 10px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
