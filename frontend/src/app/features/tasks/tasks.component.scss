@@ -483,46 +483,6 @@
   line-height: 1; vertical-align: middle; user-select: none; display: inline-block;
 }
 
-@media (max-width: 1024px) {
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .lane-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-@media (max-width: 900px)  {
-  .kanban-board { height: auto; }
-  .search-box { max-width: none; flex: 1 1 100%; }
-}
-@media (max-width: 768px) {
-  .kanban-scroll {
-    scroll-snap-type: x proximity;
-    -webkit-overflow-scrolling: touch;
-  }
-  .kanban-col {
-    min-width: min(300px, 84vw);
-    scroll-snap-align: start;
-  }
-  .view-switcher {
-    margin-left: 0;
-    width: 100%;
-  }
-}
-@media (max-width: 640px)  {
-  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-  .lane-grid { grid-template-columns: 1fr; }
-}
-@media (max-width: 400px)  { .stats-grid { grid-template-columns: 1fr; } }
-
-@media (hover: none) {
-  .task-actions,
-  .drag-handle {
-    opacity: 0.82;
-    pointer-events: auto;
-  }
-  .task-actions .ta-btn {
-    min-width: 34px;
-    min-height: 34px;
-  }
-}
-
 
 .tag.bay-tag {
   background: #0f172a;
@@ -656,4 +616,150 @@
 .ta-btn.archive:hover {
   background: #ecfdf5;
   color: #047857;
+}
+
+@media (max-width: 1024px) {
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .lane-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (max-width: 900px) {
+  .kanban-board { height: auto; }
+  .search-box { max-width: none; flex: 1 1 100%; }
+}
+
+@media (max-width: 768px) {
+  .kanban-scroll {
+    scroll-snap-type: x proximity;
+    -webkit-overflow-scrolling: touch;
+  }
+  .kanban-board { gap: 10px; }
+  .kanban-col {
+    flex: 0 0 min(300px, 84vw) !important;
+    min-width: min(300px, 84vw) !important;
+    scroll-snap-align: start;
+  }
+  .col-resizer { display: none; }
+  .view-switcher {
+    margin-left: 0;
+    width: 100%;
+  }
+  .scope-tabs {
+    max-width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+  .scope-btn {
+    height: auto;
+    min-height: 36px;
+    padding: 6px 10px;
+  }
+  .pill-toggle,
+  .btn-clear-filters,
+  .view-switcher .view-btn,
+  .sort-btn,
+  .d-btn {
+    min-height: 36px;
+  }
+  .drawer-divider { display: none; }
+  .interval-tabs {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+    .tab-btn {
+      flex-shrink: 0;
+      white-space: nowrap;
+      min-height: 36px;
+    }
+  }
+  .col-actions .col-add {
+    min-width: 36px;
+    min-height: 36px;
+  }
+  .col-archive-done {
+    min-height: 32px;
+    padding: 4px 10px;
+  }
+  .quick-add-actions .btn-xs,
+  .quick-add-actions .expand-btn {
+    min-height: 36px;
+    min-width: 36px;
+    justify-content: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .tasks-page-head h1 { font-size: 1.45rem; }
+  .filters-strip { padding: 10px 12px; }
+  .control-sm,
+  .control-md {
+    width: 100%;
+    flex: 1 1 135px;
+    min-width: 0;
+  }
+  .stats-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .stat-card {
+    padding: 12px 14px;
+    gap: 10px;
+    .stat-icon {
+      width: 34px;
+      height: 34px;
+      .mat-i { font-size: 18px; }
+    }
+    .stat-count { font-size: 1.35rem; }
+    &:first-child .stat-count { font-size: 1.45rem; }
+  }
+  .lane-grid { grid-template-columns: 1fr; }
+  .lane-header {
+    flex-wrap: wrap;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+  .lane-header .lane-titles {
+    flex: 1 1 150px;
+    min-width: 0;
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 400px) {
+  .stats-grid { grid-template-columns: 1fr; }
+}
+
+@media (hover: none) {
+  .task-card { padding-bottom: 10px; }
+  .card-tags { padding-right: 32px; }
+  .task-actions {
+    position: static;
+    opacity: 1;
+    pointer-events: auto;
+    justify-content: flex-end;
+    margin-top: 10px;
+    padding-top: 8px;
+    border-top: 1px solid var(--border);
+    gap: 6px;
+    .ta-btn {
+      min-width: 36px;
+      min-height: 36px;
+      background: var(--surface-subtle);
+      border: 1px solid var(--border);
+      box-shadow: none;
+    }
+  }
+  .drag-handle {
+    top: 10px;
+    right: 8px;
+    bottom: auto;
+    opacity: 0.72;
+    pointer-events: auto;
+    min-width: 32px;
+    min-height: 32px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
 }

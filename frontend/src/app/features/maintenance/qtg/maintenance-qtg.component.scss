@@ -139,3 +139,62 @@ app-dropdown.qtg-filter-select {
 .text-danger {
   color: #DC2626;
 }
+
+@media (max-width: 1024px) {
+  .qtg-table {
+    min-width: 820px;
+  }
+}
+
+@media (max-width: 768px) {
+  .qtg-search-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  app-dropdown.qtg-filter-select {
+    flex: 1 1 135px;
+    min-width: 135px;
+  }
+}
+
+@media (max-width: 640px) {
+  .qtg-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .qtg-kpi-card {
+    padding: 12px;
+    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+
+    .kpi-icon-wrap {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      line-height: 1.25;
+    }
+  }
+
+  .qtg-kpi-val {
+    font-size: 1.25rem;
+  }
+
+  app-dropdown.qtg-filter-select {
+    flex: 1 1 calc(50% - 4px);
+    min-width: 0;
+  }
+
+  .qtg-table {
+    th,
+    td {
+      padding: 8px 10px;
+    }
+  }
+}

@@ -131,8 +131,31 @@
   }
 }
 
+@media (max-width: 768px) {
+  .mnt-currency-switch button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
 @media (max-width: 640px) {
   .mnt-serial-grid {
     grid-template-columns: 1fr;
+  }
+
+  .mnt-part-select {
+    flex: 1 1 100%;
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .mnt-part-qty {
+    flex: 1 1 90px;
+    width: auto;
+  }
+
+  .ux-accordion-head .ux-acc-sub {
+    display: block;
+    margin-top: 2px;
   }
 }

@@ -728,6 +728,10 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
+
+  .data-table.wh-table {
+    min-width: 700px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -748,12 +752,144 @@
   .wh-tab-btn {
     flex-shrink: 0;
     white-space: nowrap;
+    min-height: 38px;
+  }
+
+  .wh-chip {
+    min-height: 36px;
+    padding: 7px 12px;
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .wh-sort-btn {
+    min-height: 36px;
+    padding: 6px 0;
+  }
+
+  .wh-search-clear {
+    min-width: 32px;
+    min-height: 32px;
+    justify-content: center;
+  }
+
+  .wh-menu-item {
+    min-height: 40px;
+    padding: 9px 12px;
+  }
+
+  .wh-preset-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  .wh-copy-btn {
+    min-height: 34px;
+    padding: 5px 10px;
+  }
+
+  .wh-checkbox {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .data-table.wh-table {
+    th.wh-col-actions,
+    td.wh-col-actions {
+      width: auto;
+      min-width: 136px;
+    }
   }
 }
 
 @media (max-width: 640px) {
+  .wh-page-head h2 {
+    font-size: 1.45rem;
+  }
+
   .wh-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .wh-kpi-card {
+    padding: 12px;
+    gap: 8px;
+    flex-direction: column;
+    align-items: flex-start;
+
+    .kpi-icon-wrap {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+    }
+
+    &:first-child .wh-kpi-value {
+      font-size: 1.35rem;
+    }
+
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      line-height: 1.25;
+    }
+  }
+
+  .wh-kpi-value {
+    font-size: 1.22rem;
+    overflow-wrap: anywhere;
+  }
+
+  .wh-search-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .wh-bulk-bar {
+    padding: 12px;
+  }
+
+  .wh-bulk-controls {
+    width: 100%;
+  }
+
+  .wh-bulk-select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .wh-pagination-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .wh-preview-row {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .wh-recent-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 6px;
+
+    > .text-muted {
+      text-align: left !important;
+    }
+
+    .truncate {
+      max-width: 100% !important;
+    }
+  }
+
+  .wh-location-pill {
+    white-space: normal;
+    max-width: 100%;
   }
 }

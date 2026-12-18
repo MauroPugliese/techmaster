@@ -264,7 +264,66 @@
   p { margin: 0; font-size: 0.8rem; }
 }
 
+@media (max-width: 768px) {
+  .an-cadence-left,
+  .an-reports-filters {
+    min-width: 0;
+    max-width: 100%;
+  }
+
+  .an-search-clear {
+    min-width: 32px;
+    min-height: 32px;
+    justify-content: center;
+    right: 4px;
+  }
+}
+
 @media (max-width: 640px) {
+  .an-reports-toolbar,
+  .an-report-card {
+    padding: 14px;
+  }
+
+  .an-cadence-bar {
+    padding: 10px;
+  }
+
+  .an-cadence-left {
+    width: 100%;
+  }
+
+  .an-cadence-nav {
+    width: 100%;
+    justify-content: space-between;
+    padding: 3px 6px;
+  }
+
+  .an-cadence-window {
+    min-width: 0;
+    flex: 1;
+    font-size: 0.78rem;
+  }
+
+  .an-cadence-custom {
+    width: 100%;
+  }
+
+  .an-cadence-date-field {
+    flex: 1 1 100%;
+    width: 100%;
+
+    app-datetime-picker {
+      flex: 1;
+      width: auto;
+      min-width: 0;
+    }
+  }
+
+  .an-cadence-sub {
+    min-width: 34px;
+  }
+
   .an-scope-row {
     flex-wrap: wrap;
   }

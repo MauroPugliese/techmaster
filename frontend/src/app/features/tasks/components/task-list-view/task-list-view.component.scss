@@ -464,3 +464,47 @@
 
 .icon-btn.archive:hover { background: #ecfdf5; color: #047857; }
 .icon-btn.restore:hover { background: #e0f2fe; color: #0369a1; }
+
+@media (max-width: 768px) {
+  .table-shell {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .icon-btn {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .col-act {
+    width: auto;
+    min-width: 152px;
+  }
+
+  .col-check input {
+    width: 20px;
+    height: 20px;
+  }
+
+  .bulk-clear,
+  .btn-bulk-danger,
+  .btn-bulk-archive,
+  .btn-bulk-restore {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+}
+
+@media (max-width: 640px) {
+  .bulk-bar {
+    padding: 12px;
+  }
+
+  .bulk-actions {
+    width: 100%;
+  }
+
+  .bulk-dropdown {
+    flex: 1 1 135px;
+    min-width: 0;
+  }
+}

@@ -195,7 +195,35 @@
   color: var(--planned);
 }
 
+@media (max-width: 768px) {
+  .ux-seg-tab {
+    flex-shrink: 0;
+    min-height: 36px;
+  }
+}
+
 @media (max-width: 640px) {
+  .mnt-kpi-4 {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
+
+  .card {
+    padding: 14px;
+  }
+
+  .card-header {
+    flex-wrap: wrap;
+    align-items: flex-start;
+    gap: 10px;
+    margin-bottom: 12px;
+
+    .mnt-row-menu {
+      left: 0;
+      right: auto;
+    }
+  }
+
   .cal-day {
     min-height: 44px;
     padding: 4px 2px;
@@ -205,5 +233,15 @@
   .event-item {
     flex-wrap: wrap;
     align-items: flex-start;
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .event-info {
+    flex: 1 1 160px;
+  }
+
+  .event-item .mnt-row-actions {
+    margin-left: auto;
   }
 }

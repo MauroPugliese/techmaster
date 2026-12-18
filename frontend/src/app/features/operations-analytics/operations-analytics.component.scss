@@ -1,1 +1,7 @@
 @import '../analytics/analytics-shared';
+
+@media (max-width: 640px) {
+  .an-head-actions {
+    width: 100%;
+  }
+}

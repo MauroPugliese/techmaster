@@ -179,3 +179,41 @@
     }
   }
 }
+
+@media (max-width: 768px) {
+  .wh-currency-switch button {
+    min-width: 36px;
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .wh-footer-split {
+    flex-direction: column-reverse;
+    align-items: stretch;
+
+    > span:empty {
+      display: none;
+    }
+
+    .wh-head-actions {
+      width: 100%;
+    }
+  }
+
+  .wh-mtype-btn:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+    flex-direction: row;
+    gap: 8px;
+  }
+
+  .detail-modal .modal-header {
+    align-items: flex-start;
+    gap: 8px;
+
+    .wh-head-actions {
+      flex-shrink: 0;
+      flex-wrap: nowrap;
+    }
+  }
+}

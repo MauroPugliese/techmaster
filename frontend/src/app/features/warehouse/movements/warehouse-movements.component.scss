@@ -46,3 +46,14 @@
     }
   }
 }
+
+@media (max-width: 640px) {
+  .wh-chip-group {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+}

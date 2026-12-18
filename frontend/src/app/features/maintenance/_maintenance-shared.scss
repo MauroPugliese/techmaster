@@ -603,6 +603,10 @@
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
   }
+
+  .data-table.mnt-table {
+    min-width: 680px;
+  }
 }
 
 @media (max-width: 768px) {
@@ -623,12 +627,122 @@
   .mnt-tab-btn {
     flex-shrink: 0;
     white-space: nowrap;
+    min-height: 38px;
+  }
+
+  .mnt-sort-btn {
+    min-height: 36px;
+    padding: 6px 0;
+  }
+
+  .mnt-search-clear {
+    min-width: 32px;
+    min-height: 32px;
+    justify-content: center;
+  }
+
+  .mnt-menu-item {
+    min-height: 40px;
+    padding: 9px 12px;
+  }
+
+  .mnt-preset-btn {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  .mnt-check-label {
+    min-height: 38px;
+    padding: 8px 10px;
+  }
+
+  .mnt-checkbox {
+    width: 20px;
+    height: 20px;
+    flex-shrink: 0;
+  }
+
+  .data-table.mnt-table {
+    th.mnt-col-actions,
+    td.mnt-col-actions {
+      width: auto;
+      min-width: 136px;
+    }
   }
 }
 
 @media (max-width: 640px) {
+  .mnt-page-head h2 {
+    font-size: 1.45rem;
+  }
+
   .mnt-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
+  }
+
+  .mnt-kpi-card {
+    padding: 12px;
+    gap: 10px;
+    align-items: flex-start;
+    flex-direction: column;
+
+    .kpi-icon-wrap {
+      width: 34px;
+      height: 34px;
+      font-size: 17px;
+    }
+
+    &:first-child .mnt-kpi-value {
+      font-size: 1.38rem;
+    }
+
+    &:last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+      flex-direction: row;
+      align-items: center;
+    }
+
+    .kpi-label {
+      font-size: 0.72rem;
+      line-height: 1.25;
+    }
+  }
+
+  .mnt-kpi-value {
+    font-size: 1.3rem;
+    overflow-wrap: anywhere;
+  }
+
+  .mnt-search-wrap {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  .mnt-bulk-bar {
+    padding: 12px;
+  }
+
+  .mnt-bulk-controls {
+    width: 100%;
+  }
+
+  .mnt-bulk-select {
+    flex: 1 1 140px;
+    min-width: 0;
+  }
+
+  .mnt-pagination-bar {
+    padding: 10px 12px;
+    gap: 8px;
+  }
+
+  .mnt-part-chip {
+    flex-wrap: wrap;
+
+    > div:first-child {
+      min-width: 0;
+      flex: 1 1 180px;
+    }
   }
 }

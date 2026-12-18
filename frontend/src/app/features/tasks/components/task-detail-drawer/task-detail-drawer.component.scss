@@ -546,29 +546,6 @@
   display: inline-block;
 }
 
-@media (max-width: 860px) {
-  .drawer-body {
-    grid-template-columns: 1fr;
-    overflow-y: auto;
-    -webkit-overflow-scrolling: touch;
-  }
-  .drawer-main {
-    border-right: 0;
-    border-bottom: 1px solid var(--border);
-    overflow: visible;
-  }
-  .comments-stream {
-    flex: none;
-    overflow-y: visible;
-    max-height: none;
-  }
-  .form-grid.four { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-}
-
-@media (max-width: 560px) {
-  .form-grid.four, .form-grid.two { grid-template-columns: 1fr; }
-}
-
 .private-toggle-card {
   padding: 10px 12px;
   border-radius: 10px;
@@ -724,4 +701,142 @@
   font-size: 0.72rem;
   color: var(--text-muted);
   .mat-i { font-size: 15px; color: var(--primary); }
+}
+
+@media (max-width: 860px) {
+  .drawer-body {
+    grid-template-columns: 1fr;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .drawer-main {
+    border-right: 0;
+    border-bottom: 1px solid var(--border);
+    overflow: visible;
+  }
+
+  .comments-stream {
+    flex: none;
+    overflow-y: visible;
+    max-height: none;
+  }
+
+  .form-grid.four {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 768px) {
+  .sub-check-btn,
+  .sub-del-btn,
+  .comment-del {
+    min-width: 36px;
+    min-height: 36px;
+  }
+
+  .tag-chip button {
+    min-width: 24px;
+    min-height: 24px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .inline-link {
+    min-height: 32px;
+    padding: 4px 2px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .aud-btn {
+    min-height: 38px;
+    padding: 8px 10px;
+  }
+
+  .subtask-row .sub-title {
+    min-width: 0;
+    overflow-wrap: break-word;
+  }
+
+  .subtask-add-row .form-control {
+    min-width: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .drawer-header {
+    flex-wrap: wrap;
+    padding: 12px 14px;
+    gap: 8px;
+
+    .header-left {
+      flex: 1 1 200px;
+      min-width: 0;
+
+      .header-icon {
+        width: 32px;
+        height: 32px;
+        font-size: 18px;
+        flex-shrink: 0;
+      }
+
+      h3 {
+        font-size: 0.98rem;
+      }
+    }
+
+    .header-actions {
+      width: 100%;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+  }
+
+  .drawer-main {
+    padding: 14px;
+  }
+
+  .drawer-activity {
+    padding: 14px;
+  }
+
+  .form-grid.four,
+  .form-grid.two {
+    grid-template-columns: 1fr;
+  }
+
+  .audience-pills {
+    grid-template-columns: 1fr;
+  }
+
+  .archived-banner-pill {
+    flex-wrap: wrap;
+  }
+
+  .composer-foot {
+    flex-wrap: wrap;
+
+    .composer-hint {
+      flex: 1 1 180px;
+    }
+
+    .btn {
+      margin-left: auto;
+      min-height: 38px;
+    }
+  }
+
+  .drawer-footer {
+    padding: 12px 14px calc(14px + env(safe-area-inset-bottom, 0px));
+    flex-wrap: wrap;
+
+    .btn {
+      flex: 1 1 auto;
+      min-height: 42px;
+      justify-content: center;
+    }
+  }
 }

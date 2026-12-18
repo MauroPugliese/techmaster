@@ -55,3 +55,15 @@
     color: #78350f;
   }
 }
+
+@media (max-width: 640px) {
+  .ux-advanced-drawer .ux-drawer-label {
+    width: 100%;
+    margin-right: 0;
+  }
+
+  .wh-aog-toggle {
+    flex: 1 1 130px;
+    justify-content: center;
+  }
+}

@@ -66,3 +66,18 @@
   padding: 28px 14px !important;
   color: var(--text-muted);
 }
+
+@media (max-width: 768px) {
+  .an-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .an-maint-table {
+    min-width: 560px;
+
+    th,
+    td {
+      padding: 10px;
+    }
+  }
+}

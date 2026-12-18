@@ -159,3 +159,20 @@
   color: var(--text-muted);
   font-size: 0.84rem;
 }
+
+@media (max-width: 1024px) {
+  .an-sim-table-wrap {
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .an-sim-table {
+    min-width: 720px;
+  }
+}
+
+@media (max-width: 640px) {
+  .an-bar-top {
+    flex-wrap: wrap;
+    gap: 4px 8px;
+  }
+}
