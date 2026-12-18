@@ -88,6 +88,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   sidebarCollapsed = false;
   mobileSidebarOpen = false;
+  mobileLauncherOpen = false;
   showDatePicker = false;
   showNotifications = false;
   commandPaletteOpen = false;
@@ -250,6 +251,7 @@ export class ShellComponent implements OnInit, OnDestroy {
           this.scrollPageToTop();
         }
         this.mobileSidebarOpen = false;
+        this.mobileLauncherOpen = false;
         this.showNotifications = false;
         this.hoveredNavTooltip = null;
         if (this.currentUser) {
@@ -314,6 +316,10 @@ export class ShellComponent implements OnInit, OnDestroy {
         this.mobileSidebarOpen = false;
         changed = true;
       }
+      if (this.mobileLauncherOpen) {
+        this.mobileLauncherOpen = false;
+        changed = true;
+      }
       if (changed) this.cdr.markForCheck();
     }
   }
@@ -351,6 +357,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   openCommandPalette(): void {
     this.showNotifications = false;
     this.mobileSidebarOpen = false;
+    this.mobileLauncherOpen = false;
     this.commandPaletteOpen = true;
   }
 
@@ -442,6 +449,26 @@ export class ShellComponent implements OnInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  openMobileLauncher(): void {
+    this.showNotifications = false;
+    this.mobileSidebarOpen = false;
+    this.mobileLauncherOpen = true;
+    this.cdr.markForCheck();
+  }
+
+  closeMobileLauncher(): void {
+    if (!this.mobileLauncherOpen) return;
+    this.mobileLauncherOpen = false;
+    this.cdr.markForCheck();
+  }
+
+  toggleMobileLauncher(): void {
+    this.showNotifications = false;
+    this.mobileSidebarOpen = false;
+    this.mobileLauncherOpen = !this.mobileLauncherOpen;
+    this.cdr.markForCheck();
+  }
+
   showNavSection(sectionKey: string): boolean {
     const section = this.navSections.find(item => item.section_key === sectionKey);
     if (!section && sectionKey === 'dashboard') return true;
@@ -466,6 +493,7 @@ export class ShellComponent implements OnInit, OnDestroy {
     const r = this.dateFilter.currentRange;
     this.pickerFrom = r.from || null;
     this.pickerTo = r.to || null;
+    this.mobileLauncherOpen = false;
     this.showDatePicker = true;
   }
 
@@ -498,6 +526,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   toggleNotifications(event?: MouseEvent): void {
     event?.stopPropagation();
+    this.mobileLauncherOpen = false;
     this.showNotifications = !this.showNotifications;
     if (this.showNotifications && this.currentUser) {
       this.loadNotifications();

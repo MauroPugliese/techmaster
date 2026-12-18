@@ -191,7 +191,7 @@
     <header class="app-header" [class.sidebar-collapsed]="sidebarCollapsed" [class.is-scrolled]="isPageScrolled">
       <div class="route-progress-bar" *ngIf="routeLoading" aria-hidden="true"></div>
 
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+      <button type="button" class="btn btn-ghost btn-icon-only sidebar-toggle-btn" (click)="toggleSidebar()" aria-label="Toggle sidebar">
         <span class="btn-icon" aria-hidden="true">menu</span>
       </button>
 
@@ -353,12 +353,13 @@
        class="dock-item">
       <span class="btn-icon dock-icon" aria-hidden="true">schedule</span>
       <span class="dock-label">24h</span>
+      <span *ngIf="activeOpsCount > 0" class="dock-dot is-live" aria-hidden="true"></span>
     </a>
     <a *ngIf="showNavSection('simulators')"
-       routerLink="/simulators"
+       routerLink="/test-devices"
        routerLinkActive="active"
        class="dock-item">
-      <span class="btn-icon dock-icon" aria-hidden="true">memory</span>
+      <span class="btn-icon dock-icon" aria-hidden="true">devices</span>
       <span class="dock-label">Devices</span>
       <span *ngIf="simulatorsAlertCount > 0" class="dock-dot" aria-hidden="true"></span>
     </a>
@@ -368,16 +369,138 @@
        class="dock-item">
       <span class="btn-icon dock-icon" aria-hidden="true">task_alt</span>
       <span class="dock-label">Tasks</span>
+      <span *ngIf="openTasksCount > 0" class="dock-dot is-info" aria-hidden="true"></span>
     </a>
     <button type="button"
             class="dock-item"
-            [class.active]="mobileSidebarOpen"
-            (click)="toggleSidebar()"
-            aria-label="Open full menu">
-      <span class="btn-icon dock-icon" aria-hidden="true">menu</span>
-      <span class="dock-label">Menu</span>
+            [class.active]="mobileLauncherOpen"
+            (click)="toggleMobileLauncher()"
+            aria-label="Open app launcher">
+      <span class="btn-icon dock-icon" aria-hidden="true">apps</span>
+      <span class="dock-label">Apps</span>
     </button>
   </nav>
+
+  <!-- Native Mobile App Launcher Sheet (<= 768px) -->
+  <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" (click)="closeMobileLauncher()">
+    <div class="mobile-launcher-sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
+      <div class="launcher-handle" aria-hidden="true"></div>
+
+      <a routerLink="/profile" class="launcher-profile-card" (click)="closeMobileLauncher()">
+        <div class="launcher-avatar">
+          <img *ngIf="currentUser?.avatar_url" [src]="currentUser.avatar_url" [alt]="fullName">
+          <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
+        </div>
+        <div class="launcher-user-info">
+          <strong>{{ fullName || currentUser?.username }}</strong>
+          <span>{{ (currentUser?.role?.name || 'User') | titlecase }}</span>
+        </div>
+        <span class="launcher-chevron" aria-hidden="true">chevron_right</span>
+      </a>
+
+      <div class="launcher-quick-pills">
+        <button type="button" class="launcher-qpill" (click)="openCommandPalette()">
+          <span class="qpill-ico">search</span>
+          <span>Search</span>
+        </button>
+        <button type="button" class="launcher-qpill" *ngIf="showGlobalDateFilter" (click)="openDatePicker()">
+          <span class="qpill-ico">date_range</span>
+          <span>{{ dateLabel }}</span>
+        </button>
+        <button type="button" class="launcher-qpill" [class.active]="compactMode" (click)="toggleDensity()">
+          <span class="qpill-ico">density_small</span>
+          <span>{{ compactMode ? 'Compact' : 'Comfort' }}</span>
+        </button>
+        <button type="button" class="launcher-qpill" (click)="toggleNotifications($event)">
+          <span class="qpill-ico">notifications</span>
+          <span>Alerts<ng-container *ngIf="unreadNotifications > 0"> ({{ unreadNotifications }})</ng-container></span>
+        </button>
+      </div>
+
+      <div class="launcher-scroll">
+        <div class="launcher-section" *ngIf="showAnyNavSection(['dashboard','simulators','operations','shifts'])">
+          <div class="launcher-sec-label">Operations &amp; Lab</div>
+          <div class="launcher-grid">
+            <a *ngIf="showNavSection('dashboard')" routerLink="/dashboard" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-blue">dashboard</span>
+              <span class="tile-lbl">Dashboard</span>
+              <span *ngIf="dashboardAlertCount > 0" class="tile-badge is-danger">{{ dashboardAlertCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('simulators')" routerLink="/simulators" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-teal">flight_takeoff</span>
+              <span class="tile-lbl">Test Env</span>
+              <span *ngIf="testEnvActiveCount > 0" class="tile-badge is-live">{{ testEnvActiveCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('operations')" routerLink="/operations" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-indigo">calendar_month</span>
+              <span class="tile-lbl">24h Schedule</span>
+              <span *ngIf="activeOpsCount > 0" class="tile-badge">{{ activeOpsCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('shifts')" routerLink="/shifts" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-purple">schedule</span>
+              <span class="tile-lbl">Shifts</span>
+              <span *ngIf="todayShiftsCount > 0" class="tile-badge">{{ todayShiftsCount }}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="launcher-section" *ngIf="showAnyNavSection(['simulators','maintenance','warehouse','tasks'])">
+          <div class="launcher-sec-label">Maintenance &amp; Stock</div>
+          <div class="launcher-grid">
+            <a *ngIf="showNavSection('simulators')" routerLink="/test-devices" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-sky">devices</span>
+              <span class="tile-lbl">Test Devices</span>
+              <span *ngIf="simulatorsAlertCount > 0" class="tile-badge is-danger">{{ simulatorsAlertCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('maintenance')" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-amber">build_circle</span>
+              <span class="tile-lbl">Maintenance</span>
+              <span *ngIf="pendingMaintCount > 0" class="tile-badge">{{ pendingMaintCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('maintenance')" routerLink="/maintenance/planned" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-orange">event_repeat</span>
+              <span class="tile-lbl">Planned Maint</span>
+              <span *ngIf="pendingPlannedMaintCount > 0" class="tile-badge is-warn">{{ pendingPlannedMaintCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('warehouse')" routerLink="/warehouse" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-emerald">inventory_2</span>
+              <span class="tile-lbl">Warehouse</span>
+              <span *ngIf="lowStockCount > 0" class="tile-badge is-warn">{{ lowStockCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('tasks')" routerLink="/tasks" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-blue">task_alt</span>
+              <span class="tile-lbl">Tasks</span>
+              <span *ngIf="openTasksCount > 0" class="tile-badge">{{ openTasksCount }}</span>
+            </a>
+          </div>
+        </div>
+
+        <div class="launcher-section" *ngIf="showAnyNavSection(['analytics','wiki','admin'])">
+          <div class="launcher-sec-label">Workspace</div>
+          <div class="launcher-grid">
+            <a *ngIf="showNavSection('analytics')" routerLink="/analytics" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-violet">insights</span>
+              <span class="tile-lbl">Analytics</span>
+            </a>
+            <a *ngIf="showNavSection('wiki')" routerLink="/wiki" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-cyan">menu_book</span>
+              <span class="tile-lbl">Wiki &amp; Docs</span>
+              <span *ngIf="wikiPendingCount > 0" class="tile-badge">{{ wikiPendingCount }}</span>
+            </a>
+            <a *ngIf="showNavSection('admin')" routerLink="/admin" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+              <span class="tile-ico is-slate">admin_panel_settings</span>
+              <span class="tile-lbl">Admin</span>
+            </a>
+          </div>
+        </div>
+      </div>
+
+      <button type="button" class="launcher-logout-btn" (click)="closeMobileLauncher(); logout()">
+        <span class="qpill-ico">logout</span>
+        <span>Sign Out</span>
+      </button>
+    </div>
+  </div>
 
   <app-toast></app-toast>
   <app-confirm></app-confirm>
