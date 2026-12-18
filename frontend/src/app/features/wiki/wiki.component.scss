@@ -498,7 +498,7 @@
 .empty-actions { display: flex; gap: 10px; }
 .loading-wrap  { display: flex; justify-content: center; padding: 60px; }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .wiki-workspace { flex-direction: column; }
   .explorer-search { max-width: none; flex: 1 1 100%; }
   .tags-bar { flex-wrap: wrap; }
@@ -507,4 +507,15 @@
 @media (max-width: 640px) {
   .explorer-toolbar { padding: 12px; }
   .pagination-bar { flex-wrap: wrap; gap: 10px; }
+  .empty-actions { flex-wrap: wrap; width: 100%; justify-content: center; }
+}
+
+@media (hover: none) {
+  .hover-actions { opacity: 0.9; }
+  .act-btn {
+    min-width: 34px;
+    min-height: 34px;
+    align-items: center;
+    justify-content: center;
+  }
 }

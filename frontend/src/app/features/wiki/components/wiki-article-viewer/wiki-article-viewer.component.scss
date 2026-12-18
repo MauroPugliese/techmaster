@@ -250,3 +250,9 @@
   .doc-aside   { position: static; }
   .doc-surface { padding: 22px; }
 }
+
+@media (max-width: 640px) {
+  .doc-surface { padding: 16px; }
+  .lightbox-panel .lightbox-svg ::ng-deep svg { min-width: 100%; }
+  .lightbox-close { width: 38px; height: 38px; }
+}

@@ -774,3 +774,14 @@
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
+
+@media (max-width: 640px) {
+  .sections-grid {
+    grid-template-columns: 1fr;
+
+    .section-card {
+      flex-wrap: wrap;
+      align-items: flex-start;
+    }
+  }
+}

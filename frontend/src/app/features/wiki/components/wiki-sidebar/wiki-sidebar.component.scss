@@ -158,6 +158,11 @@
   &.selected { background: var(--primary); border-color: var(--primary); color: #fff; }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .wiki-rail, .wiki-rail.collapsed { width: 100%; position: static; max-height: none; }
+}
+
+@media (max-width: 640px) {
+  .form-row-two { grid-template-columns: 1fr; }
+  .icon-picker { grid-template-columns: repeat(5, 1fr); }
 }

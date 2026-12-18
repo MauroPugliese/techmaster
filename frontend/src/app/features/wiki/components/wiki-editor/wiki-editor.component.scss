@@ -267,4 +267,15 @@
 @media (max-width: 640px) {
   .meta-strip { grid-template-columns: 1fr; }
   .visual-canvas { padding: 18px; }
+  .status-select { width: 100%; }
+  .tpl-menu {
+    position: fixed;
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: 12px;
+    right: 12px;
+    width: auto;
+    max-height: 65dvh;
+    z-index: 1050;
+  }
 }

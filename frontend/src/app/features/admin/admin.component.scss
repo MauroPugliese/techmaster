@@ -142,7 +142,7 @@
   min-width: 0;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .admin-layout {
     grid-template-columns: 1fr;
     gap: 16px;
@@ -153,8 +153,11 @@
     max-height: none;
     flex-direction: row;
     overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
     gap: 14px;
     padding: 10px;
+    &::-webkit-scrollbar { display: none; }
   }
 
   .admin-nav-group {
@@ -170,5 +173,7 @@
   .admin-nav-btn {
     width: auto;
     white-space: nowrap;
+    min-height: 38px;
+    flex-shrink: 0;
   }
 }

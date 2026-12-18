@@ -383,4 +383,11 @@
   .pr-readonly-strip {
     grid-template-columns: 1fr;
   }
+
+  .pr-revoke-row .btn,
+  .pr-actions .btn {
+    width: 100%;
+    min-height: 42px;
+    justify-content: center;
+  }
 }
