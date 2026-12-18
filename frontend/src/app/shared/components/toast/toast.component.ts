@@ -3,35 +3,62 @@
 // =============================================================================
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { trigger, transition, style, animate } from '@angular/animations';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ToastService, Toast } from '../../../core/services/toast.service';
+import { reducedMotionEnabled } from '../../animations/smart-animations';
 
 @Component({
   selector: 'app-toast',
   standalone: true,
   imports: [CommonModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [
+    trigger('toastMotion', [
+      transition(':enter', [
+        style({ opacity: 0, transform: 'translateX(28px) translateY(8px) scale(0.96)' }),
+        animate('280ms cubic-bezier(0.16, 1, 0.3, 1)', style({ opacity: 1, transform: 'none' }))
+      ]),
+      transition(':leave', [
+        animate('200ms cubic-bezier(0.4, 0, 1, 1)', style({ opacity: 0, transform: 'translateX(24px) scale(0.95)' }))
+      ])
+    ])
+  ],
   template: `
 <div role="region"
      aria-live="polite"
      aria-label="Notifications"
-     class="toast-stack">
+     class="toast-stack"
+     [@.disabled]="reduceMotion">
+
+  <button *ngIf="toasts.length >= 2"
+          type="button"
+          class="toast-clear-all"
+          (click)="dismissAll()">
+    <span class="toast-clear-ico" aria-hidden="true">done_all</span>
+    <span>Clear all ({{ toasts.length }})</span>
+  </button>
 
   <div *ngFor="let t of toasts; trackBy: trackById"
+       @toastMotion
        [attr.role]="t.type === 'error' ? 'alert' : 'status'"
        class="toast-card"
        [ngClass]="'toast-' + t.type">
 
-    <!-- Icon -->
+    <span class="toast-glow" aria-hidden="true"></span>
+
+    <!-- Icon Medallion -->
     <span aria-hidden="true" class="toast-icon-wrap">
-      {{icon(t.type)}}
+      {{ icon(t) }}
     </span>
 
     <!-- Text -->
     <div class="toast-body">
-      <div class="toast-title">{{t.title}}</div>
-      <div class="toast-msg">{{t.message}}</div>
+      <div class="toast-head-row">
+        <div class="toast-title">{{ t.title }}</div>
+      </div>
+      <div class="toast-msg">{{ t.message }}</div>
     </div>
 
     <!-- Dismiss -->
@@ -42,8 +69,10 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       close
     </button>
 
-    <!-- Countdown bar (matches ToastService 4500ms timeout) -->
-    <span class="toast-progress" aria-hidden="true"></span>
+    <!-- Inset Countdown Pill Bar (matches ToastService 4500ms timeout) -->
+    <div class="toast-progress-track" aria-hidden="true">
+      <span class="toast-progress"></span>
+    </div>
   </div>
 
 </div>
@@ -51,77 +80,164 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
   styles: [`
     .toast-stack {
       position: fixed;
-      bottom: 16px;
-      right: 16px;
+      bottom: 22px;
+      right: 22px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
+      align-items: flex-end;
       gap: 10px;
       pointer-events: none;
       max-width: calc(100vw - 24px);
     }
 
+    .toast-clear-all {
+      pointer-events: all;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 5px 12px;
+      border-radius: 999px;
+      border: 1px solid rgba(148, 163, 184, 0.24);
+      background: #0B1931;
+      color: #FFFFFF;
+      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 700;
+      letter-spacing: 0.01em;
+      box-shadow: var(--shadow-md);
+      cursor: pointer;
+      transition: transform 0.14s ease, background-color 0.14s ease;
+    }
+
+    .toast-clear-all:hover {
+      background: var(--primary, #2563eb);
+      transform: translateY(-1px);
+    }
+
+    .toast-clear-ico {
+      font-family: 'Material Icons Round';
+      font-style: normal;
+      font-size: 14px;
+      line-height: 1;
+    }
+
     .toast-card {
+      --t-accent: #2563eb;
+      --t-accent-end: #0ea5e9;
+      --t-bg: #eff6ff;
+      --t-ring: rgba(37, 99, 235, 0.12);
+      --t-border: rgba(37, 99, 235, 0.22);
+
       position: relative;
       overflow: hidden;
       pointer-events: all;
-      width: min(368px, calc(100vw - 24px));
+      width: min(376px, calc(100vw - 24px));
       max-width: 100%;
       box-sizing: border-box;
       background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(14px);
+      backdrop-filter: blur(18px) saturate(140%);
       border: 1px solid rgba(15, 23, 42, 0.08);
-      border-left: 4px solid var(--primary, #2563eb);
-      border-radius: 18px;
-      padding: 14px 16px 16px;
+      border-radius: 20px;
+      padding: 14px 14px 18px 14px;
       display: flex;
       align-items: flex-start;
       gap: 12px;
-      box-shadow: var(--shadow-lg);
+      box-shadow: 0 18px 40px -10px rgba(11, 23, 42, 0.18), 0 4px 12px -2px rgba(11, 23, 42, 0.06);
       font-family: var(--font-sans);
-      animation: slideInRight 0.3s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+      transition: transform 0.18s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 0.18s ease, border-color 0.18s ease;
+    }
+
+    .toast-card:hover {
+      transform: translateY(-2px);
+      border-color: var(--t-border);
+      box-shadow: 0 22px 46px -10px rgba(11, 23, 42, 0.22), 0 6px 16px -2px rgba(11, 23, 42, 0.08);
+    }
+
+    .toast-glow {
+      position: absolute;
+      top: -26px;
+      left: -26px;
+      width: 112px;
+      height: 112px;
+      border-radius: 50%;
+      background: radial-gradient(circle, var(--t-ring) 0%, transparent 72%);
+      pointer-events: none;
+    }
+
+    .toast-card.toast-success {
+      --t-accent: #10b981;
+      --t-accent-end: #059669;
+      --t-bg: #ecfdf5;
+      --t-ring: rgba(16, 185, 129, 0.14);
+      --t-border: rgba(16, 185, 129, 0.26);
+    }
+
+    .toast-card.toast-error {
+      --t-accent: #ef4444;
+      --t-accent-end: #dc2626;
+      --t-bg: #fef2f2;
+      --t-ring: rgba(239, 68, 68, 0.15);
+      --t-border: rgba(239, 68, 68, 0.26);
+    }
+
+    .toast-card.toast-warning {
+      --t-accent: #f59e0b;
+      --t-accent-end: #d97706;
+      --t-bg: #fffbeb;
+      --t-ring: rgba(245, 158, 11, 0.16);
+      --t-border: rgba(245, 158, 11, 0.28);
+    }
+
+    .toast-card.toast-info {
+      --t-accent: #2563eb;
+      --t-accent-end: #0ea5e9;
+      --t-bg: #eff6ff;
+      --t-ring: rgba(37, 99, 235, 0.13);
+      --t-border: rgba(37, 99, 235, 0.24);
     }
 
     .toast-icon-wrap {
-      width: 32px;
-      height: 32px;
-      border-radius: 50%;
+      position: relative;
+      z-index: 1;
+      width: 36px;
+      height: 36px;
+      border-radius: 12px;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-family: 'Material Icons Round';
       font-style: normal;
-      font-size: 18px;
+      font-size: 20px;
       flex-shrink: 0;
-      margin-top: 1px;
-      background: var(--primary-soft, #eff6ff);
-      color: var(--primary, #2563eb);
+      background: var(--t-bg);
+      color: var(--t-accent);
+      box-shadow: 0 0 0 4px var(--t-ring);
+      animation: toastIconPop 0.34s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
     }
 
-    .toast-card.toast-success { border-left-color: var(--success, #15803d); }
-    .toast-card.toast-success .toast-icon-wrap { background: var(--success-bg, #ecfdf5); color: var(--success, #15803d); }
-
-    .toast-card.toast-error { border-left-color: var(--danger, #b91c1c); }
-    .toast-card.toast-error .toast-icon-wrap { background: var(--danger-bg, #fef2f2); color: var(--danger, #b91c1c); }
-
-    .toast-card.toast-info { border-left-color: var(--info, #0369a1); }
-    .toast-card.toast-info .toast-icon-wrap { background: var(--info-bg, #f0f9ff); color: var(--info, #0369a1); }
-
-    .toast-card.toast-warning { border-left-color: var(--warning, #b45309); }
-    .toast-card.toast-warning .toast-icon-wrap { background: var(--warning-bg, #fffbeb); color: var(--warning, #b45309); }
-
     .toast-body {
+      position: relative;
+      z-index: 1;
       flex: 1;
       min-width: 0;
       overflow-wrap: anywhere;
+      padding-top: 1px;
+    }
+
+    .toast-head-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-bottom: 2px;
     }
 
     .toast-title {
-      font-weight: 700;
-      font-size: 0.875rem;
+      font-weight: 800;
+      font-size: 0.86rem;
+      letter-spacing: -0.01em;
       color: var(--text-primary, #0f172a);
-      margin-bottom: 2px;
-      line-height: 1.3;
+      line-height: 1.25;
     }
 
     .toast-msg {
@@ -131,10 +247,12 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
     }
 
     .toast-close {
-      width: 24px;
-      height: 24px;
+      position: relative;
+      z-index: 1;
+      width: 28px;
+      height: 28px;
       border: none;
-      border-radius: var(--radius-xs, 6px);
+      border-radius: 50%;
       background: transparent;
       cursor: pointer;
       padding: 0;
@@ -144,10 +262,10 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       color: var(--text-subtle, #7c8798);
       font-family: 'Material Icons Round';
       font-style: normal;
-      font-size: 17px;
+      font-size: 16px;
       flex-shrink: 0;
       line-height: 1;
-      transition: background 0.12s ease, color 0.12s ease;
+      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
     }
 
     .toast-close:hover {
@@ -155,38 +273,66 @@ import { ToastService, Toast } from '../../../core/services/toast.service';
       color: var(--text-primary, #0f172a);
     }
 
-    .toast-progress {
+    .toast-close:active {
+      transform: scale(0.92);
+    }
+
+    .toast-progress-track {
       position: absolute;
-      left: 0;
-      right: 0;
-      bottom: 0;
+      left: 14px;
+      right: 14px;
+      bottom: 7px;
       height: 3px;
-      background: var(--primary, #2563eb);
-      opacity: 0.72;
+      border-radius: 999px;
+      background: rgba(15, 23, 42, 0.07);
+      overflow: hidden;
       pointer-events: none;
+    }
+
+    .toast-progress {
+      display: block;
+      width: 100%;
+      height: 100%;
+      border-radius: 999px;
+      background: linear-gradient(90deg, var(--t-accent), var(--t-accent-end));
       transform-origin: left center;
       animation: toastCountdown 4.5s linear forwards;
     }
-
-    .toast-card.toast-success .toast-progress { background: var(--success, #15803d); }
-    .toast-card.toast-error .toast-progress { background: var(--danger, #b91c1c); }
-    .toast-card.toast-info .toast-progress { background: var(--info, #0369a1); }
-    .toast-card.toast-warning .toast-progress { background: var(--warning, #b45309); }
 
     @keyframes toastCountdown {
       from { transform: scaleX(1); }
       to   { transform: scaleX(0); }
     }
 
-    @keyframes slideInRight {
-      from { transform: translateX(36px) scale(0.97); opacity: 0; }
-      to   { transform: none; opacity: 1; }
+    @keyframes toastIconPop {
+      0%   { transform: scale(0.7); opacity: 0.4; }
+      70%  { transform: scale(1.06); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
+    }
+
+    @media (max-width: 640px) {
+      .toast-stack {
+        left: 12px;
+        right: 12px;
+        bottom: 14px;
+        align-items: stretch;
+        max-width: none;
+      }
+
+      .toast-clear-all {
+        align-self: flex-end;
+      }
+
+      .toast-card {
+        width: 100%;
+      }
     }
   `]
 })
 export class ToastComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   toasts: Toast[] = [];
+  readonly reduceMotion = reducedMotionEnabled();
 
   constructor(public toast: ToastService, private cdr: ChangeDetectorRef) {}
 
@@ -201,6 +347,12 @@ export class ToastComponent implements OnInit, OnDestroy {
 
   trackById(_: number, t: Toast): number { return t.id; }
 
+  dismissAll(): void {
+    for (const t of [...this.toasts]) {
+      this.toast.dismiss(t.id);
+    }
+  }
+
   bgColor(type: Toast['type']): string {
     return { success: '#F0FDF4', error: '#FEF2F2', info: '#EFF6FF', warning: '#FFFBEB' }[type];
   }
@@ -209,7 +361,14 @@ export class ToastComponent implements OnInit, OnDestroy {
     return { success: '#16A34A', error: '#DC2626', info: '#2563EB', warning: '#D97706' }[type];
   }
 
-  icon(type: Toast['type']): string {
-    return { success: 'check_circle', error: 'error', info: 'info', warning: 'warning' }[type];
+  icon(t: Toast): string {
+    if (t.type === 'success') {
+      const msg = `${t.title || ''} ${t.message || ''}`;
+      if (/\b(delet|remov|arch|clear)/i.test(msg)) return 'delete_outline';
+      if (/\b(creat|add|register|new)/i.test(msg)) return 'add_task';
+      if (/\b(updat|sav|edit|renam|assign|chang)/i.test(msg)) return 'task_alt';
+      return 'check_circle';
+    }
+    return { error: 'error_outline', info: 'info_outline', warning: 'warning_amber' }[t.type];
   }
 }
