@@ -50,6 +50,8 @@ interface PositionedSortie {
   continuedFromPrev: boolean;
   continuesNextDay: boolean;
   durationLabel: string;
+  hasNotes: boolean;
+  leaderOrMission: string;
 }
 
 export type BarDisplayTier = 'icon' | 'compact' | 'medium' | 'full';
@@ -73,6 +75,8 @@ interface PositionedShiftBlock {
   continuedFromPrev: boolean;
   continuesNextDay: boolean;
   durationLabel: string;
+  hasNotes: boolean;
+  leaderOrMission: string;
 }
 
 interface PositionedMaintenanceBlock {
@@ -136,8 +140,8 @@ const KIND_ORDER: Record<SimulatorStationKind, number> = {
   PROC_DEVICE: 3
 };
 
-const ROW_STEP_PX = 48;
-const TOP_PAD_PX = 7;
+const ROW_STEP_PX = 56;
+const TOP_PAD_PX = 8;
 
 interface TimelineLaneGroup {
   kind: SimulatorStationKind;
@@ -191,7 +195,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   maintBarsBySimulator = new Map<number, PositionedMaintenanceBlock[]>();
   laneMetaBySimulator = new Map<number, SimLaneMeta>();
   unassignedBars: PositionedSortie[] = [];
-  unassignedHeightPx = 66;
+  unassignedHeightPx = 70;
   programLegend: TestProgramStyle[] = buildTestProgramLegend();
 
   nowLinePct: number | null = null;
@@ -387,7 +391,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
 
   laneMeta(simId: number): SimLaneMeta {
     return this.laneMetaBySimulator.get(simId) || {
-      heightPx: 66,
+      heightPx: 70,
       bookedHours: 0,
       availHours: 16,
       utilPct: 0,
@@ -785,7 +789,9 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
         secondaryLabel,
         continuedFromPrev,
         continuesNextDay,
-        durationLabel
+        durationLabel,
+        hasNotes: Boolean(block.notes && block.notes.trim()),
+        leaderOrMission: [block.test_leader_name, block.mission_name].filter(Boolean).join(' · ')
       };
 
       if (isBackground) {
@@ -850,7 +856,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
       const simId = sim.id;
       const wraps = wrappersBySim.get(simId) || [];
       const rowCount = this.packIntervals(wraps);
-      const heightPx = Math.max(66, rowCount * ROW_STEP_PX + TOP_PAD_PX * 2);
+      const heightPx = Math.max(70, rowCount * ROW_STEP_PX + TOP_PAD_PX * 2);
 
       const sBars: PositionedSortie[] = [];
       const shBars: PositionedShiftBlock[] = [...(bgShiftsBySim.get(simId) || [])];
@@ -889,7 +895,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
       });
     }
 
-    this.unassignedHeightPx = 66;
+    this.unassignedHeightPx = 70;
     this.unassignedBars = [];
 
     this.barsBySimulator = nextSortieMap;

@@ -170,7 +170,8 @@
                 class="bay-st-pill"
                 [style.background]="laneStatusBadge(sim).bg"
                 [style.color]="laneStatusBadge(sim).color">
-                {{ laneStatusBadge(sim).label }}
+                <span class="bay-st-dot" [style.background]="laneStatusBadge(sim).color" aria-hidden="true"></span>
+                <span>{{ laneStatusBadge(sim).label }}</span>
               </span>
             </div>
             <div class="bay-code-line">
@@ -185,7 +186,7 @@
                   [style.width.%]="laneMeta(sim.id).utilPct">
                 </div>
               </div>
-              <span class="bay-util-txt">{{ laneMeta(sim.id).bookedHours }}h / {{ laneMeta(sim.id).availHours }}h</span>
+              <span class="bay-util-txt">{{ laneMeta(sim.id).bookedHours }}h / {{ laneMeta(sim.id).availHours }}h ({{ laneMeta(sim.id).utilPct }}%)</span>
             </div>
           </div>
 
@@ -240,46 +241,67 @@
               [class.is-highlighted]="isShiftBarHighlighted(sb)"
               [style.left.%]="sb.leftPct"
               [style.width.%]="sb.widthPct"
-              [style.top.px]="sb.isBackground ? 5 : sb.topPx"
-              [style.bottom.px]="sb.isBackground ? 5 : null"
-              [style.height.px]="sb.isBackground ? null : 44"
+              [style.top.px]="sb.isBackground ? 6 : sb.topPx"
+              [style.bottom.px]="sb.isBackground ? 6 : null"
+              [style.height.px]="sb.isBackground ? null : 50"
+              [style.--bar-accent]="sb.programStyle ? sb.programStyle.dot : null"
               [style.background]="sb.programStyle ? sb.programStyle.bg : null"
               [style.border-color]="sb.programStyle ? sb.programStyle.border : null"
               [style.color]="sb.programStyle ? sb.programStyle.color : null"
               (mouseenter)="showShiftHover(sb, $event)"
               (mouseleave)="clearHover()"
               (click)="selectShiftBlock.emit(sb.block)">
-              <ng-container [ngSwitch]="sb.displayTier">
-                <ng-container *ngSwitchCase="'icon'">
-                  <span class="bar-tier-ico">{{ sb.tierIcon }}</span>
-                  <span class="bar-note-dot" *ngIf="sb.block.notes" [style.background]="sb.programStyle?.dot || 'currentColor'"></span>
-                </ng-container>
-
-                <ng-container *ngSwitchCase="'compact'">
-                  <span class="bar-compact-tag tl-num">{{ sb.compactTag }}</span>
-                  <span class="bar-compact-dur tl-num">{{ sb.durationLabel }}</span>
-                </ng-container>
-
-                <ng-container *ngSwitchCase="'medium'">
-                  <div class="bar-top">
-                    <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.shortLabel }}</span>
-                    <span class="bar-code tl-num" *ngIf="!sb.programStyle">{{ sb.primaryLabel }}</span>
-                    <span class="bar-time tl-num">{{ sb.durationLabel }}</span>
-                  </div>
-                  <div class="bar-title">{{ sb.programStyle ? sb.primaryLabel : sb.secondaryLabel }}</div>
-                </ng-container>
-
-                <ng-container *ngSwitchDefault>
-                  <div class="bar-top">
-                    <span class="bar-cont-tag" *ngIf="sb.continuedFromPrev">←</span>
-                    <span class="bar-code tl-num">{{ sb.primaryLabel }}</span>
-                    <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.label }}</span>
-                    <span class="bar-time tl-num">{{ sb.timeRangeLabel }}</span>
-                    <span class="bar-cont-tag" *ngIf="sb.continuesNextDay">+1d</span>
-                  </div>
-                  <div class="bar-title">{{ sb.secondaryLabel }}</div>
-                </ng-container>
+              <ng-container *ngIf="sb.isBackground; else foregroundShiftTpl">
+                <span class="ready-pill tl-num">
+                  <span class="ready-dot" aria-hidden="true"></span>
+                  READY
+                </span>
+                <span class="ready-time tl-num" *ngIf="sb.displayTier === 'full'">{{ sb.timeRangeLabel }}</span>
               </ng-container>
+
+              <ng-template #foregroundShiftTpl>
+                <ng-container [ngSwitch]="sb.displayTier">
+                  <ng-container *ngSwitchCase="'icon'">
+                    <span class="bar-tier-ico">{{ sb.tierIcon }}</span>
+                    <span class="bar-note-dot" *ngIf="sb.hasNotes" [style.background]="sb.programStyle?.dot || 'currentColor'"></span>
+                  </ng-container>
+
+                  <ng-container *ngSwitchCase="'compact'">
+                    <span class="bar-compact-tag tl-num">{{ sb.compactTag }}</span>
+                    <span class="bar-dur-pill tl-num">{{ sb.durationLabel }}</span>
+                  </ng-container>
+
+                  <ng-container *ngSwitchCase="'medium'">
+                    <div class="bar-top">
+                      <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.shortLabel }}</span>
+                      <span class="bar-code tl-num" *ngIf="!sb.programStyle">{{ sb.primaryLabel }}</span>
+                      <span class="bar-dur-pill tl-num">{{ sb.durationLabel }}</span>
+                    </div>
+                    <div class="bar-bottom">
+                      <span class="bar-title">{{ sb.programStyle ? sb.primaryLabel : sb.secondaryLabel }}</span>
+                      <span class="bar-note-ico" *ngIf="sb.hasNotes" aria-hidden="true">sticky_note_2</span>
+                    </div>
+                  </ng-container>
+
+                  <ng-container *ngSwitchDefault>
+                    <div class="bar-top">
+                      <span class="bar-cont-tag" *ngIf="sb.continuedFromPrev">←</span>
+                      <span class="bar-dot" aria-hidden="true"></span>
+                      <span class="bar-code tl-num">{{ sb.primaryLabel }}</span>
+                      <span class="bar-prog-pill" *ngIf="sb.programStyle">{{ sb.programStyle.label }}</span>
+                      <span class="bar-meta-right">
+                        <span class="bar-time tl-num">{{ sb.timeRangeLabel }}</span>
+                        <span class="bar-dur-pill tl-num">{{ sb.durationLabel }}</span>
+                        <span class="bar-cont-tag" *ngIf="sb.continuesNextDay">+1d</span>
+                      </span>
+                    </div>
+                    <div class="bar-bottom">
+                      <span class="bar-title">{{ sb.secondaryLabel }}</span>
+                      <span class="bar-note-ico" *ngIf="sb.hasNotes" title="Has handover notes" aria-hidden="true">sticky_note_2</span>
+                    </div>
+                  </ng-container>
+                </ng-container>
+              </ng-template>
             </button>
 
             <!-- Scheduled & Planned Maintenance Windows -->
@@ -301,15 +323,23 @@
                 <span class="bar-tier-ico">build</span>
               </ng-container>
               <ng-container *ngIf="mb.displayTier === 'compact'">
-                <span class="bar-compact-tag tl-num">MNT</span>
-                <span class="bar-compact-dur tl-num">{{ mb.durationLabel }}</span>
+                <span class="bar-compact-tag tl-num">{{ mb.block.severity === 'AOG' ? 'AOG' : 'MNT' }}</span>
+                <span class="bar-dur-pill tl-num">{{ mb.durationLabel }}</span>
               </ng-container>
               <ng-container *ngIf="mb.displayTier !== 'icon' && mb.displayTier !== 'compact'">
                 <div class="bar-top">
-                  <span class="bar-code tl-num">MAINT</span>
-                  <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
+                  <span class="bar-maint-badge tl-num">
+                    <span class="mat-i" aria-hidden="true">build</span>
+                    {{ mb.block.severity === 'AOG' ? 'AOG' : 'MAINT' }}
+                  </span>
+                  <span class="bar-meta-right">
+                    <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
+                    <span class="bar-dur-pill tl-num">{{ mb.durationLabel }}</span>
+                  </span>
                 </div>
-                <div class="bar-title">{{ mb.block.title }}</div>
+                <div class="bar-bottom">
+                  <span class="bar-title">{{ mb.block.title }}</span>
+                </div>
               </ng-container>
             </button>
           </div>
