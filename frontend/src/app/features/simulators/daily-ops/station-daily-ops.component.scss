@@ -1493,3 +1493,140 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
     font-size: 15px;
   }
 }
+
+@media (max-width: 1024px) {
+  .daily-matrix-card {
+    padding-bottom: 8px;
+  }
+
+  .daily-matrix-table {
+    thead th:first-child,
+    tbody td:first-child {
+      width: 168px !important;
+      min-width: 156px;
+      max-width: 176px;
+    }
+
+    tbody tr:last-child:not(:first-child) .status-popover {
+      top: auto;
+      bottom: calc(100% + 4px);
+    }
+  }
+
+  .station-name-txt {
+    max-width: 110px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+}
+
+@media (max-width: 768px) {
+  .date-nav-arrow {
+    width: 36px;
+    height: 36px;
+  }
+
+  app-datetime-picker.daily-date-picker ::ng-deep .dtp-trigger {
+    height: 36px;
+  }
+
+  .today-mini-btn,
+  .shift-tab-btn,
+  .add-shift-pill,
+  .add-custom-shift-pill,
+  .stat-pill,
+  .day-setup-toggle,
+  .note-toggle-btn,
+  .signoff-pill-btn,
+  .status-trigger-pill,
+  .st-pop-opt,
+  .preset-chip,
+  .shift-preset-chip {
+    min-height: 36px;
+    height: auto;
+  }
+
+  .shift-del-btn,
+  .mini-ico-btn,
+  .na-log-wo-btn,
+  .note-expand-btn,
+  .note-save-mini {
+    min-width: 36px;
+    min-height: 36px;
+    width: 36px;
+    height: 36px;
+  }
+
+  .shift-tab-wrap .shift-del-btn {
+    opacity: 0.85;
+    padding: 0;
+  }
+}
+
+@media (max-width: 640px) {
+  .date-nav-pill {
+    width: 100%;
+    margin-left: 0;
+    justify-content: space-between;
+  }
+
+  app-datetime-picker.daily-date-picker {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 118px;
+  }
+
+  .bar-actions-group {
+    width: 100%;
+  }
+
+  .inline-time-chip {
+    min-height: 36px;
+    height: auto;
+    flex: 1 1 calc(50% - 6px);
+    justify-content: space-between;
+  }
+
+  .custom-shift-popover {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    z-index: 900;
+  }
+
+  .daily-matrix-table {
+    thead th:first-child,
+    tbody td:first-child {
+      width: 116px !important;
+      min-width: 112px;
+      max-width: 122px;
+      padding-left: 10px;
+      padding-right: 8px;
+    }
+  }
+
+  .station-mnt-btn {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 2px;
+    max-width: 104px;
+    padding: 2px 0;
+  }
+
+  .station-name-txt {
+    max-width: 102px;
+    font-size: 0.75rem;
+  }
+
+  .station-mnt-chip {
+    display: none;
+  }
+
+  .fault-wo-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+}

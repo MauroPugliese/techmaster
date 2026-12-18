@@ -1160,3 +1160,75 @@
     color: var(--primary);
   }
 }
+
+@media (max-width: 1024px) {
+  .ops-kpi-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .ops-table-wrap {
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  .data-table.ops-table {
+    min-width: 760px;
+  }
+}
+
+@media (max-width: 768px) {
+  .ops-kpi-card {
+    padding: 14px;
+    gap: 10px;
+
+    .kpi-icon-wrap {
+      width: 36px;
+      height: 36px;
+      font-size: 18px;
+    }
+  }
+
+  .ops-kpi-title {
+    white-space: normal;
+  }
+
+  .ops-view-btn,
+  .ops-kind-pill,
+  .ops-bay-clear-btn.ops-bay-clear-pill,
+  .ops-plant-hours-pill,
+  .ops-preset-btn,
+  .ops-preset-chip {
+    min-height: 36px;
+  }
+
+  .deck-card-top {
+    flex-wrap: wrap;
+  }
+
+  .deck-card-foot .deck-link-btn {
+    min-height: 36px;
+    padding: 4px 8px;
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+@media (max-width: 640px) {
+  .ops-page-head h2 {
+    font-size: 1.45rem;
+  }
+
+  .ops-kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+
+  .ops-view-toggle {
+    width: 100%;
+  }
+
+  .ops-view-btn {
+    flex: 1;
+    justify-content: center;
+  }
+}

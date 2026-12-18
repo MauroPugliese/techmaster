@@ -596,3 +596,71 @@
     font-size: 0.78rem;
   }
 }
+
+@media (max-width: 768px) {
+  .dash-seg-group {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .dash-seg-btn {
+    flex-shrink: 0;
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  .dash-status-pill,
+  .dash-live-toggle {
+    min-height: 36px;
+  }
+
+  .dash-page .ux-segmented-tabs {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .dash-page .ux-seg-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 36px;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash-page-head h2 {
+    font-size: 1.45rem;
+  }
+
+  .dash-kpi-card {
+    padding: 15px 16px;
+    min-height: 122px;
+    gap: 10px;
+
+    &.dash-kpi-anchor .dash-kpi-value {
+      font-size: 2rem;
+    }
+  }
+
+  .dash-kpi-value {
+    font-size: 1.75rem;
+  }
+
+  .dash-kpi-sub {
+    white-space: normal;
+    line-height: 1.35;
+  }
+
+  .dash-row-item .dash-row-end {
+    flex-wrap: wrap;
+    width: 100%;
+    justify-content: flex-end;
+  }
+}

@@ -592,3 +592,51 @@
     font-weight: 700;
   }
 }
+
+@media (max-width: 768px) {
+  .dash-quick-pill {
+    min-height: 36px;
+  }
+
+  .dash-sim-top {
+    flex-wrap: wrap;
+  }
+}
+
+@media (max-width: 640px) {
+  .dash-error-banner {
+    flex-wrap: wrap;
+  }
+
+  .dash-card {
+    padding: 16px 14px;
+  }
+
+  .dash-fleet-hero {
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .dash-fleet-score {
+    flex-wrap: wrap;
+    gap: 4px 10px;
+  }
+
+  .dash-fleet-pct {
+    font-size: 1.75rem;
+  }
+
+  .dash-asset-boxes {
+    gap: 6px;
+  }
+
+  .dash-asset-box {
+    padding: 10px 6px;
+  }
+
+  .dash-asset-lbl {
+    font-size: 0.62rem;
+    letter-spacing: 0.02em;
+    overflow-wrap: anywhere;
+  }
+}

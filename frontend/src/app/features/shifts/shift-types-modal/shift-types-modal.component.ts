@@ -163,14 +163,17 @@ const PRESET_COLORS = [
       }
       .st-time-row {
         grid-template-columns: 1fr;
+        > span { display: none; }
       }
       .st-item {
         flex-wrap: wrap;
         gap: 8px;
+        > .flex { margin-left: auto; }
       }
-      .st-swatch {
-        width: 28px;
-        height: 28px;
+      .st-swatch,
+      .st-color-native {
+        width: 36px;
+        height: 36px;
       }
     }
   `],

@@ -221,10 +221,11 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       strong.has-prog { color: var(--primary); font-weight: 700; }
     }
     @media (max-width: 640px) {
-      .bulk-prog-modal { width: 100%; }
+      .bulk-prog-modal { width: 100%; max-width: 100%; }
       .bp-check-grid { grid-template-columns: 1fr; max-height: none; }
-      .bp-input-row { flex-wrap: wrap; }
+      .bp-input-row, .bp-sel-btns { flex-wrap: wrap; }
       .bp-preset-chip { min-height: 36px; }
+      .bp-tile-code { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     }
   `]
 })

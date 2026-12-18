@@ -1456,12 +1456,47 @@ app-datetime-picker.tl-date-picker {
 
   .tl-bay-col {
     width: 176px;
+    overflow: hidden;
+  }
+
+  .bay-top-line {
+    flex-wrap: wrap;
+    gap: 3px 4px;
+  }
+}
+
+@media (max-width: 768px) {
+  .tl-scale-btn,
+  .tl-now-jump,
+  .tl-today-btn {
+    min-height: 36px;
+    height: 36px;
+  }
+
+  .tl-day-arrow {
+    width: 36px;
+    height: 36px;
+  }
+
+  app-datetime-picker.tl-date-picker ::ng-deep .dtp-trigger {
+    height: 36px;
   }
 }
 
 @media (max-width: 640px) {
   .tl-header {
     padding: 12px 14px;
+  }
+
+  .tl-day-nav {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  app-datetime-picker.tl-date-picker {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 112px;
   }
 
   .tl-legend-bar {
@@ -1472,8 +1507,36 @@ app-datetime-picker.tl-date-picker {
     &::-webkit-scrollbar { display: none; }
   }
 
+  .tl-legend,
+  .tl-program-legend {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+    margin-left: 0;
+    white-space: nowrap;
+  }
+
+  .leg-prog-btn,
+  .leg-prog-clear {
+    min-height: 36px;
+    padding: 4px 10px;
+    flex-shrink: 0;
+  }
+
   .tl-bay-col {
     width: 126px;
+  }
+
+  .tl-group-sticky {
+    padding: 0 8px;
+    gap: 4px;
+    font-size: 0.62rem;
+
+    > span:not(.tl-group-ico):not(.tl-group-count) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      min-width: 0;
+    }
   }
 
   .tl-axis-corner {
@@ -1485,10 +1548,43 @@ app-datetime-picker.tl-date-picker {
     padding: 8px;
     gap: 3px;
   }
+
+  .bay-mode-pill {
+    display: none;
+  }
+
+  .bay-st-pill {
+    margin-left: 0;
+    padding: 1px 5px;
+    font-size: 0.58rem;
+  }
+
+  .bay-util-row {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 3px;
+  }
+
+  .bay-util-txt {
+    font-size: 0.6rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .tl-hover-popover {
+    width: auto;
+    max-width: calc(100vw - 24px);
+  }
 }
 
 @media (hover: none) {
   .tl-bay-cell .bay-open-ico {
     opacity: 0.7;
+  }
+}
+
+@media (hover: none), (pointer: coarse) {
+  .tl-hover-popover {
+    display: none !important;
   }
 }

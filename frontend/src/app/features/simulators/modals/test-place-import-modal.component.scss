@@ -352,8 +352,51 @@
   }
 }
 
+@media (max-width: 768px) {
+  .tp-table {
+    min-width: 620px;
+  }
+
+  .tp-tab-btn,
+  .tp-seg-btn {
+    min-height: 36px;
+  }
+}
+
 @media (max-width: 680px) {
   .tp-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .tp-import-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  .tp-tabs {
+    display: flex;
+    width: 100%;
+    flex-wrap: wrap;
+  }
+
+  .tp-tab-btn {
+    flex: 1 1 auto;
+    justify-content: center;
+  }
+
+  .tp-file-pill {
+    max-width: 100%;
+    flex-wrap: wrap;
+    word-break: break-word;
+  }
+
+  .tp-seg-group {
+    flex-wrap: wrap;
+  }
+
+  .tp-year-dd {
+    width: 100%;
   }
 }

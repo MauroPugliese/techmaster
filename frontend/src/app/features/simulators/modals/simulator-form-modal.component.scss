@@ -545,6 +545,14 @@
   }
 }
 
+@media (max-width: 768px) {
+  .day-chip {
+    min-height: 36px;
+    min-width: 36px;
+    padding: 6px 10px;
+  }
+}
+
 @media (max-width: 720px) {
   .kind-picker-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -563,8 +571,13 @@
 }
 
 @media (max-width: 640px) {
-  .kind-opt,
-  .mode-opt {
+  .kind-picker-grid {
+    grid-template-columns: 1fr;
+  }
+  .kind-card-btn {
     min-height: 44px;
+  }
+  .essential-head {
+    flex-wrap: wrap;
   }
 }

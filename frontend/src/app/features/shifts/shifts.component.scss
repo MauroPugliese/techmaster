@@ -836,21 +836,6 @@
     padding-left: 14px;
     padding-right: 14px;
   }
-
-  .sh-month-table {
-    th.sticky-emp-col,
-    td.sticky-emp-col {
-      min-width: 124px;
-      max-width: 136px;
-    }
-
-    .sh-month-summary-th,
-    .sh-month-summary-td {
-      position: static;
-      min-width: 68px;
-      box-shadow: none;
-    }
-  }
 }
 
 
@@ -1109,5 +1094,160 @@ thead th.sh-month-summary-th {
   &.is-zero {
     color: var(--text-muted);
     font-weight: 500;
+  }
+}
+
+@media (max-width: 768px) {
+  .view-toggle {
+    margin-left: 0;
+  }
+
+  .view-toggle-btn,
+  .legend-pill {
+    min-height: 36px;
+  }
+
+  .filter-dropdown {
+    flex: 1 1 140px;
+    min-width: 135px;
+  }
+}
+
+@media (max-width: 640px) {
+  .sh-page-head h2 {
+    font-size: 1.45rem;
+  }
+
+  .sh-head-actions {
+    width: 100%;
+
+    .ux-more-wrap {
+      margin-left: auto;
+    }
+
+    .ux-more-menu {
+      max-width: calc(100vw - 24px);
+    }
+
+    > .btn-primary {
+      width: 100%;
+      justify-content: center;
+    }
+  }
+
+  .sh-kpi-card {
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 13px;
+    gap: 8px;
+
+    .kpi-icon-wrap {
+      width: 32px;
+      height: 32px;
+      font-size: 17px;
+    }
+
+    &:first-child .sh-kpi-value {
+      font-size: 1.5rem;
+    }
+  }
+
+  .sh-kpi-body {
+    width: 100%;
+  }
+
+  .sh-kpi-value {
+    font-size: 1.4rem;
+  }
+
+  .sh-kpi-sub {
+    font-size: 0.68rem;
+  }
+
+  .view-toggle {
+    width: 100%;
+  }
+
+  .view-toggle-btn {
+    flex: 1;
+    justify-content: center;
+  }
+
+  .header-divider,
+  .legend-divider {
+    display: none;
+  }
+
+  .shifts-week-title {
+    width: 100%;
+    font-size: 0.9rem;
+  }
+
+  .jump-picker-wrap {
+    width: 100%;
+  }
+
+  .shifts-legend-strip {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .legend-group {
+    flex-wrap: nowrap;
+    flex-shrink: 0;
+  }
+
+  .legend-pill {
+    flex-shrink: 0;
+    white-space: nowrap;
+  }
+
+  .copy-week-summary {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 8px;
+  }
+
+  .sh-copy-arrow {
+    transform: rotate(90deg);
+  }
+
+  .shifts-grid-table,
+  .sh-month-table {
+    th.sticky-emp-col,
+    td.sticky-emp-col {
+      min-width: 118px;
+      max-width: 130px;
+    }
+
+    .emp-avatar {
+      display: none;
+    }
+  }
+
+  .sh-month-table {
+    .sh-month-summary-th,
+    .sh-month-summary-td {
+      position: static;
+      min-width: 68px;
+      box-shadow: none;
+    }
+  }
+
+  .sh-month-day-th,
+  .sh-month-cell {
+    width: 40px;
+    min-width: 40px;
+    max-width: 42px;
+  }
+
+  .sh-month-chip,
+  .sh-month-add {
+    min-width: 36px;
+    min-height: 36px;
+    height: 36px;
   }
 }

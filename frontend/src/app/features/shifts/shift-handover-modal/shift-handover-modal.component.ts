@@ -243,10 +243,12 @@ const SHIFT_CODE_LABELS: Record<string, string> = {
     .ho-note.is-loto { background: #fffbeb; border-color: #fde68a; color: #92400e; }
     .note-lbl { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 3px; }
     @media (max-width: 640px) {
+      .handover-modal { width: 100%; max-width: 100%; }
       .ho-shift-row { grid-template-columns: 1fr; }
       .ho-list { max-height: none; overflow-y: visible; }
       .ho-notes-grid { grid-template-columns: 1fr; }
       .ho-entry-actions .btn { min-height: 36px; }
+      .ho-form-actions .btn { width: 100%; justify-content: center; }
     }
   `]
 })

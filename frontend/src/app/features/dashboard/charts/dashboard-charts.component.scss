@@ -250,3 +250,15 @@
   justify-content: flex-end;
   padding-top: 2px;
 }
+
+@media (max-width: 768px) {
+  .dash-series-pill {
+    min-height: 36px;
+  }
+}
+
+@media (hover: none) {
+  .dash-legend-row:hover {
+    transform: none;
+  }
+}

@@ -265,8 +265,18 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
     }
     .bt-tile-time { font-size: 0.72rem; color: var(--text-muted); margin-top: 2px; }
     @media (max-width: 640px) {
-      .bulk-time-modal { width: 100%; }
-      .bt-time-grid { grid-template-columns: 1fr; }
+      .bulk-time-modal { width: 100%; max-width: 100%; }
+      .bt-mode-bar {
+        display: flex;
+        width: 100%;
+        border-radius: var(--radius-md);
+        flex-direction: column;
+      }
+      .bt-mode-btn { width: 100%; min-height: 36px; text-align: center; }
+      .bt-time-grid, .bt-time-grid.single { grid-template-columns: 1fr; }
+      .bt-input-row, .bt-sel-btns { flex-wrap: wrap; }
+      .bt-preset-chip { min-height: 36px; padding: 6px 12px; }
+      .bt-check-grid { grid-template-columns: 1fr; max-height: none; }
     }
   `]
 })

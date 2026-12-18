@@ -299,7 +299,12 @@
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 640px) {
+  .shifts-form-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+
   .mode-tabs,
   .leave-picker-grid {
     grid-template-columns: 1fr;
@@ -307,5 +312,20 @@
 
   .weekday-chips {
     grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
+  .date-scope-tabs {
+    flex-wrap: wrap;
+  }
+
+  .scope-pill,
+  .delta-chip {
+    min-height: 36px;
+    padding: 6px 12px;
+  }
+
+  .modal-footer .detail-delete-btn {
+    margin-right: 0 !important;
+    flex-basis: 100%;
   }
 }

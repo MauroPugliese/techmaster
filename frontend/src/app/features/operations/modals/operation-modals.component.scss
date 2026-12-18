@@ -374,6 +374,11 @@
 }
 
 @media (max-width: 640px) {
+  .ops-detail-modal {
+    width: 100%;
+    max-width: 100%;
+  }
+
   .qs-status-grid {
     grid-template-columns: 1fr;
   }
@@ -384,5 +389,26 @@
 
   .qs-time-arrow {
     display: none;
+  }
+
+  .qs-shift-pill {
+    min-height: 36px;
+    height: auto;
+    padding: 6px 13px;
+  }
+
+  .qs-footer-between {
+    flex-direction: column;
+    align-items: stretch;
+
+    > .btn,
+    > div {
+      width: 100%;
+    }
+
+    > div .btn {
+      flex: 1 1 auto;
+      justify-content: center;
+    }
   }
 }

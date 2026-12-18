@@ -475,12 +475,6 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       font-size: 0.7rem;
       font-weight: 700;
     }
-    @media (max-width: 640px) {
-      .mnt-records-modal .modal-header { flex-wrap: wrap; gap: 10px; }
-      .mr-hours-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-      .mr-sn-row { grid-template-columns: 1fr; }
-      .mr-list { max-height: none; overflow-y: visible; }
-    }
     .mr-state { padding: 36px; text-align: center; color: var(--text-muted); font-size: 0.88rem; }
     .mr-list { display: flex; flex-direction: column; gap: 8px; max-height: 52vh; overflow-y: auto; }
     .mr-row {
@@ -536,6 +530,25 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
     .mr-row-title { font-size: 0.92rem; font-weight: 700; color: var(--text-primary); }
     .mr-row-desc { font-size: 0.81rem; color: var(--text-secondary); }
     .mr-row-findings { font-size: 0.78rem; color: var(--text-muted); margin-top: 2px; }
+    @media (max-width: 768px) {
+      .mr-year-btn,
+      .mr-repl-toggle-bar {
+        min-height: 36px;
+      }
+    }
+    @media (max-width: 640px) {
+      .mnt-records-modal { width: 100%; max-width: 100%; }
+      .mnt-records-modal .modal-header { flex-wrap: wrap; gap: 10px; }
+      .mr-head-right {
+        width: 100%;
+        .btn-icon-only { margin-left: auto; }
+      }
+      .mr-hours-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .mr-sn-row { grid-template-columns: 1fr; }
+      .mr-repl-preview { max-width: 100%; }
+      .mr-repl-table { min-width: 480px; }
+      .mr-list { max-height: none; overflow-y: visible; }
+    }
   `]
 })
 export class StationMntRecordsModalComponent implements OnDestroy {

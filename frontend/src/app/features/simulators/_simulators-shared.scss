@@ -1322,7 +1322,49 @@ app-dropdown.sim-card-status-dd {
   font-weight: 800;
 }
 
+@media (max-width: 1024px) {
+  .sim-page .table-container .data-table {
+    min-width: 820px;
+  }
+}
+
 @media (max-width: 768px) {
+  .sim-tabs-bar,
+  .sim-kind-tabs-wrap .ux-segmented-tabs {
+    max-width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+  .sim-top-tab,
+  .sim-kind-tabs-wrap .ux-seg-tab {
+    flex-shrink: 0;
+    white-space: nowrap;
+    min-height: 36px;
+  }
+  .sim-stat-chip,
+  .sim-view-btn,
+  .rep-st-chip,
+  .td-foot-btn,
+  .dr-count {
+    min-height: 36px;
+    height: auto;
+    padding-top: 6px;
+    padding-bottom: 6px;
+  }
+  .td-icon-btn {
+    width: 36px;
+    height: 36px;
+    min-width: 36px;
+  }
+  app-dropdown.sim-card-status-dd ::ng-deep .dropdown-trigger {
+    min-height: 36px;
+  }
+  .rep-comp-counts {
+    flex-wrap: wrap;
+  }
   app-dropdown.sim-filter-select {
     min-width: 135px;
     flex: 1 1 135px;
@@ -1336,10 +1378,57 @@ app-dropdown.sim-card-status-dd {
 }
 
 @media (max-width: 640px) {
+  .sim-page-head h2 {
+    font-size: 1.45rem;
+  }
+  .td-kpi-grid {
+    grid-template-columns: 1fr;
+    gap: 10px;
+  }
+  .td-kpi-card {
+    padding: 14px 16px;
+    gap: 12px;
+  }
+  .sim-view-toggle {
+    width: 100%;
+  }
+  .sim-view-btn {
+    flex: 1;
+    justify-content: center;
+  }
+  .sim-error-banner {
+    flex-wrap: wrap;
+  }
+  .td-showing-count {
+    margin-left: 0;
+    width: 100%;
+  }
+  .tel-metric {
+    text-align: left !important;
+  }
+  app-dropdown.sim-card-status-dd {
+    flex: 1 1 100%;
+    width: 100%;
+  }
+  .card-btn-group {
+    width: 100%;
+    margin-left: 0;
+    justify-content: flex-start;
+  }
+  .rep-search-input {
+    width: 100%;
+    min-height: 38px;
+  }
   .sim-card {
     padding: 14px;
   }
   .sim-toolbar {
     gap: 8px;
+  }
+}
+
+@media (hover: none) {
+  .sim-card-hover-icons {
+    opacity: 1;
   }
 }
