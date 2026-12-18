@@ -103,29 +103,116 @@
     <!-- PAGE MODE: TEST DEVICES REGISTRY & TECHNICAL DOSSIERS -->
     <ng-container *ngIf="pageMode === 'devices'">
 
-      <!-- Device Class Separation Tabs -->
+      <!-- Asymmetric 4-Card Outcrowd Bento KPI Strip -->
+      <div class="td-kpi-grid">
+        <button
+          type="button"
+          class="kpi-card td-kpi-card td-kpi-hero"
+          [class.active]="statusFilter === 'READY_GROUP'"
+          (click)="applyKpiFilter('READY_GROUP')">
+          <div class="kpi-icon-wrap" aria-hidden="true">devices</div>
+          <div class="td-kpi-body">
+            <div class="td-kpi-value sim-num">{{ deviceStats.ready }} / {{ deviceStats.total }}</div>
+            <div class="td-kpi-title">Operational Readiness</div>
+            <div class="td-hero-pills">
+              <span class="td-hero-ready-pill sim-num">{{ fleetReadinessPct }}% ready</span>
+              <span
+                *ngIf="deviceStats.attention > 0"
+                role="button"
+                tabindex="0"
+                class="td-hero-alert-pill sim-num"
+                (click)="applyKpiFilter('ATTENTION_GROUP'); $event.stopPropagation()"
+                (keydown.enter)="applyKpiFilter('ATTENTION_GROUP'); $event.stopPropagation()">
+                {{ deviceStats.attention }} attention
+              </span>
+            </div>
+          </div>
+        </button>
+
+        <div class="kpi-card td-kpi-card" style="--kpi-color:#0288D1">
+          <div class="kpi-icon-wrap" aria-hidden="true">bolt</div>
+          <div class="td-kpi-body">
+            <div class="td-kpi-value sim-num">{{ deviceStats.powerOnHours | number:'1.0-1' }}h</div>
+            <div class="td-kpi-title">Power-On Hours (24/5)</div>
+            <div class="td-kpi-sub sim-num">Across {{ deviceStats.total }} active devices</div>
+          </div>
+        </div>
+
+        <div class="kpi-card td-kpi-card" style="--kpi-color:#2563EB">
+          <div class="kpi-icon-wrap" aria-hidden="true">play_circle</div>
+          <div class="td-kpi-body">
+            <div class="td-kpi-value sim-num">{{ deviceStats.testingHours | number:'1.0-1' }}h</div>
+            <div class="td-kpi-title">Actual Testing Hours</div>
+            <div class="td-kpi-sub sim-num">{{ fleetTestingPct }}% of power-on</div>
+            <div class="td-kpi-bar" aria-hidden="true">
+              <div class="td-kpi-bar-fill" [style.width.%]="fleetTestingPct"></div>
+            </div>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          class="kpi-card td-kpi-card td-kpi-clickable"
+          style="--kpi-color:#0F766E"
+          [class.active]="showReplacementTracker"
+          (click)="showReplacementTracker = !showReplacementTracker">
+          <div class="kpi-icon-wrap" aria-hidden="true">swap_horiz</div>
+          <div class="td-kpi-body">
+            <div class="td-kpi-value sim-num">{{ deviceStats.replacedParts }}</div>
+            <div class="td-kpi-title">Replaced Components</div>
+            <div class="td-kpi-sub sim-num" [class.text-danger]="deviceStats.offlineHours > 0">
+              {{ deviceStats.offlineHours > 0 ? (deviceStats.offlineHours | number:'1.0-1') + 'h offline (NA)' : 'Click to open fleet tracker' }}
+            </div>
+          </div>
+        </button>
+      </div>
+
+      <!-- Device Class Segmented Switcher + View Layout Toggle -->
       <div class="sim-kind-tabs-wrap">
         <div class="ux-segmented-tabs" role="tablist" aria-label="Device class">
           <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'ALL'" (click)="setStationKindFilter('ALL')">
+            <span class="mat-i" aria-hidden="true">devices</span>
             <span>All Devices</span>
             <span class="ux-seg-count">{{ simulators.length }}</span>
           </button>
           <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'TEST_PLACE'" (click)="setStationKindFilter('TEST_PLACE')">
+            <span class="mat-i" aria-hidden="true">developer_board</span>
             <span>Test Places</span>
             <span class="ux-seg-count">{{ testPlaceCount }}</span>
           </button>
           <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'IOS_CONSOLE'" (click)="setStationKindFilter('IOS_CONSOLE')">
+            <span class="mat-i" aria-hidden="true">desktop_windows</span>
             <span>IOS Consoles</span>
             <span class="ux-seg-count">{{ iosConsoleCount }}</span>
           </button>
           <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'PROC_DEVICE'" (click)="setStationKindFilter('PROC_DEVICE')">
+            <span class="mat-i" aria-hidden="true">memory</span>
             <span>Proc. Devices</span>
             <span class="ux-seg-count">{{ procDeviceCount }}</span>
           </button>
         </div>
+
+        <div class="sim-view-toggle" role="group" aria-label="View layout">
+          <button
+            type="button"
+            class="sim-view-btn"
+            [class.active]="viewMode === 'cards'"
+            (click)="viewMode = 'cards'">
+            <span class="mat-i">grid_view</span>
+            Cards
+          </button>
+          <button
+            type="button"
+            class="sim-view-btn"
+            [class.active]="viewMode === 'table'"
+            (click)="viewMode = 'table'">
+            <span class="mat-i">table_rows</span>
+            Table
+          </button>
+        </div>
       </div>
 
-      <!-- Compact Single-Row Toolbar + Inline Fleet Health Pills -->
+      <!-- Decluttered Filter Toolbar + Inline Status Chips -->
       <div class="sim-toolbar-card">
         <div class="sim-filter-row">
           <div class="sim-search-wrap">
@@ -146,16 +233,6 @@
               </button>
             </div>
           </div>
-
-          <app-dropdown
-            class="form-control sim-filter-select"
-            [ngModel]="stationKindFilter"
-            (ngModelChange)="setStationKindFilter($event)">
-            <app-dropdown-option value="ALL">All Types</app-dropdown-option>
-            <app-dropdown-option *ngFor="let opt of stationKindOptions" [value]="opt.value">
-              {{ opt.label }}
-            </app-dropdown-option>
-          </app-dropdown>
 
           <app-dropdown
             class="form-control sim-filter-select"
@@ -189,28 +266,9 @@
             <span>Replaced Parts ({{ fleetReplacements?.total_replacements || 0 }})</span>
             <span class="mat-i">{{ showReplacementTracker ? 'expand_less' : 'expand_more' }}</span>
           </button>
-
-          <div class="sim-view-toggle" role="group" aria-label="View layout">
-            <button
-              type="button"
-              class="sim-view-btn"
-              [class.active]="viewMode === 'cards'"
-              (click)="viewMode = 'cards'">
-              <span class="mat-i">grid_view</span>
-              Cards
-            </button>
-            <button
-              type="button"
-              class="sim-view-btn"
-              [class.active]="viewMode === 'table'"
-              (click)="viewMode = 'table'">
-              <span class="mat-i">table_rows</span>
-              Table
-            </button>
-          </div>
         </div>
 
-        <!-- Inline Quick Summary Pills (24/5 Hours + Fleet Health) -->
+        <!-- Clean Inline Status Chips + Filtered Count -->
         <div class="sim-inline-stats">
           <button type="button" class="sim-stat-chip" [class.active]="statusFilter === 'ALL'" (click)="applyKpiFilter('ALL')">
             All <strong class="sim-num">{{ deviceStats.total }}</strong>
@@ -229,17 +287,8 @@
             <strong class="sim-num">{{ deviceStats.attention }}</strong> Attention
           </button>
 
-          <span class="sim-stat-meta sim-num">
-            Power-On (24/5) <strong>{{ deviceStats.powerOnHours | number:'1.0-1' }}h</strong>
-          </span>
-          <span class="sim-stat-meta sim-num">
-            Testing <strong>{{ deviceStats.testingHours | number:'1.0-1' }}h</strong>
-          </span>
-          <span class="sim-stat-meta sim-num" *ngIf="deviceStats.offlineHours > 0" style="color: #B91C1C">
-            Offline (NA) <strong>{{ deviceStats.offlineHours | number:'1.0-1' }}h</strong>
-          </span>
-          <span class="sim-stat-meta sim-num">
-            Replaced Parts <strong>{{ deviceStats.replacedParts }}</strong>
+          <span class="sim-stat-meta td-showing-count sim-num">
+            Showing <strong>{{ filtered.length }}</strong> of {{ deviceStats.total }} devices
           </span>
         </div>
 
@@ -370,48 +419,63 @@
           [class.is-degraded]="sim.status === 'DEGRADED'"
           (click)="openWorkspace(sim.id)">
 
-          <!-- 1. Identity + Status -->
+          <!-- 1. Identity + Status + Open Affordance -->
           <div class="sim-card-head">
             <div class="sim-card-id">
               <span class="bay-badge sim-num">{{ sim.bay_code }}</span>
               <div class="sim-id-text">
                 <div class="sim-code-line">
                   <strong class="sim-code sim-num">{{ sim.code }}</strong>
-                  <span class="cat-chip">{{ stationKindLabel(sim.station_kind) }}</span>
-                  <span class="cat-chip sim-num">{{ powerScheduleLabel(sim) }}</span>
+                  <span class="cat-chip" [ngClass]="deviceKindClass(sim.station_kind)">{{ stationKindLabel(sim.station_kind) }}</span>
+                  <span class="sched-chip sim-num">{{ powerScheduleLabel(sim) }}</span>
                 </div>
                 <div class="sim-name">{{ sim.name }}</div>
               </div>
             </div>
 
-            <span
-              class="status-pill"
-              [style.background]="statusMeta(sim.status).bg"
-              [style.color]="statusMeta(sim.status).color"
-              [style.border-color]="statusMeta(sim.status).border || 'transparent'">
-              {{ statusMeta(sim.status).label }}
-            </span>
+            <div class="sim-card-head-right">
+              <span
+                class="status-pill"
+                [style.background]="statusMeta(sim.status).bg"
+                [style.color]="statusMeta(sim.status).color"
+                [style.border-color]="statusMeta(sim.status).border || 'transparent'">
+                <span class="st-dot" [style.background]="statusMeta(sim.status).color" aria-hidden="true"></span>
+                <span>{{ statusMeta(sim.status).label }}</span>
+              </span>
+              <span class="bento-arrow-btn td-card-arrow" aria-hidden="true">arrow_outward</span>
+            </div>
           </div>
 
-          <!-- 2. Essential 4-Metric Strip (24/5 Power-On · Testing · Offline NA · Replaced Parts) -->
-          <div class="tel-metrics">
-            <div class="tel-metric">
-              <span class="tel-lbl">Power-On</span>
-              <strong class="tel-val sim-num">{{ sim.hours_summary?.effective_power_on_hours ?? 0 }}h</strong>
+          <!-- 2. Recessed Telemetry Bento Panel + Mini Hours Bar -->
+          <div class="td-telemetry-panel" *ngIf="deviceHoursBars(sim) as bars">
+            <div class="tel-metrics">
+              <div class="tel-metric">
+                <span class="tel-lbl">Power-On</span>
+                <strong class="tel-val sim-num">{{ sim.hours_summary?.effective_power_on_hours ?? 0 }}h</strong>
+              </div>
+              <div class="tel-metric">
+                <span class="tel-lbl">Testing</span>
+                <strong class="tel-val sim-num" style="color: var(--primary)">{{ sim.hours_summary?.testing_hours ?? 0 }}h</strong>
+              </div>
+              <div class="tel-metric">
+                <span class="tel-lbl">Offline (NA)</span>
+                <strong class="tel-val sim-num" [class.text-danger]="(sim.hours_summary?.offline_hours ?? 0) > 0">
+                  {{ sim.hours_summary?.offline_hours ?? 0 }}h
+                </strong>
+              </div>
+              <div class="tel-metric" style="text-align:right">
+                <span class="tel-lbl">Replaced</span>
+                <strong class="tel-val sim-num">{{ sim.replaced_components_count ?? 0 }}</strong>
+              </div>
             </div>
-            <div class="tel-metric">
-              <span class="tel-lbl">Testing</span>
-              <strong class="tel-val sim-num" style="color: var(--primary)">{{ sim.hours_summary?.testing_hours ?? 0 }}h</strong>
-            </div>
-            <div class="tel-metric">
-              <span class="tel-lbl">Offline (NA)</span>
-              <strong class="tel-val sim-num" [class.text-danger]="(sim.hours_summary?.offline_hours ?? 0) > 0">
-                {{ sim.hours_summary?.offline_hours ?? 0 }}h
-              </strong>
-            </div>
-            <div class="tel-metric" style="text-align:right">
-              <span class="tel-lbl">Replaced</span>
-              <strong class="tel-val sim-num">{{ sim.replaced_components_count ?? 0 }}</strong>
+
+            <div class="td-hours-bar-row">
+              <div class="td-hours-track" [title]="'Testing ' + bars.utilPct + '% of power-on hours'">
+                <span class="td-hours-seg seg-test" [style.width.%]="bars.testingPct"></span>
+                <span class="td-hours-seg seg-standby" [style.width.%]="bars.standbyPct"></span>
+                <span class="td-hours-seg seg-off" [style.width.%]="bars.offlinePct"></span>
+              </div>
+              <span class="td-hours-caption sim-num">Testing {{ bars.utilPct }}%</span>
             </div>
           </div>
 
@@ -434,28 +498,30 @@
                 class="btn btn-secondary btn-sm"
                 (click)="onOpenMntRecords({ simulatorId: sim.id, stationName: sim.name }, $event)"
                 title="Quick MNT Records">
-                MNT
+                <span class="btn-icon">build_circle</span> MNT
               </button>
               <button
                 type="button"
                 class="btn btn-secondary btn-sm"
                 (click)="openWorkspace(sim.id, 'subsystems', $event)"
                 title="View Replaced Components &amp; Component Hours">
-                Parts ({{ sim.replaced_components_count ?? 0 }})
+                <span class="btn-icon">swap_horiz</span> Parts ({{ sim.replaced_components_count ?? 0 }})
               </button>
               <span class="sim-card-hover-icons" *ngIf="auth.canManage">
                 <button
                   type="button"
-                  class="btn btn-ghost btn-sm"
+                  class="btn btn-ghost btn-sm btn-icon-only"
                   (click)="openEditModal(sim, $event)"
-                  title="Edit">
+                  title="Edit"
+                  aria-label="Edit device">
                   <span class="btn-icon">edit</span>
                 </button>
                 <button
                   type="button"
-                  class="btn btn-ghost btn-sm danger-btn"
+                  class="btn btn-ghost btn-sm btn-icon-only danger-btn"
                   (click)="deleteSimulator(sim, $event)"
-                  title="Delete">
+                  title="Delete"
+                  aria-label="Delete device">
                   <span class="btn-icon">delete</span>
                 </button>
               </span>
@@ -481,15 +547,15 @@
             </tr>
           </thead>
           <tbody>
-            <tr *ngFor="let sim of filtered; trackBy: trackBySimId">
+            <tr *ngFor="let sim of filtered; trackBy: trackBySimId" class="td-table-row" (click)="openWorkspace(sim.id)">
               <td><span class="bay-badge sim-num">{{ sim.bay_code }}</span></td>
               <td>
-                <button type="button" class="sim-name-link" (click)="openWorkspace(sim.id)">
+                <button type="button" class="sim-name-link" (click)="openWorkspace(sim.id); $event.stopPropagation()">
                   <span class="sim-num">{{ sim.code }}</span>
                   <span>{{ sim.name }}</span>
                 </button>
               </td>
-              <td><span class="cat-chip">{{ stationKindLabel(sim.station_kind) }}</span></td>
+              <td><span class="cat-chip" [ngClass]="deviceKindClass(sim.station_kind)">{{ stationKindLabel(sim.station_kind) }}</span></td>
               <td class="sim-num">{{ sim.hours_summary?.effective_power_on_hours ?? 0 }}h</td>
               <td class="sim-num" style="color: var(--primary); font-weight: 700">{{ sim.hours_summary?.testing_hours ?? 0 }}h</td>
               <td class="sim-num" [style.color]="(sim.hours_summary?.offline_hours ?? 0) > 0 ? '#DC2626' : ''">{{ sim.hours_summary?.offline_hours ?? 0 }}h</td>
@@ -499,10 +565,11 @@
                   [style.background]="statusMeta(sim.status).bg"
                   [style.color]="statusMeta(sim.status).color"
                   [style.border-color]="statusMeta(sim.status).border || 'transparent'">
-                  {{ statusMeta(sim.status).label }}
+                  <span class="st-dot" [style.background]="statusMeta(sim.status).color" aria-hidden="true"></span>
+                  <span>{{ statusMeta(sim.status).label }}</span>
                 </span>
               </td>
-              <td>
+              <td (click)="$event.stopPropagation()">
                 <button
                   type="button"
                   class="dr-count sim-num"
@@ -512,7 +579,7 @@
                   {{ sim.replaced_components_count ?? 0 }} parts
                 </button>
               </td>
-              <td class="text-right">
+              <td class="text-right" (click)="$event.stopPropagation()">
                 <div class="tbl-actions">
                   <button
                     type="button"
@@ -522,25 +589,28 @@
                   </button>
                   <button
                     type="button"
-                    class="btn btn-ghost btn-sm"
+                    class="btn btn-ghost btn-sm btn-icon-only"
                     (click)="openWorkspace(sim.id, 'overview', $event)"
-                    title="Dossier">
+                    title="Dossier"
+                    aria-label="Open dossier">
                     <span class="btn-icon">open_in_new</span>
                   </button>
                   <button
                     *ngIf="auth.canManage"
                     type="button"
-                    class="btn btn-ghost btn-sm"
+                    class="btn btn-ghost btn-sm btn-icon-only"
                     (click)="openEditModal(sim, $event)"
-                    title="Edit">
+                    title="Edit"
+                    aria-label="Edit device">
                     <span class="btn-icon">edit</span>
                   </button>
                   <button
                     *ngIf="auth.canManage"
                     type="button"
-                    class="btn btn-ghost btn-sm danger-btn"
+                    class="btn btn-ghost btn-sm btn-icon-only danger-btn"
                     (click)="deleteSimulator(sim, $event)"
-                    title="Delete">
+                    title="Delete"
+                    aria-label="Delete device">
                     <span class="btn-icon">delete</span>
                   </button>
                 </div>

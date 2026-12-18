@@ -363,6 +363,42 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     return sim?.schedule_config?.power_schedule === '24x7' ? '24h · 7/7' : '24h · 5/7';
   }
 
+  get fleetReadinessPct(): number {
+    return this.deviceStats.total > 0
+      ? Math.round((this.deviceStats.ready / this.deviceStats.total) * 100)
+      : 0;
+  }
+
+  get fleetTestingPct(): number {
+    return this.deviceStats.powerOnHours > 0
+      ? Math.min(100, Math.round((this.deviceStats.testingHours / this.deviceStats.powerOnHours) * 100))
+      : 0;
+  }
+
+  deviceKindClass(kind?: SimulatorStationKind): string {
+    if (kind === 'IOS_CONSOLE') return 'kind-ios';
+    if (kind === 'PROC_DEVICE') return 'kind-pd';
+    return 'kind-tp';
+  }
+
+  deviceHoursBars(sim: Simulator): { testingPct: number; standbyPct: number; offlinePct: number; utilPct: number } {
+    const hs = sim?.hours_summary;
+    const testing = Math.max(0, Number(hs?.testing_hours) || 0);
+    const powerOn = Math.max(0, Number(hs?.effective_power_on_hours) || 0);
+    const offline = Math.max(0, Number(hs?.offline_hours) || 0);
+    const standby = Math.max(0, powerOn - testing);
+    const total = testing + standby + offline;
+    if (total <= 0) {
+      return { testingPct: 0, standbyPct: 0, offlinePct: 0, utilPct: 0 };
+    }
+    return {
+      testingPct: Math.round((testing / total) * 100),
+      standbyPct: Math.round((standby / total) * 100),
+      offlinePct: Math.round((offline / total) * 100),
+      utilPct: powerOn > 0 ? Math.min(100, Math.round((testing / powerOn) * 100)) : 0
+    };
+  }
+
   setTopView(view: SimulatorTopView): void {
     this.activeView = view;
     this.router.navigate([], {
