@@ -242,7 +242,12 @@ const SHIFT_CODE_LABELS: Record<string, string> = {
     .ho-note { padding: 8px 10px; border-radius: var(--radius-xs); background: var(--surface-subtle); border: 1px solid var(--border); font-size: 0.79rem; }
     .ho-note.is-loto { background: #fffbeb; border-color: #fde68a; color: #92400e; }
     .note-lbl { display: block; font-size: 0.68rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--text-muted); margin-bottom: 3px; }
-    @media (max-width: 620px) { .ho-shift-row { grid-template-columns: 1fr; } }
+    @media (max-width: 640px) {
+      .ho-shift-row { grid-template-columns: 1fr; }
+      .ho-list { max-height: none; overflow-y: visible; }
+      .ho-notes-grid { grid-template-columns: 1fr; }
+      .ho-entry-actions .btn { min-height: 36px; }
+    }
   `]
 })
 export class ShiftHandoverModalComponent implements OnChanges, OnDestroy {

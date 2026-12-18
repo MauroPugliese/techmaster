@@ -190,7 +190,9 @@
 .dash-wh-table-wrap {
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
+  -webkit-overflow-scrolling: touch;
 }
 
 .dash-compact-table {
@@ -201,6 +203,11 @@
   td {
     padding: 8px 10px;
     font-size: 0.8rem;
+  }
+
+  @media (max-width: 640px) {
+    table-layout: auto;
+    min-width: 480px;
   }
 }
 

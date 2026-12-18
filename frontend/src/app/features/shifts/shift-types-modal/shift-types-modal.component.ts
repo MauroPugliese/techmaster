@@ -156,6 +156,23 @@ const PRESET_COLORS = [
       font-size: 0.76rem;
       color: var(--text-muted);
     }
+    @media (max-width: 640px) {
+      .st-modal {
+        width: 100%;
+        max-width: 100%;
+      }
+      .st-time-row {
+        grid-template-columns: 1fr;
+      }
+      .st-item {
+        flex-wrap: wrap;
+        gap: 8px;
+      }
+      .st-swatch {
+        width: 28px;
+        height: 28px;
+      }
+    }
   `],
   template: `
     <div class="modal-overlay" *ngIf="open" (click)="onBackdropClick($event)">

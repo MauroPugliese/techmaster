@@ -818,7 +818,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .shifts-kpi-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -826,7 +826,8 @@
 
 @media (max-width: 640px) {
   .shifts-kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
   }
 
   .shifts-card-header,
@@ -834,6 +835,21 @@
   .table-pagination-bar {
     padding-left: 14px;
     padding-right: 14px;
+  }
+
+  .sh-month-table {
+    th.sticky-emp-col,
+    td.sticky-emp-col {
+      min-width: 124px;
+      max-width: 136px;
+    }
+
+    .sh-month-summary-th,
+    .sh-month-summary-td {
+      position: static;
+      min-width: 68px;
+      box-shadow: none;
+    }
   }
 }
 
@@ -1060,6 +1076,14 @@ thead th.sh-month-summary-th {
     border-color: var(--primary) !important;
     color: var(--primary) !important;
     background: var(--primary-soft) !important;
+  }
+
+  @media (hover: none) {
+    border-color: var(--border);
+    color: var(--text-muted);
+    background: var(--surface);
+    min-width: 32px;
+    min-height: 32px;
   }
 }
 

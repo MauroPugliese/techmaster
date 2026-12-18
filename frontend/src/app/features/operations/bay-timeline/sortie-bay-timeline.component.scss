@@ -1439,3 +1439,56 @@ app-datetime-picker.tl-date-picker {
     font-size: 0.69rem;
   }
 }
+
+/* ── Tablet & Smartphone Timeline Optimization ───────────────────────────── */
+@media (max-width: 1024px) {
+  .tl-header {
+    padding: 14px 16px;
+    flex-wrap: wrap;
+    gap: 10px;
+  }
+
+  .tl-controls {
+    flex-wrap: wrap;
+    gap: 8px;
+    width: 100%;
+  }
+
+  .tl-bay-col {
+    width: 176px;
+  }
+}
+
+@media (max-width: 640px) {
+  .tl-header {
+    padding: 12px 14px;
+  }
+
+  .tl-legend-bar {
+    padding: 8px 12px;
+    overflow-x: auto;
+    flex-wrap: nowrap;
+    scrollbar-width: none;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .tl-bay-col {
+    width: 126px;
+  }
+
+  .tl-axis-corner {
+    padding: 8px;
+    font-size: 0.66rem;
+  }
+
+  .tl-bay-cell {
+    padding: 8px;
+    gap: 3px;
+  }
+}
+
+@media (hover: none) {
+  .tl-bay-cell .bay-open-ico {
+    opacity: 0.7;
+  }
+}
