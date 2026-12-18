@@ -46,22 +46,25 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
        class="toast-card"
        [ngClass]="'toast-' + t.type">
 
-    <span class="toast-glow" aria-hidden="true"></span>
+    <span class="toast-aura" aria-hidden="true"></span>
 
-    <!-- Icon Medallion -->
-    <span aria-hidden="true" class="toast-icon-wrap">
+    <!-- Luminous Semantic Orb -->
+    <span aria-hidden="true" class="toast-orb">
       {{ icon(t) }}
     </span>
 
-    <!-- Text -->
+    <!-- Tag + High-Contrast Message -->
     <div class="toast-body">
-      <div class="toast-head-row">
-        <div class="toast-title">{{ t.title }}</div>
+      <div class="toast-tag-row">
+        <span class="toast-tag">
+          <span class="toast-tag-dot" aria-hidden="true"></span>
+          {{ actionTag(t) }}
+        </span>
       </div>
       <div class="toast-msg">{{ t.message }}</div>
     </div>
 
-    <!-- Dismiss -->
+    <!-- Dark-Glass Dismiss -->
     <button type="button"
             aria-label="Dismiss notification"
             class="toast-close"
@@ -69,7 +72,7 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       close
     </button>
 
-    <!-- Inset Countdown Pill Bar (matches ToastService 4500ms timeout) -->
+    <!-- Glowing Countdown Pill Bar (matches ToastService 4500ms timeout) -->
     <div class="toast-progress-track" aria-hidden="true">
       <span class="toast-progress"></span>
     </div>
@@ -98,20 +101,23 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       gap: 6px;
       padding: 5px 12px;
       border-radius: 999px;
-      border: 1px solid rgba(148, 163, 184, 0.24);
-      background: #0B1931;
-      color: #FFFFFF;
+      border: 1px solid rgba(15, 23, 42, 0.12);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(12px);
+      color: #0F172A;
       font-family: var(--font-sans);
       font-size: 0.72rem;
       font-weight: 700;
       letter-spacing: 0.01em;
       box-shadow: var(--shadow-md);
       cursor: pointer;
-      transition: transform 0.14s ease, background-color 0.14s ease;
+      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
     }
 
     .toast-clear-all:hover {
-      background: var(--primary, #2563eb);
+      background: #FFFFFF;
+      border-color: var(--primary, #2563eb);
+      color: var(--primary, #2563eb);
       transform: translateY(-1px);
     }
 
@@ -123,96 +129,101 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
     }
 
     .toast-card {
-      --t-accent: #2563eb;
-      --t-accent-end: #0ea5e9;
-      --t-bg: #eff6ff;
-      --t-ring: rgba(37, 99, 235, 0.12);
-      --t-border: rgba(37, 99, 235, 0.22);
+      --t-orb-a: #38BDF8;
+      --t-orb-b: #2563EB;
+      --t-glow: rgba(56, 189, 248, 0.45);
+      --t-tag-bg: rgba(56, 189, 248, 0.18);
+      --t-tag-fg: #7DD3FC;
 
       position: relative;
       overflow: hidden;
       pointer-events: all;
-      width: min(376px, calc(100vw - 24px));
+      width: min(388px, calc(100vw - 24px));
       max-width: 100%;
       box-sizing: border-box;
-      background: rgba(255, 255, 255, 0.96);
-      backdrop-filter: blur(18px) saturate(140%);
-      border: 1px solid rgba(15, 23, 42, 0.08);
-      border-radius: 20px;
-      padding: 14px 14px 18px 14px;
+      background: linear-gradient(145deg, rgba(15, 30, 58, 0.96) 0%, rgba(9, 19, 38, 0.98) 100%);
+      backdrop-filter: blur(20px) saturate(160%);
+      border: 1px solid rgba(148, 163, 184, 0.22);
+      border-radius: 26px;
+      padding: 12px 14px 16px 12px;
       display: flex;
-      align-items: flex-start;
+      align-items: center;
       gap: 12px;
-      box-shadow: 0 18px 40px -10px rgba(11, 23, 42, 0.18), 0 4px 12px -2px rgba(11, 23, 42, 0.06);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
+                  0 22px 48px -12px rgba(5, 12, 28, 0.55),
+                  0 8px 20px -6px rgba(5, 12, 28, 0.35);
       font-family: var(--font-sans);
       transition: transform 0.18s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 0.18s ease, border-color 0.18s ease;
     }
 
     .toast-card:hover {
       transform: translateY(-2px);
-      border-color: var(--t-border);
-      box-shadow: 0 22px 46px -10px rgba(11, 23, 42, 0.22), 0 6px 16px -2px rgba(11, 23, 42, 0.08);
+      border-color: rgba(148, 163, 184, 0.38);
+      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14),
+                  0 26px 52px -12px rgba(5, 12, 28, 0.65),
+                  0 10px 24px -6px rgba(5, 12, 28, 0.42);
     }
 
-    .toast-glow {
+    .toast-aura {
       position: absolute;
-      top: -26px;
-      left: -26px;
-      width: 112px;
-      height: 112px;
+      top: -32px;
+      left: -24px;
+      width: 130px;
+      height: 130px;
       border-radius: 50%;
-      background: radial-gradient(circle, var(--t-ring) 0%, transparent 72%);
+      background: radial-gradient(circle, var(--t-glow) 0%, transparent 72%);
+      opacity: 0.45;
       pointer-events: none;
     }
 
     .toast-card.toast-success {
-      --t-accent: #10b981;
-      --t-accent-end: #059669;
-      --t-bg: #ecfdf5;
-      --t-ring: rgba(16, 185, 129, 0.14);
-      --t-border: rgba(16, 185, 129, 0.26);
+      --t-orb-a: #34D399;
+      --t-orb-b: #059669;
+      --t-glow: rgba(16, 185, 129, 0.45);
+      --t-tag-bg: rgba(16, 185, 129, 0.18);
+      --t-tag-fg: #6EE7B7;
     }
 
     .toast-card.toast-error {
-      --t-accent: #ef4444;
-      --t-accent-end: #dc2626;
-      --t-bg: #fef2f2;
-      --t-ring: rgba(239, 68, 68, 0.15);
-      --t-border: rgba(239, 68, 68, 0.26);
+      --t-orb-a: #FB7185;
+      --t-orb-b: #DC2626;
+      --t-glow: rgba(244, 63, 94, 0.48);
+      --t-tag-bg: rgba(244, 63, 94, 0.2);
+      --t-tag-fg: #FDA4AF;
     }
 
     .toast-card.toast-warning {
-      --t-accent: #f59e0b;
-      --t-accent-end: #d97706;
-      --t-bg: #fffbeb;
-      --t-ring: rgba(245, 158, 11, 0.16);
-      --t-border: rgba(245, 158, 11, 0.28);
+      --t-orb-a: #FBBF24;
+      --t-orb-b: #D97706;
+      --t-glow: rgba(245, 158, 11, 0.45);
+      --t-tag-bg: rgba(245, 158, 11, 0.2);
+      --t-tag-fg: #FDE68A;
     }
 
     .toast-card.toast-info {
-      --t-accent: #2563eb;
-      --t-accent-end: #0ea5e9;
-      --t-bg: #eff6ff;
-      --t-ring: rgba(37, 99, 235, 0.13);
-      --t-border: rgba(37, 99, 235, 0.24);
+      --t-orb-a: #38BDF8;
+      --t-orb-b: #2563EB;
+      --t-glow: rgba(56, 189, 248, 0.45);
+      --t-tag-bg: rgba(56, 189, 248, 0.18);
+      --t-tag-fg: #7DD3FC;
     }
 
-    .toast-icon-wrap {
+    .toast-orb {
       position: relative;
       z-index: 1;
-      width: 36px;
-      height: 36px;
-      border-radius: 12px;
+      width: 38px;
+      height: 38px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-family: 'Material Icons Round';
       font-style: normal;
-      font-size: 20px;
+      font-size: 19px;
       flex-shrink: 0;
-      background: var(--t-bg);
-      color: var(--t-accent);
-      box-shadow: 0 0 0 4px var(--t-ring);
+      background: linear-gradient(135deg, var(--t-orb-a), var(--t-orb-b));
+      color: #FFFFFF;
+      box-shadow: 0 0 18px var(--t-glow), inset 0 1px 1px rgba(255, 255, 255, 0.35);
       animation: toastIconPop 0.34s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
     }
 
@@ -222,28 +233,45 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       flex: 1;
       min-width: 0;
       overflow-wrap: anywhere;
-      padding-top: 1px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
     }
 
-    .toast-head-row {
+    .toast-tag-row {
       display: flex;
       align-items: center;
       gap: 6px;
-      margin-bottom: 2px;
     }
 
-    .toast-title {
+    .toast-tag {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      background: var(--t-tag-bg);
+      color: var(--t-tag-fg);
+      font-size: 0.65rem;
       font-weight: 800;
-      font-size: 0.86rem;
-      letter-spacing: -0.01em;
-      color: var(--text-primary, #0f172a);
-      line-height: 1.25;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.3;
+    }
+
+    .toast-tag-dot {
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: currentColor;
+      flex-shrink: 0;
     }
 
     .toast-msg {
-      font-size: 0.8rem;
-      color: var(--text-secondary, #334155);
-      line-height: 1.42;
+      font-size: 0.83rem;
+      font-weight: 600;
+      color: #F8FAFC;
+      line-height: 1.38;
     }
 
     .toast-close {
@@ -253,13 +281,13 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       height: 28px;
       border: none;
       border-radius: 50%;
-      background: transparent;
+      background: rgba(255, 255, 255, 0.07);
       cursor: pointer;
       padding: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: var(--text-subtle, #7c8798);
+      color: rgba(203, 213, 225, 0.8);
       font-family: 'Material Icons Round';
       font-style: normal;
       font-size: 16px;
@@ -269,8 +297,8 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
     }
 
     .toast-close:hover {
-      background: var(--surface-alt, #f1f5f9);
-      color: var(--text-primary, #0f172a);
+      background: rgba(255, 255, 255, 0.16);
+      color: #FFFFFF;
     }
 
     .toast-close:active {
@@ -279,12 +307,12 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
 
     .toast-progress-track {
       position: absolute;
-      left: 14px;
-      right: 14px;
-      bottom: 7px;
-      height: 3px;
+      left: 20px;
+      right: 20px;
+      bottom: 6px;
+      height: 2.5px;
       border-radius: 999px;
-      background: rgba(15, 23, 42, 0.07);
+      background: rgba(255, 255, 255, 0.1);
       overflow: hidden;
       pointer-events: none;
     }
@@ -294,7 +322,8 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       width: 100%;
       height: 100%;
       border-radius: 999px;
-      background: linear-gradient(90deg, var(--t-accent), var(--t-accent-end));
+      background: linear-gradient(90deg, var(--t-orb-a), var(--t-orb-b));
+      box-shadow: 0 0 10px var(--t-glow);
       transform-origin: left center;
       animation: toastCountdown 4.5s linear forwards;
     }
@@ -353,6 +382,20 @@ export class ToastComponent implements OnInit, OnDestroy {
     }
   }
 
+  actionTag(t: Toast): string {
+    if (t.type === 'success') {
+      if (t.title && t.title.toLowerCase() !== 'success') {
+        return t.title;
+      }
+      const msg = t.message || '';
+      if (/\b(delet|remov|arch|clear)/i.test(msg)) return 'Deleted';
+      if (/\b(creat|add|register|new)/i.test(msg)) return 'Added';
+      if (/\b(updat|sav|edit|renam|assign|chang)/i.test(msg)) return 'Updated';
+      return 'Completed';
+    }
+    return t.title || ({ error: 'Error', warning: 'Warning', info: 'Info' }[t.type]);
+  }
+
   bgColor(type: Toast['type']): string {
     return { success: '#F0FDF4', error: '#FEF2F2', info: '#EFF6FF', warning: '#FFFBEB' }[type];
   }
@@ -367,8 +410,8 @@ export class ToastComponent implements OnInit, OnDestroy {
       if (/\b(delet|remov|arch|clear)/i.test(msg)) return 'delete_outline';
       if (/\b(creat|add|register|new)/i.test(msg)) return 'add_task';
       if (/\b(updat|sav|edit|renam|assign|chang)/i.test(msg)) return 'task_alt';
-      return 'check_circle';
+      return 'check';
     }
-    return { error: 'error_outline', info: 'info_outline', warning: 'warning_amber' }[t.type];
+    return { error: 'priority_high', info: 'notifications_active', warning: 'warning_amber' }[t.type];
   }
 }
