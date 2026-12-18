@@ -69,14 +69,15 @@
   <ng-container *ngIf="!loading && dossier as d">
 
     <!-- Hero Header Card (Test Device Hours + Replaced Components) -->
-    <div class="card sim-ws-hero">
+    <div class="card sim-ws-hero sim-ws-hero-dark">
       <div class="sim-ws-hero-main">
         <div class="sim-ws-badges">
           <span class="sim-bay-badge sim-num">{{ d.bay_code }}</span>
           <span class="sim-code-pill sim-num">{{ d.code }}</span>
           <span class="sim-cat-pill">{{ stationKindLabel(d.station_kind) }}</span>
-          <span class="badge" [style.background]="simStatusMeta(d.status).bg" [style.color]="simStatusMeta(d.status).color">
-            {{ simStatusMeta(d.status).label }}
+          <span class="badge ws-status-badge" [style.background]="simStatusMeta(d.status).bg" [style.color]="simStatusMeta(d.status).color">
+            <span class="ws-st-dot" [style.background]="simStatusMeta(d.status).color" aria-hidden="true"></span>
+            <span>{{ simStatusMeta(d.status).label }}</span>
           </span>
           <span class="sim-cat-pill sim-num">
             {{ powerScheduleBadgeLabel }}
@@ -102,11 +103,11 @@
           <div class="hs-lbl">Powered-On ({{ powerScheduleShortLabel }})</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val" style="color: var(--primary)">{{ d.hours_summary?.testing_hours ?? 0 | number:'1.0-1' }} h</div>
+          <div class="hs-val hs-accent-blue">{{ d.hours_summary?.testing_hours ?? 0 | number:'1.0-1' }} h</div>
           <div class="hs-lbl">Actual Testing ({{ d.hours_summary?.testing_utilization_pct ?? 0 }}%)</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val" [style.color]="(d.hours_summary?.offline_hours ?? 0) > 0 ? '#DC2626' : '#15803D'">
+          <div class="hs-val" [ngClass]="(d.hours_summary?.offline_hours ?? 0) > 0 ? 'hs-accent-danger' : 'hs-accent-ok'">
             {{ d.hours_summary?.offline_hours ?? 0 | number:'1.0-1' }} h
           </div>
           <div class="hs-lbl">Offline / NA ({{ d.hours_summary?.na_shifts_count ?? 0 }} shifts)</div>
@@ -121,10 +122,13 @@
     <!-- 2 Focused Tabs: Overview & Config | Subsystems (Replaced Components) -->
     <div class="sim-subtabs" role="tablist">
       <button type="button" class="sim-subtab" [class.active]="activeTab === 'overview'" (click)="selectTab('overview')">
-        <span class="mat-i">dashboard</span> Overview &amp; Config
+        <span class="mat-i">dashboard</span>
+        <span>Overview &amp; Config</span>
       </button>
       <button type="button" class="sim-subtab" [class.active]="activeTab === 'subsystems'" (click)="selectTab('subsystems')">
-        <span class="mat-i">swap_horiz</span> Subsystems &amp; Replacements ({{ replacedSubsystems.length }})
+        <span class="mat-i">swap_horiz</span>
+        <span>Subsystems &amp; Replacements</span>
+        <span class="ws-subtab-count sim-num">{{ replacedSubsystems.length }}</span>
       </button>
     </div>
 

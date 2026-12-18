@@ -71,6 +71,55 @@ app-dropdown.sim-ws-dropdown {
   align-items: center;
   border-radius: var(--radius-lg);
 
+  &.sim-ws-hero-dark {
+    background:
+      radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.2), transparent 46%),
+      var(--pattern-dots-dark),
+      linear-gradient(145deg, #0E1F3D 0%, #091529 100%);
+    background-size: auto, 18px 18px, auto;
+    border: 1px solid rgba(148, 163, 184, 0.2);
+    box-shadow: var(--shadow-dock);
+    color: #FFFFFF;
+
+    h2 {
+      color: #FFFFFF;
+    }
+
+    .sim-bay-badge {
+      background: rgba(37, 99, 235, 0.9);
+      border: 1px solid rgba(96, 165, 250, 0.45);
+    }
+
+    .sim-code-pill,
+    .sim-cat-pill {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.18);
+      color: rgba(241, 245, 249, 0.94);
+    }
+
+    .sim-ws-sub {
+      color: rgba(203, 213, 225, 0.85);
+    }
+
+    .hero-stat {
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 14px;
+
+      .hs-val {
+        color: #FFFFFF;
+
+        &.hs-accent-blue   { color: #7DD3FC; }
+        &.hs-accent-ok     { color: #6EE7B7; }
+        &.hs-accent-danger { color: #FCA5A5; }
+      }
+
+      .hs-lbl {
+        color: rgba(203, 213, 225, 0.78);
+      }
+    }
+  }
+
   h2 {
     margin: 8px 0 4px;
     font-size: 1.65rem;
@@ -78,6 +127,19 @@ app-dropdown.sim-ws-dropdown {
     color: var(--text-primary);
     letter-spacing: -0.03em;
   }
+}
+
+.ws-status-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+}
+
+.ws-st-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  flex-shrink: 0;
 }
 
 .sim-ws-badges {
@@ -174,12 +236,15 @@ app-dropdown.sim-ws-dropdown {
 }
 
 .sim-subtabs {
-  display: flex;
-  gap: 6px;
-  padding: 5px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
+  display: inline-flex;
+  align-items: center;
+  width: fit-content;
+  max-width: 100%;
+  gap: 4px;
+  padding: 4px;
+  background: #E4E9F2;
+  border: none;
+  border-radius: var(--radius-pill);
   overflow-x: auto;
 }
 
@@ -187,16 +252,17 @@ app-dropdown.sim-ws-dropdown {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 8px 14px;
+  padding: 7px 14px;
   border: none;
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-pill);
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 0.83rem;
+  font-size: 0.82rem;
   font-weight: 700;
   white-space: nowrap;
   cursor: pointer;
+  transition: var(--transition);
 
   .mat-i {
     font-family: 'Material Icons Round';
@@ -205,14 +271,33 @@ app-dropdown.sim-ws-dropdown {
   }
 
   &.active {
-    background: var(--primary);
-    color: #FFFFFF;
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: 0 2px 8px rgba(15, 23, 42, 0.1);
+
+    .ws-subtab-count {
+      background: var(--primary-soft);
+      color: var(--primary);
+    }
   }
 
   &:not(.active):hover {
-    background: var(--primary-soft);
-    color: var(--primary);
+    background: rgba(255, 255, 255, 0.55);
+    color: var(--text-primary);
   }
+}
+
+.ws-subtab-count {
+  padding: 1px 7px;
+  border-radius: var(--radius-pill);
+  background: rgba(15, 23, 42, 0.08);
+  color: var(--text-secondary);
+  font-size: 0.7rem;
+  font-weight: 700;
+}
+
+.sim-panel {
+  border-radius: var(--radius-lg);
 }
 
 .sim-tab-grid {
@@ -244,7 +329,7 @@ app-dropdown.sim-ws-dropdown {
 
 .spec-item {
   padding: 10px 12px;
-  border-radius: var(--radius-md);
+  border-radius: 12px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
   display: flex;
@@ -274,7 +359,7 @@ app-dropdown.sim-ws-dropdown {
 
 .meter-box {
   padding: 11px 12px;
-  border-radius: var(--radius-md);
+  border-radius: 14px;
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   display: flex;
