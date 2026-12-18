@@ -495,14 +495,14 @@
             <div class="card-btn-group">
               <button
                 type="button"
-                class="btn btn-secondary btn-sm"
+                class="btn btn-secondary btn-sm td-foot-btn"
                 (click)="onOpenMntRecords({ simulatorId: sim.id, stationName: sim.name }, $event)"
                 title="Quick MNT Records">
                 <span class="btn-icon">build_circle</span> MNT
               </button>
               <button
                 type="button"
-                class="btn btn-secondary btn-sm"
+                class="btn btn-secondary btn-sm td-foot-btn"
                 (click)="openWorkspace(sim.id, 'subsystems', $event)"
                 title="View Replaced Components &amp; Component Hours">
                 <span class="btn-icon">swap_horiz</span> Parts ({{ sim.replaced_components_count ?? 0 }})
@@ -510,7 +510,7 @@
               <span class="sim-card-hover-icons" *ngIf="auth.canManage">
                 <button
                   type="button"
-                  class="btn btn-ghost btn-sm btn-icon-only"
+                  class="btn btn-ghost btn-sm btn-icon-only td-icon-btn"
                   (click)="openEditModal(sim, $event)"
                   title="Edit"
                   aria-label="Edit device">
@@ -518,7 +518,7 @@
                 </button>
                 <button
                   type="button"
-                  class="btn btn-ghost btn-sm btn-icon-only danger-btn"
+                  class="btn btn-ghost btn-sm btn-icon-only td-icon-btn danger-btn"
                   (click)="deleteSimulator(sim, $event)"
                   title="Delete"
                   aria-label="Delete device">

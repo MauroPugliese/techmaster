@@ -75,9 +75,8 @@
           <span class="sim-bay-badge sim-num">{{ d.bay_code }}</span>
           <span class="sim-code-pill sim-num">{{ d.code }}</span>
           <span class="sim-cat-pill">{{ stationKindLabel(d.station_kind) }}</span>
-          <span class="badge ws-status-badge" [style.background]="simStatusMeta(d.status).bg" [style.color]="simStatusMeta(d.status).color">
-            <span class="ws-st-dot" [style.background]="simStatusMeta(d.status).color" aria-hidden="true"></span>
-            <span>{{ simStatusMeta(d.status).label }}</span>
+          <span class="badge" [style.background]="simStatusMeta(d.status).bg" [style.color]="simStatusMeta(d.status).color">
+            {{ simStatusMeta(d.status).label }}
           </span>
           <span class="sim-cat-pill sim-num">
             {{ powerScheduleBadgeLabel }}
