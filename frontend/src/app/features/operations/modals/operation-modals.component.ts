@@ -119,6 +119,9 @@ export class OperationModalsComponent implements OnDestroy {
 
   // ── Quick Shift Modal (for SHIFTS-mode Test Devices right from 24h Timeline) ──
   showQuickShiftModal = false;
+  quickShiftIsEdit = false;
+  showQuickShiftExtra = false;
+  readonly quickShiftDurationChips = [2, 4, 6, 8];
   quickShiftSim: Simulator | null = null;
   quickShiftSimId: number | null = null;
   quickShiftDate = '';
@@ -513,6 +516,10 @@ export class OperationModalsComponent implements OnDestroy {
       : (presets[0]?.end || '13:00');
 
     const b = opts.block;
+    this.quickShiftIsEdit = Boolean(b);
+    this.showQuickShiftExtra = Boolean(
+      b?.instructor_name || b?.pilot_name || b?.copilot_name || b?.scenario_code || b?.weather_profile
+    );
     this.quickShiftForm = {
       shift_id: b?.shift_id ?? (this.quickShiftAvailableShifts[0]?.id ?? null),
       usage_status: b?.usage_status || 'IN_USE',
@@ -558,6 +565,60 @@ export class OperationModalsComponent implements OnDestroy {
 
   shiftStatusMeta(st: ShiftUsageStatus) {
     return SHIFT_USAGE_STATUS_META[st] || SHIFT_USAGE_STATUS_META.READY;
+  }
+
+  get quickShiftDurationLabel(): string {
+    const parseMin = (v?: string): number | null => {
+      const m = /^(\d{1,2}):(\d{2})$/.exec(String(v || '').trim());
+      if (!m) return null;
+      const hh = Number(m[1]);
+      const mm = Number(m[2]);
+      if (Number.isNaN(hh) || Number.isNaN(mm)) return null;
+      return hh * 60 + mm;
+    };
+    const s = parseMin(this.quickShiftForm.sim_testing_start);
+    const e = parseMin(this.quickShiftForm.sim_testing_end);
+    if (s === null || e === null) return '—';
+    const nextDay = e <= s;
+    const diff = nextDay ? (1440 - s + e) : (e - s);
+    if (diff <= 0) return '—';
+    const h = Math.floor(diff / 60);
+    const rem = diff % 60;
+    const dur = h === 0 ? `${rem}m` : (rem === 0 ? `${h}h` : `${h}h ${String(rem).padStart(2, '0')}m`);
+    return nextDay ? `${dur} · +1d` : dur;
+  }
+
+  get quickShiftOptionalCount(): number {
+    const f = this.quickShiftForm;
+    return [f.instructor_name, f.pilot_name, f.copilot_name, f.scenario_code, f.weather_profile]
+      .filter(v => Boolean(v && v.trim())).length;
+  }
+
+  applyQuickShiftDuration(hours: number): void {
+    const m = /^(\d{1,2}):(\d{2})$/.exec(String(this.quickShiftForm.sim_testing_start || '07:00').trim());
+    const startH = m ? Number(m[1]) : 7;
+    const startM = m ? Number(m[2]) : 0;
+    const total = ((startH * 60 + startM) + Math.round(hours * 60)) % 1440;
+    const endH = Math.floor(total / 60);
+    const endM = total % 60;
+    this.quickShiftForm = {
+      ...this.quickShiftForm,
+      usage_status: 'IN_USE',
+      sim_testing_end: `${String(endH).padStart(2, '0')}:${String(endM).padStart(2, '0')}`
+    };
+    this.cdr.markForCheck();
+  }
+
+  statusIcon(st: ShiftUsageStatus): string {
+    if (st === 'IN_USE') return 'play_circle';
+    if (st === 'NA') return 'block';
+    return 'check_circle';
+  }
+
+  statusSubLabel(st: ShiftUsageStatus): string {
+    if (st === 'IN_USE') return 'Active testing';
+    if (st === 'NA') return 'Unavailable';
+    return 'Available slot';
   }
 
   saveQuickShift(): void {
