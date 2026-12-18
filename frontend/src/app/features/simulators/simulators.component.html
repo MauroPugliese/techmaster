@@ -419,18 +419,12 @@
           [class.is-degraded]="sim.status === 'DEGRADED'"
           (click)="openWorkspace(sim.id)">
 
-          <!-- 1. Identity + Status + Open Affordance -->
-          <div class="sim-card-head">
-            <div class="sim-card-id">
+          <!-- 1. Top Meta Tags + Status + Full-Width Identity -->
+          <div class="sim-card-top-bar">
+            <div class="sim-card-tags">
               <span class="bay-badge sim-num">{{ sim.bay_code }}</span>
-              <div class="sim-id-text">
-                <div class="sim-code-line">
-                  <strong class="sim-code sim-num">{{ sim.code }}</strong>
-                  <span class="cat-chip" [ngClass]="deviceKindClass(sim.station_kind)">{{ stationKindLabel(sim.station_kind) }}</span>
-                  <span class="sched-chip sim-num">{{ powerScheduleLabel(sim) }}</span>
-                </div>
-                <div class="sim-name">{{ sim.name }}</div>
-              </div>
+              <span class="cat-chip" [ngClass]="deviceKindClass(sim.station_kind)">{{ stationKindLabel(sim.station_kind) }}</span>
+              <span class="sched-chip sim-num">{{ powerScheduleLabel(sim) }}</span>
             </div>
 
             <div class="sim-card-head-right">
@@ -444,6 +438,11 @@
               </span>
               <span class="bento-arrow-btn td-card-arrow" aria-hidden="true">arrow_outward</span>
             </div>
+          </div>
+
+          <div class="sim-card-identity">
+            <strong class="sim-code sim-num">{{ sim.code }}</strong>
+            <span class="sim-name" [title]="sim.name">{{ sim.name }}</span>
           </div>
 
           <!-- 2. Recessed Telemetry Bento Panel + Mini Hours Bar -->

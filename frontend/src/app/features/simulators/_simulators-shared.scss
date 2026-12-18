@@ -600,7 +600,7 @@ app-dropdown.sim-filter-select {
 /* ── Fleet Cards Grid (Solid White Surface) ────────────────────────────── */
 .sim-cards-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(360px, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
   gap: 14px;
 }
 
@@ -609,10 +609,10 @@ app-dropdown.sim-filter-select {
   border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow: var(--shadow-sm), inset 4px 0 0 var(--primary);
   border-radius: 22px;
-  padding: 18px 20px;
+  padding: 16px 18px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 11px;
   cursor: pointer;
   transition: var(--transition);
 
@@ -638,17 +638,36 @@ app-dropdown.sim-filter-select {
   }
 }
 
-.sim-card-head {
+.sim-card-top-bar {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+}
+
+.sim-card-tags {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  min-width: 0;
+}
+
+.sim-card-identity {
+  display: flex;
+  align-items: baseline;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  width: 100%;
+  min-width: 0;
 }
 
 .sim-card-head-right {
   display: inline-flex;
   align-items: center;
   gap: 6px;
+  margin-left: auto;
   flex-shrink: 0;
 }
 
@@ -658,38 +677,27 @@ app-dropdown.sim-filter-select {
   font-size: 14px;
 }
 
-.sim-card-id {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  min-width: 0;
-}
-
 .bay-badge {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 4px 8px;
+  padding: 3px 7px;
   border-radius: 7px;
   background: var(--sidebar-bg);
   color: #FFFFFF;
-  font-size: 0.72rem;
+  font-size: 0.7rem;
   font-weight: 700;
   letter-spacing: 0.03em;
+  white-space: nowrap;
   flex-shrink: 0;
 }
 
-.sim-code-line {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
 .sim-code {
-  font-size: 0.98rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 800;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
+  white-space: nowrap;
 }
 
 .cat-chip {
@@ -700,6 +708,9 @@ app-dropdown.sim-filter-select {
   background: var(--primary-soft);
   border: 1px solid var(--primary-border);
   color: var(--primary-hover);
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.35;
 
   &.kind-tp  { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
   &.kind-ios { background: #ECFEFF; border-color: #A5F3FC; color: #0E7490; }
@@ -714,12 +725,19 @@ app-dropdown.sim-filter-select {
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+  line-height: 1.35;
 }
 
 .sim-name {
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  margin-top: 2px;
+  font-size: 0.84rem;
+  font-weight: 600;
+  color: var(--text-secondary);
+  line-height: 1.3;
+  margin-top: 0;
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .status-pill {
@@ -742,13 +760,13 @@ app-dropdown.sim-filter-select {
 }
 
 .td-telemetry-panel {
-  padding: 11px 12px;
+  padding: 10px 12px;
   border-radius: 14px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   display: flex;
   flex-direction: column;
-  gap: 9px;
+  gap: 8px;
 }
 
 .td-hours-bar-row {
@@ -884,12 +902,14 @@ app-dropdown.sim-filter-select {
 .tel-lbl {
   font-size: 0.68rem;
   color: var(--text-muted);
+  white-space: nowrap;
 }
 
 .tel-val {
   font-size: 0.84rem;
   font-weight: 700;
   color: var(--text-primary);
+  white-space: nowrap;
 
   &.text-danger {
     color: #DC2626;

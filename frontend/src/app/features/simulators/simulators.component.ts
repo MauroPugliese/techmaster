@@ -360,7 +360,18 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
   }
 
   powerScheduleLabel(sim: Simulator): string {
-    return sim?.schedule_config?.power_schedule === '24x7' ? '24h · 7/7' : '24h · 5/7';
+    const cfg = sim?.schedule_config;
+    if (cfg?.power_schedule === 'custom') {
+      if (cfg.custom_power_label && cfg.custom_power_label.trim()) {
+        return cfg.custom_power_label.trim();
+      }
+      const hrs = Number(cfg.custom_power_hours_per_day) || 24;
+      const days = Array.isArray(cfg.custom_power_days) && cfg.custom_power_days.length > 0
+        ? cfg.custom_power_days.length
+        : 5;
+      return `${hrs}h · ${days}/7`;
+    }
+    return cfg?.power_schedule === '24x7' ? '24h · 7/7' : '24h · 5/7';
   }
 
   get fleetReadinessPct(): number {
