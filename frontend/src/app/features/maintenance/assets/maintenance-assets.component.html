@@ -139,18 +139,25 @@
     </tbody>
   </table>
 
-  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && assets.length > 0">
+  <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+  </div>
+
+  <div class="m-card-feed m-only-flex" *ngIf="!loading && assets.length > 0">
     <div *ngFor="let a of assets"
          class="m-card has-accent"
          [class.is-clickable]="auth.canWrite"
          [style.--m-accent]="statusMeta(a.status).color"
          (click)="auth.canWrite && editAssetRequested.emit(a)">
       <div class="m-card-top">
-        <div>
+        <div style="min-width:0;flex:1;">
           <div class="m-card-title">{{ a.name }}</div>
           <div class="m-card-sub" *ngIf="assetSubline(a)">{{ assetSubline(a) }}</div>
         </div>
         <span class="badge"
+              style="flex-shrink:0;"
               [style.background]="statusMeta(a.status).bg"
               [style.color]="statusMeta(a.status).color">
           {{ statusMeta(a.status).label }}
@@ -170,13 +177,29 @@
           <span class="m-meta-lbl">Warranty</span>
           <span class="m-meta-val"
                 [style.color]="warrantyTone(a) === 'expired' ? '#DC2626' : (warrantyTone(a) === 'soon' ? '#D97706' : 'var(--text-primary)')">
-            {{ a.warranty_expiry ? (a.warranty_expiry | date:'MMM d, y') : 'None' }}
+            <ng-container *ngIf="a.warranty_expiry; else mobileNoWarranty">
+              {{ a.warranty_expiry | date:'MMM d, y' }}
+              <span *ngIf="warrantyTone(a) === 'expired'"> (Expired)</span>
+              <span *ngIf="warrantyTone(a) === 'soon'"> (Expiring)</span>
+            </ng-container>
+            <ng-template #mobileNoWarranty>None</ng-template>
           </span>
         </div>
         <div class="m-card-meta-item">
           <span class="m-meta-lbl">Open WOs</span>
           <span class="m-meta-val">{{ a.open_maintenance_count || 0 }}</span>
         </div>
+      </div>
+
+      <div class="mnt-m-status-row" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
+        <app-dropdown class="form-control"
+                      [ngModel]="a.status"
+                      (ngModelChange)="setAssetStatus(a, $event)"
+                      ariaLabel="Asset status">
+          <app-dropdown-option value="ACTIVE">Active</app-dropdown-option>
+          <app-dropdown-option value="UNDER_MAINTENANCE">Under Maintenance</app-dropdown-option>
+          <app-dropdown-option value="INACTIVE">Inactive</app-dropdown-option>
+        </app-dropdown>
       </div>
 
       <div class="m-card-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">

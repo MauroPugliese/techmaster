@@ -219,8 +219,9 @@
     margin-bottom: 12px;
 
     .mnt-row-menu {
-      left: 0;
-      right: auto;
+      left: auto;
+      right: 0;
+      max-width: calc(100vw - 32px);
     }
   }
 

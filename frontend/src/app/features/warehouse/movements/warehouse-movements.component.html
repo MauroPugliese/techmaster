@@ -114,7 +114,13 @@
     </tbody>
   </table>
 
-  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && movements.length > 0">
+  <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+  </div>
+
+  <div class="m-card-feed m-only-flex" *ngIf="!loading && movements.length > 0">
     <div *ngFor="let m of movements"
          class="m-card has-accent"
          [class.is-clickable]="!!movementLink(m)"
@@ -137,7 +143,9 @@
 
       <div>
         <div class="m-card-title">{{ m.item?.name || ('Item #' + m.item_id) }}</div>
-        <div class="m-card-sub" *ngIf="m.item?.sku">{{ m.item?.sku }} · {{ m.movement_date | date:'MMM d, y, HH:mm' }}</div>
+        <div class="m-card-sub">
+          <ng-container *ngIf="m.item?.sku">{{ m.item?.sku }} · </ng-container>{{ m.movement_date | date:'MMM d, y, HH:mm' }}
+        </div>
       </div>
 
       <div class="m-card-meta-grid">
@@ -145,11 +153,16 @@
           <span class="m-meta-lbl">Operator</span>
           <span class="m-meta-val">{{ movementUser(m) }}</span>
         </div>
-        <div class="m-card-meta-item span-2" *ngIf="m.maintenanceRecord?.title || m.reason || m.destination || m.simulator || m.maintenance_record_id">
+        <div class="m-card-meta-item" *ngIf="m.reference">
+          <span class="m-meta-lbl">Reference</span>
+          <span class="m-meta-val">{{ m.reference }}</span>
+        </div>
+        <div class="m-card-meta-item span-2" *ngIf="m.maintenanceRecord?.title || m.reason || m.destination || m.simulator || m.maintenance_record_id || m.reference">
           <span class="m-meta-lbl">Details</span>
           <span class="m-meta-val">
             <ng-container *ngIf="m.simulator">{{ m.simulator.bay_code }} · </ng-container>
             <ng-container *ngIf="m.maintenance_record_id">WO #{{ m.maintenance_record_id }} · </ng-container>
+            <ng-container *ngIf="!m.maintenance_record_id && m.reference">Ref: {{ m.reference }} · </ng-container>
             {{ m.maintenanceRecord?.title || m.reason || m.destination || '—' }}
           </span>
         </div>

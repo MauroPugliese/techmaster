@@ -256,7 +256,7 @@
     </div>
 
     <div class="table-container mnt-table-wrap">
-      <table class="data-table mnt-table">
+      <table class="data-table mnt-table m-hide-mobile">
         <thead>
           <tr>
             <th *ngIf="showTableField('task') || showTableField('system') || showTableField('subsystem')">
@@ -369,6 +369,68 @@
           </tr>
         </tbody>
       </table>
+
+      <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
+        <div class="sk-card" style="height:104px;"></div>
+        <div class="sk-card" style="height:104px;"></div>
+      </div>
+
+      <div class="m-card-feed m-only-flex" *ngIf="!loading && tasks.length > 0">
+        <div *ngFor="let t of tasks"
+             class="m-card has-accent is-clickable"
+             [style.--m-accent]="t.status === 'DONE' ? '#16A34A' : '#2563EB'"
+             (click)="openDetailModal(t)">
+          <div class="m-card-top">
+            <div class="m-card-badges">
+              <span class="badge" [ngClass]="getRepeatBadgeClass(t.repeatTaskType)">
+                {{ recurrenceLabel(t) }}
+              </span>
+              <span class="badge badge-neutral" *ngIf="t.optional">Optional</span>
+            </div>
+            <span class="badge" [ngClass]="getStatusBadgeClass(t.status)">{{ t.status }}</span>
+          </div>
+
+          <div>
+            <div class="m-card-title">{{ t.task }}</div>
+            <div class="m-card-sub">
+              <span>{{ t.system }}</span>
+              <span *ngIf="t.subsystem"> &rsaquo; {{ t.subsystem }}</span>
+              <span *ngIf="t.reference"> · Ref {{ t.reference }}</span>
+            </div>
+          </div>
+
+          <div class="m-card-meta-grid">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Starts</span>
+              <span class="m-meta-val">{{ formatDate(t.operationDateStart) }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Repeat Until</span>
+              <span class="m-meta-val">{{ formatDate(t.recurrenceEndDate) }}</span>
+            </div>
+          </div>
+
+          <div class="m-card-actions" *ngIf="auth.canWrite || auth.canManage" (click)="$event.stopPropagation()">
+            <button *ngIf="auth.canWrite"
+                    type="button"
+                    class="btn btn-primary btn-sm"
+                    (click)="toggleStatus(t)">
+              <span class="btn-icon">{{ t.status === 'DONE' ? 'undo' : 'check_circle' }}</span>
+              {{ t.status === 'DONE' ? 'Undo' : 'Done' }}
+            </button>
+            <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openModal(t)">
+              <span class="btn-icon">edit</span> Edit
+            </button>
+            <button *ngIf="auth.canManage"
+                    type="button"
+                    class="btn btn-ghost btn-icon-only btn-sm"
+                    (click)="deleteTask(t)"
+                    title="Delete Series">
+              <span class="btn-icon" style="color:#DC2626">delete</span>
+            </button>
+          </div>
+        </div>
+      </div>
 
       <div class="empty-state" *ngIf="!tasks.length && !loading">
         <span class="empty-icon">event_note</span>

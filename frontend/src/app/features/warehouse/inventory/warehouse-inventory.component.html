@@ -362,23 +362,42 @@
     </tbody>
   </table>
 
-  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && items.length > 0">
+  <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+  </div>
+
+  <div class="wh-m-select-bar m-only-flex" *ngIf="!loading && auth.canManage && items.length > 0">
+    <label class="wh-m-select-lbl">
+      <input type="checkbox"
+             class="wh-checkbox"
+             [checked]="allVisibleSelected"
+             (change)="toggleSelectAll($any($event.target).checked)"
+             aria-label="Select all items on page">
+      <span>{{ allVisibleSelected ? 'Deselect all' : 'Select all on page (' + items.length + ')' }}</span>
+    </label>
+  </div>
+
+  <div class="m-card-feed m-only-flex" *ngIf="!loading && items.length > 0">
     <div *ngFor="let item of items; trackBy: trackByItemId"
          class="m-card has-accent is-clickable"
+         [class.is-selected]="selectedIds.has(item.id)"
          [style.--m-accent]="stockColor(item)"
          (click)="detailRequested.emit(item)">
       <div class="m-card-top">
         <div class="m-card-badges">
-          <input *ngIf="auth.canManage"
-                 type="checkbox"
-                 class="wh-checkbox"
-                 [checked]="selectedIds.has(item.id)"
-                 (click)="$event.stopPropagation()"
-                 (change)="toggleItemSelection(item, $any($event.target).checked)"
-                 [attr.aria-label]="'Select ' + item.name">
+          <label class="m-check-hit" *ngIf="auth.canManage" (click)="$event.stopPropagation()">
+            <input type="checkbox"
+                   class="wh-checkbox"
+                   [checked]="selectedIds.has(item.id)"
+                   (change)="toggleItemSelection(item, $any($event.target).checked)"
+                   [attr.aria-label]="'Select ' + item.name">
+          </label>
           <span class="wh-loc-code" *ngIf="item.location">{{ item.location.code }}</span>
         </div>
         <span class="badge"
+              style="flex-shrink:0;"
               [style.background]="stockBadgeBg(item)"
               [style.color]="stockColor(item)">
           {{ stockStatus(item) }}
@@ -387,7 +406,17 @@
 
       <div>
         <div class="m-card-title">{{ item.name }}</div>
-        <div class="m-card-sub" *ngIf="itemSubline(item)">{{ itemSubline(item) }}</div>
+        <div class="m-card-sub wh-item-subline" *ngIf="itemSubline(item) || item.last_maintenance_movement">
+          <span *ngIf="itemSubline(item)" class="wh-num">{{ itemSubline(item) }}</span>
+          <a *ngIf="item.last_maintenance_movement as lm"
+             class="wh-wo-link wh-num"
+             [routerLink]="['/maintenance']"
+             [queryParams]="{ recordId: lm.maintenance_record_id }"
+             (click)="$event.stopPropagation()"
+             [title]="'Last used in WO #' + lm.maintenance_record_id">
+            WO #{{ lm.maintenance_record_id }}
+          </a>
+        </div>
       </div>
 
       <div class="m-card-meta-grid">
@@ -427,6 +456,9 @@
         </button>
         <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="historyRequested.emit(item)" title="History">
           <span class="btn-icon">history</span>
+        </button>
+        <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="deleteRequested.emit(item)" title="Archive Item">
+          <span class="btn-icon" style="color:#DC2626">delete</span>
         </button>
       </div>
     </div>

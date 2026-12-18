@@ -727,6 +727,7 @@
   .wh-table-wrap {
     overflow-x: auto;
     -webkit-overflow-scrolling: touch;
+    min-height: 220px;
   }
 
   .data-table.wh-table {
@@ -734,7 +735,66 @@
   }
 }
 
+@media (min-width: 641px) and (max-width: 1024px) {
+  .wh-kpi-grid {
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+
+    .wh-kpi-card {
+      grid-column: span 2;
+
+      &:nth-child(4),
+      &:nth-child(5) {
+        grid-column: span 3;
+      }
+
+      &:nth-child(4):last-child {
+        grid-column: span 6;
+      }
+    }
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .wh-row-actions {
+    flex-wrap: wrap;
+    gap: 4px;
+    white-space: normal;
+  }
+}
+
 @media (max-width: 768px) {
+  .table-container.wh-table-wrap {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+    min-height: 0;
+  }
+
+  .wh-m-select-bar {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .wh-m-select-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    cursor: pointer;
+  }
+
+  .m-card.is-selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+
   .wh-filter-select {
     min-width: 135px;
     flex: 1 1 135px;

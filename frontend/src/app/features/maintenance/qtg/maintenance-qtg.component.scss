@@ -147,6 +147,46 @@ app-dropdown.qtg-filter-select {
 }
 
 @media (max-width: 768px) {
+  .table-container {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
+  }
+
+  .m-card .bay-link {
+    min-height: 36px;
+    display: inline-flex;
+    align-items: center;
+  }
+
+  .qtg-m-actions {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+
+    .btn {
+      min-height: 44px;
+      border: 1px solid var(--border);
+    }
+
+    .qtg-btn-warn {
+      border-color: #fcd34d;
+      background: #fffbeb;
+      color: #b45309;
+    }
+
+    .qtg-btn-fail {
+      border-color: #fca5a5;
+      background: #fef2f2;
+    }
+
+    .qtg-btn-wo {
+      grid-column: 1 / -1;
+      min-height: 44px;
+    }
+  }
+
   .qtg-search-wrap {
     flex: 1 1 100%;
     min-width: 0;

@@ -183,7 +183,7 @@
       </tbody>
     </table>
 
-    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && filteredRecords.length > 0">
+    <div class="m-card-feed m-only-flex" *ngIf="!loading && filteredRecords.length > 0">
       <div *ngFor="let r of filteredRecords; trackBy: trackById"
            class="m-card has-accent"
            [style.--m-accent]="statusMeta(r.status).color">
@@ -203,7 +203,9 @@
 
         <div>
           <div class="m-card-title">{{ r.title }}</div>
-          <div class="m-card-sub">{{ r.category }} · {{ r.simulator?.code || '' }}</div>
+          <div class="m-card-sub">
+            {{ r.category }}<ng-container *ngIf="r.simulator?.code"> · {{ r.simulator?.code }}</ng-container>
+          </div>
         </div>
 
         <div class="m-card-meta-grid">
@@ -225,28 +227,28 @@
           </div>
         </div>
 
-        <div class="m-card-actions" *ngIf="auth.canWrite">
+        <div class="m-card-actions qtg-m-actions" *ngIf="auth.canWrite">
           <button type="button"
-                  class="btn btn-secondary btn-sm"
+                  class="btn btn-secondary btn-sm qtg-btn-pass"
                   [disabled]="updatingId === r.id || r.status === 'PASSED'"
                   (click)="setStatus(r, 'PASSED')">
             Pass
           </button>
           <button type="button"
-                  class="btn btn-ghost btn-sm"
+                  class="btn btn-secondary btn-sm qtg-btn-warn"
                   [disabled]="updatingId === r.id || r.status === 'TOLERANCE_WARN'"
                   (click)="setStatus(r, 'TOLERANCE_WARN')">
             Warn
           </button>
           <button type="button"
-                  class="btn btn-ghost btn-sm text-danger"
+                  class="btn btn-secondary btn-sm qtg-btn-fail text-danger"
                   [disabled]="updatingId === r.id || r.status === 'FAILED'"
                   (click)="setStatus(r, 'FAILED')">
             Fail
           </button>
           <button *ngIf="r.status === 'FAILED'"
                   type="button"
-                  class="btn btn-danger btn-sm"
+                  class="btn btn-danger btn-sm qtg-btn-wo"
                   (click)="createWorkOrderRequested.emit(r)">
             Open WO
           </button>

@@ -208,26 +208,30 @@
   </div>
 
   <div class="mnt-bulk-controls">
-    <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkStatus" placeholder="Set status…">
-      <app-dropdown-option value="">Set status…</app-dropdown-option>
-      <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
-      <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
-      <app-dropdown-option value="DEFERRED">Deferred</app-dropdown-option>
-    </app-dropdown>
-    <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkStatus || bulkBusy" (click)="applyBulkStatus()">
-      Apply
-    </button>
+    <div class="mnt-bulk-pair">
+      <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkStatus" placeholder="Set status…">
+        <app-dropdown-option value="">Set status…</app-dropdown-option>
+        <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
+        <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
+        <app-dropdown-option value="DEFERRED">Deferred</app-dropdown-option>
+      </app-dropdown>
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkStatus || bulkBusy" (click)="applyBulkStatus()">
+        Apply
+      </button>
+    </div>
 
-    <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkPriority" placeholder="Set priority…">
-      <app-dropdown-option value="">Set priority…</app-dropdown-option>
-      <app-dropdown-option value="LOW">Low</app-dropdown-option>
-      <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
-      <app-dropdown-option value="HIGH">High</app-dropdown-option>
-      <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
-    </app-dropdown>
-    <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkPriority || bulkBusy" (click)="applyBulkPriority()">
-      Apply
-    </button>
+    <div class="mnt-bulk-pair">
+      <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkPriority" placeholder="Set priority…">
+        <app-dropdown-option value="">Set priority…</app-dropdown-option>
+        <app-dropdown-option value="LOW">Low</app-dropdown-option>
+        <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
+        <app-dropdown-option value="HIGH">High</app-dropdown-option>
+        <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
+      </app-dropdown>
+      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkPriority || bulkBusy" (click)="applyBulkPriority()">
+        Apply
+      </button>
+    </div>
 
     <button type="button" class="btn btn-danger btn-sm" [disabled]="bulkBusy" (click)="applyBulkDelete()">
       <span class="btn-icon">delete</span> Delete
@@ -402,20 +406,38 @@
     </tbody>
   </table>
 
-  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && records.length > 0">
+  <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+  </div>
+
+  <div class="mnt-m-select-bar m-only-flex" *ngIf="!loading && auth.canManage && records.length > 0">
+    <label class="mnt-m-select-lbl">
+      <input type="checkbox"
+             class="mnt-checkbox"
+             [checked]="allVisibleSelected"
+             (change)="toggleSelectAll($any($event.target).checked)"
+             aria-label="Select all records on page">
+      <span>{{ allVisibleSelected ? 'Deselect all' : 'Select all on page (' + records.length + ')' }}</span>
+    </label>
+  </div>
+
+  <div class="m-card-feed m-only-flex" *ngIf="!loading && records.length > 0">
     <div *ngFor="let r of records; trackBy: trackByRecordId"
          class="m-card has-accent is-clickable"
-         [style.--m-accent]="r.priority === 'URGENT' ? '#DC2626' : (r.priority === 'HIGH' ? '#D97706' : '#2563EB')"
+         [class.is-selected]="selectedIds.has(r.id)"
+         [style.--m-accent]="r.priority === 'CRITICAL' ? '#9D174D' : (r.priority === 'HIGH' ? '#DC2626' : (r.priority === 'MEDIUM' ? '#D97706' : '#2563EB'))"
          (click)="detailRequested.emit(r)">
       <div class="m-card-top">
         <div class="m-card-badges">
-          <input *ngIf="auth.canManage"
-                 type="checkbox"
-                 class="mnt-checkbox"
-                 [checked]="selectedIds.has(r.id)"
-                 (click)="$event.stopPropagation()"
-                 (change)="toggleSelection(r, $any($event.target).checked)"
-                 [attr.aria-label]="'Select ' + r.title">
+          <label class="m-check-hit" *ngIf="auth.canManage" (click)="$event.stopPropagation()">
+            <input type="checkbox"
+                   class="mnt-checkbox"
+                   [checked]="selectedIds.has(r.id)"
+                   (change)="toggleSelection(r, $any($event.target).checked)"
+                   [attr.aria-label]="'Select ' + r.title">
+          </label>
           <span class="mnt-bay-pill" *ngIf="r.simulator?.bay_code">{{ r.simulator?.bay_code }}</span>
           <span class="badge" [ngClass]="priorityBadge(r.priority)">{{ label(r.priority) }}</span>
         </div>
@@ -461,6 +483,12 @@
                 class="btn btn-primary btn-sm"
                 (click)="statusChangeRequested.emit({ record: r, status: 'COMPLETED' })">
           <span class="btn-icon">check_circle</span> Complete
+        </button>
+        <button *ngIf="auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'IN_PROGRESS')"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="statusChangeRequested.emit({ record: r, status: 'DEFERRED' })">
+          <span class="btn-icon">schedule</span> Defer
         </button>
         <button *ngIf="auth.canWrite"
                 type="button"

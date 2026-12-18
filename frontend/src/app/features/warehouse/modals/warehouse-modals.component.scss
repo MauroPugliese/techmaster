@@ -188,6 +188,12 @@
 }
 
 @media (max-width: 640px) {
+  .wh-modal-wide,
+  .wh-modal-md,
+  .wh-modal-xl {
+    max-width: 100%;
+  }
+
   .wh-footer-split {
     flex-direction: column-reverse;
     align-items: stretch;

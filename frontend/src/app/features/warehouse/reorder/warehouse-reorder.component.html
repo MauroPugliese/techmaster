@@ -118,7 +118,12 @@
     </tbody>
   </table>
 
-  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && filteredItems.length > 0">
+  <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
+    <div class="sk-card" style="height:104px;"></div>
+    <div class="sk-card" style="height:104px;"></div>
+  </div>
+
+  <div class="m-card-feed m-only-flex" *ngIf="!loading && filteredItems.length > 0">
     <div *ngFor="let item of filteredItems"
          class="m-card has-accent is-clickable"
          [style.--m-accent]="urgencyColor(item.reorder_metrics.urgency)"
@@ -133,7 +138,7 @@
           <span class="badge"
                 *ngIf="item.on_order_qty && item.on_order_qty > 0"
                 style="background:#E0F2FE;color:#0369A1">
-            +{{ item.on_order_qty }} On Order
+            +{{ item.on_order_qty }} On Order<ng-container *ngIf="item.expected_delivery_date"> · ETA {{ item.expected_delivery_date | date:'dd MMM' }}</ng-container>
           </span>
         </div>
         <span class="wh-primary-val font-bold">{{ money(item.reorder_metrics.estimated_cost, item.currency) }}</span>
@@ -279,17 +284,24 @@
         </tbody>
       </table>
 
-      <div class="m-card-feed m-only-flex" style="padding:8px 0">
+      <div class="m-card-feed m-only-flex" style="padding:10px 12px">
         <div *ngFor="let item of group.items"
              class="m-card has-accent is-clickable"
              [style.--m-accent]="urgencyColor(item.reorder_metrics.urgency)"
              (click)="detailRequested.emit(item)">
           <div class="m-card-top">
-            <span class="badge"
-                  [style.background]="urgencyBg(item.reorder_metrics.urgency)"
-                  [style.color]="urgencyColor(item.reorder_metrics.urgency)">
-              {{ item.reorder_metrics.urgency }}
-            </span>
+            <div class="m-card-badges">
+              <span class="badge"
+                    [style.background]="urgencyBg(item.reorder_metrics.urgency)"
+                    [style.color]="urgencyColor(item.reorder_metrics.urgency)">
+                {{ item.reorder_metrics.urgency }}
+              </span>
+              <span class="badge"
+                    *ngIf="item.on_order_qty && item.on_order_qty > 0"
+                    style="background:#E0F2FE;color:#0369A1">
+                +{{ item.on_order_qty }} On Order<ng-container *ngIf="item.expected_delivery_date"> · ETA {{ item.expected_delivery_date | date:'dd MMM' }}</ng-container>
+              </span>
+            </div>
             <span class="wh-primary-val font-bold">{{ money(item.reorder_metrics.estimated_cost, item.currency) }}</span>
           </div>
           <div>
@@ -299,7 +311,9 @@
           <div class="m-card-meta-grid">
             <div class="m-card-meta-item">
               <span class="m-meta-lbl">Stock / Target</span>
-              <span class="m-meta-val">{{ item.quantity }} / {{ item.reorder_metrics.target_qty }} {{ item.unit }}</span>
+              <span class="m-meta-val" [style.color]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
+                {{ item.quantity }} / {{ item.reorder_metrics.target_qty }} {{ item.unit }}
+              </span>
             </div>
             <div class="m-card-meta-item">
               <span class="m-meta-lbl">Deficit</span>
@@ -310,12 +324,17 @@
             <button *ngIf="item.on_order_qty && item.on_order_qty > 0"
                     type="button"
                     class="btn btn-secondary btn-sm"
+                    style="border-color:#0288D1;color:#0369A1"
                     [disabled]="receivingPoIds.has(item.id)"
                     (click)="receivePo(item)">
+              <span class="btn-icon">inventory</span>
               {{ receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty) }}
             </button>
-            <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">Restock</button>
+            <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
+              <span class="btn-icon">add_shopping_cart</span> Restock
+            </button>
             <button type="button" class="btn btn-secondary btn-sm" [disabled]="creatingTaskIds.has(item.id)" (click)="createRestockTask(item)">
+              <span class="btn-icon">{{ createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add' }}</span>
               {{ createdTaskIds.has(item.id) ? 'Created' : 'Task' }}
             </button>
           </div>
@@ -328,6 +347,7 @@
     <div class="empty-state">
       <span class="empty-icon">check_circle</span>
       <h3>All inventory items are above reorder thresholds</h3>
+      <p>Items whose stock reaches their min stock or reorder point appear here automatically.</p>
     </div>
   </div>
 </ng-container>
