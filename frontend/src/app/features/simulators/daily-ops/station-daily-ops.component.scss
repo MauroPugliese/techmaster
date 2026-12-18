@@ -1221,6 +1221,10 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 }
 
 @media (max-width: 1024px) {
+  .daily-matrix-card {
+    min-height: 240px;
+  }
+
   .daily-matrix-table {
     thead th:first-child,
     tbody td:first-child {
@@ -1229,12 +1233,22 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
       z-index: 2;
       background: var(--surface);
       box-shadow: 2px 0 8px -4px rgba(15, 23, 42, 0.14);
+      overflow: hidden;
+    }
+
+    tbody tr.row-na td:first-child {
+      background: #fef6f6;
+      box-shadow: inset 3px 0 0 #DC2626, 2px 0 8px -4px rgba(15, 23, 42, 0.14);
     }
 
     thead th:first-child {
       background: var(--surface-subtle, #f8fafc);
       z-index: 3;
     }
+  }
+
+  .station-mnt-chip {
+    display: none;
   }
 }
 
@@ -1521,6 +1535,29 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 }
 
 @media (max-width: 768px) {
+  .shift-pills,
+  .inline-status-pills {
+    width: 100%;
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: 2px;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+
+    > * { flex-shrink: 0; }
+  }
+
+  .custom-shift-popover {
+    position: fixed;
+    left: max(12px, env(safe-area-inset-left, 0px));
+    right: max(12px, env(safe-area-inset-right, 0px));
+    top: auto;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    z-index: 950;
+  }
+
   .date-nav-arrow {
     width: 36px;
     height: 36px;
@@ -1585,16 +1622,6 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
     height: auto;
     flex: 1 1 calc(50% - 6px);
     justify-content: space-between;
-  }
-
-  .custom-shift-popover {
-    position: fixed;
-    left: 12px;
-    right: 12px;
-    top: auto;
-    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
-    width: auto;
-    z-index: 900;
   }
 
   .daily-matrix-table {
@@ -1667,9 +1694,9 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   }
 
   .m-ops-mnt-btn {
-    min-width: 36px;
-    min-height: 36px;
-    padding: 0 8px;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 10px;
   }
 
   .m-status-seg {
@@ -1679,7 +1706,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   }
 
   .m-status-seg-btn {
-    min-height: 38px;
+    min-height: 44px;
     padding: 6px 8px;
     border-radius: 12px;
     border: 1px solid var(--border);

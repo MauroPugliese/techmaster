@@ -529,7 +529,7 @@
         <p>No replaced component on {{ d.code }} matches "{{ componentSearchQuery }}".</p>
       </div>
 
-      <div class="table-container" *ngIf="filteredReplacedSubsystems.length > 0">
+      <div class="table-container m-hide-mobile" *ngIf="filteredReplacedSubsystems.length > 0">
         <table class="data-table">
           <thead>
             <tr>
@@ -663,6 +663,121 @@
             </ng-container>
           </tbody>
         </table>
+      </div>
+
+      <!-- Mobile Replaced Components Cards (<= 768px) -->
+      <div class="m-card-feed m-only-flex" *ngIf="filteredReplacedSubsystems.length > 0">
+        <div *ngFor="let sub of filteredReplacedSubsystems"
+             class="m-card has-accent"
+             [style.--m-accent]="subStatusMeta(sub.status).color">
+          <div class="m-card-top">
+            <div class="sub-name-cell" style="min-width:0;flex:1;">
+              <span class="mat-i sub-ic">{{ subMeta(sub.subsystem_code).icon }}</span>
+              <div style="min-width:0;flex:1;">
+                <div class="m-card-title">
+                  {{ sub.name }}
+                  <span class="rep-new-pill" *ngIf="sub.is_recent">NEW</span>
+                  <span class="rep-cnt-pill sim-num" *ngIf="(sub.replacement_count || 1) > 1">×{{ sub.replacement_count }}</span>
+                </div>
+                <div class="m-card-sub">
+                  {{ subMeta(sub.subsystem_code).label }}
+                  <ng-container *ngIf="sub.replacement_reason"> · {{ sub.replacement_reason }}</ng-container>
+                </div>
+              </div>
+            </div>
+            <span class="badge"
+                  style="flex-shrink:0;"
+                  [style.background]="subStatusMeta(sub.status).bg"
+                  [style.color]="subStatusMeta(sub.status).color">
+              {{ subStatusMeta(sub.status).label }}
+            </span>
+          </div>
+
+          <div class="m-card-meta-grid">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Installed</span>
+              <span class="m-meta-val">{{ (sub.installed_at || sub.last_calibrated_at) ? ((sub.installed_at || sub.last_calibrated_at) | date:'dd MMM yyyy') : '—' }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Component Hours</span>
+              <span class="m-meta-val">{{ sub.component_hours?.effective_power_on_hours ?? 0 }}h PO / {{ sub.component_hours?.testing_hours ?? 0 }}h Test</span>
+            </div>
+            <div class="m-card-meta-item span-2" *ngIf="sub.part_number || sub.previous_serial_number || sub.serial_number">
+              <span class="m-meta-lbl">P/N &amp; Serial Swap</span>
+              <span class="m-meta-val sim-num">
+                {{ sub.part_number || '—' }}
+                <ng-container *ngIf="sub.previous_serial_number || sub.serial_number">
+                  · {{ sub.previous_serial_number || 'Orig' }} &rarr; <strong>{{ sub.serial_number || '—' }}</strong>
+                </ng-container>
+              </span>
+            </div>
+          </div>
+
+          <div class="m-sub-status-row" *ngIf="auth.canWrite">
+            <app-dropdown class="form-control sim-compact-dd" [ngModel]="sub.status" (ngModelChange)="changeSubsystemStatus(sub, $event)" ariaLabel="Component status">
+              <app-dropdown-option value="NOMINAL">Nominal</app-dropdown-option>
+              <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
+              <app-dropdown-option value="FAULT">Fault</app-dropdown-option>
+              <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
+            </app-dropdown>
+          </div>
+
+          <div class="m-card-actions">
+            <button type="button"
+                    class="btn btn-secondary btn-sm sim-hist-btn sim-num"
+                    [class.active]="isSubHistoryExpanded(sub.id)"
+                    (click)="toggleSubHistory(sub.id)">
+              <span class="btn-icon">history</span>
+              History<ng-container *ngIf="(sub.history?.length || sub.replacement_count || 1) > 1"> ({{ sub.history?.length || sub.replacement_count }})</ng-container>
+            </button>
+            <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openReplaceAgain(sub)">
+              Replace
+            </button>
+            <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditSubsystem(sub)" title="Edit">
+              <span class="btn-icon">edit</span>
+            </button>
+            <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="deleteSubsystem(sub)" title="Delete">
+              <span class="btn-icon" style="color:#DC2626">delete</span>
+            </button>
+          </div>
+
+          <div class="sub-history-panel m-sub-history-panel" *ngIf="isSubHistoryExpanded(sub.id)">
+            <div class="sub-history-head">
+              <span class="mat-i">timeline</span>
+              <strong>History ({{ subHistoryEntries(sub).length }})</strong>
+            </div>
+            <div class="sub-history-timeline">
+              <div class="sub-hist-item" *ngFor="let h of subHistoryEntries(sub); let i = index" [class.is-current]="h.is_current">
+                <div class="hist-badge-col sim-num">
+                  <span class="hist-step-pill" [class.current]="h.is_current">
+                    {{ h.is_current ? 'CURRENT' : '#' + (subHistoryEntries(sub).length - i) }}
+                  </span>
+                </div>
+                <div class="hist-body">
+                  <div class="hist-top sim-num">
+                    <span class="hist-date">{{ h.replaced_at ? (h.replaced_at | date:'dd MMM yyyy · HH:mm') : '—' }}</span>
+                    <span class="hist-sn" *ngIf="h.previous_serial_number || h.serial_number">
+                      S/N: {{ h.previous_serial_number || 'Orig' }} &rarr; <strong>{{ h.serial_number || '—' }}</strong>
+                    </span>
+                    <span class="hist-runtime">
+                      {{ h.is_current ? 'Running' : 'Lasted' }}: <strong>{{ h.runtime_hours | number:'1.0-1' }} h</strong>
+                    </span>
+                  </div>
+                  <div class="hist-meta">
+                    <span>{{ h.title }}</span>
+                    <ng-container *ngIf="h.notes && h.notes !== h.title"> · {{ h.notes }}</ng-container>
+                  </div>
+                </div>
+                <a *ngIf="h.maintenance_id"
+                   class="btn btn-secondary btn-sm sim-num"
+                   routerLink="/maintenance"
+                   [queryParams]="{ recordId: h.maintenance_id }">
+                  WO #{{ h.maintenance_id }}
+                </a>
+              </div>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 

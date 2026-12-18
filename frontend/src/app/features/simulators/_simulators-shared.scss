@@ -1325,6 +1325,20 @@ app-dropdown.sim-card-status-dd {
 @media (max-width: 1024px) {
   .sim-page .table-container .data-table {
     min-width: 820px;
+
+    th:first-child,
+    td:first-child {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      box-shadow: 2px 0 6px -4px rgba(15, 23, 42, 0.14);
+    }
+
+    thead th:first-child {
+      background: var(--surface-subtle);
+      z-index: 3;
+    }
   }
 }
 
@@ -1382,12 +1396,22 @@ app-dropdown.sim-card-status-dd {
     font-size: 1.45rem;
   }
   .td-kpi-grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 10px;
   }
   .td-kpi-card {
-    padding: 14px 16px;
-    gap: 12px;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 12px 13px;
+    gap: 8px;
+
+    &:first-child {
+      grid-column: 1 / -1;
+    }
+
+    &:last-child:nth-child(even) {
+      grid-column: 1 / -1;
+    }
   }
   .sim-view-toggle {
     width: 100%;

@@ -616,10 +616,15 @@ app-dropdown.sim-ws-dropdown {
 }
 
 @media (max-width: 720px) {
-  .spec-grid,
   .meters-strip,
   .sim-inline-grid,
   .qtg-quarter-strip {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (max-width: 480px) {
+  .spec-grid {
     grid-template-columns: 1fr;
   }
 }
@@ -1226,6 +1231,36 @@ app-dropdown.sim-ws-dropdown {
 }
 
 @media (max-width: 768px) {
+  .sim-ws-left,
+  .sim-switcher-group {
+    width: 100%;
+    max-width: 100%;
+  }
+
+  app-dropdown.sim-ws-dropdown {
+    flex: 1 1 auto;
+    min-width: 0;
+    max-width: none;
+  }
+
+  .m-sub-status-row {
+    width: 100%;
+  }
+
+  .m-sub-history-panel {
+    margin-top: 4px;
+    padding: 10px;
+    border-radius: 12px;
+    border: 1px solid var(--border);
+    background: var(--surface-subtle);
+  }
+
+  .sub-hist-item {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 6px;
+  }
+
   .sim-subtabs {
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
@@ -1266,18 +1301,6 @@ app-dropdown.sim-ws-dropdown {
 }
 
 @media (max-width: 640px) {
-  .sim-ws-left,
-  .sim-switcher-group {
-    width: 100%;
-    max-width: 100%;
-  }
-
-  app-dropdown.sim-ws-dropdown {
-    flex: 1 1 auto;
-    min-width: 0;
-    max-width: none;
-  }
-
   .sim-ws-hero {
     padding: 16px 14px;
     gap: 14px;

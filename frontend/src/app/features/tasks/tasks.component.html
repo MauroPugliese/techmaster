@@ -271,7 +271,9 @@
     </div>
 
     <div class="m-kanban-head">
-      <span class="m-kanban-hours">{{ colEstHours(mobileKanbanStatus) }}h est · {{ getColumnTasks(mobileKanbanStatus).length }} tasks</span>
+      <span class="m-kanban-hours">
+        <ng-container *ngIf="colEstHours(mobileKanbanStatus) > 0">{{ colEstHours(mobileKanbanStatus) }}h est · </ng-container>{{ getColumnTasks(mobileKanbanStatus).length }} tasks
+      </span>
       <div class="m-card-badges">
         <button *ngIf="mobileKanbanStatus === 'DONE' && auth.canWrite && getColumnTasks('DONE').length > 0"
                 type="button"
@@ -282,7 +284,7 @@
         <button *ngIf="auth.canWrite"
                 type="button"
                 class="btn btn-primary btn-sm"
-                (click)="openDrawerForCreate(mobileKanbanStatus)">
+                (click)="openDrawerForCreate(mobileKanbanStatus, auth.isAdmin && taskScope === 'private')">
           <span class="btn-icon">add</span> New Task
         </button>
       </div>
@@ -293,7 +295,7 @@
          [cdkDropListDisabled]="true"
          *ngIf="getColumnTasks(mobileKanbanStatus).length > 0; else mobileEmptyColTpl">
       <ng-container *ngFor="let task of getColumnTasks(mobileKanbanStatus); trackBy: trackById">
-        <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task }"></ng-container>
+        <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task, isMobile: true }"></ng-container>
       </ng-container>
     </div>
 
@@ -301,7 +303,7 @@
       <div class="m-kanban-empty">
         <span class="mat-i">inbox</span>
         <p>No tasks in this stage.</p>
-        <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openDrawerForCreate(mobileKanbanStatus)">
+        <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openDrawerForCreate(mobileKanbanStatus, auth.isAdmin && taskScope === 'private')">
           + Add Task Here
         </button>
       </div>
@@ -484,12 +486,13 @@
 </div>
 
 <!-- ── Shared Task Card Template ────────────────────────────────────────────── -->
-<ng-template #taskCardTpl let-task>
+<ng-template #taskCardTpl let-task let-isMobile="isMobile">
   <div class="task-card"
+       [class.is-mobile-card]="isMobile"
        [class.overdue]="isOverdue(task)"
        [class.done]="task.status==='DONE'"
        cdkDrag
-       [cdkDragDisabled]="!auth.canWrite"
+       [cdkDragDisabled]="!auth.canWrite || isMobile"
        [cdkDragData]="task"
        (click)="openDrawerForEdit(task)">
 
@@ -560,8 +563,8 @@
       </div>
     </div>
 
-    <!-- Hover quick actions -->
-    <div class="task-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
+    <!-- Hover quick actions (desktop/swimlanes) -->
+    <div class="task-actions" *ngIf="auth.canWrite && !isMobile" (click)="$event.stopPropagation()">
       <button *ngIf="task.status === 'DONE' && !task.is_archived"
               type="button"
               class="ta-btn archive"
@@ -580,7 +583,42 @@
       </button>
     </div>
 
-    <div class="drag-handle" *ngIf="auth.canWrite" cdkDragHandle title="Drag to move">
+    <!-- Native Mobile Stage Picker & Actions -->
+    <div class="m-task-card-bar" *ngIf="isMobile && (auth.canWrite || auth.canManage)" (click)="$event.stopPropagation()">
+      <app-dropdown *ngIf="auth.canWrite"
+                    class="form-control m-task-stage-dd"
+                    [ngModel]="task.status"
+                    (ngModelChange)="onListInlineUpdate({ task: task, patch: { status: $event } })"
+                    ariaLabel="Move task to stage">
+        <app-dropdown-option *ngFor="let col of columns" [value]="col.status">{{ col.label }}</app-dropdown-option>
+      </app-dropdown>
+      <button *ngIf="task.status === 'DONE' && !task.is_archived && auth.canWrite"
+              type="button"
+              class="btn btn-secondary btn-icon-only btn-sm"
+              title="Archive task"
+              aria-label="Archive task"
+              (click)="archiveTask(task, $event)">
+        <span class="btn-icon">archive</span>
+      </button>
+      <button *ngIf="auth.canWrite"
+              type="button"
+              class="btn btn-secondary btn-icon-only btn-sm"
+              title="Duplicate task"
+              aria-label="Duplicate task"
+              (click)="duplicateTask(task, $event)">
+        <span class="btn-icon">content_copy</span>
+      </button>
+      <button *ngIf="auth.canManage"
+              type="button"
+              class="btn btn-ghost btn-icon-only btn-sm"
+              title="Delete task"
+              aria-label="Delete task"
+              (click)="deleteTask(task, $event)">
+        <span class="btn-icon" style="color:#DC2626">delete</span>
+      </button>
+    </div>
+
+    <div class="drag-handle" *ngIf="auth.canWrite && !isMobile" cdkDragHandle title="Drag to move">
       <span class="mat-i">drag_indicator</span>
     </div>
   </div>

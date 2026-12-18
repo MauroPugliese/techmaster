@@ -511,6 +511,13 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   toggleStatFilter(key: StatFilterKey): void {
     this.statFilter = (key === 'all' || this.statFilter === key) ? 'all' : key;
+    if (this.statFilter === 'in_progress') {
+      this.mobileKanbanStatus = 'IN_PROGRESS';
+    } else if (this.statFilter === 'done') {
+      this.mobileKanbanStatus = 'DONE';
+    } else if (this.statFilter === 'todo') {
+      this.mobileKanbanStatus = 'TODO';
+    }
     this.recomputeDerivedState();
     this.cdr.markForCheck();
   }

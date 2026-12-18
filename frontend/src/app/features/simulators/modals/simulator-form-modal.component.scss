@@ -546,6 +546,10 @@
 }
 
 @media (max-width: 768px) {
+  .sim-grid-4-ess {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
   .day-chip {
     min-height: 36px;
     min-width: 36px;
@@ -559,7 +563,6 @@
   }
   .mode-picker-grid,
   .sched-hours-row,
-  .sim-grid-4-ess,
   .sim-grid-3,
   .custom-sched-grid {
     grid-template-columns: 1fr;
@@ -571,6 +574,9 @@
 }
 
 @media (max-width: 640px) {
+  .sim-grid-4-ess {
+    grid-template-columns: 1fr;
+  }
   .kind-picker-grid {
     grid-template-columns: 1fr;
   }

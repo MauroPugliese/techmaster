@@ -72,7 +72,7 @@
                    (change)="toggleSelectAll($event)"
                    aria-label="Select all visible tasks">
           </th>
-          <th class="sortable" (click)="sortChange.emit('title')">
+          <th class="sortable col-title-th" (click)="sortChange.emit('title')">
             <span>Task</span>
             <span class="mat-i sort-ic" [class.active]="sortKey==='title'">{{sortArrow('title')}}</span>
           </th>
@@ -253,21 +253,33 @@
       </tbody>
     </table>
 
-    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="tasks.length">
+    <div class="m-select-all-bar m-only-flex" *ngIf="auth.canManage && tasks.length">
+      <label class="m-select-all-lbl">
+        <input type="checkbox"
+               [checked]="allSelected"
+               [indeterminate]="someSelected"
+               (change)="toggleSelectAll($event)"
+               aria-label="Select all visible tasks">
+        <span>{{ allSelected ? 'Deselect all' : 'Select all (' + tasks.length + ')' }}</span>
+      </label>
+    </div>
+
+    <div class="m-card-feed m-only-flex" *ngIf="tasks.length">
       <div *ngFor="let task of tasks; trackBy: trackById"
            class="m-card has-accent is-clickable"
-           [style.--m-accent]="priorityColor(task.priority)"
+           [class.row-selected]="selectedIds.has(task.id)"
+           [style.--m-accent]="isOverdue(task) ? '#DC2626' : priorityColor(task.priority)"
            (click)="taskClick.emit(task)">
         <div class="m-card-top">
           <div class="m-card-badges">
-            <input *ngIf="auth.canManage"
-                   type="checkbox"
-                   [checked]="selectedIds.has(task.id)"
-                   (click)="$event.stopPropagation()"
-                   (change)="toggleRow(task.id, $event)"
-                   [attr.aria-label]="'Select ' + task.title"
-                   style="width:18px;height:18px">
+            <label class="m-check-hit" *ngIf="auth.canManage" (click)="$event.stopPropagation()">
+              <input type="checkbox"
+                     [checked]="selectedIds.has(task.id)"
+                     (change)="toggleRow(task.id, $event)"
+                     [attr.aria-label]="'Select ' + task.title">
+            </label>
             <span class="pill-bay" *ngIf="task.simulator?.bay_code || task.simulator?.code">{{ task.simulator?.bay_code || task.simulator?.code }}</span>
+            <span class="pill-interval">{{ recurrenceBadge(task) }}</span>
             <span class="pill-private" *ngIf="task.is_private"><span class="mat-i">lock</span>{{ privateBadgeLabel(task) }}</span>
           </div>
           <div class="m-card-badges">
@@ -288,19 +300,40 @@
           </div>
           <div class="m-card-meta-item">
             <span class="m-meta-lbl">{{ archiveMode ? 'Archived' : 'Due Date' }}</span>
-            <span class="m-meta-val">{{ archiveMode ? (task.archived_at ? (task.archived_at | date:'mediumDate') : '—') : dueLabel(task) }}</span>
+            <span class="m-meta-val"
+                  [class.is-overdue]="!archiveMode && isOverdue(task)"
+                  [class.is-soon]="!archiveMode && !isOverdue(task) && isSoon(task)">
+              {{ archiveMode ? (task.archived_at ? (task.archived_at | date:'mediumDate') : '—') : dueLabel(task) }}
+            </span>
           </div>
+          <div class="m-card-meta-item" *ngIf="task.subtasks?.length">
+            <span class="m-meta-lbl">Subtasks</span>
+            <span class="m-meta-val">{{ doneSubtasks(task) }} / {{ task.subtasks!.length }}</span>
+          </div>
+          <ng-container *ngIf="hoursProgress(task) as hp">
+            <div class="m-card-meta-item" *ngIf="hp.estimated > 0 || hp.actual > 0">
+              <span class="m-meta-lbl">Hours</span>
+              <span class="m-meta-val" [class.is-overdue]="hp.isOverrun">{{ hp.actual }}h / {{ hp.estimated || '—' }}h</span>
+            </div>
+          </ng-container>
         </div>
 
         <div class="m-card-actions" *ngIf="auth.canWrite || auth.canManage" (click)="$event.stopPropagation()">
+          <app-dropdown *ngIf="!archiveMode && auth.canWrite"
+                        class="form-control m-list-status-dd"
+                        [ngModel]="task.status"
+                        (ngModelChange)="onInlineStatus(task, $event)"
+                        ariaLabel="Task status">
+            <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</app-dropdown-option>
+          </app-dropdown>
           <button *ngIf="archiveMode && auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="unarchive.emit(task)">
             <span class="btn-icon">unarchive</span> Restore
           </button>
-          <button *ngIf="!archiveMode && task.status === 'DONE' && auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="archive.emit(task)">
-            <span class="btn-icon">inventory_2</span> Archive
+          <button *ngIf="!archiveMode && task.status === 'DONE' && auth.canWrite" type="button" class="btn btn-secondary btn-icon-only btn-sm" title="Archive task" (click)="archive.emit(task)">
+            <span class="btn-icon">inventory_2</span>
           </button>
-          <button *ngIf="!archiveMode && auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="duplicate.emit(task)">
-            <span class="btn-icon">content_copy</span> Duplicate
+          <button *ngIf="!archiveMode && auth.canWrite" type="button" class="btn btn-secondary btn-icon-only btn-sm" title="Duplicate" (click)="duplicate.emit(task)">
+            <span class="btn-icon">content_copy</span>
           </button>
           <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="remove.emit(task)" title="Delete">
             <span class="btn-icon" style="color:#DC2626">delete</span>

@@ -27,6 +27,10 @@
   flex-direction: column;
   animation: drawerSlideIn 0.34s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
 
+  @media (max-width: 1024px) {
+    height: calc(100dvh - 24px);
+  }
+
   @media (max-width: 640px) {
     width: 100%;
     height: 100vh;
@@ -728,6 +732,11 @@
 }
 
 @media (max-width: 768px) {
+  .drawer-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
   .sub-check-btn,
   .sub-del-btn,
   .comment-del {
@@ -768,7 +777,7 @@
 @media (max-width: 640px) {
   .drawer-header {
     flex-wrap: wrap;
-    padding: 12px 14px;
+    padding: calc(12px + env(safe-area-inset-top, 0px)) 14px 12px;
     gap: 8px;
 
     .header-left {

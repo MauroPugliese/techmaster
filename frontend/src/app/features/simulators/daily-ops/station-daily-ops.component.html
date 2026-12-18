@@ -837,10 +837,17 @@
       </div>
 
       <!-- Handover Notes & Actions -->
-      <div class="m-card-actions m-ops-footer">
-        <button type="button" class="btn btn-secondary btn-sm" (click)="openNoteModal(entry, $event)">
+      <div class="m-ops-note-preview" *ngIf="noteDrafts[entry.id]?.trim()">
+        {{ noteDrafts[entry.id] }}
+      </div>
+
+      <div class="m-card-actions m-ops-footer" *ngIf="canEditSheet || noteDrafts[entry.id]?.trim() || (auth.canWrite && entry.usage_status === 'NA')">
+        <button *ngIf="canEditSheet || noteDrafts[entry.id]?.trim()"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="openNoteModal(entry, $event)">
           <span class="btn-icon">sticky_note_2</span>
-          {{ noteDrafts[entry.id]?.trim() ? 'Edit Note' : 'Add Note' }}
+          {{ canEditSheet ? (noteDrafts[entry.id]?.trim() ? 'Edit Note' : 'Add Note') : 'View Note' }}
         </button>
         <button *ngIf="auth.canWrite && entry.usage_status === 'NA'"
                 type="button"
@@ -849,14 +856,16 @@
           <span class="btn-icon">build_circle</span> Log Fault WO
         </button>
       </div>
-      <div class="m-ops-note-preview" *ngIf="noteDrafts[entry.id]?.trim()">
-        {{ noteDrafts[entry.id] }}
-      </div>
     </div>
 
     <div class="m-ops-empty" *ngIf="visibleEntries.length === 0">
-      No stations match this status filter.
-      <button type="button" class="btn btn-secondary btn-sm" (click)="statusFilter = 'ALL'">Show all</button>
+      <ng-container *ngIf="sheet.stations.length === 0; else mobileFilteredEmptyTpl">
+        No stations of this type are currently configured in <strong>Shifts</strong> mode. Switch a station to <strong>Shifts</strong> in Test Devices or create a new one.
+      </ng-container>
+      <ng-template #mobileFilteredEmptyTpl>
+        No stations match this status filter.
+        <button type="button" class="btn btn-secondary btn-sm" (click)="statusFilter = 'ALL'">Show all</button>
+      </ng-template>
     </div>
   </section>
 </div>

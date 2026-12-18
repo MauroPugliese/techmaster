@@ -465,9 +465,86 @@
 .icon-btn.archive:hover { background: #ecfdf5; color: #047857; }
 .icon-btn.restore:hover { background: #e0f2fe; color: #0369a1; }
 
+@media (max-width: 1024px) {
+  .tasks-table {
+    .col-title-cell {
+      position: sticky;
+      left: 0;
+      z-index: 2;
+      background: var(--surface);
+      box-shadow: 2px 0 8px -4px rgba(15, 23, 42, 0.12);
+    }
+
+    thead th.col-title-th {
+      position: sticky;
+      left: 0;
+      z-index: 3;
+      background: var(--surface-subtle);
+      box-shadow: 2px 0 8px -4px rgba(15, 23, 42, 0.12);
+    }
+  }
+}
+
 @media (max-width: 768px) {
+  .bulk-bar {
+    position: sticky;
+    top: 8px;
+    z-index: 40;
+  }
+
   .table-shell {
+    background: transparent;
+    border: none;
+    box-shadow: none;
+    overflow: visible;
     -webkit-overflow-scrolling: touch;
+  }
+
+  .m-select-all-bar {
+    padding: 8px 12px;
+    margin-bottom: 6px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .m-select-all-lbl {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    font-size: 0.8rem;
+    font-weight: 700;
+    color: var(--text-primary);
+    cursor: pointer;
+
+    input[type="checkbox"] {
+      width: 18px;
+      height: 18px;
+      accent-color: var(--primary);
+    }
+  }
+
+  .m-card.row-selected {
+    border-color: var(--primary);
+    background: var(--primary-soft);
+  }
+
+  .m-meta-val.is-overdue {
+    color: #dc2626;
+  }
+
+  .m-meta-val.is-soon {
+    color: #b45309;
+  }
+
+  app-dropdown.m-list-status-dd {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  app-dropdown.m-list-status-dd ::ng-deep .dropdown-trigger {
+    min-height: 40px;
   }
 
   .icon-btn {
