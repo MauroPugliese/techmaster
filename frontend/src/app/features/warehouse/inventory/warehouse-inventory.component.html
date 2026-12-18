@@ -171,7 +171,7 @@
 
 <!-- ── Consolidated Inventory Table (8 Clean Columns) ──────────────────── -->
 <div class="table-container wh-table-wrap">
-  <table class="data-table wh-table">
+  <table class="data-table wh-table m-hide-mobile">
     <thead>
       <tr>
         <th style="width:36px" *ngIf="auth.canManage">
@@ -361,6 +361,76 @@
       </tr>
     </tbody>
   </table>
+
+  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && items.length > 0">
+    <div *ngFor="let item of items; trackBy: trackByItemId"
+         class="m-card has-accent is-clickable"
+         [style.--m-accent]="stockColor(item)"
+         (click)="detailRequested.emit(item)">
+      <div class="m-card-top">
+        <div class="m-card-badges">
+          <input *ngIf="auth.canManage"
+                 type="checkbox"
+                 class="wh-checkbox"
+                 [checked]="selectedIds.has(item.id)"
+                 (click)="$event.stopPropagation()"
+                 (change)="toggleItemSelection(item, $any($event.target).checked)"
+                 [attr.aria-label]="'Select ' + item.name">
+          <span class="wh-loc-code" *ngIf="item.location">{{ item.location.code }}</span>
+        </div>
+        <span class="badge"
+              [style.background]="stockBadgeBg(item)"
+              [style.color]="stockColor(item)">
+          {{ stockStatus(item) }}
+        </span>
+      </div>
+
+      <div>
+        <div class="m-card-title">{{ item.name }}</div>
+        <div class="m-card-sub" *ngIf="itemSubline(item)">{{ itemSubline(item) }}</div>
+      </div>
+
+      <div class="m-card-meta-grid">
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Stock Qty</span>
+          <span class="m-meta-val" [style.color]="stockColor(item)">{{ item.quantity }} {{ item.unit || 'pcs' }}</span>
+        </div>
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Reorder Point</span>
+          <span class="m-meta-val">{{ item.reorder_point }} {{ item.unit || 'pcs' }}</span>
+        </div>
+        <div class="m-card-meta-item" *ngIf="item.category">
+          <span class="m-meta-lbl">Category</span>
+          <span class="m-meta-val">{{ item.category.name }}</span>
+        </div>
+        <div class="m-card-meta-item" *ngIf="item.unit_cost != null">
+          <span class="m-meta-lbl">Total Value</span>
+          <span class="m-meta-val">{{ totalValueText(item) }}</span>
+        </div>
+      </div>
+
+      <div class="progress-bar">
+        <div class="progress-fill"
+             [style.width.%]="stockProgress(item)"
+             [style.background]="stockColor(item)">
+        </div>
+      </div>
+
+      <div class="m-card-actions" (click)="$event.stopPropagation()">
+        <button *ngIf="auth.canWrite" type="button" class="btn btn-primary btn-sm" (click)="quickIn(item)">+ In</button>
+        <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" [disabled]="item.quantity <= 0" (click)="quickOut(item)">- Out</button>
+        <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="movementRequested.emit({ item })" title="Move / Transfer">
+          <span class="btn-icon text-primary">swap_horiz</span>
+        </button>
+        <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="editItemRequested.emit(item)" title="Edit">
+          <span class="btn-icon">edit</span>
+        </button>
+        <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="historyRequested.emit(item)" title="History">
+          <span class="btn-icon">history</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div class="empty-state" *ngIf="!items.length && !loading">
     <span class="empty-icon">inventory_2</span>

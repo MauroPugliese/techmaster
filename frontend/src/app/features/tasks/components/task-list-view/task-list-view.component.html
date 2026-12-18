@@ -62,7 +62,7 @@
 
   <!-- ── Table Container ────────────────────────────────────────────────── -->
   <div class="table-shell">
-    <table class="tasks-table" *ngIf="tasks.length; else emptyState">
+    <table class="tasks-table m-hide-mobile" *ngIf="tasks.length; else emptyState">
       <thead>
         <tr>
           <th class="col-check" *ngIf="auth.canManage">
@@ -252,6 +252,62 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="tasks.length">
+      <div *ngFor="let task of tasks; trackBy: trackById"
+           class="m-card has-accent is-clickable"
+           [style.--m-accent]="priorityColor(task.priority)"
+           (click)="taskClick.emit(task)">
+        <div class="m-card-top">
+          <div class="m-card-badges">
+            <input *ngIf="auth.canManage"
+                   type="checkbox"
+                   [checked]="selectedIds.has(task.id)"
+                   (click)="$event.stopPropagation()"
+                   (change)="toggleRow(task.id, $event)"
+                   [attr.aria-label]="'Select ' + task.title"
+                   style="width:18px;height:18px">
+            <span class="pill-bay" *ngIf="task.simulator?.bay_code || task.simulator?.code">{{ task.simulator?.bay_code || task.simulator?.code }}</span>
+            <span class="pill-private" *ngIf="task.is_private"><span class="mat-i">lock</span>{{ privateBadgeLabel(task) }}</span>
+          </div>
+          <div class="m-card-badges">
+            <span class="static-pill" [style.--pill-color]="statusColor(task.status)">{{ statusLabel(task.status) }}</span>
+            <span class="static-pill" [style.--pill-color]="priorityColor(task.priority)">{{ task.priority }}</span>
+          </div>
+        </div>
+
+        <div>
+          <div class="m-card-title">{{ task.title }}</div>
+          <div class="m-card-sub" *ngIf="task.description">{{ task.description }}</div>
+        </div>
+
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Assignee</span>
+            <span class="m-meta-val">{{ task.assignee ? userName(task.assignee) : (task.private_team ? privateTeamLabel(task.private_team) : 'Unassigned') }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">{{ archiveMode ? 'Archived' : 'Due Date' }}</span>
+            <span class="m-meta-val">{{ archiveMode ? (task.archived_at ? (task.archived_at | date:'mediumDate') : '—') : dueLabel(task) }}</span>
+          </div>
+        </div>
+
+        <div class="m-card-actions" *ngIf="auth.canWrite || auth.canManage" (click)="$event.stopPropagation()">
+          <button *ngIf="archiveMode && auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="unarchive.emit(task)">
+            <span class="btn-icon">unarchive</span> Restore
+          </button>
+          <button *ngIf="!archiveMode && task.status === 'DONE' && auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="archive.emit(task)">
+            <span class="btn-icon">inventory_2</span> Archive
+          </button>
+          <button *ngIf="!archiveMode && auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="duplicate.emit(task)">
+            <span class="btn-icon">content_copy</span> Duplicate
+          </button>
+          <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="remove.emit(task)" title="Delete">
+            <span class="btn-icon" style="color:#DC2626">delete</span>
+          </button>
+        </div>
+      </div>
+    </div>
 
     <ng-template #emptyState>
       <div class="list-empty">

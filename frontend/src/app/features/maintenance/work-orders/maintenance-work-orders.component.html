@@ -241,7 +241,7 @@
 
 <!-- ── Consolidated Work Orders Table (7 Clean Columns) ────────────────── -->
 <div class="table-container mnt-table-wrap">
-  <table class="data-table mnt-table">
+  <table class="data-table mnt-table m-hide-mobile">
     <thead>
       <tr>
         <th style="width:36px" *ngIf="auth.canManage">
@@ -401,6 +401,83 @@
       </tr>
     </tbody>
   </table>
+
+  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && records.length > 0">
+    <div *ngFor="let r of records; trackBy: trackByRecordId"
+         class="m-card has-accent is-clickable"
+         [style.--m-accent]="r.priority === 'URGENT' ? '#DC2626' : (r.priority === 'HIGH' ? '#D97706' : '#2563EB')"
+         (click)="detailRequested.emit(r)">
+      <div class="m-card-top">
+        <div class="m-card-badges">
+          <input *ngIf="auth.canManage"
+                 type="checkbox"
+                 class="mnt-checkbox"
+                 [checked]="selectedIds.has(r.id)"
+                 (click)="$event.stopPropagation()"
+                 (change)="toggleSelection(r, $any($event.target).checked)"
+                 [attr.aria-label]="'Select ' + r.title">
+          <span class="mnt-bay-pill" *ngIf="r.simulator?.bay_code">{{ r.simulator?.bay_code }}</span>
+          <span class="badge" [ngClass]="priorityBadge(r.priority)">{{ label(r.priority) }}</span>
+        </div>
+        <div class="m-card-badges">
+          <span class="badge" [ngClass]="statusBadge(r.status)">{{ label(r.status) }}</span>
+          <span class="mnt-overdue-tag" *ngIf="overdue(r)">Overdue</span>
+        </div>
+      </div>
+
+      <div>
+        <div class="m-card-title">{{ r.title }}</div>
+        <div class="m-card-sub" *ngIf="recordSubline(r)">{{ recordSubline(r) }}</div>
+      </div>
+
+      <div class="m-card-meta-grid">
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Scheduled</span>
+          <span class="m-meta-val">{{ r.scheduled_date | date:'MMM d, y' }}</span>
+        </div>
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Technician</span>
+          <span class="m-meta-val">{{ techName(r) }}</span>
+        </div>
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Cost</span>
+          <span class="m-meta-val">{{ money(r.cost, r.currency) }}</span>
+        </div>
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Downtime</span>
+          <span class="m-meta-val">{{ downtime(r.downtime_hours) }}</span>
+        </div>
+      </div>
+
+      <div class="m-card-actions" *ngIf="auth.canWrite || auth.canManage" (click)="$event.stopPropagation()">
+        <button *ngIf="auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'DEFERRED')"
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="statusChangeRequested.emit({ record: r, status: 'IN_PROGRESS' })">
+          <span class="btn-icon">play_circle</span> Start
+        </button>
+        <button *ngIf="auth.canWrite && r.status === 'IN_PROGRESS'"
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="statusChangeRequested.emit({ record: r, status: 'COMPLETED' })">
+          <span class="btn-icon">check_circle</span> Complete
+        </button>
+        <button *ngIf="auth.canWrite"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="editWorkOrderRequested.emit(r)">
+          <span class="btn-icon">edit</span> Edit
+        </button>
+        <button *ngIf="auth.canManage"
+                type="button"
+                class="btn btn-ghost btn-icon-only btn-sm"
+                (click)="deleteRequested.emit(r)"
+                title="Delete">
+          <span class="btn-icon" style="color:#DC2626">delete</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div class="empty-state" *ngIf="!records.length && !loading">
     <span class="empty-icon">build_circle</span>

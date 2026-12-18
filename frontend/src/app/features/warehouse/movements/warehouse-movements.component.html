@@ -37,7 +37,7 @@
 
 <!-- ── Consolidated Movements Table (6 Clean Columns) ──────────────────── -->
 <div class="table-container wh-table-wrap">
-  <table class="data-table wh-table">
+  <table class="data-table wh-table m-hide-mobile">
     <thead>
       <tr>
         <th>Date</th>
@@ -113,6 +113,49 @@
       </tr>
     </tbody>
   </table>
+
+  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && movements.length > 0">
+    <div *ngFor="let m of movements"
+         class="m-card has-accent"
+         [class.is-clickable]="!!movementLink(m)"
+         [style.--m-accent]="movementMeta(m.type).color"
+         (click)="onMovementRowClick(m)">
+      <div class="m-card-top">
+        <span class="badge"
+              [style.background]="movementMeta(m.type).bg"
+              [style.color]="movementMeta(m.type).color">
+          {{ movementMeta(m.type).label }}
+        </span>
+        <span class="wh-num font-bold text-sm">
+          {{ m.quantity_before }} &rarr; {{ m.quantity_after }}
+          <span class="wh-delta-inline"
+                [style.color]="(m.quantity_after - m.quantity_before) < 0 ? '#DC2626' : (m.quantity_after - m.quantity_before) > 0 ? '#16A34A' : 'var(--text-muted)'">
+            ({{ movementDelta(m) }})
+          </span>
+        </span>
+      </div>
+
+      <div>
+        <div class="m-card-title">{{ m.item?.name || ('Item #' + m.item_id) }}</div>
+        <div class="m-card-sub" *ngIf="m.item?.sku">{{ m.item?.sku }} · {{ m.movement_date | date:'MMM d, y, HH:mm' }}</div>
+      </div>
+
+      <div class="m-card-meta-grid">
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Operator</span>
+          <span class="m-meta-val">{{ movementUser(m) }}</span>
+        </div>
+        <div class="m-card-meta-item span-2" *ngIf="m.maintenanceRecord?.title || m.reason || m.destination || m.simulator || m.maintenance_record_id">
+          <span class="m-meta-lbl">Details</span>
+          <span class="m-meta-val">
+            <ng-container *ngIf="m.simulator">{{ m.simulator.bay_code }} · </ng-container>
+            <ng-container *ngIf="m.maintenance_record_id">WO #{{ m.maintenance_record_id }} · </ng-container>
+            {{ m.maintenanceRecord?.title || m.reason || m.destination || '—' }}
+          </span>
+        </div>
+      </div>
+    </div>
+  </div>
 
   <div class="empty-state" *ngIf="!movements.length && !loading">
     <span class="empty-icon">receipt_long</span>

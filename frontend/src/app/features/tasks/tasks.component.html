@@ -257,7 +257,58 @@
   <!-- ════════════════════════════════════════════════════════════════════════
        VIEW 1: FLUID 100%-WIDTH KANBAN BOARD
        ════════════════════════════════════════════════════════════════════════ -->
-  <div class="kanban-scroll" *ngIf="!loading && viewMode==='kanban'">
+  <div class="mobile-kanban-view m-only" *ngIf="!loading && viewMode==='kanban'">
+    <div class="m-chip-strip m-kanban-tabs" role="tablist" aria-label="Task status">
+      <button *ngFor="let col of columns"
+              type="button"
+              class="m-kanban-tab"
+              [class.active]="mobileKanbanStatus === col.status"
+              (click)="setMobileKanbanStatus(col.status)">
+        <span class="m-ktab-dot" [style.background]="col.color"></span>
+        <span>{{ col.label }}</span>
+        <span class="m-ktab-cnt">{{ getColumnTasks(col.status).length }}</span>
+      </button>
+    </div>
+
+    <div class="m-kanban-head">
+      <span class="m-kanban-hours">{{ colEstHours(mobileKanbanStatus) }}h est · {{ getColumnTasks(mobileKanbanStatus).length }} tasks</span>
+      <div class="m-card-badges">
+        <button *ngIf="mobileKanbanStatus === 'DONE' && auth.canWrite && getColumnTasks('DONE').length > 0"
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="archiveAllDone()">
+          <span class="btn-icon">inventory_2</span> Archive Done
+        </button>
+        <button *ngIf="auth.canWrite"
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="openDrawerForCreate(mobileKanbanStatus)">
+          <span class="btn-icon">add</span> New Task
+        </button>
+      </div>
+    </div>
+
+    <div class="m-card-feed"
+         cdkDropList
+         [cdkDropListDisabled]="true"
+         *ngIf="getColumnTasks(mobileKanbanStatus).length > 0; else mobileEmptyColTpl">
+      <ng-container *ngFor="let task of getColumnTasks(mobileKanbanStatus); trackBy: trackById">
+        <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task }"></ng-container>
+      </ng-container>
+    </div>
+
+    <ng-template #mobileEmptyColTpl>
+      <div class="m-kanban-empty">
+        <span class="mat-i">inbox</span>
+        <p>No tasks in this stage.</p>
+        <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openDrawerForCreate(mobileKanbanStatus)">
+          + Add Task Here
+        </button>
+      </div>
+    </ng-template>
+  </div>
+
+  <div class="kanban-scroll m-hide-mobile" *ngIf="!loading && viewMode==='kanban'">
     <div #kanbanBoardEl class="kanban-board">
       <ng-container *ngFor="let col of columns; let i = index; let last = last">
         <section class="kanban-col"

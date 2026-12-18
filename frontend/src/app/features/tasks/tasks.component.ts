@@ -142,6 +142,13 @@ export class TasksComponent implements OnInit, OnDestroy {
 
   readonly intervals = TASK_INTERVAL_TABS;
   readonly columns: TaskColumn[] = KANBAN_COLUMNS;
+  mobileKanbanStatus: TaskStatus = 'TODO';
+
+  setMobileKanbanStatus(status: TaskStatus): void {
+    if (this.mobileKanbanStatus === status) return;
+    this.mobileKanbanStatus = status;
+    this.cdr.markForCheck();
+  }
   readonly dropListIds: string[] = KANBAN_COLUMNS.map(c => 'col-' + c.status);
   private readonly emptyTasks: Task[] = [];
   private loadSeq = 0;

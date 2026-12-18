@@ -41,7 +41,7 @@
 
 <!-- ── Compact Assets Table (6 Clean Columns) ──────────────────────────── -->
 <div class="table-container mnt-table-wrap">
-  <table class="data-table mnt-table">
+  <table class="data-table mnt-table m-hide-mobile">
     <thead>
       <tr>
         <th>Asset</th>
@@ -138,6 +138,64 @@
       </tr>
     </tbody>
   </table>
+
+  <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && assets.length > 0">
+    <div *ngFor="let a of assets"
+         class="m-card has-accent"
+         [class.is-clickable]="auth.canWrite"
+         [style.--m-accent]="statusMeta(a.status).color"
+         (click)="auth.canWrite && editAssetRequested.emit(a)">
+      <div class="m-card-top">
+        <div>
+          <div class="m-card-title">{{ a.name }}</div>
+          <div class="m-card-sub" *ngIf="assetSubline(a)">{{ assetSubline(a) }}</div>
+        </div>
+        <span class="badge"
+              [style.background]="statusMeta(a.status).bg"
+              [style.color]="statusMeta(a.status).color">
+          {{ statusMeta(a.status).label }}
+        </span>
+      </div>
+
+      <div class="m-card-meta-grid">
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Category</span>
+          <span class="m-meta-val">{{ a.category?.name || '—' }}</span>
+        </div>
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Location</span>
+          <span class="m-meta-val">{{ a.location || '—' }}</span>
+        </div>
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Warranty</span>
+          <span class="m-meta-val"
+                [style.color]="warrantyTone(a) === 'expired' ? '#DC2626' : (warrantyTone(a) === 'soon' ? '#D97706' : 'var(--text-primary)')">
+            {{ a.warranty_expiry ? (a.warranty_expiry | date:'MMM d, y') : 'None' }}
+          </span>
+        </div>
+        <div class="m-card-meta-item">
+          <span class="m-meta-lbl">Open WOs</span>
+          <span class="m-meta-val">{{ a.open_maintenance_count || 0 }}</span>
+        </div>
+      </div>
+
+      <div class="m-card-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
+        <button type="button" class="btn btn-primary btn-sm" (click)="logMaintenanceRequested.emit(a)">
+          <span class="btn-icon">build</span> Log WO
+        </button>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="editAssetRequested.emit(a)">
+          <span class="btn-icon">edit</span> Edit
+        </button>
+        <button *ngIf="auth.canManage"
+                type="button"
+                class="btn btn-ghost btn-icon-only btn-sm"
+                (click)="deleteOrRetireAsset(a)"
+                title="Retire / Delete">
+          <span class="btn-icon" style="color:#DC2626">delete</span>
+        </button>
+      </div>
+    </div>
+  </div>
 
   <div class="empty-state" *ngIf="!assets.length && !loading">
     <span class="empty-icon">devices</span>

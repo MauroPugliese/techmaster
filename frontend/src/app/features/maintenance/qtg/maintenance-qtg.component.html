@@ -102,7 +102,7 @@
       </div>
     </div>
 
-    <table class="data-table qtg-table" *ngIf="!loading && filteredRecords.length > 0">
+    <table class="data-table qtg-table m-hide-mobile" *ngIf="!loading && filteredRecords.length > 0">
       <thead>
         <tr>
           <th>Simulator Bay</th>
@@ -182,6 +182,77 @@
         </tr>
       </tbody>
     </table>
+
+    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="!loading && filteredRecords.length > 0">
+      <div *ngFor="let r of filteredRecords; trackBy: trackById"
+           class="m-card has-accent"
+           [style.--m-accent]="statusMeta(r.status).color">
+        <div class="m-card-top">
+          <div class="m-card-badges">
+            <a class="bay-link" routerLink="/simulators" [queryParams]="{ id: r.simulator_id, tab: 'qtg' }">
+              <span class="bay-pill qtg-num">{{ r.simulator?.bay_code || ('BAY-' + r.simulator_id) }}</span>
+            </a>
+            <span class="badge badge-info">{{ r.test_code }}</span>
+          </div>
+          <span class="qtg-status-pill"
+                [style.background]="statusMeta(r.status).bg"
+                [style.color]="statusMeta(r.status).color">
+            {{ statusMeta(r.status).label }}
+          </span>
+        </div>
+
+        <div>
+          <div class="m-card-title">{{ r.title }}</div>
+          <div class="m-card-sub">{{ r.category }} · {{ r.simulator?.code || '' }}</div>
+        </div>
+
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Quarter / Mode</span>
+            <span class="m-meta-val">{{ r.quarter }} {{ r.year }} · {{ r.mode }}</span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Measured Delta</span>
+            <span class="m-meta-val">{{ r.measured_delta || '—' }}</span>
+          </div>
+          <div class="m-card-meta-item" *ngIf="r.executed_at">
+            <span class="m-meta-lbl">Executed</span>
+            <span class="m-meta-val">{{ r.executed_at | date:'MMM d, y' }}</span>
+          </div>
+          <div class="m-card-meta-item" *ngIf="r.due_date">
+            <span class="m-meta-lbl">Due</span>
+            <span class="m-meta-val">{{ r.due_date | date:'MMM d, y' }}</span>
+          </div>
+        </div>
+
+        <div class="m-card-actions" *ngIf="auth.canWrite">
+          <button type="button"
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="updatingId === r.id || r.status === 'PASSED'"
+                  (click)="setStatus(r, 'PASSED')">
+            Pass
+          </button>
+          <button type="button"
+                  class="btn btn-ghost btn-sm"
+                  [disabled]="updatingId === r.id || r.status === 'TOLERANCE_WARN'"
+                  (click)="setStatus(r, 'TOLERANCE_WARN')">
+            Warn
+          </button>
+          <button type="button"
+                  class="btn btn-ghost btn-sm text-danger"
+                  [disabled]="updatingId === r.id || r.status === 'FAILED'"
+                  (click)="setStatus(r, 'FAILED')">
+            Fail
+          </button>
+          <button *ngIf="r.status === 'FAILED'"
+                  type="button"
+                  class="btn btn-danger btn-sm"
+                  (click)="createWorkOrderRequested.emit(r)">
+            Open WO
+          </button>
+        </div>
+      </div>
+    </div>
 
     <div *ngIf="!loading && filteredRecords.length === 0" style="padding:36px;text-align:center;color:var(--text-muted)">
       No QTG test records match your filter criteria.

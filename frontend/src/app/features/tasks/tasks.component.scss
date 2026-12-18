@@ -763,3 +763,93 @@
     justify-content: center;
   }
 }
+
+@media (max-width: 768px) {
+  .mobile-kanban-view {
+    display: flex !important;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .m-kanban-tabs {
+    padding: 4px 2px;
+  }
+
+  .m-kanban-tab {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: var(--radius-pill);
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text-secondary);
+    font-family: var(--font-sans);
+    font-size: 0.78rem;
+    font-weight: 700;
+    cursor: pointer;
+
+    &.active {
+      background: var(--sidebar-bg);
+      border-color: var(--sidebar-bg);
+      color: #fff;
+      box-shadow: 0 3px 10px rgba(11, 23, 42, 0.18);
+
+      .m-ktab-cnt {
+        background: rgba(255, 255, 255, 0.2);
+        color: #fff;
+      }
+    }
+  }
+
+  .m-ktab-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .m-ktab-cnt {
+    padding: 1px 6px;
+    border-radius: 99px;
+    background: var(--surface-subtle);
+    font-size: 0.68rem;
+    font-weight: 800;
+  }
+
+  .m-kanban-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 8px;
+    padding: 8px 12px;
+    border-radius: 12px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+  }
+
+  .m-kanban-hours {
+    font-size: 0.76rem;
+    font-weight: 700;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .m-kanban-empty {
+    padding: 28px 16px;
+    text-align: center;
+    background: var(--surface);
+    border: 1px dashed var(--border);
+    border-radius: 16px;
+    color: var(--text-muted);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+
+    .mat-i { font-size: 28px; color: var(--primary-border); }
+    p { margin: 0; font-size: 0.84rem; }
+  }
+}
