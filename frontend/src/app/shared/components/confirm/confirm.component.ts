@@ -112,6 +112,23 @@ import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.s
       font-size: 17px;
       line-height: 1;
     }
+
+    @media (max-width: 640px) {
+      .confirm-modal {
+        max-width: 100%;
+      }
+
+      .confirm-footer {
+        flex-direction: column-reverse;
+        gap: 8px;
+
+        .btn {
+          width: 100%;
+          min-height: 44px;
+          justify-content: center;
+        }
+      }
+    }
   `]
 })
 export class ConfirmComponent implements OnInit, OnDestroy {

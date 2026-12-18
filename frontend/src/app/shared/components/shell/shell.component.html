@@ -336,6 +336,49 @@
 
   </div>
 
+  <!-- Floating Dark-Navy Mobile Bottom Dock (<= 768px) -->
+  <nav class="mobile-bottom-dock" aria-label="Mobile quick navigation">
+    <a *ngIf="showNavSection('dashboard')"
+       routerLink="/dashboard"
+       routerLinkActive="active"
+       [routerLinkActiveOptions]="{ exact: true }"
+       class="dock-item">
+      <span class="btn-icon dock-icon" aria-hidden="true">dashboard</span>
+      <span class="dock-label">Home</span>
+      <span *ngIf="dashboardAlertCount > 0" class="dock-dot" aria-hidden="true"></span>
+    </a>
+    <a *ngIf="showNavSection('operations')"
+       routerLink="/operations"
+       routerLinkActive="active"
+       class="dock-item">
+      <span class="btn-icon dock-icon" aria-hidden="true">schedule</span>
+      <span class="dock-label">24h</span>
+    </a>
+    <a *ngIf="showNavSection('simulators')"
+       routerLink="/simulators"
+       routerLinkActive="active"
+       class="dock-item">
+      <span class="btn-icon dock-icon" aria-hidden="true">memory</span>
+      <span class="dock-label">Devices</span>
+      <span *ngIf="simulatorsAlertCount > 0" class="dock-dot" aria-hidden="true"></span>
+    </a>
+    <a *ngIf="showNavSection('tasks')"
+       routerLink="/tasks"
+       routerLinkActive="active"
+       class="dock-item">
+      <span class="btn-icon dock-icon" aria-hidden="true">task_alt</span>
+      <span class="dock-label">Tasks</span>
+    </a>
+    <button type="button"
+            class="dock-item"
+            [class.active]="mobileSidebarOpen"
+            (click)="toggleSidebar()"
+            aria-label="Open full menu">
+      <span class="btn-icon dock-icon" aria-hidden="true">menu</span>
+      <span class="dock-label">Menu</span>
+    </button>
+  </nav>
+
   <app-toast></app-toast>
   <app-confirm></app-confirm>
   <app-command-palette [open]="commandPaletteOpen" (closed)="closeCommandPalette()"></app-command-palette>

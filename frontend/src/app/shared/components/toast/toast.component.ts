@@ -339,11 +339,17 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       100% { transform: scale(1); opacity: 1; }
     }
 
+    @media (max-width: 768px) {
+      .toast-stack {
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+      }
+    }
+
     @media (max-width: 640px) {
       .toast-stack {
         left: 12px;
         right: 12px;
-        bottom: 14px;
+        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
         align-items: stretch;
         max-width: none;
       }

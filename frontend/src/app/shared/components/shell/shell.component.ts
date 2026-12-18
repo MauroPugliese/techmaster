@@ -360,7 +360,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   toggleSidebar(): void {
     this.hoveredNavTooltip = null;
-    if (typeof window !== 'undefined' && window.innerWidth <= 960) {
+    if (typeof window !== 'undefined' && window.innerWidth <= 1024) {
       this.mobileSidebarOpen = !this.mobileSidebarOpen;
       this.cdr.markForCheck();
       return;
@@ -397,7 +397,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   showCollapsedTooltip(event: Event, label: string): void {
-    if (!this.sidebarCollapsed || (typeof window !== 'undefined' && window.innerWidth <= 960)) {
+    if (!this.sidebarCollapsed || (typeof window !== 'undefined' && window.innerWidth <= 1024)) {
       return;
     }
     const rect = (event.currentTarget as HTMLElement | null)?.getBoundingClientRect();

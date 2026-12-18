@@ -691,7 +691,7 @@ main.page-content:focus {
   }
 }
 
-@media (max-width: 960px) {
+@media (max-width: 1024px) {
   .sidebar-backdrop {
     display: block;
   }
@@ -904,7 +904,11 @@ main.page-content:focus {
   }
 }
 
-@media (max-width: 960px) {
+.mobile-bottom-dock {
+  display: none;
+}
+
+@media (max-width: 1024px) {
   .sidebar-hover-tooltip {
     display: none;
   }
@@ -913,6 +917,110 @@ main.page-content:focus {
 @media (max-width: 768px) {
   .shortcuts-btn {
     display: none;
+  }
+
+  .back-to-top-pill {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    right: 14px;
+  }
+
+  .mobile-bottom-dock {
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    z-index: 95;
+    display: flex;
+    align-items: center;
+    justify-content: space-around;
+    gap: 4px;
+    height: 62px;
+    padding: 6px 8px;
+    border-radius: 20px;
+    background: rgba(11, 23, 42, 0.94);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.10);
+    box-shadow: 0 12px 32px rgba(2, 6, 23, 0.34);
+  }
+
+  .dock-item {
+    flex: 1 1 0;
+    min-width: 0;
+    height: 48px;
+    border: none;
+    background: transparent;
+    border-radius: 14px;
+    color: rgba(226, 232, 240, 0.72);
+    display: inline-flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    text-decoration: none;
+    cursor: pointer;
+    position: relative;
+    transition: background 0.18s ease, color 0.18s ease, transform 0.15s ease;
+
+    &:active {
+      transform: scale(0.96);
+    }
+
+    &.active {
+      background: rgba(59, 130, 246, 0.22);
+      color: #ffffff;
+
+      .dock-icon {
+        color: #60a5fa;
+      }
+    }
+  }
+
+  .dock-icon {
+    font-family: 'Material Icons Round';
+    font-style: normal;
+    font-weight: 400;
+    font-size: 20px;
+    line-height: 1;
+  }
+
+  .dock-label {
+    font-size: 0.64rem;
+    font-weight: 600;
+    letter-spacing: 0.01em;
+    line-height: 1.1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    max-width: 100%;
+  }
+
+  .dock-dot {
+    position: absolute;
+    top: 7px;
+    right: calc(50% - 14px);
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: #ef4444;
+    box-shadow: 0 0 0 2px #0b172a;
+  }
+}
+
+@media (max-width: 640px) {
+  .density-btn {
+    display: none;
+  }
+
+  .notif-popover {
+    position: fixed;
+    top: calc(var(--header-height) + 16px + env(safe-area-inset-top, 0px));
+    left: 10px;
+    right: 10px;
+    width: auto;
+    max-width: none;
+    max-height: 70dvh;
+    overflow-y: auto;
   }
 }
 
