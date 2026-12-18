@@ -604,9 +604,26 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       cursor: not-allowed;
     }
 
+    @media (max-width: 1024px) and (pointer: coarse) {
+      .dropdown-item {
+        min-height: 42px;
+        padding: 9px 12px;
+      }
+
+      .dropdown-search-clear {
+        width: 32px;
+        height: 32px;
+      }
+    }
+
     @media (max-width: 768px) {
       .dropdown-overlay-panel {
-        max-height: min(360px, calc(100dvh - 32px));
+        max-height: min(360px, calc(100dvh - 96px));
+      }
+
+      .dropdown-search-input,
+      .dropdown-create-input {
+        font-size: 16px;
       }
 
       .dropdown-item {
@@ -774,7 +791,7 @@ export class DropdownComponent implements ControlValueAccessor, AfterContentInit
       .withPositions(DROPDOWN_POSITIONS)
       .withFlexibleDimensions(false)
       .withPush(true)
-      .withViewportMargin(10);
+      .withViewportMargin(16);
 
     this.overlayRef = this.overlay.create({
       positionStrategy,

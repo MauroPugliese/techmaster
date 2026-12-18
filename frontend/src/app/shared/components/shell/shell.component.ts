@@ -89,6 +89,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   sidebarCollapsed = false;
   mobileSidebarOpen = false;
   mobileLauncherOpen = false;
+  isLauncherRouteActive = false;
   showDatePicker = false;
   showNotifications = false;
   commandPaletteOpen = false;
@@ -274,6 +275,7 @@ export class ShellComponent implements OnInit, OnDestroy {
       event.preventDefault();
       this.showNotifications = false;
       this.mobileSidebarOpen = false;
+      this.mobileLauncherOpen = false;
       this.showShortcutsModal = false;
       this.commandPaletteOpen = !this.commandPaletteOpen;
       this.cdr.markForCheck();
@@ -291,6 +293,7 @@ export class ShellComponent implements OnInit, OnDestroy {
         event.preventDefault();
         this.showNotifications = false;
         this.mobileSidebarOpen = false;
+        this.mobileLauncherOpen = false;
         this.showShortcutsModal = true;
         this.cdr.markForCheck();
         return;
@@ -324,6 +327,21 @@ export class ShellComponent implements OnInit, OnDestroy {
     }
   }
 
+  @HostListener('window:resize')
+  onWindowResize(): void {
+    if (typeof window === 'undefined') return;
+    let changed = false;
+    if (window.innerWidth > 768 && this.mobileLauncherOpen) {
+      this.mobileLauncherOpen = false;
+      changed = true;
+    }
+    if (window.innerWidth > 1024 && this.mobileSidebarOpen) {
+      this.mobileSidebarOpen = false;
+      changed = true;
+    }
+    if (changed) this.cdr.markForCheck();
+  }
+
   @HostListener('document:click', ['$event'])
   onDocumentClick(event: MouseEvent): void {
     if (!this.showNotifications) return;
@@ -354,6 +372,10 @@ export class ShellComponent implements OnInit, OnDestroy {
     return this.notifications;
   }
 
+  get hasLauncherBadgeAlert(): boolean {
+    return this.pendingPlannedMaintCount > 0 || this.lowStockCount > 0 || this.pendingMaintCount > 0;
+  }
+
   openCommandPalette(): void {
     this.showNotifications = false;
     this.mobileSidebarOpen = false;
@@ -367,6 +389,7 @@ export class ShellComponent implements OnInit, OnDestroy {
 
   toggleSidebar(): void {
     this.hoveredNavTooltip = null;
+    this.mobileLauncherOpen = false;
     if (typeof window !== 'undefined' && window.innerWidth <= 1024) {
       this.mobileSidebarOpen = !this.mobileSidebarOpen;
       this.cdr.markForCheck();
@@ -424,6 +447,7 @@ export class ShellComponent implements OnInit, OnDestroy {
   openShortcutsModal(): void {
     this.showNotifications = false;
     this.mobileSidebarOpen = false;
+    this.mobileLauncherOpen = false;
     this.showShortcutsModal = true;
     this.cdr.markForCheck();
   }
@@ -634,6 +658,8 @@ export class ShellComponent implements OnInit, OnDestroy {
     const parts = cleanPath.split('/').filter(Boolean);
     const twoSeg = parts.length >= 2 ? `/${parts[0]}/${parts[1]}` : '';
     const oneSeg = parts.length >= 1 ? `/${parts[0]}` : '/dashboard';
+    const DOCK_ROOTS = ['/dashboard', '/operations', '/test-devices', '/tasks'];
+    this.isLauncherRouteActive = !DOCK_ROOTS.includes(oneSeg);
     const page = PAGE_MAP[twoSeg] || PAGE_MAP[oneSeg];
     if (page) {
       this.pageGroup = page.group;

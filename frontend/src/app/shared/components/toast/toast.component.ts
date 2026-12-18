@@ -341,17 +341,18 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
 
     @media (max-width: 768px) {
       .toast-stack {
-        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        right: max(18px, env(safe-area-inset-right, 0px));
+        bottom: calc(88px + env(safe-area-inset-bottom, 0px));
       }
 
       .toast-close {
-        width: 36px;
-        height: 36px;
+        width: 40px;
+        height: 40px;
         font-size: 18px;
       }
 
       .toast-clear-all {
-        min-height: 36px;
+        min-height: 40px;
         padding: 6px 14px;
         font-size: 0.76rem;
       }
@@ -359,9 +360,10 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
 
     @media (max-width: 640px) {
       .toast-stack {
-        left: 12px;
-        right: 12px;
-        bottom: calc(84px + env(safe-area-inset-bottom, 0px));
+        top: calc(var(--header-height) + 16px + env(safe-area-inset-top, 0px));
+        bottom: auto;
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
         align-items: stretch;
         max-width: none;
       }

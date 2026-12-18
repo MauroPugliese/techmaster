@@ -9,6 +9,7 @@ import {
   SimpleChanges,
   ViewChild,
   ElementRef,
+  HostListener,
   ChangeDetectionStrategy,
   ChangeDetectorRef
 } from '@angular/core';
@@ -183,6 +184,14 @@ export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {
   clearQuery(): void {
     this.onQueryChange('');
     this.searchInput?.nativeElement?.focus();
+  }
+
+  @HostListener('document:keydown.escape', ['$event'])
+  onDocumentEscape(event: KeyboardEvent): void {
+    if (!this.open) return;
+    event.preventDefault();
+    event.stopPropagation();
+    this.close();
   }
 
   close(): void {

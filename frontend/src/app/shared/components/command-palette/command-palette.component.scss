@@ -305,30 +305,13 @@
   display: none;
 }
 
-@media (max-width: 1024px) {
-  .cp-dialog {
-    max-height: calc(100dvh - 110px);
-  }
-}
-
-@media (max-width: 640px) {
-  .cp-overlay {
-    padding: env(safe-area-inset-top, 0px) 0 0;
-    align-items: flex-start;
-  }
-
-  .cp-dialog {
-    max-width: 100%;
-    max-height: 92dvh;
-    border-radius: 0 0 22px 22px;
-  }
-
+@media (max-width: 1024px), (hover: none) {
   .cp-close-btn {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 36px;
-    height: 36px;
+    width: 40px;
+    height: 40px;
     border: none;
     border-radius: 50%;
     background: var(--surface-alt);
@@ -341,10 +324,35 @@
       font-size: 20px;
     }
   }
+}
+
+@media (max-width: 1024px) {
+  .cp-dialog {
+    max-height: calc(100dvh - 110px);
+  }
+}
+
+@media (max-width: 768px), (pointer: coarse) {
+  .cp-input {
+    font-size: 16px;
+  }
+}
+
+@media (max-width: 640px) {
+  .cp-overlay {
+    padding: env(safe-area-inset-top, 0px) 0 0;
+    align-items: flex-start;
+  }
+
+  .cp-dialog {
+    max-width: 100%;
+    max-height: calc(92dvh - env(safe-area-inset-top, 0px));
+    border-radius: 0 0 22px 22px;
+  }
 
   .cp-clear-btn {
-    width: 34px;
-    height: 34px;
+    width: 36px;
+    height: 36px;
   }
 
   .cp-item {
@@ -361,10 +369,6 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
-  }
-
-  .cp-footer {
-    padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px));
   }
 
   .cp-hints {

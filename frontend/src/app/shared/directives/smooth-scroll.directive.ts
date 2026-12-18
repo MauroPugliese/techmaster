@@ -72,7 +72,7 @@ export class SmoothScrollDirective implements OnInit, OnDestroy {
     if (event.deltaMode === 0 && Math.abs(event.deltaY) > 0 && Math.abs(event.deltaY) < 42) {
       return;
     }
-    if (typeof document !== 'undefined' && document.querySelector('.modal-overlay, .drawer-backdrop, .cp-overlay')) {
+    if (typeof document !== 'undefined' && document.querySelector('.modal-overlay, .drawer-backdrop, .cp-overlay, .mobile-launcher-backdrop, .sidebar-backdrop')) {
       return;
     }
 

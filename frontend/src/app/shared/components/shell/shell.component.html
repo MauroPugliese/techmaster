@@ -90,7 +90,7 @@
         </span>
       </a>
 
-      <a class="nav-item" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{exact: true}" *ngIf="showNavSection('maintenance')" [attr.aria-label]="sidebarCollapsed ? 'Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Maintenance')" (blur)="hideCollapsedTooltip()">
+      <a class="nav-item" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" *ngIf="showNavSection('maintenance')" [attr.aria-label]="sidebarCollapsed ? 'Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Maintenance')" (blur)="hideCollapsedTooltip()">
         <span class="nav-icon" aria-hidden="true">build_circle</span>
         <span class="nav-label">Maintenance</span>
         <span
@@ -313,7 +313,7 @@
       </div>
 
       <!-- Logout -->
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="logout()" title="Sign out" aria-label="Sign out">
+      <button type="button" class="btn btn-ghost btn-icon-only header-logout-btn" (click)="logout()" title="Sign out" aria-label="Sign out">
         <span class="btn-icon" aria-hidden="true">logout</span>
       </button>
 
@@ -341,7 +341,7 @@
     <a *ngIf="showNavSection('dashboard')"
        routerLink="/dashboard"
        routerLinkActive="active"
-       [routerLinkActiveOptions]="{ exact: true }"
+       [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
        class="dock-item">
       <span class="btn-icon dock-icon" aria-hidden="true">dashboard</span>
       <span class="dock-label">Home</span>
@@ -373,51 +373,59 @@
     </a>
     <button type="button"
             class="dock-item"
-            [class.active]="mobileLauncherOpen"
+            [class.active]="mobileLauncherOpen || isLauncherRouteActive"
+            [attr.aria-expanded]="mobileLauncherOpen"
+            aria-haspopup="dialog"
             (click)="toggleMobileLauncher()"
             aria-label="Open app launcher">
       <span class="btn-icon dock-icon" aria-hidden="true">apps</span>
       <span class="dock-label">Apps</span>
+      <span *ngIf="hasLauncherBadgeAlert" class="dock-dot" aria-hidden="true"></span>
     </button>
   </nav>
 
   <!-- Native Mobile App Launcher Sheet (<= 768px) -->
   <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" (click)="closeMobileLauncher()">
     <div class="mobile-launcher-sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
-      <div class="launcher-handle" aria-hidden="true"></div>
-
-      <a routerLink="/profile" class="launcher-profile-card" (click)="closeMobileLauncher()">
-        <div class="launcher-avatar">
-          <img *ngIf="currentUser?.avatar_url" [src]="currentUser.avatar_url" [alt]="fullName">
-          <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
-        </div>
-        <div class="launcher-user-info">
-          <strong>{{ fullName || currentUser?.username }}</strong>
-          <span>{{ (currentUser?.role?.name || 'User') | titlecase }}</span>
-        </div>
-        <span class="launcher-chevron" aria-hidden="true">chevron_right</span>
-      </a>
-
-      <div class="launcher-quick-pills">
-        <button type="button" class="launcher-qpill" (click)="openCommandPalette()">
-          <span class="qpill-ico">search</span>
-          <span>Search</span>
-        </button>
-        <button type="button" class="launcher-qpill" *ngIf="showGlobalDateFilter" (click)="openDatePicker()">
-          <span class="qpill-ico">date_range</span>
-          <span>{{ dateLabel }}</span>
-        </button>
-        <button type="button" class="launcher-qpill" [class.active]="compactMode" (click)="toggleDensity()">
-          <span class="qpill-ico">density_small</span>
-          <span>{{ compactMode ? 'Compact' : 'Comfort' }}</span>
-        </button>
-        <button type="button" class="launcher-qpill" (click)="toggleNotifications($event)">
-          <span class="qpill-ico">notifications</span>
-          <span>Alerts<ng-container *ngIf="unreadNotifications > 0"> ({{ unreadNotifications }})</ng-container></span>
+      <div class="launcher-sheet-head">
+        <div class="launcher-handle" aria-hidden="true"></div>
+        <button type="button" class="launcher-close-btn" (click)="closeMobileLauncher()" aria-label="Close app launcher">
+          <span aria-hidden="true">close</span>
         </button>
       </div>
 
       <div class="launcher-scroll">
+        <a routerLink="/profile" routerLinkActive="active" class="launcher-profile-card" (click)="closeMobileLauncher()">
+          <div class="launcher-avatar">
+            <img *ngIf="currentUser?.avatar_url" [src]="currentUser.avatar_url" [alt]="fullName">
+            <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
+          </div>
+          <div class="launcher-user-info">
+            <strong>{{ fullName || currentUser?.username }}</strong>
+            <span>{{ (currentUser?.role?.name || 'User') | titlecase }}</span>
+          </div>
+          <span class="launcher-chevron" aria-hidden="true">chevron_right</span>
+        </a>
+
+        <div class="launcher-quick-pills">
+          <button type="button" class="launcher-qpill" (click)="openCommandPalette()">
+            <span class="qpill-ico">search</span>
+            <span>Search</span>
+          </button>
+          <button type="button" class="launcher-qpill" *ngIf="showGlobalDateFilter" (click)="openDatePicker()">
+            <span class="qpill-ico">date_range</span>
+            <span>{{ dateLabel }}</span>
+          </button>
+          <button type="button" class="launcher-qpill" [class.active]="compactMode" (click)="toggleDensity()">
+            <span class="qpill-ico">density_small</span>
+            <span>{{ compactMode ? 'Compact' : 'Comfort' }}</span>
+          </button>
+          <button type="button" class="launcher-qpill" (click)="toggleNotifications($event)">
+            <span class="qpill-ico">notifications</span>
+            <span>Alerts<ng-container *ngIf="unreadNotifications > 0"> ({{ unreadNotifications }})</ng-container></span>
+          </button>
+        </div>
+
         <div class="launcher-section" *ngIf="showAnyNavSection(['dashboard','simulators','operations','shifts'])">
           <div class="launcher-sec-label">Operations &amp; Lab</div>
           <div class="launcher-grid">
@@ -452,7 +460,7 @@
               <span class="tile-lbl">Test Devices</span>
               <span *ngIf="simulatorsAlertCount > 0" class="tile-badge is-danger">{{ simulatorsAlertCount }}</span>
             </a>
-            <a *ngIf="showNavSection('maintenance')" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ exact: true }" class="launcher-tile" (click)="closeMobileLauncher()">
+            <a *ngIf="showNavSection('maintenance')" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" class="launcher-tile" (click)="closeMobileLauncher()">
               <span class="tile-ico is-amber">build_circle</span>
               <span class="tile-lbl">Maintenance</span>
               <span *ngIf="pendingMaintCount > 0" class="tile-badge">{{ pendingMaintCount }}</span>
@@ -493,12 +501,12 @@
             </a>
           </div>
         </div>
-      </div>
 
-      <button type="button" class="launcher-logout-btn" (click)="closeMobileLauncher(); logout()">
-        <span class="qpill-ico">logout</span>
-        <span>Sign Out</span>
-      </button>
+        <button type="button" class="launcher-logout-btn" (click)="closeMobileLauncher(); logout()">
+          <span class="qpill-ico">logout</span>
+          <span>Sign Out</span>
+        </button>
+      </div>
     </div>
   </div>
 

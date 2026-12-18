@@ -70,6 +70,7 @@ function formatShortHumanDate(d: Date): string {
         </svg>
       </button>
 
+      <div class="export-sheet-backdrop" *ngIf="open" (click)="open = false"></div>
       <div
         class="export-dropdown"
         [class.align-left]="menuAlign === 'left'"
@@ -255,12 +256,15 @@ function formatShortHumanDate(d: Date): string {
     .export-spin {
       animation: exportSpin 0.9s linear infinite;
     }
+    .export-sheet-backdrop {
+      display: none;
+    }
     .export-dropdown {
       position: absolute;
       top: calc(100% + 6px);
       right: 0;
       width: 312px;
-      max-width: 92vw;
+      max-width: min(312px, calc(100vw - 24px));
       background: var(--surface);
       border: 1px solid rgba(15, 23, 42, 0.08);
       border-radius: 18px;
@@ -483,13 +487,37 @@ function formatShortHumanDate(d: Date): string {
       padding: 2px 6px;
       border-radius: 4px;
     }
-    @media (max-width: 640px) {
+    @media (max-width: 1024px) {
+      .export-dropdown {
+        max-width: calc(100vw - 24px);
+      }
+      .period-pill {
+        min-height: 36px;
+        font-size: 0.74rem;
+      }
+      .period-step-btn {
+        width: 36px;
+        height: 36px;
+        font-size: 1.05rem;
+      }
+    }
+    @media (max-width: 768px) {
+      .export-sheet-backdrop {
+        display: block;
+        position: fixed;
+        inset: 0;
+        z-index: 2190;
+        background: rgba(8, 15, 32, 0.48);
+        backdrop-filter: blur(4px);
+        -webkit-backdrop-filter: blur(4px);
+        animation: smartBackdropIn 0.18s ease both;
+      }
       .export-dropdown,
       .export-dropdown.align-left {
         position: fixed;
         top: auto;
-        left: 12px;
-        right: 12px;
+        left: max(12px, env(safe-area-inset-left, 0px));
+        right: max(12px, env(safe-area-inset-right, 0px));
         bottom: calc(12px + env(safe-area-inset-bottom, 0px));
         width: auto;
         max-width: none;
@@ -505,12 +533,12 @@ function formatShortHumanDate(d: Date): string {
         padding: 10px 12px;
       }
       .period-pill {
-        min-height: 36px;
+        min-height: 38px;
         font-size: 0.76rem;
       }
       .period-step-btn {
-        width: 36px;
-        height: 36px;
+        width: 38px;
+        height: 38px;
         font-size: 1.1rem;
       }
       .export-custom-range {
