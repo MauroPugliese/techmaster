@@ -11,7 +11,7 @@ import {
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Chart, ChartDataset, registerables } from 'chart.js';
+import { Chart, ChartDataset } from 'chart.js';
 import {
   AnalyticsStockByTypeRow,
   AnalyticsTaskCadenceRow,
@@ -19,20 +19,20 @@ import {
   formatShortDateLabel
 } from '../../analytics-helpers';
 import {
-  applySmartChartDefaults,
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
   createVerticalAreaGradient,
   createVerticalBarGradient,
   hexToRgba,
+  registerSmartCharts,
   SMART_CHART_PALETTE,
+  SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
   smartLinePointStyle
 } from '../../../../shared/utils/chart-theme';
 
-Chart.register(...registerables);
-applySmartChartDefaults(Chart);
+registerSmartCharts();
 
 export interface ShiftPillItem {
   key: string;
@@ -65,6 +65,7 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
   } | null = null;
   @Input() loading = false;
 
+  readonly domainColors = SMART_DOMAIN_COLORS;
   visibleStock = {
     in: true,
     out: true
@@ -108,14 +109,26 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
     const activeCount = Object.values(this.visibleStock).filter(Boolean).length;
     if (this.visibleStock[key] && activeCount === 1) return;
     this.visibleStock = { ...this.visibleStock, [key]: !this.visibleStock[key] };
-    this.renderStock();
+    if (this.stockChart && this.stockChart.data.datasets.length === 2) {
+      this.stockChart.setDatasetVisibility(0, this.visibleStock.in);
+      this.stockChart.setDatasetVisibility(1, this.visibleStock.out);
+      this.stockChart.update();
+    } else {
+      this.renderStock();
+    }
   }
 
   toggleTaskSeries(key: 'completed' | 'pending'): void {
     const activeCount = Object.values(this.visibleTasks).filter(Boolean).length;
     if (this.visibleTasks[key] && activeCount === 1) return;
     this.visibleTasks = { ...this.visibleTasks, [key]: !this.visibleTasks[key] };
-    this.renderTasks();
+    if (this.taskChart && this.taskChart.data.datasets.length === 2) {
+      this.taskChart.setDatasetVisibility(0, this.visibleTasks.completed);
+      this.taskChart.setDatasetVisibility(1, this.visibleTasks.pending);
+      this.taskChart.update();
+    } else {
+      this.renderTasks();
+    }
   }
 
   toggleShiftSeries(key: string): void {
@@ -299,70 +312,60 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
     const sf = this.stockFlow;
     const dates = sf?.dates || [];
     const showDots = dates.length <= 14;
-    const datasets: ChartDataset<any>[] = [];
-
-    if (this.visibleStock.in) {
-      datasets.push({
+    this.stockChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
+    this.stockChart.data.datasets = [
+      {
         label: 'Stock IN (Units)',
         data: sf?.in || [],
-        borderColor: SMART_CHART_PALETTE.emerald,
-        backgroundColor: createVerticalAreaGradient(SMART_CHART_PALETTE.emerald, 0.25, 0.0),
+        borderColor: SMART_DOMAIN_COLORS.stockIn,
+        backgroundColor: createVerticalAreaGradient(SMART_DOMAIN_COLORS.stockIn, 0.14, 0.0),
         fill: true,
-        ...smartLinePointStyle(SMART_CHART_PALETTE.emerald, showDots)
-      });
-    }
-
-    if (this.visibleStock.out) {
-      datasets.push({
+        hidden: !this.visibleStock.in,
+        ...smartLinePointStyle(SMART_DOMAIN_COLORS.stockIn, showDots)
+      },
+      {
         label: 'Stock OUT (Units)',
         data: sf?.out || [],
-        borderColor: SMART_CHART_PALETTE.rose,
-        backgroundColor: createVerticalAreaGradient(SMART_CHART_PALETTE.rose, 0.22, 0.0),
+        borderColor: SMART_DOMAIN_COLORS.stockOut,
+        backgroundColor: createVerticalAreaGradient(SMART_DOMAIN_COLORS.stockOut, 0.14, 0.0),
         fill: true,
-        ...smartLinePointStyle(SMART_CHART_PALETTE.rose, showDots)
-      });
-    }
-
-    this.stockChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
-    this.stockChart.data.datasets = datasets;
+        hidden: !this.visibleStock.out,
+        ...smartLinePointStyle(SMART_DOMAIN_COLORS.stockOut, showDots)
+      }
+    ];
     this.stockChart.update();
   }
 
   private renderTasks(): void {
     if (!this.taskChart) return;
     const rows = this.taskCadence || [];
-    const datasets: ChartDataset<any>[] = [];
-
-    if (this.visibleTasks.completed) {
-      datasets.push({
+    this.taskChart.data.labels = rows.map(r => r.label);
+    this.taskChart.data.datasets = [
+      {
         label: 'Completed',
         data: rows.map(r => r.completed),
-        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.emerald, SMART_CHART_PALETTE.emeraldLight),
+        backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.completed, SMART_CHART_PALETTE.emeraldLight),
         borderWidth: 0,
         borderRadius: 10,
         borderSkipped: false,
         maxBarThickness: 26,
         categoryPercentage: 0.62,
-        barPercentage: 0.76
-      });
-    }
-
-    if (this.visibleTasks.pending) {
-      datasets.push({
+        barPercentage: 0.76,
+        hidden: !this.visibleTasks.completed
+      },
+      {
         label: 'Open / Pending',
         data: rows.map(r => r.pending),
-        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.amber, SMART_CHART_PALETTE.amberLight),
+        backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.pending, SMART_CHART_PALETTE.amberLight),
         borderWidth: 0,
         borderRadius: 10,
         borderSkipped: false,
         maxBarThickness: 26,
         categoryPercentage: 0.62,
-        barPercentage: 0.76
-      });
-    }
-
-    this.taskChart.data.labels = rows.map(r => r.label);
-    this.taskChart.data.datasets = datasets;
+        barPercentage: 0.76,
+        hidden: !this.visibleTasks.pending
+      }
+    ];
     this.taskChart.update();
   }
 

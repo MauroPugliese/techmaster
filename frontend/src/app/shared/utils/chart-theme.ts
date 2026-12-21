@@ -1,7 +1,25 @@
 // =============================================================================
-// shared/utils/chart-theme.ts — Quiet Instrument Chart.js Theme Tokens (unslop)
+// shared/utils/chart-theme.ts — Quiet Instrument Chart.js 2027 Theme & Plugins
 // =============================================================================
-import { Chart, Plugin, ScriptableContext, TooltipCallbacks } from 'chart.js';
+import {
+  ArcElement,
+  BarController,
+  BarElement,
+  CategoryScale,
+  Chart,
+  DoughnutController,
+  Filler,
+  Legend,
+  LinearScale,
+  LineController,
+  LineElement,
+  Plugin,
+  PointElement,
+  ScriptableContext,
+  Tooltip,
+  TooltipCallbacks
+} from 'chart.js';
+import { reducedMotionEnabled } from '../animations/smart-animations';
 
 export const SMART_CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
 export const SMART_CHART_MONO_FAMILY = "'JetBrains Mono', ui-monospace, monospace";
@@ -26,6 +44,27 @@ export const SMART_CHART_PALETTE = {
   slateSoft: '#D1D5DB'
 } as const;
 
+/**
+ * Single cross-page domain color source so Dashboard, Executive Overview,
+ * Operations, Maintenance, and Workforce charts speak the same visual language.
+ */
+export const SMART_DOMAIN_COLORS = {
+  testing: SMART_CHART_PALETTE.blue,
+  sessions: SMART_CHART_PALETTE.blue,
+  scheduled: SMART_CHART_PALETTE.skySoft,
+  maintenance: SMART_CHART_PALETTE.amber,
+  tasks: SMART_CHART_PALETTE.violet,
+  ready: SMART_CHART_PALETTE.emerald,
+  stockIn: SMART_CHART_PALETTE.emerald,
+  completed: SMART_CHART_PALETTE.emerald,
+  inUse: SMART_CHART_PALETTE.sky,
+  na: SMART_CHART_PALETTE.rose,
+  stockOut: SMART_CHART_PALETTE.rose,
+  critical: SMART_CHART_PALETTE.rose,
+  pending: SMART_CHART_PALETTE.amber,
+  neutral: SMART_CHART_PALETTE.slate
+} as const;
+
 const BASE_TOOLTIP_CONFIG = {
   backgroundColor: '#111827',
   borderColor: 'rgba(255, 255, 255, 0.1)',
@@ -45,9 +84,35 @@ const BASE_TOOLTIP_CONFIG = {
   bodyFont: { family: SMART_CHART_MONO_FAMILY, weight: 500, size: 12 }
 };
 
+let chartsRegistered = false;
+
 /**
- * Applies quiet neutral typography, crisp tooltip defaults, and smooth easing
- * to a registered Chart class so charts across every module stay uniform.
+ * Idempotently registers only the Chart.js controllers, scales, elements, and
+ * plugins actually used by SMaRT for clean tree-shaking.
+ */
+export function registerSmartCharts(): void {
+  if (chartsRegistered) return;
+  Chart.register(
+    LineController,
+    BarController,
+    DoughnutController,
+    CategoryScale,
+    LinearScale,
+    PointElement,
+    LineElement,
+    BarElement,
+    ArcElement,
+    Filler,
+    Tooltip,
+    Legend
+  );
+  applySmartChartDefaults(Chart);
+  chartsRegistered = true;
+}
+
+/**
+ * Applies quiet neutral typography, crisp tooltip defaults, and reduced-motion-
+ * aware easing to a registered Chart class so charts across every module match.
  */
 export function applySmartChartDefaults(chartClass: typeof Chart): void {
   chartClass.defaults.font.family = SMART_CHART_MONO_FAMILY;
@@ -56,7 +121,7 @@ export function applySmartChartDefaults(chartClass: typeof Chart): void {
 
   const animDefaults = chartClass.defaults.animation;
   if (animDefaults && typeof animDefaults === 'object') {
-    animDefaults.duration = 320;
+    animDefaults.duration = reducedMotionEnabled() ? 0 : 340;
     animDefaults.easing = 'easeOutQuart';
   }
 
@@ -64,6 +129,10 @@ export function applySmartChartDefaults(chartClass: typeof Chart): void {
   if (tooltipDefaults) {
     Object.assign(tooltipDefaults, BASE_TOOLTIP_CONFIG);
   }
+}
+
+export function chartAnimationDuration(defaultMs = 340): number {
+  return reducedMotionEnabled() ? 0 : defaultMs;
 }
 
 export function hexToRgba(hex: string, alpha: number): string {
@@ -87,10 +156,10 @@ export function hexToRgba(hex: string, alpha: number): string {
 
 export function createVerticalAreaGradient(
   hex: string,
-  topAlpha = 0.12,
+  topAlpha = 0.14,
   bottomAlpha = 0.0
 ): (context: ScriptableContext<'line'>) => string | CanvasGradient {
-  const safeTop = Math.min(topAlpha, 0.12);
+  const safeTop = Math.min(topAlpha, 0.16);
   return (context: ScriptableContext<'line'>) => {
     const { ctx, chartArea } = context.chart;
     if (!chartArea) return hexToRgba(hex, safeTop * 0.5);
@@ -261,6 +330,112 @@ export const smartCrosshairPlugin: Plugin = {
   }
 };
 
+export interface SmartReferenceLineOptions {
+  value: number;
+  label?: string;
+  color?: string;
+  axis?: 'y' | 'y1';
+}
+
+/**
+ * Draws a horizontal dashed reference line (e.g., period average or target threshold)
+ * with a crisp monospace pill tag pinned to the right edge of chartArea.
+ */
+export const smartReferenceLinePlugin: Plugin = {
+  id: 'smartReferenceLine',
+  afterDatasetsDraw(chart) {
+    const cfg = (chart.options as any)?.plugins?.smartReferenceLine as SmartReferenceLineOptions | undefined;
+    if (!cfg || typeof cfg.value !== 'number' || !Number.isFinite(cfg.value) || cfg.value <= 0) return;
+
+    const { ctx, chartArea, scales } = chart;
+    const scale = scales?.[cfg.axis || 'y'];
+    if (!chartArea || !scale) return;
+
+    const y = scale.getPixelForValue(cfg.value);
+    if (!Number.isFinite(y) || y < chartArea.top || y > chartArea.bottom) return;
+
+    const color = cfg.color || SMART_CHART_PALETTE.slate;
+    ctx.save();
+    ctx.beginPath();
+    ctx.setLineDash([4, 4]);
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = hexToRgba(color, 0.55);
+    ctx.moveTo(chartArea.left, y);
+    ctx.lineTo(chartArea.right, y);
+    ctx.stroke();
+
+    if (cfg.label) {
+      ctx.setLineDash([]);
+      ctx.font = `600 10px ${SMART_CHART_MONO_FAMILY}`;
+      const textW = ctx.measureText(cfg.label).width;
+      const pillW = textW + 10;
+      const pillH = 16;
+      const px = Math.max(chartArea.left + 2, chartArea.right - pillW);
+      const py = Math.max(chartArea.top + 2, y - pillH - 3);
+
+      ctx.fillStyle = 'rgba(255, 255, 255, 0.92)';
+      ctx.strokeStyle = hexToRgba(color, 0.35);
+      ctx.lineWidth = 1;
+      ctx.beginPath();
+      if (typeof ctx.roundRect === 'function') {
+        ctx.roundRect(px, py, pillW, pillH, 4);
+      } else {
+        ctx.rect(px, py, pillW, pillH);
+      }
+      ctx.fill();
+      ctx.stroke();
+
+      ctx.fillStyle = '#334155';
+      ctx.textBaseline = 'middle';
+      ctx.textAlign = 'left';
+      ctx.fillText(cfg.label, px + 5, py + pillH / 2 + 0.5);
+    }
+    ctx.restore();
+  }
+};
+
+export interface SmartBarEndLabelOptions {
+  formatter?: (val: number, index: number) => string;
+  color?: string;
+}
+
+/**
+ * Draws compact monospace end-of-bar value labels for horizontal bar charts.
+ */
+export const smartBarEndLabelPlugin: Plugin = {
+  id: 'smartBarEndLabel',
+  afterDatasetsDraw(chart) {
+    const options = chart.options as any;
+    if (options?.indexAxis !== 'y') return;
+    const cfg = options?.plugins?.smartBarEndLabel as SmartBarEndLabelOptions | undefined;
+    if (!cfg) return;
+
+    const { ctx, chartArea } = chart;
+    const meta = chart.getDatasetMeta(0);
+    const dataset = chart.data?.datasets?.[0];
+    if (!chartArea || !meta?.data?.length || !dataset) return;
+
+    ctx.save();
+    ctx.font = `600 11px ${SMART_CHART_MONO_FAMILY}`;
+    ctx.textBaseline = 'middle';
+
+    meta.data.forEach((bar: any, idx: number) => {
+      const raw = Number((dataset.data as any[])[idx]) || 0;
+      if (raw <= 0) return;
+      const text = cfg.formatter ? cfg.formatter(raw, idx) : String(raw);
+      const tw = ctx.measureText(text).width;
+      const inside = bar.x + tw + 12 > chartArea.right;
+
+      ctx.textAlign = inside ? 'right' : 'left';
+      ctx.fillStyle = inside ? '#FFFFFF' : (cfg.color || '#334155');
+      const x = inside ? bar.x - 8 : bar.x + 8;
+      ctx.fillText(text, x, bar.y);
+    });
+
+    ctx.restore();
+  }
+};
+
 /**
  * Draws full-width rounded pill background tracks behind horizontal bars.
  */
@@ -295,7 +470,7 @@ export const smartBarTrackPlugin: Plugin = {
 };
 
 /**
- * Highlights a doughnut slice and triggers its tooltip when hovering a legend row.
+ * Highlights a doughnut slice and triggers its tooltip when hovering/focusing a legend row.
  */
 export function highlightDoughnutSlice(chart: Chart | null, index: number | null): void {
   if (!chart || !chart.canvas) return;
@@ -317,5 +492,44 @@ export function highlightDoughnutSlice(chart: Chart | null, index: number | null
   if (chart.chartArea) {
     chart.tooltip?.setActiveElements([{ datasetIndex: 0, index }], pos);
   }
+  chart.update('none');
+}
+
+/**
+ * Returns a Chart.js `onHover` handler enabling slice -> HTML legend highlight parity.
+ */
+export function bindDoughnutBidirectionalHover(
+  hasData: () => boolean,
+  onIndexChange: (index: number | null) => void
+): (_event: any, elements: any[]) => void {
+  return (_event: any, elements: any[]) => {
+    if (!hasData() || !elements?.length) {
+      onIndexChange(null);
+      return;
+    }
+    const idx = elements[0]?.index;
+    onIndexChange(typeof idx === 'number' ? idx : null);
+  };
+}
+
+/**
+ * Smoothly spotlights a single dataset on hover/focus without rebuilding arrays.
+ */
+export function spotlightChartDataset(
+  chart: Chart | null,
+  activeDatasetIndex: number | null,
+  baseColors: string[]
+): void {
+  if (!chart || !chart.data?.datasets?.length) return;
+  chart.data.datasets.forEach((ds: any, idx: number) => {
+    const base = baseColors[idx] || SMART_CHART_PALETTE.blue;
+    const dimmed = activeDatasetIndex !== null && idx !== activeDatasetIndex;
+    if (ds.type === 'line' || (chart.config as any).type === 'line') {
+      ds.borderColor = dimmed ? hexToRgba(base, 0.25) : base;
+      ds.borderWidth = activeDatasetIndex === idx ? 3 : 2;
+    } else {
+      ds.backgroundColor = dimmed ? hexToRgba(base, 0.25) : base;
+    }
+  });
   chart.update('none');
 }

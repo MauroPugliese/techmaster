@@ -16,16 +16,17 @@
       </div>
 
       <div class="an-share-bar" *ngIf="stockInTotal + stockOutTotal > 0" aria-hidden="true">
-        <div class="an-share-seg" *ngIf="visibleStock.in && stockInTotal > 0" [style.width.%]="stockInSharePct" style="background:#10B981"></div>
-        <div class="an-share-seg" *ngIf="visibleStock.out && stockOutTotal > 0" [style.width.%]="stockOutSharePct" style="background:#EF4444"></div>
+        <div class="an-share-seg" *ngIf="visibleStock.in && stockInTotal > 0" [style.width.%]="stockInSharePct" [style.background]="domainColors.stockIn"></div>
+        <div class="an-share-seg" *ngIf="visibleStock.out && stockOutTotal > 0" [style.width.%]="stockOutSharePct" [style.background]="domainColors.stockOut"></div>
       </div>
 
       <div class="an-series-pills">
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleStock.in"
+                [attr.aria-pressed]="visibleStock.in"
                 (click)="toggleStockSeries('in')">
-          <span class="an-series-dot" style="background:#10B981"></span>
+          <span class="an-series-dot" [style.background]="domainColors.stockIn"></span>
           <span>Stock IN</span>
           <strong class="an-num">{{stockInTotal | number}}</strong>
         </button>
@@ -33,8 +34,9 @@
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleStock.out"
+                [attr.aria-pressed]="visibleStock.out"
                 (click)="toggleStockSeries('out')">
-          <span class="an-series-dot" style="background:#EF4444"></span>
+          <span class="an-series-dot" [style.background]="domainColors.stockOut"></span>
           <span>Stock OUT</span>
           <strong class="an-num">{{stockOutTotal | number}}</strong>
         </button>
@@ -49,7 +51,8 @@
       </div>
 
       <div class="an-canvas-wrap">
-        <canvas #stockCanvas></canvas>
+        <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+        <canvas #stockCanvas role="img" [attr.aria-label]="'Inventory movement velocity chart, net flow ' + stockNetFlow"></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasStockData">
           <span class="mat-i">swap_horiz</span>
           <span>No stock movements recorded in this window</span>
@@ -71,8 +74,9 @@
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleTasks.completed"
+                [attr.aria-pressed]="visibleTasks.completed"
                 (click)="toggleTaskSeries('completed')">
-          <span class="an-series-dot" style="background:#10B981"></span>
+          <span class="an-series-dot" [style.background]="domainColors.completed"></span>
           <span>Completed</span>
           <strong class="an-num">{{totalTasksCompleted}}</strong>
         </button>
@@ -80,8 +84,9 @@
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleTasks.pending"
+                [attr.aria-pressed]="visibleTasks.pending"
                 (click)="toggleTaskSeries('pending')">
-          <span class="an-series-dot" style="background:#F59E0B"></span>
+          <span class="an-series-dot" [style.background]="domainColors.pending"></span>
           <span>Open / Pending</span>
           <strong class="an-num">{{totalTasksPending}}</strong>
         </button>
@@ -96,7 +101,8 @@
       </div>
 
       <div class="an-canvas-wrap">
-        <canvas #taskCanvas></canvas>
+        <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+        <canvas #taskCanvas role="img" [attr.aria-label]="'Task cadence performance chart, ' + overallTaskCompletionPct + '% complete'"></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasTaskData">
           <span class="mat-i">fact_check</span>
           <span>No task activity recorded in this window</span>
@@ -128,7 +134,8 @@
     </div>
 
     <div class="an-canvas-wrap tall">
-      <canvas #shiftCanvas></canvas>
+      <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+      <canvas #shiftCanvas role="img" [attr.aria-label]="'Shift coverage and attendance stacked bar chart'"></canvas>
       <div class="an-empty-overlay" *ngIf="!loading && !hasShiftData">
         <span class="mat-i">event_busy</span>
         <span>No shift schedules recorded for this window</span>

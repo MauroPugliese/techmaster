@@ -37,11 +37,11 @@
         <div class="dash-share-seg"
              *ngIf="visibleSeries.maintenance && (trends?.totals?.maintenance ?? 0) > 0"
              [style.width.%]="maintSharePct"
-             style="background:#2563EB"></div>
+             [style.background]="domainColors.maintenance"></div>
         <div class="dash-share-seg"
              *ngIf="visibleSeries.tasks && (trends?.totals?.tasks ?? 0) > 0"
              [style.width.%]="tasksSharePct"
-             style="background:#64748B"></div>
+             [style.background]="domainColors.tasks"></div>
       </div>
     </div>
 
@@ -50,8 +50,9 @@
       <button type="button"
               class="dash-series-pill"
               [class.muted]="!visibleSeries.maintenance"
+              [attr.aria-pressed]="visibleSeries.maintenance"
               (click)="toggleSeries('maintenance')">
-        <span class="dash-series-dot" style="background:#2563EB"></span>
+        <span class="dash-series-dot" [style.background]="domainColors.maintenance"></span>
         <span>Maintenance</span>
         <strong class="dash-num">{{trends?.totals?.maintenance ?? 0}}</strong>
         <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{maintSharePct}}%</span>
@@ -60,8 +61,9 @@
       <button type="button"
               class="dash-series-pill"
               [class.muted]="!visibleSeries.tasks"
+              [attr.aria-pressed]="visibleSeries.tasks"
               (click)="toggleSeries('tasks')">
-        <span class="dash-series-dot" style="background:#64748B"></span>
+        <span class="dash-series-dot" [style.background]="domainColors.tasks"></span>
         <span>Tasks</span>
         <strong class="dash-num">{{trends?.totals?.tasks ?? 0}}</strong>
         <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{tasksSharePct}}%</span>
@@ -69,7 +71,7 @@
     </div>
 
     <div class="dash-canvas-wrap">
-      <canvas #velocityCanvas></canvas>
+      <canvas #velocityCanvas role="img" [attr.aria-label]="'Activity velocity line chart showing ' + (trends?.totals?.maintenance ?? 0) + ' maintenance events and ' + (trends?.totals?.tasks ?? 0) + ' tasks'"></canvas>
     </div>
   </div>
 
@@ -100,7 +102,7 @@
     <div class="dash-breakdown-body">
       <div class="dash-donut-stage-dark">
         <div class="dash-doughnut-wrap">
-          <canvas #breakdownCanvas></canvas>
+          <canvas #breakdownCanvas role="img" [attr.aria-label]="'Workload breakdown doughnut chart with ' + breakdownTotal + ' total ' + (breakdownMode === 'tasks' ? 'tasks' : 'maintenance records')"></canvas>
           <div class="dash-doughnut-center">
             <div class="dash-doughnut-num dash-num">{{breakdownTotal}}</div>
             <div class="dash-doughnut-lbl">{{breakdownMode === 'tasks' ? 'Tasks' : 'Records'}}</div>
@@ -111,9 +113,13 @@
       <div class="dash-breakdown-legend">
         <div *ngFor="let item of legendItems; let i = index"
              class="dash-legend-row"
+             role="button"
+             tabindex="0"
              [class.is-active]="hoveredLegendIndex === i"
              (mouseenter)="onLegendHover(i)"
-             (mouseleave)="onLegendHover(null)">
+             (mouseleave)="onLegendHover(null)"
+             (focus)="onLegendHover(i)"
+             (blur)="onLegendHover(null)">
           <div class="dash-legend-top">
             <div class="dash-legend-left">
               <span class="dash-series-dot" [style.background]="item.color"></span>

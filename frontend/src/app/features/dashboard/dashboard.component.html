@@ -94,7 +94,7 @@
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
       </div>
       <div class="dash-kpi-body">
-        <div class="dash-kpi-value">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>
+        <div class="dash-kpi-value" [appCountUp]="overview ? simulatorReadinessPct : null" countUpSuffix="%">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>
         <div class="dash-kpi-title">{{totalTestDevices > 0 ? 'Test Devices Readiness' : 'Facility Readiness'}}</div>
         <div class="dash-kpi-sub" [class.ok]="simulatorReadinessStatus === 'OPTIMAL'" [class.warn]="simulatorReadinessStatus === 'CRITICAL'">
           <ng-container *ngIf="totalTestDevices > 0; else facilityReadinessSub">
@@ -121,7 +121,7 @@
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
       </div>
       <div class="dash-kpi-body">
-        <div class="dash-kpi-value dash-num">{{overview ? (todayActualTestingHours + 'h') : '—'}}</div>
+        <div class="dash-kpi-value dash-num" [appCountUp]="overview ? todayActualTestingHours : null" [countUpDecimals]="1" countUpSuffix="h">{{overview ? (todayActualTestingHours + 'h') : '—'}}</div>
         <div class="dash-kpi-title">Testing Hours (Today)</div>
         <div class="dash-kpi-sub dash-num">
           Scheduled: {{todayScheduledTestingHours}}h · {{todayTestingUtilPct}}% utilization

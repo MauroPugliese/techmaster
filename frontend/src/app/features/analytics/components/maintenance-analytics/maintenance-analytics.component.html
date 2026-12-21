@@ -14,8 +14,9 @@
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleCostSeries.spend"
+                [attr.aria-pressed]="visibleCostSeries.spend"
                 (click)="toggleCostSeries('spend')">
-          <span class="an-series-dot" style="background:#2563EB"></span>
+          <span class="an-series-dot" [style.background]="domainColors.testing"></span>
           <span>Total Spend</span>
           <strong class="an-num">{{money(totalCost)}}</strong>
         </button>
@@ -23,15 +24,17 @@
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleCostSeries.downtime"
+                [attr.aria-pressed]="visibleCostSeries.downtime"
                 (click)="toggleCostSeries('downtime')">
-          <span class="an-series-dot" style="background:#F59E0B"></span>
+          <span class="an-series-dot" [style.background]="domainColors.maintenance"></span>
           <span>Avg Downtime</span>
           <strong class="an-num">{{downtimeLabel(overallAvgDowntimeHours)}}</strong>
         </button>
       </div>
 
-      <div class="an-canvas-wrap" [style.min-height.px]="topAssetsCanvasMinHeight">
-        <canvas #costDowntimeCanvas></canvas>
+      <div class="an-canvas-wrap" style="height: 260px">
+        <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+        <canvas #costDowntimeCanvas role="img" [attr.aria-label]="'Maintenance spend and weighted average downtime chart, total spend ' + money(totalCost)"></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasSummaryData">
           <span class="mat-i">build_circle</span>
           <span>No maintenance expenditure recorded in this period</span>
@@ -49,7 +52,8 @@
       </div>
 
       <div class="an-canvas-wrap" [style.min-height.px]="topAssetsCanvasMinHeight">
-        <canvas #topAssetsCanvas></canvas>
+        <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+        <canvas #topAssetsCanvas role="img" [attr.aria-label]="'Top costly equipment and assets horizontal bar chart, ' + topAssets.length + ' assets'"></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasAssetsData">
           <span class="mat-i">precision_manufacturing</span>
           <span>No asset-linked maintenance charges found</span>
@@ -115,7 +119,7 @@
                 <div class="progress-bar an-rate-bar">
                   <div class="progress-fill"
                        [style.width.%]="row.completion_rate"
-                       [style.background]="row.completion_rate >= 80 ? 'linear-gradient(90deg, #10B981, #34D399)' : (row.completion_rate >= 50 ? 'linear-gradient(90deg, #F59E0B, #FBBF24)' : 'linear-gradient(90deg, #EF4444, #FB7185)')">
+                       [style.background]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
                   </div>
                 </div>
                 <span class="an-num an-rate-num">{{row.completion_rate | number:'1.0-0'}}%</span>
@@ -162,7 +166,7 @@
     </div>
 
     <div class="m-card-feed m-only-flex">
-      <div *ngFor="let row of sortedSummary" class="m-card has-accent" [style.--m-accent]="row.completion_rate >= 80 ? '#10B981' : (row.completion_rate >= 50 ? '#F59E0B' : '#EF4444')">
+      <div *ngFor="let row of sortedSummary" class="m-card has-accent" [style.--m-accent]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
         <div class="m-card-top">
           <span class="badge badge-in-progress">{{ enumLabel(row.type) }}</span>
           <strong class="an-num">{{ row.completion_rate | number:'1.0-0' }}% complete</strong>
@@ -171,7 +175,7 @@
         <div class="progress-bar an-rate-bar">
           <div class="progress-fill"
                [style.width.%]="row.completion_rate"
-               [style.background]="row.completion_rate >= 80 ? 'linear-gradient(90deg, #10B981, #34D399)' : (row.completion_rate >= 50 ? 'linear-gradient(90deg, #F59E0B, #FBBF24)' : 'linear-gradient(90deg, #EF4444, #FB7185)')">
+               [style.background]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
           </div>
         </div>
 

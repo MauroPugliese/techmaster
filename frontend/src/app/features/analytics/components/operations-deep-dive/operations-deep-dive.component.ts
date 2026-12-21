@@ -16,7 +16,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, switchMap, takeUntil } from 'rxjs/operators';
-import { Chart, registerables } from 'chart.js';
+import { Chart } from 'chart.js';
 import { ApiService } from '../../../../core/services/api.service';
 import { DateFilterService } from '../../../../core/services/date-filter.service';
 import { ToastService } from '../../../../core/services/toast.service';
@@ -30,20 +30,22 @@ import {
 } from '../../analytics-helpers';
 import { DeviceClassFilter, STATION_KIND_LABELS, sortByDeviceClass } from '../../../simulators/simulator-helpers';
 import {
-  applySmartChartDefaults,
+  bindDoughnutBidirectionalHover,
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
   createVerticalAreaGradient,
   createVerticalBarGradient,
   highlightDoughnutSlice,
+  registerSmartCharts,
   SMART_CHART_PALETTE,
+  SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
-  smartLinePointStyle
+  smartLinePointStyle,
+  smartReferenceLinePlugin
 } from '../../../../shared/utils/chart-theme';
 
-Chart.register(...registerables);
-applySmartChartDefaults(Chart);
+registerSmartCharts();
 
 @Component({
   selector: 'app-operations-deep-dive',
@@ -68,6 +70,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   private initialized = false;
   private viewReady = false;
 
+  readonly domainColors = SMART_DOMAIN_COLORS;
   loading = true;
   granularity: AnalyticsGranularity = 'day';
   readonly granularities: Array<{ value: AnalyticsGranularity; label: string }> = [
@@ -181,14 +184,26 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     const activeCount = Object.values(this.visibleTrend).filter(Boolean).length;
     if (this.visibleTrend[key] && activeCount === 1) return;
     this.visibleTrend = { ...this.visibleTrend, [key]: !this.visibleTrend[key] };
-    this.renderTrendChart();
+    if (this.trendChart && this.trendChart.data.datasets.length === 2) {
+      this.trendChart.setDatasetVisibility(0, this.visibleTrend.scheduled);
+      this.trendChart.setDatasetVisibility(1, this.visibleTrend.actual);
+      this.trendChart.update();
+    } else {
+      this.renderTrendChart();
+    }
   }
 
   toggleDistSeries(key: 'scheduled' | 'actual'): void {
     const activeCount = Object.values(this.visibleDist).filter(Boolean).length;
     if (this.visibleDist[key] && activeCount === 1) return;
     this.visibleDist = { ...this.visibleDist, [key]: !this.visibleDist[key] };
-    this.renderTimeDistChart();
+    if (this.timeChart && this.timeChart.data.datasets.length === 2) {
+      this.timeChart.setDatasetVisibility(0, this.visibleDist.scheduled);
+      this.timeChart.setDatasetVisibility(1, this.visibleDist.actual);
+      this.timeChart.update();
+    } else {
+      this.renderTimeDistChart();
+    }
   }
 
   onStatusHover(index: number | null): void {
@@ -328,7 +343,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
       this.trendChart = new Chart(trCtx, {
         type: 'line',
         data: { labels: [], datasets: [] },
-        plugins: [smartCrosshairPlugin],
+        plugins: [smartCrosshairPlugin, smartReferenceLinePlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -397,6 +412,15 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
           responsive: true,
           maintainAspectRatio: false,
           cutout: '76%',
+          onHover: bindDoughnutBidirectionalHover(
+            () => this.statusTotal > 0,
+            (idx) => {
+              if (this.hoveredStatusIndex !== idx) {
+                this.hoveredStatusIndex = idx;
+                this.cdr.markForCheck();
+              }
+            }
+          ),
           plugins: {
             legend: { display: false },
             tooltip: buildSmartTooltip({
@@ -443,34 +467,34 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
 
     const trend = tCharts.trend || [];
     const showDots = trend.length <= 14;
-    const datasets: any[] = [];
+    const avgActual = trend.length > 0 ? this.trendActualTotal / trend.length : 0;
+    (this.trendChart.options.plugins as any).smartReferenceLine = avgActual >= 0.5
+      ? { value: avgActual, label: `AVG ${avgActual.toFixed(1)}h`, color: SMART_CHART_PALETTE.slate }
+      : undefined;
 
-    if (this.visibleTrend.scheduled) {
-      datasets.push({
+    this.trendChart.data.labels = trend.map(r => formatShortDateLabel(r.date, this.granularity));
+    this.trendChart.data.datasets = [
+      {
         label: 'Scheduled Hours',
         data: trend.map(r => Number(r.scheduledHours) || 0),
         borderColor: SMART_CHART_PALETTE.indigo,
         borderDash: [6, 4],
         borderWidth: 2,
         fill: false,
+        hidden: !this.visibleTrend.scheduled,
         ...smartLinePointStyle(SMART_CHART_PALETTE.indigo, false)
-      });
-    }
-
-    if (this.visibleTrend.actual) {
-      datasets.push({
+      },
+      {
         label: 'Actual Testing Hours',
         data: trend.map(r => Number(r.actualHours) || 0),
-        borderColor: SMART_CHART_PALETTE.blue,
-        backgroundColor: createVerticalAreaGradient(SMART_CHART_PALETTE.blue, 0.28, 0.0),
-        borderWidth: 2.75,
+        borderColor: SMART_DOMAIN_COLORS.testing,
+        backgroundColor: createVerticalAreaGradient(SMART_DOMAIN_COLORS.testing, 0.14, 0.0),
+        borderWidth: 2.5,
         fill: true,
-        ...smartLinePointStyle(SMART_CHART_PALETTE.blue, showDots)
-      });
-    }
-
-    this.trendChart.data.labels = trend.map(r => formatShortDateLabel(r.date, this.granularity));
-    this.trendChart.data.datasets = datasets;
+        hidden: !this.visibleTrend.actual,
+        ...smartLinePointStyle(SMART_DOMAIN_COLORS.testing, showDots)
+      }
+    ];
     this.trendChart.update();
   }
 
@@ -479,38 +503,33 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     if (!this.timeChart || !tCharts) return;
 
     const dist = tCharts.byKind || [];
-    const datasets: any[] = [];
-
-    if (this.visibleDist.scheduled) {
-      datasets.push({
+    this.timeChart.data.labels = dist.map(d => d.label);
+    this.timeChart.data.datasets = [
+      {
         label: 'Scheduled Hours',
         data: dist.map(d => Number(d.scheduledHours) || 0),
-        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.skySoft, '#BFDBFE'),
+        backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.scheduled, '#BFDBFE'),
         borderWidth: 0,
         borderRadius: 10,
         borderSkipped: false,
         maxBarThickness: 28,
         categoryPercentage: 0.62,
-        barPercentage: 0.76
-      });
-    }
-
-    if (this.visibleDist.actual) {
-      datasets.push({
+        barPercentage: 0.76,
+        hidden: !this.visibleDist.scheduled
+      },
+      {
         label: 'Actual Testing Hours',
         data: dist.map(d => Number(d.actualHours) || 0),
-        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.blue, SMART_CHART_PALETTE.sky),
+        backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.testing, SMART_CHART_PALETTE.sky),
         borderWidth: 0,
         borderRadius: 10,
         borderSkipped: false,
         maxBarThickness: 28,
         categoryPercentage: 0.62,
-        barPercentage: 0.76
-      });
-    }
-
-    this.timeChart.data.labels = dist.map(d => d.label);
-    this.timeChart.data.datasets = datasets;
+        barPercentage: 0.76,
+        hidden: !this.visibleDist.actual
+      }
+    ];
     this.timeChart.update();
   }
 

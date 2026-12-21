@@ -101,6 +101,7 @@
       <button type="button"
               class="an-series-pill"
               [class.muted]="!visibleTrend.scheduled"
+              [attr.aria-pressed]="visibleTrend.scheduled"
               (click)="toggleTrendSeries('scheduled')">
         <span class="an-series-dot an-dot-dashed"></span>
         <span>Scheduled Capacity</span>
@@ -110,15 +111,17 @@
       <button type="button"
               class="an-series-pill"
               [class.muted]="!visibleTrend.actual"
+              [attr.aria-pressed]="visibleTrend.actual"
               (click)="toggleTrendSeries('actual')">
-        <span class="an-series-dot" style="background:#2563EB"></span>
+        <span class="an-series-dot" [style.background]="domainColors.testing"></span>
         <span>Actual Testing</span>
         <strong class="an-num">{{trendActualTotal}}h</strong>
       </button>
     </div>
 
     <div class="an-canvas-wrap tall">
-      <canvas #trendCanvas></canvas>
+      <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+      <canvas #trendCanvas role="img" [attr.aria-label]="'Scheduled versus actual testing hours trend by ' + granularity"></canvas>
       <div class="an-empty-overlay" *ngIf="!loading && !hasTrendData">
         <span class="mat-i">timeline</span>
         <span>No test shift hours match the current filter</span>
@@ -126,8 +129,8 @@
     </div>
   </div>
 
-  <!-- ── Hours by Device Class & Shift Usage Distribution ─────────────────── -->
-  <div class="an-grid-2">
+  <!-- ── Hours by Device Class & Shift Usage Distribution (skipped when embedded in Analytics to avoid duplicating Executive Overview) ── -->
+  <div class="an-grid-2" *ngIf="!embedded">
     <div class="card an-card">
       <div class="an-card-head">
         <div>
@@ -189,10 +192,14 @@
         <div class="an-ops-legend" *ngIf="statusLegend.length > 0">
           <div *ngFor="let item of statusLegend; let i = index"
                class="an-legend-card"
+               role="button"
+               tabindex="0"
                [class.is-active]="hoveredStatusIndex === i"
                (click)="onStatusHover(hoveredStatusIndex === i ? null : i)"
                (mouseenter)="onStatusHover(i)"
-               (mouseleave)="onStatusHover(null)">
+               (mouseleave)="onStatusHover(null)"
+               (focus)="onStatusHover(i)"
+               (blur)="onStatusHover(null)">
             <div class="an-legend-top">
               <span class="an-legend-left">
                 <span class="an-legend-dot" [style.background]="item.color"></span>
@@ -216,6 +223,28 @@
           <span>No shift usage data available</span>
         </div>
       </div>
+    </div>
+  </div>
+
+  <!-- Compact Utilization Strip when embedded inside Analytics (replaces duplicate charts) -->
+  <div class="card an-card" *ngIf="embedded && (testingCharts?.byKind?.length || statusLegend.length)">
+    <div class="an-card-head">
+      <div>
+        <h3>Fleet Capacity &amp; Status Summary</h3>
+        <p>Device class utilization &amp; shift status mix — full charts available in Executive Overview</p>
+      </div>
+      <span class="an-badge-pill an-num">{{distUtilPct}}% util</span>
+    </div>
+    <div class="an-series-pills">
+      <span class="an-move-pill an-num" *ngFor="let row of testingCharts?.byKind || []">
+        <span class="an-move-lbl">{{row.label}}</span>
+        <strong>{{row.actualHours}}h / {{row.scheduledHours}}h</strong>
+      </span>
+      <span class="an-move-pill an-num" *ngFor="let item of statusLegend">
+        <span class="an-series-dot" [style.background]="item.color"></span>
+        <span class="an-move-lbl">{{item.label}}</span>
+        <strong>{{item.pct}}%</strong>
+      </span>
     </div>
   </div>
 

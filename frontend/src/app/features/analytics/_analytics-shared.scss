@@ -682,3 +682,10 @@
     flex-shrink: 0;
   }
 }
+
+.an-chart-skeleton {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: var(--radius-sm);
+}

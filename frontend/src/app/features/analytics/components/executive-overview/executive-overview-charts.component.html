@@ -13,17 +13,18 @@
     </div>
 
     <div class="an-share-bar" *ngIf="velocityGrandTotal > 0" aria-hidden="true">
-      <div class="an-share-seg" *ngIf="visibleVelocity.sessions && sessionsTotal > 0" [style.width.%]="sessionsSharePct" style="background:#2563EB"></div>
-      <div class="an-share-seg" *ngIf="visibleVelocity.maintenance && maintTotal > 0" [style.width.%]="maintSharePct" style="background:#F59E0B"></div>
-      <div class="an-share-seg" *ngIf="visibleVelocity.tasks && tasksTotal > 0" [style.width.%]="tasksSharePct" style="background:#7C3AED"></div>
+      <div class="an-share-seg" *ngIf="visibleVelocity.sessions && sessionsTotal > 0" [style.width.%]="sessionsSharePct" [style.background]="domainColors.sessions"></div>
+      <div class="an-share-seg" *ngIf="visibleVelocity.maintenance && maintTotal > 0" [style.width.%]="maintSharePct" [style.background]="domainColors.maintenance"></div>
+      <div class="an-share-seg" *ngIf="visibleVelocity.tasks && tasksTotal > 0" [style.width.%]="tasksSharePct" [style.background]="domainColors.tasks"></div>
     </div>
 
     <div class="an-series-pills">
       <button type="button"
               class="an-series-pill"
               [class.muted]="!visibleVelocity.sessions"
+              [attr.aria-pressed]="visibleVelocity.sessions"
               (click)="toggleVelocity('sessions')">
-        <span class="an-series-dot" style="background:#2563EB"></span>
+        <span class="an-series-dot" [style.background]="domainColors.sessions"></span>
         <span>Test Sessions</span>
         <strong class="an-num">{{sessionsTotal}}</strong>
       </button>
@@ -31,8 +32,9 @@
       <button type="button"
               class="an-series-pill"
               [class.muted]="!visibleVelocity.maintenance"
+              [attr.aria-pressed]="visibleVelocity.maintenance"
               (click)="toggleVelocity('maintenance')">
-        <span class="an-series-dot" style="background:#F59E0B"></span>
+        <span class="an-series-dot" [style.background]="domainColors.maintenance"></span>
         <span>Maintenance</span>
         <strong class="an-num">{{maintTotal}}</strong>
       </button>
@@ -40,15 +42,17 @@
       <button type="button"
               class="an-series-pill"
               [class.muted]="!visibleVelocity.tasks"
+              [attr.aria-pressed]="visibleVelocity.tasks"
               (click)="toggleVelocity('tasks')">
-        <span class="an-series-dot" style="background:#7C3AED"></span>
+        <span class="an-series-dot" [style.background]="domainColors.tasks"></span>
         <span>Tasks</span>
         <strong class="an-num">{{tasksTotal}}</strong>
       </button>
     </div>
 
     <div class="an-canvas-wrap">
-      <canvas #velocityCanvas></canvas>
+      <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+      <canvas #velocityCanvas role="img" [attr.aria-label]="'Cross-module activity velocity line chart showing ' + velocityGrandTotal + ' total events'"></canvas>
       <div class="an-empty-overlay" *ngIf="!loading && !hasVelocityData">
         <span class="mat-i">show_chart</span>
         <span>No cross-module activity recorded in this window</span>
@@ -72,8 +76,9 @@
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleKindSeries.scheduled"
+                [attr.aria-pressed]="visibleKindSeries.scheduled"
                 (click)="toggleKindSeries('scheduled')">
-          <span class="an-series-dot" style="background:#93C5FD"></span>
+          <span class="an-series-dot" [style.background]="domainColors.scheduled"></span>
           <span>Scheduled</span>
           <strong class="an-num">{{totalScheduledKindHours}}h</strong>
         </button>
@@ -81,15 +86,17 @@
         <button type="button"
                 class="an-series-pill"
                 [class.muted]="!visibleKindSeries.actual"
+                [attr.aria-pressed]="visibleKindSeries.actual"
                 (click)="toggleKindSeries('actual')">
-          <span class="an-series-dot" style="background:#2563EB"></span>
+          <span class="an-series-dot" [style.background]="domainColors.testing"></span>
           <span>Actual Testing</span>
           <strong class="an-num">{{totalActualKindHours}}h</strong>
         </button>
       </div>
 
       <div class="an-canvas-wrap">
-        <canvas #opsTypeCanvas></canvas>
+        <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+        <canvas #opsTypeCanvas role="img" [attr.aria-label]="'Testing hours by device class bar chart, ' + overallKindUtilPct + '% utilization'"></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasKindData">
           <span class="mat-i">query_stats</span>
           <span>No test shift hours recorded for selected period</span>
@@ -109,7 +116,7 @@
       <div class="an-donut-layout">
         <div class="an-donut-stage-dark">
           <div class="an-donut-box">
-            <canvas #statusCanvas></canvas>
+            <canvas #statusCanvas role="img" [attr.aria-label]="'Shift usage breakdown doughnut chart with ' + statusTotal + ' entries'"></canvas>
             <div class="an-donut-center-dark">
               <div class="an-donut-total-dark an-num">{{statusTotal}}</div>
               <div class="an-donut-sub-dark">Entries</div>
@@ -120,10 +127,14 @@
         <div class="an-donut-legend" *ngIf="statusLegend.length > 0">
           <div *ngFor="let item of statusLegend; let i = index"
                class="an-legend-card"
+               role="button"
+               tabindex="0"
                [class.is-active]="hoveredStatusIndex === i"
                (click)="onStatusHover(hoveredStatusIndex === i ? null : i)"
                (mouseenter)="onStatusHover(i)"
-               (mouseleave)="onStatusHover(null)">
+               (mouseleave)="onStatusHover(null)"
+               (focus)="onStatusHover(i)"
+               (blur)="onStatusHover(null)">
             <div class="an-legend-top">
               <span class="an-legend-left">
                 <span class="an-legend-dot" [style.background]="item.color"></span>

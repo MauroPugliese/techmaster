@@ -13,7 +13,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
-import { Chart, ChartDataset, registerables } from 'chart.js';
+import { Chart, ChartDataset } from 'chart.js';
 import { UiCustomizationService, UiSectionPreferences } from '../../../../core/services/ui-customization.service';
 import { currencyChanges$, currencySymbol } from '../../../../shared/utils/currency.util';
 import {
@@ -24,7 +24,6 @@ import {
   formatEnumLabel
 } from '../../analytics-helpers';
 import {
-  applySmartChartDefaults,
   buildCategoryXAxis,
   buildHorizontalXAxis,
   buildHorizontalYAxis,
@@ -32,14 +31,15 @@ import {
   buildValueYAxis,
   createSpotlightHorizontalGradient,
   createVerticalBarGradient,
-  SMART_CHART_PALETTE,
+  registerSmartCharts,
+  SMART_DOMAIN_COLORS,
+  smartBarEndLabelPlugin,
   smartBarTrackPlugin,
   smartCrosshairPlugin,
   smartLinePointStyle
 } from '../../../../shared/utils/chart-theme';
 
-Chart.register(...registerables);
-applySmartChartDefaults(Chart);
+registerSmartCharts();
 
 type MaintSortCol = 'type' | 'count' | 'avg_downtime' | 'total_cost' | 'completion_rate';
 
@@ -60,6 +60,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
   @Input() uiPrefs: UiSectionPreferences | null = null;
   @Input() loading = false;
 
+  readonly domainColors = SMART_DOMAIN_COLORS;
   sortBy: MaintSortCol = 'total_cost';
   sortDir: 'ASC' | 'DESC' = 'DESC';
 
@@ -107,7 +108,13 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     const activeCount = Object.values(this.visibleCostSeries).filter(Boolean).length;
     if (this.visibleCostSeries[key] && activeCount === 1) return;
     this.visibleCostSeries = { ...this.visibleCostSeries, [key]: !this.visibleCostSeries[key] };
-    this.renderCharts();
+    if (this.costChart && this.costChart.data.datasets.length === 2) {
+      this.costChart.setDatasetVisibility(0, this.visibleCostSeries.spend);
+      this.costChart.setDatasetVisibility(1, this.visibleCostSeries.downtime);
+      this.costChart.update();
+    } else {
+      this.renderCharts();
+    }
   }
 
   private rebuildChartsForCurrency(): void {
@@ -238,13 +245,16 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
       this.assetsChart = new Chart(aCtx, {
         type: 'bar',
         data: { labels: [], datasets: [] },
-        plugins: [smartBarTrackPlugin],
+        plugins: [smartBarTrackPlugin, smartBarEndLabelPlugin],
         options: {
           indexAxis: 'y',
           responsive: true,
           maintainAspectRatio: false,
           plugins: {
             legend: { display: false },
+            smartBarEndLabel: {
+              formatter: (val: number) => formatCurrency(val)
+            },
             tooltip: buildSmartTooltip({
               label: ctx => {
                 const asset = this.topAssets?.[ctx.dataIndex];
@@ -252,7 +262,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
                 return ` ${formatCurrency(asset.total_cost)} · ${formatDowntimeHours(asset.total_downtime)} down (${asset.records_count} WO)`;
               }
             })
-          },
+          } as any,
           scales: {
             x: buildHorizontalXAxis(v => `${currencySymbol()}${v}`),
             y: {
@@ -277,40 +287,37 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
   private renderCharts(): void {
     const rows = this.maintSummary || [];
     if (this.costChart) {
-      const datasets: ChartDataset<any>[] = [];
-
-      if (this.visibleCostSeries.spend) {
-        datasets.push({
+      const datasets: ChartDataset<any>[] = [
+        {
           type: 'bar' as const,
           label: `Total Cost (${currencySymbol()})`,
           data: rows.map(r => r.total_cost),
-          backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.blue, SMART_CHART_PALETTE.blueLight),
+          backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.testing, SMART_DOMAIN_COLORS.scheduled),
           borderWidth: 0,
           borderRadius: 10,
           borderSkipped: false,
           maxBarThickness: 34,
           yAxisID: 'y',
-          order: 1
-        });
-      }
-
-      if (this.visibleCostSeries.downtime) {
-        datasets.push({
+          order: 1,
+          hidden: !this.visibleCostSeries.spend
+        },
+        {
           type: 'line' as const,
           label: 'Weighted Avg Downtime',
           data: rows.map(r => r.avg_downtime),
-          borderColor: SMART_CHART_PALETTE.amber,
-          backgroundColor: SMART_CHART_PALETTE.amber,
+          borderColor: SMART_DOMAIN_COLORS.maintenance,
+          backgroundColor: SMART_DOMAIN_COLORS.maintenance,
           borderWidth: 2.75,
           tension: 0.35,
           fill: false,
-          ...smartLinePointStyle(SMART_CHART_PALETTE.amber, true),
+          ...smartLinePointStyle(SMART_DOMAIN_COLORS.maintenance, true),
           pointRadius: 4,
           pointHoverRadius: 7,
           yAxisID: 'y1',
-          order: 0
-        });
-      }
+          order: 0,
+          hidden: !this.visibleCostSeries.downtime
+        }
+      ];
 
       this.costChart.data.labels = rows.map(r => formatEnumLabel(r.type));
       this.costChart.data.datasets = datasets;

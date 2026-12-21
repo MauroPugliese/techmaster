@@ -116,7 +116,7 @@
   height: 100%;
   border-radius: 999px;
   background: var(--primary);
-  transition: transform 0.25s var(--ease-ui);
+  transition: width 0.25s var(--ease-ui);
 }
 
 .tl-pill-active {
@@ -1891,4 +1891,29 @@ app-datetime-picker.tl-date-picker {
     white-space: nowrap;
     flex-shrink: 0;
   }
+}
+
+.tl-hover-guide {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 1px;
+  background: rgba(37, 99, 235, 0.24);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.m-ready-capacity-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  align-self: flex-start;
+  padding: 4px 10px;
+  border-radius: var(--radius-pill);
+  background: var(--success-bg);
+  border: 1px solid var(--success-border);
+  color: var(--success);
+  font-size: 0.72rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
 }

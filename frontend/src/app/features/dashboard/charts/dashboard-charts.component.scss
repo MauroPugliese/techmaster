@@ -57,7 +57,7 @@
 .dash-share-seg {
   height: 100%;
   border-radius: var(--radius-pill);
-  transition: transform 0.28s var(--ease-ui);
+  transition: width 0.28s var(--ease-ui);
 }
 
 .dash-series-pills {
@@ -242,7 +242,7 @@
 .dash-legend-bar-fill {
   height: 100%;
   border-radius: var(--radius-pill);
-  transition: transform 0.28s var(--ease-ui);
+  transition: width 0.28s var(--ease-ui);
 }
 
 .dash-card-foot {

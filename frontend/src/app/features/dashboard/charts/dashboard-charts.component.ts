@@ -14,22 +14,24 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { RouterLink } from '@angular/router';
-import { Chart, registerables } from 'chart.js';
+import { Chart } from 'chart.js';
 import { DashboardBreakdowns, DashboardTrendSeries } from '../../../core/models/interfaces';
 import {
-  applySmartChartDefaults,
+  bindDoughnutBidirectionalHover,
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
   createVerticalAreaGradient,
   highlightDoughnutSlice,
+  registerSmartCharts,
   SMART_CHART_PALETTE,
+  SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
-  smartLinePointStyle
+  smartLinePointStyle,
+  smartReferenceLinePlugin
 } from '../../../shared/utils/chart-theme';
 
-Chart.register(...registerables);
-applySmartChartDefaults(Chart);
+registerSmartCharts();
 
 export interface BreakdownLegendItem {
   label: string;
@@ -57,6 +59,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
 
   @Output() trendDaysChange = new EventEmitter<7 | 30 | 90>();
 
+  readonly domainColors = SMART_DOMAIN_COLORS;
   readonly windowOptions: Array<7 | 30 | 90> = [7, 30, 90];
   visibleSeries = {
     maintenance: true,
@@ -109,7 +112,13 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
       ...this.visibleSeries,
       [key]: !this.visibleSeries[key]
     };
-    this.renderVelocityChart();
+    if (this.velocityChart && this.velocityChart.data.datasets.length === 2) {
+      this.velocityChart.setDatasetVisibility(0, this.visibleSeries.maintenance);
+      this.velocityChart.setDatasetVisibility(1, this.visibleSeries.tasks);
+      this.velocityChart.update();
+    } else {
+      this.renderVelocityChart();
+    }
   }
 
   setBreakdownMode(mode: 'tasks' | 'status'): void {
@@ -151,7 +160,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     this.velocityChart = new Chart(ctx, {
       type: 'line',
       data: { labels: [], datasets: [] },
-      plugins: [smartCrosshairPlugin],
+      plugins: [smartCrosshairPlugin, smartReferenceLinePlugin],
       options: {
         responsive: true,
         maintainAspectRatio: false,
@@ -192,6 +201,15 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
         responsive: true,
         maintainAspectRatio: false,
         cutout: '76%',
+        onHover: bindDoughnutBidirectionalHover(
+          () => this.breakdownTotal > 0,
+          (idx) => {
+            if (this.hoveredLegendIndex !== idx) {
+              this.hoveredLegendIndex = idx;
+              this.cdr.markForCheck();
+            }
+          }
+        ),
         plugins: {
           legend: { display: false },
           tooltip: buildSmartTooltip({
@@ -228,28 +246,35 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
       {
         key: 'maintenance',
         label: 'Maintenance',
-        color: SMART_CHART_PALETTE.blue,
+        color: SMART_DOMAIN_COLORS.maintenance,
         data: this.trends?.maintenance || []
       },
       {
         key: 'tasks',
         label: 'Tasks',
-        color: '#64748B',
+        color: SMART_DOMAIN_COLORS.tasks,
         data: this.trends?.tasks || []
       }
     ];
 
+    const avgDaily = dates.length > 0
+      ? this.totalVelocityEvents / dates.length
+      : 0;
+    const pluginsCfg = (this.velocityChart.options.plugins as any);
+    pluginsCfg.smartReferenceLine = avgDaily >= 0.5
+      ? { value: avgDaily, label: `AVG ${avgDaily.toFixed(1)}/d`, color: SMART_CHART_PALETTE.slate }
+      : undefined;
+
     this.velocityChart.data.labels = labels;
-    this.velocityChart.data.datasets = seriesDefs
-      .filter(s => this.visibleSeries[s.key])
-      .map(s => ({
-        label: s.label,
-        data: s.data,
-        borderColor: s.color,
-        backgroundColor: createVerticalAreaGradient(s.color, 0.12, 0.0),
-        fill: true,
-        ...smartLinePointStyle(s.color, showDots)
-      }));
+    this.velocityChart.data.datasets = seriesDefs.map(s => ({
+      label: s.label,
+      data: s.data,
+      borderColor: s.color,
+      backgroundColor: createVerticalAreaGradient(s.color, 0.12, 0.0),
+      fill: true,
+      hidden: !this.visibleSeries[s.key],
+      ...smartLinePointStyle(s.color, showDots)
+    }));
 
     this.velocityChart.update();
   }

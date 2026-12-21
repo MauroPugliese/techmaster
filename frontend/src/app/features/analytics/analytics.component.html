@@ -96,7 +96,7 @@
         <div class="kpi-icon-wrap">schedule</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
-            <span class="an-kpi-value an-num">{{kpis ? ((kpis.actualTestingHours ?? 0) + 'h') : '—'}}</span>
+            <span class="an-kpi-value an-num" [appCountUp]="kpis ? (kpis.actualTestingHours ?? 0) : null" [countUpDecimals]="1" countUpSuffix="h">{{kpis ? ((kpis.actualTestingHours ?? 0) + 'h') : '—'}}</span>
             <span *ngIf="overview?.hasComparison && deltas?.actualTestingHours !== null && deltas?.actualTestingHours !== undefined"
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.actualTestingHours)">
@@ -128,7 +128,7 @@
         <div class="kpi-icon-wrap">precision_manufacturing</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
-            <span class="an-kpi-value">{{kpis ? (kpis.fleetReadinessPct + '%') : '—'}}</span>
+            <span class="an-kpi-value" [appCountUp]="kpis ? kpis.fleetReadinessPct : null" countUpSuffix="%">{{kpis ? (kpis.fleetReadinessPct + '%') : '—'}}</span>
           </div>
           <div class="an-kpi-title">Fleet Availability</div>
           <div class="an-kpi-sub">{{kpis?.activeAssets ?? 0}} / {{kpis?.totalAssets ?? 0}} active assets</div>
@@ -153,7 +153,7 @@
         <div class="kpi-icon-wrap">task_alt</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
-            <span class="an-kpi-value">{{kpis ? (kpis.taskCompletionRate + '%') : '—'}}</span>
+            <span class="an-kpi-value" [appCountUp]="kpis ? kpis.taskCompletionRate : null" countUpSuffix="%">{{kpis ? (kpis.taskCompletionRate + '%') : '—'}}</span>
             <span *ngIf="overview?.hasComparison && deltas?.taskCompletionRate !== null"
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.taskCompletionRate)">

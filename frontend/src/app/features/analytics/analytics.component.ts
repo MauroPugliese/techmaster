@@ -14,6 +14,7 @@ import { DateFilterService } from '../../core/services/date-filter.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../core/services/ui-customization.service';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
 import { currencyChanges$ } from '../../shared/utils/currency.util';
 import { ExecutiveOverviewChartsComponent } from './components/executive-overview/executive-overview-charts.component';
@@ -41,7 +42,8 @@ import { DeviceClassFilter } from '../simulators/simulator-helpers';
     OperationsDeepDiveComponent,
     MaintenanceAnalyticsComponent,
     WorkforceWarehouseAnalyticsComponent,
-    ReportsCenterComponent
+    ReportsCenterComponent,
+    CountUpDirective
   ],
   templateUrl: './analytics.component.html',
   styleUrls: ['./analytics.component.scss'],

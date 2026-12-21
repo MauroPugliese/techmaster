@@ -11,7 +11,7 @@ import {
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
-import { Chart, registerables } from 'chart.js';
+import { Chart } from 'chart.js';
 import {
   AnalyticsStatusBucket,
   TestingHoursKindRow,
@@ -19,20 +19,22 @@ import {
   formatShortDateLabel
 } from '../../analytics-helpers';
 import {
-  applySmartChartDefaults,
+  bindDoughnutBidirectionalHover,
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
   createVerticalAreaGradient,
   createVerticalBarGradient,
   highlightDoughnutSlice,
+  registerSmartCharts,
   SMART_CHART_PALETTE,
+  SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
-  smartLinePointStyle
+  smartLinePointStyle,
+  smartReferenceLinePlugin
 } from '../../../../shared/utils/chart-theme';
 
-Chart.register(...registerables);
-applySmartChartDefaults(Chart);
+registerSmartCharts();
 
 export interface StatusLegendRow {
   label: string;
@@ -59,6 +61,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   @Input() shiftUsageBreakdown: AnalyticsStatusBucket[] = [];
   @Input() loading = false;
 
+  readonly domainColors = SMART_DOMAIN_COLORS;
   statusLegend: StatusLegendRow[] = [];
   statusTotal = 0;
   hoveredStatusIndex: number | null = null;
@@ -128,14 +131,27 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     const activeCount = Object.values(this.visibleVelocity).filter(Boolean).length;
     if (this.visibleVelocity[key] && activeCount === 1) return;
     this.visibleVelocity = { ...this.visibleVelocity, [key]: !this.visibleVelocity[key] };
-    this.renderVelocity();
+    if (this.velocityChart && this.velocityChart.data.datasets.length === 3) {
+      this.velocityChart.setDatasetVisibility(0, this.visibleVelocity.sessions);
+      this.velocityChart.setDatasetVisibility(1, this.visibleVelocity.maintenance);
+      this.velocityChart.setDatasetVisibility(2, this.visibleVelocity.tasks);
+      this.velocityChart.update();
+    } else {
+      this.renderVelocity();
+    }
   }
 
   toggleKindSeries(key: 'scheduled' | 'actual'): void {
     const activeCount = Object.values(this.visibleKindSeries).filter(Boolean).length;
     if (this.visibleKindSeries[key] && activeCount === 1) return;
     this.visibleKindSeries = { ...this.visibleKindSeries, [key]: !this.visibleKindSeries[key] };
-    this.renderKindHours();
+    if (this.opsTypeChart && this.opsTypeChart.data.datasets.length === 2) {
+      this.opsTypeChart.setDatasetVisibility(0, this.visibleKindSeries.scheduled);
+      this.opsTypeChart.setDatasetVisibility(1, this.visibleKindSeries.actual);
+      this.opsTypeChart.update();
+    } else {
+      this.renderKindHours();
+    }
   }
 
   onStatusHover(index: number | null): void {
@@ -209,7 +225,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
       this.velocityChart = new Chart(velCtx, {
         type: 'line',
         data: { labels: [], datasets: [] },
-        plugins: [smartCrosshairPlugin],
+        plugins: [smartCrosshairPlugin, smartReferenceLinePlugin],
         options: {
           responsive: true,
           maintainAspectRatio: false,
@@ -276,6 +292,15 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
           responsive: true,
           maintainAspectRatio: false,
           cutout: '76%',
+          onHover: bindDoughnutBidirectionalHover(
+            () => this.statusTotal > 0,
+            (idx) => {
+              if (this.hoveredStatusIndex !== idx) {
+                this.hoveredStatusIndex = idx;
+                this.cdr.markForCheck();
+              }
+            }
+          ),
           plugins: {
             legend: { display: false },
             tooltip: buildSmartTooltip({
@@ -311,60 +336,60 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
       color: string;
       data: number[];
     }> = [
-      { key: 'sessions', label: 'Test Sessions', color: SMART_CHART_PALETTE.blue, data: sessions },
-      { key: 'maintenance', label: 'Maintenance', color: SMART_CHART_PALETTE.amber, data: t?.maintenance || [] },
-      { key: 'tasks', label: 'Tasks', color: SMART_CHART_PALETTE.violet, data: t?.tasks || [] }
+      { key: 'sessions', label: 'Test Sessions', color: SMART_DOMAIN_COLORS.sessions, data: sessions },
+      { key: 'maintenance', label: 'Maintenance', color: SMART_DOMAIN_COLORS.maintenance, data: t?.maintenance || [] },
+      { key: 'tasks', label: 'Tasks', color: SMART_DOMAIN_COLORS.tasks, data: t?.tasks || [] }
     ];
 
+    const avgDaily = dates.length > 0 ? this.velocityGrandTotal / dates.length : 0;
+    const pluginsCfg = (this.velocityChart.options.plugins as any);
+    pluginsCfg.smartReferenceLine = avgDaily >= 0.5
+      ? { value: avgDaily, label: `AVG ${avgDaily.toFixed(1)}/d`, color: SMART_CHART_PALETTE.slate }
+      : undefined;
+
     this.velocityChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
-    this.velocityChart.data.datasets = defs
-      .filter(s => this.visibleVelocity[s.key])
-      .map(s => ({
-        label: s.label,
-        data: s.data,
-        borderColor: s.color,
-        backgroundColor: createVerticalAreaGradient(s.color, 0.24, 0.0),
-        fill: true,
-        ...smartLinePointStyle(s.color, showDots)
-      }));
+    this.velocityChart.data.datasets = defs.map(s => ({
+      label: s.label,
+      data: s.data,
+      borderColor: s.color,
+      backgroundColor: createVerticalAreaGradient(s.color, 0.14, 0.0),
+      fill: true,
+      hidden: !this.visibleVelocity[s.key],
+      ...smartLinePointStyle(s.color, showDots)
+    }));
     this.velocityChart.update();
   }
 
   private renderKindHours(): void {
     if (!this.opsTypeChart) return;
     const rows = this.testingHoursByKind || [];
-    const datasets: any[] = [];
-
-    if (this.visibleKindSeries.scheduled) {
-      datasets.push({
+    this.opsTypeChart.data.labels = rows.map(r => r.label);
+    this.opsTypeChart.data.datasets = [
+      {
         label: 'Scheduled Hours',
         data: rows.map(r => Number(r.scheduledHours) || 0),
-        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.skySoft, '#BFDBFE'),
+        backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.scheduled, '#BFDBFE'),
         borderWidth: 0,
         borderRadius: 10,
         borderSkipped: false,
         maxBarThickness: 28,
         categoryPercentage: 0.62,
-        barPercentage: 0.76
-      });
-    }
-
-    if (this.visibleKindSeries.actual) {
-      datasets.push({
+        barPercentage: 0.76,
+        hidden: !this.visibleKindSeries.scheduled
+      },
+      {
         label: 'Actual Testing Hours',
         data: rows.map(r => Number(r.actualHours) || 0),
-        backgroundColor: createVerticalBarGradient(SMART_CHART_PALETTE.blue, SMART_CHART_PALETTE.sky),
+        backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.testing, SMART_CHART_PALETTE.sky),
         borderWidth: 0,
         borderRadius: 10,
         borderSkipped: false,
         maxBarThickness: 28,
         categoryPercentage: 0.62,
-        barPercentage: 0.76
-      });
-    }
-
-    this.opsTypeChart.data.labels = rows.map(r => r.label);
-    this.opsTypeChart.data.datasets = datasets;
+        barPercentage: 0.76,
+        hidden: !this.visibleKindSeries.actual
+      }
+    ];
     this.opsTypeChart.update();
   }
 

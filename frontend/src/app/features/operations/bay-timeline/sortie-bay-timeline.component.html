@@ -33,10 +33,10 @@
     <div class="tl-controls">
       <!-- Scale Window Toggle (Full 24h vs Prime 06–22) + Jump to NOW -->
       <div class="tl-scale-group" role="group" aria-label="Time scale">
-        <button type="button" class="tl-scale-btn" [class.active]="viewWindow === '24h'" (click)="setViewWindow('24h')">
+        <button type="button" class="tl-scale-btn" [class.active]="viewWindow === '24h'" (click)="setViewWindow('24h')" title="Full 24-hour window (shortcut: W)">
           24h
         </button>
-        <button type="button" class="tl-scale-btn" [class.active]="viewWindow === 'prime'" (click)="setViewWindow('prime')" title="Focus prime operating hours 06:00–22:00">
+        <button type="button" class="tl-scale-btn" [class.active]="viewWindow === 'prime'" (click)="setViewWindow('prime')" title="Focus prime operating hours 06:00–22:00 (shortcut: W)">
           06–22
         </button>
       </div>
@@ -51,7 +51,7 @@
       </button>
 
       <div class="tl-day-nav">
-        <button type="button" class="tl-day-arrow" (click)="shiftDay(-1)" title="Previous Day" aria-label="Previous Day">
+        <button type="button" class="tl-day-arrow" (click)="shiftDay(-1)" title="Previous Day (shortcut: [)" aria-label="Previous Day">
           <span class="mat-i" aria-hidden="true">chevron_left</span>
         </button>
         <app-datetime-picker
@@ -62,10 +62,10 @@
           [ngModel]="displayDateObj"
           (ngModelChange)="onDatePick($event)">
         </app-datetime-picker>
-        <button type="button" class="tl-today-btn" [class.active-today]="isTodaySelected" (click)="goToday()">
+        <button type="button" class="tl-today-btn" [class.active-today]="isTodaySelected" (click)="goToday()" title="Jump to Today (shortcut: T)">
           Today
         </button>
-        <button type="button" class="tl-day-arrow" (click)="shiftDay(1)" title="Next Day" aria-label="Next Day">
+        <button type="button" class="tl-day-arrow" (click)="shiftDay(1)" title="Next Day (shortcut: ])" aria-label="Next Day">
           <span class="mat-i" aria-hidden="true">chevron_right</span>
         </button>
       </div>
@@ -224,6 +224,9 @@
               </ng-template>
             </div>
 
+            <!-- Vertical Hover Time Guide -->
+            <div class="tl-hover-guide" *ngIf="hoveredHourGuidePct !== null" [style.left.%]="hoveredHourGuidePct" aria-hidden="true"></div>
+
             <!-- Current Time Marker -->
             <div class="tl-now-line" *ngIf="nowLinePct !== null" [style.left.%]="nowLinePct">
               <span class="now-dot"></span>
@@ -250,6 +253,8 @@
               [style.color]="sb.programStyle ? sb.programStyle.color : null"
               (mouseenter)="showShiftHover(sb, $event)"
               (mouseleave)="clearHover()"
+              (focus)="showShiftHover(sb, $event)"
+              (blur)="clearHover()"
               (click)="selectShiftBlock.emit(sb.block)">
               <ng-container *ngIf="sb.isBackground; else foregroundShiftTpl">
                 <span class="ready-pill tl-num">
@@ -318,6 +323,8 @@
               [style.top.px]="mb.topPx"
               (mouseenter)="showMaintHover(mb, $event)"
               (mouseleave)="clearHover()"
+              (focus)="showMaintHover(mb, $event)"
+              (blur)="clearHover()"
               (click)="selectMaintenance.emit(mb.block)">
               <ng-container *ngIf="mb.displayTier === 'icon'">
                 <span class="bar-tier-ico">build</span>
@@ -411,6 +418,11 @@
         </div>
 
         <div class="m-bay-slots">
+          <div class="m-ready-capacity-pill" *ngIf="mobileReadySummary(sim.id) as readySummary">
+            <span class="ready-dot" aria-hidden="true"></span>
+            <span>{{ readySummary }}</span>
+          </div>
+
           <ng-container *ngFor="let sb of shiftBarsForSim(sim.id); trackBy: trackByShiftBlockId">
             <button *ngIf="!sb.isBackground"
                     type="button"

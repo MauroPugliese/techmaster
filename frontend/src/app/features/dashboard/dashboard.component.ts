@@ -35,6 +35,7 @@ import { DashboardActivityPanelComponent } from './activity-panel/dashboard-acti
 import { currencyChanges$ } from '../../shared/utils/currency.util';
 import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import {
   formatCurrency,
   formatEnumLabel,
@@ -54,7 +55,8 @@ import {
     DashboardUrgentCenterComponent,
     DashboardTodayRadarComponent,
     DashboardActivityPanelComponent,
-    SlidingTabsDirective
+    SlidingTabsDirective,
+    CountUpDirective
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],

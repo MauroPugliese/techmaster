@@ -1,10 +1,13 @@
 import {
+  AfterViewInit,
   ChangeDetectionStrategy,
   ChangeDetectorRef,
   Component,
   ElementRef,
   EventEmitter,
+  HostListener,
   Input,
+  NgZone,
   OnChanges,
   OnDestroy,
   OnInit,
@@ -36,6 +39,8 @@ import {
   resolveSimulatorSchedulingMode
 } from '../../simulators/simulator-helpers';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
+import { preferredScrollBehavior } from '../../../shared/animations/smart-animations';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 
 interface PositionedSortie {
   op: Operation;
@@ -165,7 +170,7 @@ const LANE_GROUP_META: Record<SimulatorStationKind, { label: string; icon: strin
   styleUrls: ['./sortie-bay-timeline.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy {
+export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('tlScroll') tlScroll?: ElementRef<HTMLDivElement>;
 
   @Input() simulators: Simulator[] = [];
@@ -216,8 +221,13 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
 
   private lastDateIso = '';
   private nowTimer: ReturnType<typeof setInterval> | null = null;
+  private resizeObserver: ResizeObserver | null = null;
+  private resizeRafId: number | null = null;
+  private hoverIntentTimer: ReturnType<typeof setTimeout> | null = null;
+  private realTrackWidthPx = 0;
+  private hasAutoScrolledToNow = false;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  constructor(private cdr: ChangeDetectorRef, private zone: NgZone) {}
 
   static todayIso(): string {
     const now = new Date();
@@ -234,15 +244,91 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     }, 60_000);
   }
 
+  ngAfterViewInit(): void {
+    this.attachResizeObserver();
+    this.scheduleInitialAutoScrollToNow();
+  }
+
   ngOnChanges(_: SimpleChanges): void {
+    this.cancelHoverIntent();
     this.hoverCard = null;
     this.rebuildTimeline();
+    this.scheduleInitialAutoScrollToNow();
   }
 
   ngOnDestroy(): void {
+    this.cancelHoverIntent();
+    if (this.resizeRafId !== null) {
+      cancelAnimationFrame(this.resizeRafId);
+      this.resizeRafId = null;
+    }
+    this.resizeObserver?.disconnect();
+    this.resizeObserver = null;
     if (this.nowTimer) {
       clearInterval(this.nowTimer);
       this.nowTimer = null;
+    }
+  }
+
+  private attachResizeObserver(): void {
+    const container = this.tlScroll?.nativeElement;
+    if (!container || typeof ResizeObserver === 'undefined') return;
+    this.updateMeasuredTrackWidth(container);
+    this.zone.runOutsideAngular(() => {
+      this.resizeObserver = new ResizeObserver(() => {
+        if (this.resizeRafId !== null) return;
+        this.resizeRafId = requestAnimationFrame(() => {
+          this.resizeRafId = null;
+          const changed = this.updateMeasuredTrackWidth(container);
+          if (changed) {
+            this.zone.run(() => {
+              this.rebuildTimeline();
+              this.cdr.markForCheck();
+            });
+          }
+        });
+      });
+      this.resizeObserver.observe(container);
+    });
+  }
+
+  private updateMeasuredTrackWidth(container: HTMLDivElement): boolean {
+    const bayColPx = container.querySelector('.tl-bay-col')?.clientWidth || 226;
+    const measured = Math.max(400, container.scrollWidth - bayColPx);
+    if (Math.abs(measured - this.realTrackWidthPx) < 12) return false;
+    this.realTrackWidthPx = measured;
+    return true;
+  }
+
+  private scheduleInitialAutoScrollToNow(): void {
+    if (this.hasAutoScrolledToNow || !this.isTodaySelected || this.nowLinePct === null) return;
+    if (!this.tlScroll?.nativeElement || this.sortedSimulators.length === 0) return;
+    this.hasAutoScrolledToNow = true;
+    setTimeout(() => this.jumpToNow(true), 80);
+  }
+
+  @HostListener('window:keydown', ['$event'])
+  onTimelineShortcut(event: KeyboardEvent): void {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const target = event.target as HTMLElement | null;
+    if (target) {
+      const tag = target.tagName;
+      if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT' || target.isContentEditable) return;
+    }
+    if (hasBlockingTopOverlay()) return;
+
+    if (event.key === '[') {
+      event.preventDefault();
+      this.shiftDay(-1);
+    } else if (event.key === ']') {
+      event.preventDefault();
+      this.shiftDay(1);
+    } else if (event.key.toLowerCase() === 't') {
+      event.preventDefault();
+      this.goToday();
+    } else if (event.key.toLowerCase() === 'w') {
+      event.preventDefault();
+      this.setViewWindow(this.viewWindow === '24h' ? 'prime' : '24h');
     }
   }
 
@@ -273,13 +359,13 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     this.cdr.markForCheck();
   }
 
-  jumpToNow(): void {
+  jumpToNow(initial = false): void {
     if (!this.tlScroll?.nativeElement || this.nowLinePct === null) return;
     const container = this.tlScroll.nativeElement;
     const bayColPx = container.querySelector('.tl-bay-col')?.clientWidth || 226;
     const trackWidth = Math.max(0, container.scrollWidth - bayColPx);
     const targetX = bayColPx + (this.nowLinePct / 100) * trackWidth - container.clientWidth / 2;
-    container.scrollTo({ left: Math.max(0, targetX), behavior: 'smooth' });
+    container.scrollTo({ left: Math.max(0, targetX), behavior: initial ? preferredScrollBehavior() : 'smooth' });
   }
 
   shiftDay(delta: number): void {
@@ -389,6 +475,20 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     return this.maintBarsBySimulator.get(simId) || [];
   }
 
+  get hoveredHourGuidePct(): number | null {
+    if (this.hoveredHour === null || !this.hours.length) return null;
+    const idx = this.hours.indexOf(this.hoveredHour);
+    if (idx < 0) return null;
+    return ((idx + 0.5) / this.hours.length) * 100;
+  }
+
+  mobileReadySummary(simId: number): string | null {
+    const readyBars = this.shiftBarsForSim(simId).filter(sb => sb.isBackground);
+    if (!readyBars.length) return null;
+    if (readyBars.length === 1) return `Ready ${readyBars[0].timeRangeLabel}`;
+    return `${readyBars.length} Ready slots`;
+  }
+
   hasMobileSlots(simId: number): boolean {
     return this.shiftBarsForSim(simId).some(sb => !sb.isBackground) || this.maintBarsForSim(simId).length > 0;
   }
@@ -405,7 +505,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   // ── Rich Floating Hover Preview ────────────────────────────────────────────
-  showSortieHover(bar: PositionedSortie, ev: MouseEvent): void {
+  showSortieHover(bar: PositionedSortie, ev: MouseEvent | FocusEvent): void {
     const op = bar.op;
     const pilots = [op.pilot_name, op.copilot_name].filter(Boolean).join(' / ');
     this.openHoverCard(ev, {
@@ -425,7 +525,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     });
   }
 
-  showShiftHover(sb: PositionedShiftBlock, ev: MouseEvent): void {
+  showShiftHover(sb: PositionedShiftBlock, ev: MouseEvent | FocusEvent): void {
     const b = sb.block;
     const pilots = [b.pilot_name, b.copilot_name].filter(Boolean).join(' / ');
     const statusLabel = b.usage_status === 'IN_USE'
@@ -464,7 +564,7 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
     });
   }
 
-  showMaintHover(mb: PositionedMaintenanceBlock, ev: MouseEvent): void {
+  showMaintHover(mb: PositionedMaintenanceBlock, ev: MouseEvent | FocusEvent): void {
     this.openHoverCard(ev, {
       kind: 'MAINTENANCE',
       badge: mb.block.source === 'PLANNED_MAINT' ? 'PLANNED PM' : `MAINT · ${mb.block.severity || 'WO'}`,
@@ -479,34 +579,58 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   clearHover(): void {
+    this.cancelHoverIntent();
     if (this.hoverCard) {
       this.hoverCard = null;
       this.cdr.markForCheck();
     }
   }
 
+  private cancelHoverIntent(): void {
+    if (this.hoverIntentTimer) {
+      clearTimeout(this.hoverIntentTimer);
+      this.hoverIntentTimer = null;
+    }
+  }
+
   private openHoverCard(
-    ev: MouseEvent,
+    ev: MouseEvent | FocusEvent,
     data: Omit<TimelineHoverCard, 'x' | 'y' | 'placeAbove'>
   ): void {
+    this.cancelHoverIntent();
     const target = ev.currentTarget as HTMLElement | null;
     const rect = target?.getBoundingClientRect();
-    const cardW = 324;
-    const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
-    const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
+    const fallbackX = ev instanceof MouseEvent ? ev.clientX : 240;
+    const fallbackY = ev instanceof MouseEvent ? ev.clientY : 200;
+    const delayMs = ev instanceof FocusEvent ? 0 : 120;
 
-    let x = rect ? rect.left + rect.width / 2 - cardW / 2 : ev.clientX - cardW / 2;
-    x = Math.max(12, Math.min(vw - cardW - 12, x));
+    const commit = () => {
+      const cardW = 324;
+      const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
+      const vh = typeof window !== 'undefined' ? window.innerHeight : 800;
 
-    const spaceBelow = rect ? vh - rect.bottom : vh - ev.clientY;
-    const placeAbove = spaceBelow < 250;
-    let y = rect ? (placeAbove ? rect.top - 8 : rect.bottom + 8) : ev.clientY + 12;
-    if (placeAbove && y < 220) {
-      y = Math.max(12, rect ? rect.bottom + 8 : 12);
+      let x = rect ? rect.left + rect.width / 2 - cardW / 2 : fallbackX - cardW / 2;
+      x = Math.max(12, Math.min(vw - cardW - 12, x));
+
+      const spaceBelow = rect ? vh - rect.bottom : vh - fallbackY;
+      const placeAbove = spaceBelow < 250;
+      let y = rect ? (placeAbove ? rect.top - 8 : rect.bottom + 8) : fallbackY + 12;
+      if (placeAbove && y < 220) {
+        y = Math.max(12, rect ? rect.bottom + 8 : 12);
+      }
+
+      this.hoverCard = { ...data, x, y, placeAbove: placeAbove && y > 220 };
+      this.cdr.markForCheck();
+    };
+
+    if (delayMs === 0) {
+      commit();
+    } else {
+      this.hoverIntentTimer = setTimeout(() => {
+        this.hoverIntentTimer = null;
+        commit();
+      }, delayMs);
     }
-
-    this.hoverCard = { ...data, x, y, placeAbove: placeAbove && y > 220 };
-    this.cdr.markForCheck();
   }
 
   // ── Time & Geometry Helpers ────────────────────────────────────────────────
@@ -536,7 +660,9 @@ export class SortieBayTimelineComponent implements OnInit, OnChanges, OnDestroy 
   }
 
   private resolveDisplayTier(widthPct: number): BarDisplayTier {
-    const trackPx = this.viewWindow === 'prime' ? 920 : 1106;
+    const trackPx = this.realTrackWidthPx > 0
+      ? this.realTrackWidthPx
+      : (this.viewWindow === 'prime' ? 920 : 1106);
     const estPx = (widthPct / 100) * trackPx;
     if (estPx < 54) return 'icon';
     if (estPx < 108) return 'compact';
