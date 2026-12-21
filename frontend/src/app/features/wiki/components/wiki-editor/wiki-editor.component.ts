@@ -7,6 +7,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { Editor } from '@tiptap/core';
 import StarterKit from '@tiptap/starter-kit';
 import Link from '@tiptap/extension-link';
@@ -49,7 +50,7 @@ const MERMAID_STARTER = [
 @Component({
   selector: 'app-wiki-editor',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, A11yModule, DropdownComponent, DropdownOptionComponent],
   templateUrl: './wiki-editor.component.html',
   styleUrls: ['./wiki-editor.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -87,6 +88,9 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
   private editor: Editor | null = null;
   private initialSnapshot = '';
   private mermaidTimer: any = null;
+  private draftSaveTimer: ReturnType<typeof setTimeout> | null = null;
+  pendingDraft: { title: string; content: string; excerpt: string; status: ArticleStatus; savedAt: number } | null = null;
+  draftSavedLabel = '';
   livePreview: RenderedMarkdown = { safeHtml: '', toc: [], hasMermaid: false, readingMinutes: 1 };
 
   showLinkBox  = false;
@@ -234,6 +238,8 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
     }
 
     this.initialSnapshot = this.buildSnapshot(this.markdownSource);
+    this.draftSavedLabel = '';
+    this.checkPendingDraft();
     this.recomputeWordCount(this.markdownSource);
     this.destroyEditor();
 
@@ -305,6 +311,7 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
       onUpdate: () => {
         this.recomputeWordCount();
         this.detectSlashQuery();
+        this.scheduleDraftSave();
         this.cdr.markForCheck();
       },
       onSelectionUpdate: () => {
@@ -317,10 +324,80 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
 
   private destroyEditor(): void {
     if (this.mermaidTimer) clearTimeout(this.mermaidTimer);
+    if (this.draftSaveTimer) {
+      clearTimeout(this.draftSaveTimer);
+      this.draftSaveTimer = null;
+    }
     if (this.editor) {
       this.editor.destroy();
       this.editor = null;
     }
+  }
+
+  private get draftStorageKey(): string {
+    return `smart_wiki_draft_${this.article?.id ?? 'new'}`;
+  }
+
+  private checkPendingDraft(): void {
+    this.pendingDraft = null;
+    try {
+      const raw = localStorage.getItem(this.draftStorageKey);
+      if (!raw) return;
+      const parsed = JSON.parse(raw);
+      if (parsed && typeof parsed.content === 'string' && parsed.content !== this.markdownSource) {
+        this.pendingDraft = parsed;
+      }
+    } catch {
+      this.pendingDraft = null;
+    }
+  }
+
+  scheduleDraftSave(): void {
+    if (!this.open) return;
+    if (this.draftSaveTimer) clearTimeout(this.draftSaveTimer);
+    this.draftSaveTimer = setTimeout(() => {
+      this.draftSaveTimer = null;
+      const content = this.currentMarkdown();
+      if (this.buildSnapshot(content) === this.initialSnapshot) return;
+      try {
+        localStorage.setItem(this.draftStorageKey, JSON.stringify({
+          title: this.title,
+          content,
+          excerpt: this.excerpt,
+          status: this.status,
+          savedAt: Date.now()
+        }));
+        this.draftSavedLabel = 'Draft saved locally';
+        this.cdr.markForCheck();
+      } catch {
+        // ignore storage quota failure
+      }
+    }, 1200);
+  }
+
+  restoreDraft(): void {
+    const d = this.pendingDraft;
+    if (!d) return;
+    this.title = d.title || this.title;
+    this.excerpt = d.excerpt || this.excerpt;
+    this.status = d.status || this.status;
+    this.markdownSource = d.content || '';
+    this.pendingDraft = null;
+    if (this.editorMode === 'visual' && this.editor) {
+      this.editor.commands.setContent(this.markdownSource);
+    } else {
+      this.refreshSplitPreview();
+    }
+    this.recomputeWordCount(this.markdownSource);
+    this.toast.info('Local draft restored.');
+    this.cdr.markForCheck();
+  }
+
+  discardDraft(): void {
+    this.pendingDraft = null;
+    this.draftSavedLabel = '';
+    try { localStorage.removeItem(this.draftStorageKey); } catch { /* noop */ }
+    this.cdr.markForCheck();
   }
 
   get ed(): Editor | null { return this.editor; }
@@ -475,6 +552,7 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
   // ── Split Markdown Editor + Live Preview ───────────────────────────────────
   onMarkdownInput(): void {
     this.refreshSplitPreview();
+    this.scheduleDraftSave();
   }
 
   insertMarkdownSnippet(snippet: string): void {
@@ -574,6 +652,7 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
     if (this.showFormField('title') && !this.title.trim()) return;
     if (this.showFormField('content') && !content.trim()) return;
 
+    this.discardDraft();
     this.save.emit({
       id: this.article ? this.article.id : null,
       payload: {

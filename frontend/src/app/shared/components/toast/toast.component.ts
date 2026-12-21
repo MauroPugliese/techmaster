@@ -1,13 +1,25 @@
 // =============================================================================
-// shared/components/toast/toast.component.ts
+// shared/components/toast/toast.component.ts — Hover-Pause & Undo Action Toasts
 // =============================================================================
 import { Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { trigger, transition, style, animate } from '@angular/animations';
-import { Subject } from 'rxjs';
+import { Subject, combineLatest } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ToastService, Toast } from '../../../core/services/toast.service';
+import { ToastActionService, ActionToast } from '../../services/toast-action.service';
 import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart-animations';
+
+interface DisplayToast {
+  id: number;
+  type: Toast['type'];
+  title: string;
+  message: string;
+  actionLabel?: string;
+  durationMs: number;
+  isActionToast: boolean;
+  paused: boolean;
+}
 
 @Component({
   selector: 'app-toast',
@@ -44,14 +56,17 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
        @toastMotion
        [attr.role]="t.type === 'error' ? 'alert' : 'status'"
        class="toast-card"
-       [ngClass]="'toast-' + t.type">
+       [class.is-paused]="t.paused"
+       [ngClass]="'toast-' + t.type"
+       (mouseenter)="onPause(t)"
+       (mouseleave)="onResume(t)"
+       (focusin)="onPause(t)"
+       (focusout)="onResume(t)">
 
-    <!-- Quiet Semantic Icon -->
     <span aria-hidden="true" class="toast-orb">
       {{ icon(t) }}
     </span>
 
-    <!-- Tag + Message -->
     <div class="toast-body">
       <div class="toast-tag-row">
         <span class="toast-tag">
@@ -62,17 +77,22 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
       <div class="toast-msg">{{ t.message }}</div>
     </div>
 
-    <!-- Dismiss -->
+    <button *ngIf="t.actionLabel"
+            type="button"
+            class="toast-action-btn"
+            (click)="runAction(t)">
+      {{ t.actionLabel }}
+    </button>
+
     <button type="button"
             aria-label="Dismiss notification"
             class="toast-close"
-            (click)="toast.dismiss(t.id)">
+            (click)="dismiss(t)">
       close
     </button>
 
-    <!-- Countdown Bar (matches ToastService 4500ms timeout) -->
     <div class="toast-progress-track" aria-hidden="true">
-      <span class="toast-progress"></span>
+      <span class="toast-progress" [style.animation-duration.ms]="t.durationMs"></span>
     </div>
   </div>
 
@@ -117,56 +137,60 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
     }
 
     .toast-clear-ico {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-style: normal;
       font-size: 16px;
       line-height: 1;
     }
 
     .toast-card {
-      --t-accent: #2563EB;
-      --t-tint: #EFF6FF;
+      --t-accent: var(--primary);
+      --t-tint: var(--primary-soft);
 
       position: relative;
       overflow: hidden;
       pointer-events: all;
-      width: min(380px, calc(100vw - 24px));
+      width: min(392px, calc(100vw - 24px));
       max-width: 100%;
       box-sizing: border-box;
       background: var(--surface);
-      border: 1px solid rgba(15, 23, 42, 0.1);
+      border: 1px solid var(--border-strong);
       border-radius: var(--radius-md);
       padding: 12px 12px 16px 12px;
       display: flex;
       align-items: center;
-      gap: 12px;
+      gap: 10px;
       box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
       font-family: var(--font-sans);
       transition: border-color 150ms var(--ease-ui);
     }
 
     .toast-card:hover {
-      border-color: rgba(15, 23, 42, 0.18);
+      border-color: var(--text-subtle);
+    }
+
+    .toast-card.is-paused .toast-progress {
+      animation-play-state: paused;
     }
 
     .toast-card.toast-success {
-      --t-accent: #16A34A;
-      --t-tint: #ECFDF5;
+      --t-accent: var(--success);
+      --t-tint: var(--success-bg);
     }
 
     .toast-card.toast-error {
-      --t-accent: #DC2626;
-      --t-tint: #FEF2F2;
+      --t-accent: var(--danger);
+      --t-tint: var(--danger-bg);
     }
 
     .toast-card.toast-warning {
-      --t-accent: #D97706;
-      --t-tint: #FFFBEB;
+      --t-accent: var(--warning);
+      --t-tint: var(--warning-bg);
     }
 
     .toast-card.toast-info {
-      --t-accent: #2563EB;
-      --t-tint: #EFF6FF;
+      --t-accent: var(--primary);
+      --t-tint: var(--primary-soft);
     }
 
     .toast-orb {
@@ -176,7 +200,7 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-style: normal;
       font-size: 18px;
       flex-shrink: 0;
@@ -228,6 +252,27 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
       line-height: 1.4;
     }
 
+    .toast-action-btn {
+      flex-shrink: 0;
+      height: 28px;
+      padding: 0 10px;
+      border-radius: var(--radius-xs);
+      border: 1px solid var(--border-strong);
+      background: var(--surface-subtle);
+      color: var(--primary);
+      font-family: var(--font-sans);
+      font-size: 0.76rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui), color 140ms var(--ease-ui);
+    }
+
+    .toast-action-btn:hover {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: var(--text-on-primary);
+    }
+
     .toast-close {
       width: 28px;
       height: 28px;
@@ -240,7 +285,7 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
       align-items: center;
       justify-content: center;
       color: var(--text-muted);
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-style: normal;
       font-size: 16px;
       flex-shrink: 0;
@@ -294,6 +339,11 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
         font-size: 18px;
       }
 
+      .toast-action-btn {
+        min-height: 36px;
+        padding: 0 12px;
+      }
+
       .toast-clear-all {
         min-height: 40px;
         padding: 6px 14px;
@@ -324,38 +374,147 @@ import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart
 })
 export class ToastComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
-  toasts: Toast[] = [];
+  private hoveredStandardIds = new Set<number>();
+  private pinnedStandardMap = new Map<number, Toast>();
+  private latestCoreToasts: Toast[] = [];
+  private latestActionToasts: ActionToast[] = [];
+  private releaseTimers = new Map<number, ReturnType<typeof setTimeout>>();
+
+  toasts: DisplayToast[] = [];
   reduceMotion = reducedMotionEnabled();
   private unwatchReducedMotion: (() => void) | null = null;
 
-  constructor(public toast: ToastService, private cdr: ChangeDetectorRef) {}
+  constructor(
+    public toast: ToastService,
+    private toastAction: ToastActionService,
+    private cdr: ChangeDetectorRef
+  ) {}
 
   ngOnInit(): void {
     this.unwatchReducedMotion = watchReducedMotion((reduced) => {
       this.reduceMotion = reduced;
       this.cdr.markForCheck();
     });
-    this.toast.toasts$.pipe(takeUntil(this.destroy$)).subscribe(ts => {
-      this.toasts = ts;
-      this.cdr.markForCheck();
-    });
+
+    combineLatest([this.toast.toasts$, this.toastAction.toasts$])
+      .pipe(takeUntil(this.destroy$))
+      .subscribe(([coreToasts, actionToasts]) => {
+        const coreIds = new Set(coreToasts.map(t => t.id));
+        // If a hovered core toast expired in ToastService, keep it pinned locally until pointer leaves
+        for (const prev of this.latestCoreToasts) {
+          if (!coreIds.has(prev.id) && this.hoveredStandardIds.has(prev.id)) {
+            this.pinnedStandardMap.set(prev.id, prev);
+          }
+        }
+        this.latestCoreToasts = coreToasts;
+        this.latestActionToasts = actionToasts;
+        this.rebuildDisplay();
+      });
+  }
+
+  private rebuildDisplay(): void {
+    const coreIds = new Set(this.latestCoreToasts.map(t => t.id));
+    const pinnedExtras: Toast[] = [];
+    for (const [id, item] of this.pinnedStandardMap.entries()) {
+      if (!coreIds.has(id)) pinnedExtras.push(item);
+      else this.pinnedStandardMap.delete(id);
+    }
+
+    const coreDisplay: DisplayToast[] = [...this.latestCoreToasts, ...pinnedExtras].map(t => ({
+      id: t.id,
+      type: t.type,
+      title: t.title,
+      message: t.message,
+      durationMs: 4500,
+      isActionToast: false,
+      paused: this.hoveredStandardIds.has(t.id)
+    }));
+
+    const actionDisplay: DisplayToast[] = this.latestActionToasts.map(a => ({
+      id: a.id,
+      type: a.type,
+      title: a.title,
+      message: a.message,
+      actionLabel: a.actionLabel,
+      durationMs: a.durationMs,
+      isActionToast: true,
+      paused: a.paused
+    }));
+
+    this.toasts = [...coreDisplay, ...actionDisplay];
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy(): void {
     this.unwatchReducedMotion?.();
+    for (const timer of this.releaseTimers.values()) clearTimeout(timer);
+    this.releaseTimers.clear();
     this.destroy$.next();
     this.destroy$.complete();
   }
 
-  trackById(_: number, t: Toast): number { return t.id; }
+  trackById(_: number, t: DisplayToast): number { return t.id; }
 
-  dismissAll(): void {
-    for (const t of [...this.toasts]) {
-      this.toast.dismiss(t.id);
+  onPause(t: DisplayToast): void {
+    if (t.isActionToast) {
+      this.toastAction.pause(t.id);
+      return;
+    }
+    const pendingRelease = this.releaseTimers.get(t.id);
+    if (pendingRelease) {
+      clearTimeout(pendingRelease);
+      this.releaseTimers.delete(t.id);
+    }
+    this.hoveredStandardIds.add(t.id);
+    this.rebuildDisplay();
+  }
+
+  onResume(t: DisplayToast): void {
+    if (t.isActionToast) {
+      this.toastAction.resume(t.id);
+      return;
+    }
+    this.hoveredStandardIds.delete(t.id);
+    if (this.pinnedStandardMap.has(t.id)) {
+      const timer = setTimeout(() => {
+        this.releaseTimers.delete(t.id);
+        this.pinnedStandardMap.delete(t.id);
+        this.rebuildDisplay();
+      }, 1200);
+      this.releaseTimers.set(t.id, timer);
+    }
+    this.rebuildDisplay();
+  }
+
+  runAction(t: DisplayToast): void {
+    if (t.isActionToast) {
+      this.toastAction.triggerAction(t.id);
     }
   }
 
-  actionTag(t: Toast): string {
+  dismiss(t: DisplayToast): void {
+    if (t.isActionToast) {
+      this.toastAction.dismiss(t.id);
+      return;
+    }
+    this.hoveredStandardIds.delete(t.id);
+    this.pinnedStandardMap.delete(t.id);
+    const timer = this.releaseTimers.get(t.id);
+    if (timer) {
+      clearTimeout(timer);
+      this.releaseTimers.delete(t.id);
+    }
+    this.toast.dismiss(t.id);
+    this.rebuildDisplay();
+  }
+
+  dismissAll(): void {
+    for (const t of [...this.toasts]) {
+      this.dismiss(t);
+    }
+  }
+
+  actionTag(t: DisplayToast): string {
     if (t.type === 'success') {
       if (t.title && t.title.toLowerCase() !== 'success') {
         return t.title;
@@ -369,15 +528,7 @@ export class ToastComponent implements OnInit, OnDestroy {
     return t.title || ({ error: 'Error', warning: 'Warning', info: 'Info' }[t.type]);
   }
 
-  bgColor(type: Toast['type']): string {
-    return { success: '#F0FDF4', error: '#FEF2F2', info: '#EFF6FF', warning: '#FFFBEB' }[type];
-  }
-
-  accentColor(type: Toast['type']): string {
-    return { success: '#16A34A', error: '#DC2626', info: '#2563EB', warning: '#D97706' }[type];
-  }
-
-  icon(t: Toast): string {
+  icon(t: DisplayToast): string {
     if (t.type === 'success') {
       const msg = `${t.title || ''} ${t.message || ''}`;
       if (/\b(delet|remov|arch|clear)/i.test(msg)) return 'delete_outline';

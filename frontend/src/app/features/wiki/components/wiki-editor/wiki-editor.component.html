@@ -2,7 +2,7 @@
      wiki-editor.component.html — Full-Screen Dual-Mode Docs Workspace
      ========================================================================== -->
 
-<div class="editor-overlay" *ngIf="open" role="dialog" aria-modal="true" aria-label="Wiki Document Editor">
+<div class="editor-overlay" *ngIf="open" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Wiki Document Editor">
 
   <!-- ── Top Header Bar ─────────────────────────────────────────────────────── -->
   <header class="editor-topbar">
@@ -15,7 +15,9 @@
              type="text"
              class="title-field"
              [(ngModel)]="title"
+             (ngModelChange)="scheduleDraftSave()"
              placeholder="Untitled Documentation Page…">
+      <span class="draft-status-pill" *ngIf="draftSavedLabel">{{draftSavedLabel}}</span>
     </div>
 
     <div class="topbar-right">
@@ -80,6 +82,15 @@
       </button>
     </div>
   </header>
+
+  <!-- ── Local Draft Recovery Banner ────────────────────────────────────────── -->
+  <div class="draft-recovery-banner" *ngIf="pendingDraft" role="status">
+    <span>An unsaved local draft from {{pendingDraft.savedAt | date:'short'}} was found.</span>
+    <div class="draft-recovery-actions">
+      <button type="button" class="btn btn-primary btn-sm" (click)="restoreDraft()">Restore draft</button>
+      <button type="button" class="btn btn-ghost btn-sm" (click)="discardDraft()">Discard</button>
+    </div>
+  </div>
 
   <!-- ── Collapsible Metadata Strip ─────────────────────────────────────────── -->
   <section class="meta-strip" *ngIf="showMetaBar">

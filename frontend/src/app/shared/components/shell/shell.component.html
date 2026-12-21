@@ -385,7 +385,7 @@
 
   <!-- Native Mobile App Launcher Sheet (<= 768px) -->
   <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" [@overlayBackdrop] (click)="closeMobileLauncher()">
-    <div class="mobile-launcher-sheet" [@sheetSlide] appSwipeDismiss (dismissed)="closeMobileLauncher()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
+    <div class="mobile-launcher-sheet" [@sheetSlide] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" appSwipeDismiss (dismissed)="closeMobileLauncher()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
       <div class="launcher-sheet-head">
         <div class="launcher-handle" aria-hidden="true"></div>
         <button type="button" class="launcher-close-btn" (click)="closeMobileLauncher()" aria-label="Close app launcher">
@@ -511,13 +511,13 @@
 
   <app-toast></app-toast>
   <app-confirm></app-confirm>
-  <app-command-palette [open]="commandPaletteOpen" (closed)="closeCommandPalette()"></app-command-palette>
+  <app-command-palette [open]="commandPaletteOpen" (closed)="closeCommandPalette()" (utilityAction)="onPaletteUtilityAction($event)"></app-command-palette>
 
 </div>
 
 <!-- Date Picker Modal -->
 <div class="modal-overlay" *ngIf="showDatePicker" [@overlayBackdrop] (click)="closeDatePicker($event)">
-  <div class="modal date-picker-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Select Time Period">
+  <div class="modal date-picker-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Select Time Period">
     <div class="modal-header">
       <h3>Filter by Time Period</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showDatePicker=false" aria-label="Close">
@@ -571,7 +571,7 @@
 
 <!-- Keyboard Shortcuts Modal -->
 <div class="modal-overlay" *ngIf="showShortcutsModal" [@overlayBackdrop] (click)="closeShortcutsModal($event)">
-  <div class="modal shortcuts-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
+  <div class="modal shortcuts-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
     <div class="modal-header">
       <h3>Keyboard Shortcuts</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showShortcutsModal=false" aria-label="Close">
@@ -605,6 +605,26 @@
             <kbd class="shortcut-kbd">↑</kbd>
             <kbd class="shortcut-kbd">↓</kbd>
             <kbd class="shortcut-kbd">Enter</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">Go to Dashboard / 24h Schedule / Tasks / Simulators / Wiki</span>
+          <span class="shortcut-keys">
+            <kbd class="shortcut-kbd">G</kbd>
+            <kbd class="shortcut-kbd">D</kbd>
+            <kbd class="shortcut-kbd">O</kbd>
+            <kbd class="shortcut-kbd">T</kbd>
+            <kbd class="shortcut-kbd">S</kbd>
+            <kbd class="shortcut-kbd">W</kbd>
+          </span>
+        </div>
+        <div class="shortcut-row">
+          <span class="shortcut-desc">24h Timeline: Prev/Next day, Today, Toggle 24h / 06–22</span>
+          <span class="shortcut-keys">
+            <kbd class="shortcut-kbd">[</kbd>
+            <kbd class="shortcut-kbd">]</kbd>
+            <kbd class="shortcut-kbd">T</kbd>
+            <kbd class="shortcut-kbd">W</kbd>
           </span>
         </div>
       </div>

@@ -6,16 +6,18 @@ import { Component, Input, Output, EventEmitter, OnChanges, SimpleChanges, OnDes
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
-import { ApiService, AuthService, ToastService, UiCustomizationService, UiSectionPreferences } from '../../../../core/services/services';
+import { ApiService, AuthService, ConfirmService, ToastService, UiCustomizationService, UiSectionPreferences } from '../../../../core/services/services';
 import {
   IntervalType, Priority, Simulator, Task, TaskAssignee, TaskComment, TaskStatus, User
 } from '../../../../core/models/interfaces';
 import { DateTimePickerComponent } from '../../../../shared/components/datetime-picker/datetime-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
+import { captureFocus, restoreFocus } from '../../../../shared/utils/focus-restore.util';
 import { drawerSlideAnimation, overlayBackdropAnimation } from '../../../../shared/animations/smart-animations';
 import {
   CommentSegment,
@@ -38,6 +40,7 @@ import {
   imports: [
     CommonModule,
     FormsModule,
+    A11yModule,
     DateTimePickerComponent,
     DropdownComponent,
     DropdownOptionComponent
@@ -71,6 +74,8 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   @ViewChild('commentBox') commentBoxRef?: ElementRef<HTMLTextAreaElement>;
 
   private destroy$ = new Subject<void>();
+  private initialFormSnapshot = '';
+  private lastFocused: HTMLElement | null = null;
 
   form: any = this.createEmptyForm();
   privateAudience: 'self' | 'person' | 'team' = 'self';
@@ -97,18 +102,75 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
     public auth: AuthService,
     private api: ApiService,
     private toast: ToastService,
+    private confirm: ConfirmService,
     private uiCustomization: UiCustomizationService,
     private cdr: ChangeDetectorRef
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
     const openedNow = !!changes['open']?.currentValue && !changes['open']?.previousValue;
+    const closedNow = !changes['open']?.currentValue && !!changes['open']?.previousValue;
     const prevTaskId = changes['task']?.previousValue?.id ?? null;
     const nextTaskId = changes['task']?.currentValue?.id ?? null;
     const switchedTask = this.open && !!changes['task'] && prevTaskId !== nextTaskId;
 
+    if (openedNow) {
+      this.lastFocused = captureFocus();
+    }
+    if (closedNow) {
+      const prev = this.lastFocused;
+      this.lastFocused = null;
+      restoreFocus(prev);
+      return;
+    }
+
     if (openedNow || switchedTask || (this.open && !this.task && (changes['defaultStatus'] || changes['defaultTitle'] || changes['defaultPrivate']))) {
       this.syncFormFromInput();
+    }
+  }
+
+  get isDirty(): boolean {
+    if (!this.open || !this.initialFormSnapshot) return false;
+    return this.buildFormSnapshot() !== this.initialFormSnapshot;
+  }
+
+  private buildFormSnapshot(): string {
+    return JSON.stringify({
+      title: this.form.title || '',
+      description: this.form.description || '',
+      interval_type: this.form.interval_type,
+      repeat_every: this.form.repeat_every,
+      status: this.form.status,
+      priority: this.form.priority,
+      simulator_id: this.form.simulator_id,
+      assigned_to: this.form.assigned_to,
+      estimated_hours: this.form.estimated_hours,
+      actual_hours: this.form.actual_hours,
+      due_date: this.form.due_date ? new Date(this.form.due_date).toISOString() : null,
+      parent_id: this.form.parent_id,
+      tags: this.tagsList
+    });
+  }
+
+  async requestClose(): Promise<void> {
+    if (this.isDirty) {
+      const discard = await this.confirm.confirm(
+        'Discard unsaved task changes?',
+        'Unsaved Changes',
+        false,
+        { confirmLabel: 'Discard', confirmIcon: 'undo' }
+      );
+      if (!discard) return;
+    }
+    this.close.emit();
+  }
+
+  @HostListener('document:keydown', ['$event'])
+  onSaveShortcut(event: KeyboardEvent): void {
+    if (!this.open || hasBlockingTopOverlay()) return;
+    if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+      event.preventDefault();
+      this.submitForm();
     }
   }
 
@@ -123,7 +185,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
       this.clearMentions();
       return;
     }
-    this.close.emit();
+    this.requestClose();
   }
 
   get parentTaskOptions(): Task[] {
@@ -249,6 +311,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
       this.subtasksList = [];
       this.comments     = [];
     }
+    this.initialFormSnapshot = this.buildFormSnapshot();
     this.cdr.markForCheck();
   }
 
@@ -386,7 +449,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
 
   onBackdropClick(event: MouseEvent): void {
     if ((event.target as HTMLElement).classList.contains('drawer-backdrop')) {
-      this.close.emit();
+      this.requestClose();
     }
   }
 
@@ -434,6 +497,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
         : null;
     }
 
+    this.initialFormSnapshot = this.buildFormSnapshot();
     this.save.emit({ id: this.task ? this.task.id : null, payload });
   }
 

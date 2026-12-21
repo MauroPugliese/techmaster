@@ -1,5 +1,5 @@
 <div class="cp-overlay" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)" (keydown)="onKeyDown($event)">
-  <div class="cp-dialog" [@modalPanel] role="dialog" aria-modal="true" aria-label="Command palette">
+  <div class="cp-dialog" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Command palette">
 
     <div class="cp-search-bar">
       <span class="cp-search-icon">search</span>
@@ -23,6 +23,16 @@
     </div>
 
     <div class="cp-body">
+      <div class="cp-skeleton-list" *ngIf="loading" aria-busy="true" aria-label="Searching">
+        <div class="cp-skeleton-row" *ngFor="let _ of skeletonRows">
+          <span class="sk-bone cp-sk-ico"></span>
+          <span class="cp-sk-lines">
+            <span class="sk-bone cp-sk-title"></span>
+            <span class="sk-bone cp-sk-sub"></span>
+          </span>
+        </div>
+      </div>
+
       <div class="cp-empty" *ngIf="!loading && flatItems.length === 0">
         <span class="cp-empty-icon">manage_search</span>
         <div class="cp-empty-title">No matching results for “{{ query }}”</div>

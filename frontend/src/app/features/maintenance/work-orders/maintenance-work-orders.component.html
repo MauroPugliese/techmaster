@@ -142,6 +142,34 @@
     </button>
   </div>
 
+  <!-- Removable Active Filter Chips -->
+  <div class="filter-chip-bar" *ngIf="searchQuery || statusFilter || simulatorFilter || priorityFilter || typeFilter || severityFilter" aria-label="Active maintenance filters">
+    <span class="filter-chip" *ngIf="searchQuery">
+      Search: {{searchQuery}}
+      <button type="button" class="filter-chip-rm" (click)="clearSearch()" aria-label="Remove search filter">close</button>
+    </span>
+    <span class="filter-chip" *ngIf="statusFilter">
+      Status: {{statusFilter}}
+      <button type="button" class="filter-chip-rm" (click)="statusFilter = ''; applyFilters()" aria-label="Remove status filter">close</button>
+    </span>
+    <span class="filter-chip" *ngIf="simulatorFilter">
+      Device filtered
+      <button type="button" class="filter-chip-rm" (click)="simulatorFilter = ''; applyFilters()" aria-label="Remove device filter">close</button>
+    </span>
+    <span class="filter-chip" *ngIf="priorityFilter">
+      Priority: {{priorityFilter}}
+      <button type="button" class="filter-chip-rm" (click)="priorityFilter = ''; applyFilters()" aria-label="Remove priority filter">close</button>
+    </span>
+    <span class="filter-chip" *ngIf="typeFilter">
+      Type: {{typeFilter}}
+      <button type="button" class="filter-chip-rm" (click)="typeFilter = ''; applyFilters()" aria-label="Remove type filter">close</button>
+    </span>
+    <span class="filter-chip" *ngIf="severityFilter">
+      Severity: {{severityFilter}}
+      <button type="button" class="filter-chip-rm" (click)="severityFilter = ''; applyFilters()" aria-label="Remove severity filter">close</button>
+    </span>
+  </div>
+
   <!-- Collapsible Secondary Maintenance Filters -->
   <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters">
     <span class="ux-drawer-label">More Filters</span>

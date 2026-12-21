@@ -28,6 +28,7 @@ import {
   SimulatorSubsystemCode
 } from '../../../core/models/interfaces';
 import { ApiService, AuthService, ConfirmService, SocketService, ToastService } from '../../../core/services/services';
+import { ToastActionService } from '../../../shared/services/toast-action.service';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import {
   DEFAULT_TEST_PROGRAMS,
@@ -207,6 +208,7 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     private api: ApiService,
     private socketService: SocketService,
     private toast: ToastService,
+    private toastAction: ToastActionService,
     private confirm: ConfirmService,
     private cdr: ChangeDetectorRef
   ) {}
@@ -1300,7 +1302,43 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     this.patchEntry(entry, { notes: draft }, true);
   }
 
-  private patchEntry(entry: SimulatorShiftEntry, payload: Record<string, any>, isNote = false): void {
+  private patchEntry(entry: SimulatorShiftEntry, payload: Record<string, any>, isNote = false, skipUndo = false): void {
+    const snapshot = {
+      usage_status: entry.usage_status,
+      sim_testing_start: entry.sim_testing_start,
+      sim_testing_end: entry.sim_testing_end,
+      test_program: entry.test_program ?? null,
+      test_leader_name: entry.test_leader_name ?? null,
+      notes: entry.notes,
+      duration_minutes: entry.duration_minutes,
+      noteDraft: this.noteDrafts[entry.id]
+    };
+
+    const statusChanged = payload['usage_status'] !== undefined && payload['usage_status'] !== snapshot.usage_status;
+
+    // Optimistic UI update so toggles feel instantaneous
+    if (payload['usage_status'] !== undefined) entry.usage_status = payload['usage_status'];
+    if (payload['sim_testing_start'] !== undefined) entry.sim_testing_start = payload['sim_testing_start'];
+    if (payload['sim_testing_end'] !== undefined) entry.sim_testing_end = payload['sim_testing_end'];
+    if (payload['test_program'] !== undefined) entry.test_program = payload['test_program'];
+    if (payload['test_leader_name'] !== undefined) entry.test_leader_name = payload['test_leader_name'];
+    if (payload['notes'] !== undefined) {
+      entry.notes = payload['notes'];
+      this.noteDrafts[entry.id] = payload['notes'] || '';
+    }
+    if (payload['usage_status'] === 'READY' || payload['usage_status'] === 'NA') {
+      entry.duration_minutes = 0;
+    } else if (payload['sim_testing_start'] !== undefined || payload['sim_testing_end'] !== undefined) {
+      const [sh, sm] = String(entry.sim_testing_start || '00:00').split(':').map(Number);
+      const [eh, em] = String(entry.sim_testing_end || '00:00').split(':').map(Number);
+      if (![sh, sm, eh, em].some(Number.isNaN)) {
+        const sMin = sh * 60 + sm;
+        const eMin = eh * 60 + em;
+        entry.duration_minutes = eMin >= sMin ? eMin - sMin : (1440 - sMin) + eMin;
+      }
+    }
+
+    this.recomputeSummary();
     this.savingEntryIds.add(entry.id);
     this.cdr.markForCheck();
 
@@ -1331,12 +1369,41 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
               }
             }, 1400);
           }
+          if (statusChanged && !skipUndo) {
+            const devName = entry.station?.bay_code || entry.station?.code || 'Station';
+            this.toastAction.showUndo(
+              `${devName} set to ${this.statusMeta(entry.usage_status).label}.`,
+              () => {
+                this.patchEntry(
+                  entry,
+                  {
+                    usage_status: snapshot.usage_status,
+                    sim_testing_start: snapshot.sim_testing_start,
+                    sim_testing_end: snapshot.sim_testing_end
+                  },
+                  false,
+                  true
+                );
+              },
+              { type: 'info', title: 'Status Updated' }
+            );
+          }
           this.recomputeSummary();
           this.sheetUpdated.emit();
           this.cdr.markForCheck();
         },
         error: (err) => {
           this.savingEntryIds.delete(entry.id);
+          // Rollback optimistic snapshot on API failure
+          entry.usage_status = snapshot.usage_status;
+          entry.sim_testing_start = snapshot.sim_testing_start;
+          entry.sim_testing_end = snapshot.sim_testing_end;
+          entry.test_program = snapshot.test_program;
+          entry.test_leader_name = snapshot.test_leader_name;
+          entry.notes = snapshot.notes;
+          entry.duration_minutes = snapshot.duration_minutes;
+          this.noteDrafts[entry.id] = snapshot.noteDraft;
+          this.recomputeSummary();
           this.toast.error(err?.error?.message || 'Failed to save station row.');
           this.cdr.markForCheck();
         }

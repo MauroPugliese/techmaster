@@ -94,6 +94,26 @@
       </div>
     </div>
 
+    <!-- Removable Active Filter Chips -->
+    <div class="filter-chip-bar" *ngIf="searchTerm || priorityFilter || (statusFilter && viewMode !== 'archive') || simulatorFilter !== ''" aria-label="Active task filters">
+      <span class="filter-chip" *ngIf="searchTerm">
+        Search: {{searchTerm}}
+        <button type="button" class="filter-chip-rm" (click)="clearSearch()" aria-label="Remove search filter">close</button>
+      </span>
+      <span class="filter-chip" *ngIf="priorityFilter">
+        Priority: {{priorityFilter}}
+        <button type="button" class="filter-chip-rm" (click)="priorityFilter = ''; onClientFilterChange()" aria-label="Remove priority filter">close</button>
+      </span>
+      <span class="filter-chip" *ngIf="statusFilter && viewMode !== 'archive'">
+        Status: {{statusFilter}}
+        <button type="button" class="filter-chip-rm" (click)="statusFilter = ''; onClientFilterChange()" aria-label="Remove status filter">close</button>
+      </span>
+      <span class="filter-chip" *ngIf="simulatorFilter !== ''">
+        Device filtered
+        <button type="button" class="filter-chip-rm" (click)="simulatorFilter = ''; onClientFilterChange()" aria-label="Remove device filter">close</button>
+      </span>
+    </div>
+
     <!-- Collapsible Secondary Filters, Cadence & Display Controls -->
     <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters">
       <div class="drawer-row">

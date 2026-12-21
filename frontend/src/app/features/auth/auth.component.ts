@@ -60,6 +60,7 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
           name="email"
           autocomplete="email"
           class="form-control auth-input"
+          [attr.aria-invalid]="submitted && !email ? 'true' : null"
           [(ngModel)]="email"
           placeholder="your&#64;email.com" />
       </div>
@@ -77,6 +78,7 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
             name="password"
             autocomplete="current-password"
             class="form-control auth-input auth-input-pw"
+            [attr.aria-invalid]="submitted && !password ? 'true' : null"
             [(ngModel)]="password"
             placeholder="••••••••" />
           <button
@@ -101,7 +103,7 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
         {{ error }}
       </div>
 
-      <button type="submit" class="btn btn-primary w-full auth-submit" [disabled]="loading">
+      <button type="submit" class="btn btn-primary w-full auth-submit" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
         <div class="spinner auth-spinner" *ngIf="loading"></div>
         {{ loading ? 'Signing in…' : 'Sign In' }}
       </button>
@@ -121,6 +123,7 @@ export class LoginComponent {
   password = '';
   error = '';
   loading = false;
+  submitted = false;
   showPwd = false;
   showForgotHelp = false;
   pendingNotice = false;
@@ -139,6 +142,7 @@ export class LoginComponent {
   }
 
   login(): void {
+    this.submitted = true;
     if (!this.email || !this.password) {
       this.error = 'Please fill in all fields';
       return;
@@ -221,22 +225,22 @@ export class LoginComponent {
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">First Name *</label>
-          <input class="form-control" name="first_name" autocomplete="given-name" [(ngModel)]="form.first_name" placeholder="First name" />
+          <input class="form-control" name="first_name" autocomplete="given-name" [attr.aria-invalid]="submitted && !form.first_name ? 'true' : null" [(ngModel)]="form.first_name" placeholder="First name" />
         </div>
         <div class="form-group">
           <label class="form-label">Last Name *</label>
-          <input class="form-control" name="last_name" autocomplete="family-name" [(ngModel)]="form.last_name" placeholder="Last name" />
+          <input class="form-control" name="last_name" autocomplete="family-name" [attr.aria-invalid]="submitted && !form.last_name ? 'true' : null" [(ngModel)]="form.last_name" placeholder="Last name" />
         </div>
       </div>
 
       <div class="form-group">
         <label class="form-label">Username *</label>
-        <input class="form-control" name="username" autocomplete="username" [(ngModel)]="form.username" placeholder="Username" />
+        <input class="form-control" name="username" autocomplete="username" [attr.aria-invalid]="submitted && !form.username ? 'true' : null" [(ngModel)]="form.username" placeholder="Username" />
       </div>
 
       <div class="form-group">
         <label class="form-label">Email address *</label>
-        <input type="email" class="form-control" name="email" autocomplete="email" [(ngModel)]="form.email" placeholder="name&#64;facility.org" />
+        <input type="email" class="form-control" name="email" autocomplete="email" [attr.aria-invalid]="submitted && !form.email ? 'true' : null" [(ngModel)]="form.email" placeholder="name&#64;facility.org" />
       </div>
 
       <div class="form-row">
@@ -300,7 +304,7 @@ export class LoginComponent {
         {{ error }}
       </div>
 
-      <button type="submit" class="btn btn-primary w-full auth-submit" [disabled]="loading">
+      <button type="submit" class="btn btn-primary w-full auth-submit" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
         <div class="spinner auth-spinner" *ngIf="loading"></div>
         {{ loading ? 'Creating account…' : 'Create Account' }}
       </button>
@@ -319,6 +323,7 @@ export class RegisterComponent {
   form = { first_name: '', last_name: '', username: '', email: '', password: '', department: '', job_title: '' };
   error = '';
   loading = false;
+  submitted = false;
   showPwd = false;
 
   constructor(
@@ -359,6 +364,7 @@ export class RegisterComponent {
   }
 
   register(): void {
+    this.submitted = true;
     const { first_name, last_name, username, email, password } = this.form;
     if (!first_name || !last_name || !username || !email || !password) {
       this.error = 'Please fill in all required fields';

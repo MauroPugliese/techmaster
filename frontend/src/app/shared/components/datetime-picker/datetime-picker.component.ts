@@ -77,6 +77,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, OnChanges,
   @Output() valueChange = new EventEmitter<Date | null>();
 
   @ViewChild('triggerOrigin', { static: true }) triggerOrigin!: ElementRef<HTMLElement>;
+  @ViewChild('triggerBtn') triggerBtn?: ElementRef<HTMLButtonElement>;
   @ViewChild('popoverTpl', { static: true }) popoverTpl!: TemplateRef<unknown>;
   @ViewChild('hourList') hourListRef?: ElementRef<HTMLElement>;
   @ViewChild('minuteList') minuteListRef?: ElementRef<HTMLElement>;
@@ -223,7 +224,7 @@ export class DateTimePickerComponent implements ControlValueAccessor, OnChanges,
     }
   }
 
-  closePopover(): void {
+  closePopover(returnFocus = true): void {
     if (!this.open && !this.overlayRef) return;
     if (this.scrollTimer) {
       clearTimeout(this.scrollTimer);
@@ -239,6 +240,9 @@ export class DateTimePickerComponent implements ControlValueAccessor, OnChanges,
     this.showMonthYear = false;
     this.onTouched();
     this.cdr.markForCheck();
+    if (returnFocus) {
+      this.triggerBtn?.nativeElement?.focus({ preventScroll: true });
+    }
   }
 
   // ── Calendar & Time Interactions ───────────────────────────────────────────

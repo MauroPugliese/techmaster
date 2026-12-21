@@ -379,3 +379,33 @@
     .foot-hint { display: none; }
   }
 }
+
+.draft-status-pill {
+  flex-shrink: 0;
+  font-size: 0.72rem;
+  font-weight: 500;
+  color: var(--text-muted);
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+}
+
+.draft-recovery-banner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  padding: 8px 18px;
+  background: var(--primary-soft);
+  border-bottom: 1px solid var(--primary-border);
+  color: var(--text-primary);
+  font-size: 0.82rem;
+  flex-wrap: wrap;
+}
+
+.draft-recovery-actions {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}

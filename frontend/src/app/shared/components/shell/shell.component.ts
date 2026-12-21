@@ -24,6 +24,7 @@ import {
 } from '@angular/router';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
+import { A11yModule } from '@angular/cdk/a11y';
 import { Subject, interval } from 'rxjs';
 import { takeUntil, debounceTime } from 'rxjs/operators';
 import { AuthService, ApiService, DateFilterService, SocketService, SectionAccessService, NavSectionAccess, ToastService } from '../../../core/services/services';
@@ -33,6 +34,7 @@ import { ConfirmComponent } from '../confirm/confirm.component';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { hasBlockingTopOverlay } from '../../utils/overlay-stack.util';
+import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 import {
   routeTransitionAnimation,
   overlayBackdropAnimation,
@@ -81,6 +83,7 @@ const PAGE_MAP: Record<string, NavPage> = {
     CommonModule,
     RouterModule,
     FormsModule,
+    A11yModule,
     DateTimePickerComponent,
     ToastComponent,
     ConfirmComponent,
@@ -154,6 +157,9 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
 
   readonly isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
   private lastUserInitKey = '';
+  private modalReturnFocus: HTMLElement | null = null;
+  private gChordPending = false;
+  private gChordTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private auth: AuthService,
@@ -321,11 +327,14 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
       if (this.showShortcutsModal) {
         event.preventDefault();
         this.showShortcutsModal = false;
+        restoreFocus(this.modalReturnFocus);
+        this.modalReturnFocus = null;
         this.cdr.markForCheck();
         return;
       }
       if (!hasBlockingTopOverlay()) {
         event.preventDefault();
+        this.modalReturnFocus = captureFocus();
         this.showNotifications = false;
         this.mobileSidebarOpen = false;
         this.mobileLauncherOpen = false;
@@ -335,15 +344,46 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
       }
     }
 
+    // Two-key G navigation chords (G D, G O, G T, G S, G W, G A, G M)
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && !this.isEditableTarget(event.target) && !hasBlockingTopOverlay()) {
+      const k = event.key.toLowerCase();
+      if (this.gChordPending) {
+        this.clearGChord();
+        const chordMap: Record<string, { route: string; section: string }> = {
+          d: { route: '/dashboard', section: 'dashboard' },
+          o: { route: '/operations', section: 'operations' },
+          t: { route: '/tasks', section: 'tasks' },
+          s: { route: '/simulators', section: 'simulators' },
+          w: { route: '/wiki', section: 'wiki' },
+          a: { route: '/analytics', section: 'analytics' },
+          m: { route: '/maintenance', section: 'maintenance' }
+        };
+        const target = chordMap[k];
+        if (target && this.showNavSection(target.section)) {
+          event.preventDefault();
+          this.router.navigateByUrl(target.route);
+          return;
+        }
+      } else if (k === 'g') {
+        this.gChordPending = true;
+        this.gChordTimer = setTimeout(() => this.clearGChord(), 900);
+        return;
+      }
+    }
+
     if (event.key === 'Escape') {
       if (hasBlockingTopOverlay()) return;
       let changed = false;
       if (this.showShortcutsModal) {
         this.showShortcutsModal = false;
+        restoreFocus(this.modalReturnFocus);
+        this.modalReturnFocus = null;
         changed = true;
       }
       if (this.showDatePicker) {
         this.showDatePicker = false;
+        restoreFocus(this.modalReturnFocus);
+        this.modalReturnFocus = null;
         changed = true;
       }
       if (this.showNotifications) {
@@ -439,6 +479,28 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
     this.cdr.markForCheck();
   }
 
+  onPaletteUtilityAction(action: 'toggle-density' | 'open-shortcuts' | 'clear-date'): void {
+    if (action === 'toggle-density') {
+      this.toggleDensity();
+      this.toast.info(`Switched to ${this.compactMode ? 'Compact' : 'Comfortable'} density.`);
+    } else if (action === 'open-shortcuts') {
+      this.modalReturnFocus = captureFocus();
+      this.showShortcutsModal = true;
+      this.cdr.markForCheck();
+    } else if (action === 'clear-date') {
+      this.activePreset = null;
+      this.toast.info('Global date filter cleared.');
+    }
+  }
+
+  private clearGChord(): void {
+    this.gChordPending = false;
+    if (this.gChordTimer) {
+      clearTimeout(this.gChordTimer);
+      this.gChordTimer = null;
+    }
+  }
+
   toggleDensity(): void {
     this.compactMode = !this.compactMode;
     try {
@@ -447,10 +509,6 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
       // ignore storage failure
     }
     this.applyDensityClass();
-    this.unwatchReducedMotion = watchReducedMotion((reduced) => {
-      this.reduceMotion = reduced;
-      this.cdr.markForCheck();
-    });
     this.cdr.markForCheck();
   }
 
@@ -494,6 +552,8 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   closeShortcutsModal(event?: MouseEvent): void {
     if (!event || (event.target as HTMLElement).classList.contains('modal-overlay')) {
       this.showShortcutsModal = false;
+      restoreFocus(this.modalReturnFocus);
+      this.modalReturnFocus = null;
     }
   }
 
@@ -553,6 +613,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   openDatePicker(): void {
+    this.modalReturnFocus = captureFocus();
     const r = this.dateFilter.currentRange;
     this.pickerFrom = r.from || null;
     this.pickerTo = r.to || null;
@@ -563,6 +624,8 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   closeDatePicker(event: MouseEvent): void {
     if ((event.target as HTMLElement).classList.contains('modal-overlay')) {
       this.showDatePicker = false;
+      restoreFocus(this.modalReturnFocus);
+      this.modalReturnFocus = null;
     }
   }
 
@@ -771,6 +834,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.clearGChord();
     this.unwatchReducedMotion?.();
     this.pageContentRef?.nativeElement?.removeEventListener('scroll', this.boundOnPageScroll);
     if (typeof document !== 'undefined') {

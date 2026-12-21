@@ -74,6 +74,7 @@ export class TimePickerComponent implements ControlValueAccessor, OnChanges, OnD
   @Output() valueChange = new EventEmitter<string>();
 
   @ViewChild('triggerOrigin', { static: true }) triggerOrigin!: ElementRef<HTMLElement>;
+  @ViewChild('triggerBtn') triggerBtn?: ElementRef<HTMLButtonElement>;
   @ViewChild('popoverTpl', { static: true }) popoverTpl!: TemplateRef<unknown>;
   @ViewChild('hourList') hourListRef?: ElementRef<HTMLElement>;
   @ViewChild('minuteList') minuteListRef?: ElementRef<HTMLElement>;
@@ -191,12 +192,31 @@ export class TimePickerComponent implements ControlValueAccessor, OnChanges, OnD
     this.scheduleTimeScroll();
   }
 
-  closePopover(): void {
+  closePopover(returnFocus = true): void {
     if (!this.open && !this.overlayRef) return;
     this.open = false;
     this.destroyOverlay();
     this.onTouched();
     this.cdr.markForCheck();
+    if (returnFocus) {
+      this.triggerBtn?.nativeElement?.focus({ preventScroll: true });
+    }
+  }
+
+  onListKeydown(ev: KeyboardEvent, kind: 'hour' | 'minute'): void {
+    if (ev.key !== 'ArrowDown' && ev.key !== 'ArrowUp') return;
+    ev.preventDefault();
+    const delta = ev.key === 'ArrowDown' ? 1 : -1;
+    if (kind === 'hour') {
+      const next = (this.activeHour + delta + 24) % 24;
+      this.selectHour(next);
+      this.scrollActiveIntoView(this.hourListRef?.nativeElement);
+    } else {
+      const idx = Math.max(0, this.minuteOptions.indexOf(this.activeMinute));
+      const nextIdx = (idx + delta + this.minuteOptions.length) % this.minuteOptions.length;
+      this.selectMinute(this.minuteOptions[nextIdx]);
+      this.scrollActiveIntoView(this.minuteListRef?.nativeElement);
+    }
   }
 
   private destroyOverlay(): void {

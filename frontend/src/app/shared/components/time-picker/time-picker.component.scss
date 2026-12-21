@@ -93,11 +93,16 @@
     border-color: transparent;
     color: var(--primary);
   }
+
+  &:focus-visible {
+    border-color: var(--border-focus);
+    box-shadow: var(--ring-focus);
+  }
 }
 
 .tp-shell.borderless.open .tp-trigger {
-  border-color: transparent;
-  box-shadow: none;
+  border-color: var(--border-focus);
+  box-shadow: var(--ring-focus);
   color: var(--primary);
 }
 

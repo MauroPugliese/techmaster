@@ -24,6 +24,7 @@ import {
   IntervalType, Priority, Simulator, Task, TaskAssignee, TaskStatus, User
 } from '../../core/models/interfaces';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ToastActionService } from '../../shared/services/toast-action.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import {
   BulkTaskCommand, TaskListViewComponent
@@ -184,6 +185,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     private uiCustomization: UiCustomizationService,
     private cdr: ChangeDetectorRef,
     private toast: ToastService,
+    private toastAction: ToastActionService,
     private confirm: ConfirmService,
     private route: ActivatedRoute,
     private router: Router
@@ -908,7 +910,11 @@ export class TasksComponent implements OnInit, OnDestroy {
         this.recomputeDerivedState();
         if (this.editingTask?.id === task.id) this.closeDrawer();
         this.api.notifyNavBadgesChanged();
-        this.toast.success('Task moved to Archive.');
+        this.toastAction.showUndo(
+          `"${task.title}" moved to Archive.`,
+          () => this.unarchiveTask(task),
+          { type: 'info', title: 'Archived' }
+        );
         this.cdr.markForCheck();
       },
       error: (e: any) => this.toast.error(e?.error?.message || 'Failed to archive task.')

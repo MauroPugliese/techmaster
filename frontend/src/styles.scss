@@ -2644,3 +2644,85 @@ body.density-compact {
     opacity: 0.45 !important;
   }
 }
+
+/* ── Wave 4: 8-State Form Validation, Loading Buttons & Removable Filter Chips ── */
+.form-control.is-invalid,
+.form-control[aria-invalid="true"] {
+  border-color: var(--danger) !important;
+  box-shadow: 0 0 0 3px rgba(220, 38, 38, 0.14) !important;
+}
+
+.form-error-msg {
+  margin-top: 4px;
+  font-size: 0.76rem;
+  font-weight: 500;
+  color: var(--danger);
+  line-height: 1.35;
+}
+
+.form-hint {
+  margin-top: 4px;
+  font-size: 0.75rem;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+
+.btn.is-loading,
+.btn[aria-busy="true"] {
+  position: relative;
+  pointer-events: none;
+  opacity: 0.88;
+}
+
+.filter-chip-bar {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 8px;
+}
+
+.filter-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding: 0 4px 0 10px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--primary-border);
+  background: var(--primary-soft);
+  color: var(--primary);
+  font-size: 0.74rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.filter-chip-rm {
+  width: 18px;
+  height: 18px;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  color: var(--primary);
+  font-family: var(--font-icon);
+  font-size: 13px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: background-color 140ms var(--ease-ui), color 140ms var(--ease-ui);
+}
+
+.filter-chip-rm:hover {
+  background: var(--primary);
+  color: var(--text-on-primary);
+}
+
+.sticky-toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 20;
+  background: rgba(247, 248, 250, 0.92);
+  backdrop-filter: blur(8px);
+}

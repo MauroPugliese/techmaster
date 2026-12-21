@@ -4,8 +4,11 @@
      [class.compact]="compact"
      [class.borderless]="borderless"
      [class.disabled]="disabled">
-  <button type="button"
+  <button #triggerBtn
+          type="button"
           class="tp-trigger"
+          role="combobox"
+          aria-haspopup="dialog"
           [class.is-zero]="dimZero && isZero"
           [disabled]="disabled"
           [attr.aria-expanded]="open"
@@ -45,20 +48,24 @@
     </div>
 
     <div class="tp-cols">
-      <div #hourList class="tp-col" role="listbox" aria-label="Hour">
+      <div #hourList class="tp-col" role="listbox" aria-label="Hour" (keydown)="onListKeydown($event, 'hour')">
         <button *ngFor="let h of hours24"
                 type="button"
                 class="tp-opt"
+                role="option"
+                [attr.aria-selected]="h === activeHour"
                 [class.active]="h === activeHour"
                 (click)="selectHour(h)">
           {{ pad2(h) }}
         </button>
       </div>
 
-      <div #minuteList class="tp-col" role="listbox" aria-label="Minute">
+      <div #minuteList class="tp-col" role="listbox" aria-label="Minute" (keydown)="onListKeydown($event, 'minute')">
         <button *ngFor="let m of minuteOptions"
                 type="button"
                 class="tp-opt"
+                role="option"
+                [attr.aria-selected]="m === activeMinute"
                 [class.active]="m === activeMinute"
                 (click)="selectMinute(m)">
           {{ pad2(m) }}

@@ -3,20 +3,22 @@
 // =============================================================================
 import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { A11yModule } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.service';
 import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/smart-animations';
+import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 
 @Component({
   selector: 'app-confirm',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, A11yModule],
   animations: [overlayBackdropAnimation, modalPanelAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
 <div class="modal-overlay confirm-overlay" *ngIf="current" [@overlayBackdrop] (click)="answer(false)">
-  <div class="modal confirm-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" (click)="$event.stopPropagation()">
+  <div class="modal confirm-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" (click)="$event.stopPropagation()">
 
     <div class="modal-header">
       <div class="confirm-head-left">
@@ -73,7 +75,7 @@ import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-style: normal;
       font-size: 20px;
       flex-shrink: 0;
@@ -110,7 +112,7 @@ import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/
     }
 
     .confirm-btn-icon {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-style: normal;
       font-size: 17px;
       line-height: 1;
@@ -136,6 +138,7 @@ import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/
 })
 export class ConfirmComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
+  private lastFocused: HTMLElement | null = null;
   current: ConfirmRequest | null = null;
 
   constructor(private confirmSvc: ConfirmService, private cdr: ChangeDetectorRef) {}
@@ -144,6 +147,8 @@ export class ConfirmComponent implements OnInit, OnDestroy {
     this.confirmSvc.request$.pipe(takeUntil(this.destroy$)).subscribe(req => {
       if (this.current) {
         this.current.resolve(false);
+      } else {
+        this.lastFocused = captureFocus();
       }
       this.current = req;
       this.cdr.markForCheck();
@@ -171,8 +176,11 @@ export class ConfirmComponent implements OnInit, OnDestroy {
 
   answer(value: boolean): void {
     const active = this.current;
+    const prev = this.lastFocused;
     this.current = null;
+    this.lastFocused = null;
     active?.resolve(value);
     this.cdr.markForCheck();
+    restoreFocus(prev);
   }
 }

@@ -3,7 +3,7 @@
      ========================================================================== -->
 
 <div class="drawer-backdrop" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)">
-  <aside class="task-drawer" [@drawerSlide] role="dialog" aria-modal="true"
+  <aside class="task-drawer" [@drawerSlide] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true"
          [attr.aria-label]="task ? 'Edit Task' : 'New Task'">
 
     <!-- ── Header ─────────────────────────────────────────────────────────── -->
@@ -11,7 +11,10 @@
       <div class="header-left">
         <span class="mat-i header-icon">{{task ? 'edit_note' : 'add_task'}}</span>
         <div>
-          <h3>{{task ? 'Task Details #' + task.id : 'Create New Task'}}</h3>
+          <h3>
+            {{task ? 'Task Details #' + task.id : 'Create New Task'}}
+            <span *ngIf="isDirty" class="drawer-dirty-dot" title="Unsaved changes" aria-label="Unsaved changes"></span>
+          </h3>
           <p class="header-sub" *ngIf="task">
             Created {{task.created_at | date:'mediumDate'}}
             <span *ngIf="task.creator"> by {{userName(task.creator)}}</span>
@@ -43,7 +46,7 @@
         </button>
         <button type="button"
                 class="btn btn-ghost btn-icon-only"
-                (click)="close.emit()"
+                (click)="requestClose()"
                 title="Close (Esc)">
           <span class="btn-icon">close</span>
         </button>

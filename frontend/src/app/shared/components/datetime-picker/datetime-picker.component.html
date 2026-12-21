@@ -3,8 +3,11 @@
      ========================================================================== -->
 
 <div #triggerOrigin class="dtp-shell" [class.open]="open" [class.disabled]="disabled">
-  <button type="button"
+  <button #triggerBtn
+          type="button"
           class="dtp-trigger"
+          role="combobox"
+          aria-haspopup="dialog"
           [disabled]="disabled"
           [attr.aria-expanded]="open"
           [attr.aria-label]="ariaLabel || effectivePlaceholder"
