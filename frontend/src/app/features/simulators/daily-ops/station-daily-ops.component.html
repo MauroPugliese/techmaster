@@ -392,10 +392,10 @@
     </button>
   </section>
 
-  <!-- Loading -->
-  <div class="sim-loading-box" *ngIf="loading && !sheet">
-    <div class="spinner"></div>
-    <p>Loading daily stations...</p>
+  <!-- Layout-Matched Loading Skeleton -->
+  <div class="daily-matrix-skeleton" *ngIf="loading && !sheet" aria-busy="true" aria-label="Loading daily stations">
+    <div class="sk-bone" style="height:40px;border-radius:8px;margin-bottom:10px"></div>
+    <div class="sk-bone" style="height:52px;border-radius:8px;margin-bottom:8px" *ngFor="let _ of [1,2,3,4,5]"></div>
   </div>
 
   <!-- ══ UNIFIED POLISHED MULTI-STATION TABLE ══════════════════════════ -->

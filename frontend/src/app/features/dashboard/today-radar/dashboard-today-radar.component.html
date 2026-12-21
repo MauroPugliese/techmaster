@@ -57,7 +57,7 @@
 
     <div class="dash-empty-box tab-panel-enter" *ngIf="testShifts.length === 0 && !loading">
       <span class="mat-i">event_note</span>
-      <h4>No Test Shifts Logged Today</h4>
+      <h3>No Test Shifts Logged Today</h3>
       <p>Open Test Schedule or Test Environment to record today's shift hours.</p>
     </div>
   </ng-container>
@@ -86,7 +86,7 @@
 
     <div class="dash-empty-box ok tab-panel-enter" *ngIf="plannedItems.length === 0 && !loading">
       <span class="mat-i">event_available</span>
-      <h4>Planned Checklist Clear</h4>
+      <h3>Planned Checklist Clear</h3>
       <p>No pending recurring tasks scheduled across the next 7 days.</p>
     </div>
   </ng-container>
@@ -118,7 +118,7 @@
 
     <div class="dash-empty-box ok tab-panel-enter" *ngIf="workOrders.length === 0 && !loading">
       <span class="mat-i">build_circle</span>
-      <h4>No Pending Work Orders</h4>
+      <h3>No Pending Work Orders</h3>
       <p>All maintenance records are closed.</p>
     </div>
   </ng-container>

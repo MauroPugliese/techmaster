@@ -45,15 +45,6 @@
   }
 }
 
-.pr-eyebrow {
-  font-size: 0.78rem;
-  font-weight: 500;
-  letter-spacing: 0;
-  text-transform: none;
-  color: var(--text-muted);
-  margin-bottom: 2px;
-}
-
 .pr-page-head h1 {
   font-size: 1.6rem;
   font-weight: 600;
@@ -70,10 +61,6 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-}
-
-.pr-dot {
-  color: var(--border-strong);
 }
 
 .pr-role-pill {
@@ -184,7 +171,7 @@
   cursor: pointer;
 
   span {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
   }
@@ -249,7 +236,7 @@
   color: var(--text-subtle);
 
   span {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 15px;
   }
@@ -319,7 +306,7 @@
 }
 
 .pr-session-icon {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-size: 18px;
   color: var(--text-muted);

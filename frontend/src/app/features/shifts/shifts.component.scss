@@ -1399,7 +1399,7 @@ thead th.sh-month-summary-th {
   }
 
   .m-note-ico {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 16px;
     color: var(--warning, #d97706);
   }

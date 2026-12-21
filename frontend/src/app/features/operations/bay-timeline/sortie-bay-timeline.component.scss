@@ -31,7 +31,7 @@
 }
 
 .tl-badge-icon {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-size: 18px;
   width: 34px;
   height: 34px;
@@ -395,7 +395,7 @@
   transition: background-color 0.14s var(--ease-ui), color 0.14s var(--ease-ui);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
     line-height: 1;
@@ -534,13 +534,13 @@ app-datetime-picker.tl-date-picker {
   gap: 7px;
   background: #F4F7FB;
   font-size: 0.69rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
   color: var(--text-secondary);
 
   .tl-group-ico {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 14px;
     color: var(--primary);
@@ -565,9 +565,9 @@ app-datetime-picker.tl-date-picker {
 .tl-axis-corner {
   padding: 9px 14px;
   font-size: 0.69rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-weight: 600;
+  text-transform: none;
+  letter-spacing: 0;
   color: var(--text-muted);
   background: var(--surface-subtle);
   display: flex;
@@ -716,7 +716,7 @@ app-datetime-picker.tl-date-picker {
 }
 
 .bay-open-ico {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-size: 14px;
   color: var(--text-subtle);
@@ -903,7 +903,7 @@ app-datetime-picker.tl-date-picker {
   &.tone-snag      { background: #fef3c7; border-color: #d97706; color: #78350f; }
   &.tone-tech-abort{ background: #fee2e2; border-color: #dc2626; color: #7f1d1d; }
   &.tone-hold      { background: #f3e8ff; border-color: #9333ea; color: #581c87; }
-  &.tone-cancelled { background: #f1f5f9; border-color: #94a3b8; color: #475569; text-decoration: line-through; }
+  &.tone-cancelled { background: var(--surface-alt); border-color: #94a3b8; color: #475569; text-decoration: line-through; }
 }
 
 .tl-shift-bar {
@@ -1051,7 +1051,7 @@ app-datetime-picker.tl-date-picker {
 }
 
 .bar-note-ico {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-size: 13px;
   opacity: 0.75;
@@ -1069,7 +1069,7 @@ app-datetime-picker.tl-date-picker {
   font-weight: 600;
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 11px;
   }
@@ -1100,7 +1100,7 @@ app-datetime-picker.tl-date-picker {
 }
 
 .bar-tier-ico {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-size: 17px;
   line-height: 1;
 }
@@ -1205,7 +1205,7 @@ app-datetime-picker.tl-date-picker {
 }
 
 .bar-snag-ico {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-size: 13px;
   color: #d97706;
   margin-left: auto;
@@ -1349,9 +1349,9 @@ app-datetime-picker.tl-date-picker {
   line-height: 1.35;
 
   .hp-ico {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 13px;
-    color: #64748b;
+    color: var(--text-muted);
     flex-shrink: 0;
     align-self: center;
   }
@@ -1389,7 +1389,7 @@ app-datetime-picker.tl-date-picker {
     margin-bottom: 2px;
 
     .hp-ico {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-size: 12px;
     }
   }
@@ -1405,7 +1405,7 @@ app-datetime-picker.tl-date-picker {
 
 .hp-foot {
   font-size: 0.65rem;
-  color: #64748b;
+  color: var(--text-muted);
   border-top: 1px solid rgba(148, 163, 184, 0.18);
   padding-top: 5px;
 }
@@ -1679,13 +1679,13 @@ app-datetime-picker.tl-date-picker {
     align-items: center;
     gap: 6px;
     font-size: 0.72rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-weight: 600;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-secondary);
     padding: 2px 4px;
 
-    .mat-i { font-family: 'Material Icons Round'; font-size: 16px; color: var(--primary); }
+    .mat-i { font-family: var(--font-icon); font-size: 16px; color: var(--primary); }
     .m-grp-cnt {
       margin-left: auto;
       padding: 1px 8px;
@@ -1745,7 +1745,7 @@ app-datetime-picker.tl-date-picker {
   }
 
   .m-bay-open {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 18px;
     color: var(--text-subtle);
     flex-shrink: 0;
@@ -1876,7 +1876,7 @@ app-datetime-picker.tl-date-picker {
   }
 
   .m-slot-note {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 15px;
     color: var(--warning, #d97706);
     flex-shrink: 0;

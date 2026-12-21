@@ -112,7 +112,7 @@
   font-weight: 700;
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 13px;
     color: var(--text-muted);
@@ -219,7 +219,7 @@
 }
 
 .qs-st-ico {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-size: 20px;
   color: var(--text-muted);
@@ -285,7 +285,7 @@
   color: var(--text-primary);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 16px;
     color: var(--primary);
@@ -314,7 +314,7 @@
 }
 
 .qs-time-arrow {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-size: 18px;
   color: var(--text-subtle);

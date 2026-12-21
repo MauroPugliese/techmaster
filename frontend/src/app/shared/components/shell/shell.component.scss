@@ -94,7 +94,7 @@ main.page-content:focus {
 }
 
 .logo-glyph {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   color: #FFFFFF;
   font-size: 20px;
@@ -125,7 +125,7 @@ main.page-content:focus {
   cursor: pointer;
 
   span {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
   }
@@ -257,7 +257,7 @@ main.page-content:focus {
 }
 
 .shell-crumb-sep {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-size: 16px;
   color: var(--border-strong);
@@ -319,7 +319,7 @@ main.page-content:focus {
 }
 
 .cmd-trigger-icon {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-size: 16px;
   color: var(--text-muted);
@@ -571,7 +571,7 @@ main.page-content:focus {
   gap: 6px;
 
   .notif-empty-icon {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 32px;
     color: var(--border-strong);
@@ -795,7 +795,7 @@ main.page-content:focus {
   }
 
   .clock-ico {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 15px;
     color: var(--text-muted);
   }
@@ -1027,7 +1027,7 @@ main.page-content:focus {
   }
 
   .dock-icon {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-weight: 400;
     font-size: 20px;
@@ -1125,7 +1125,7 @@ main.page-content:focus {
     cursor: pointer;
 
     span {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-size: 18px;
     }
   }
@@ -1176,7 +1176,7 @@ main.page-content:focus {
 
   .launcher-chevron,
   .qpill-ico {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
     line-height: 1;
@@ -1280,7 +1280,7 @@ main.page-content:focus {
     width: 36px;
     height: 36px;
     border-radius: var(--radius-sm);
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
     display: flex;

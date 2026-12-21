@@ -431,7 +431,7 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
     .mr-repl-bar-left { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; min-width: 0; }
     .mr-repl-title { font-size: 0.72rem; font-weight: 800; color: var(--text-secondary); letter-spacing: 0.02em; text-transform: uppercase; white-space: nowrap; }
     .mr-repl-preview { font-size: 0.74rem; color: var(--text-muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 420px; }
-    .mr-repl-action { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; font-weight: 700; color: var(--primary); white-space: nowrap; .mat-i { font-family: 'Material Icons Round'; font-style: normal; font-size: 16px; } }
+    .mr-repl-action { display: inline-flex; align-items: center; gap: 3px; font-size: 0.72rem; font-weight: 700; color: var(--primary); white-space: nowrap; .mat-i { font-family: var(--font-icon); font-style: normal; font-size: 16px; } }
     .mr-repl-table-wrap { max-height: 175px; overflow: auto; border: 1px solid var(--border); border-radius: var(--radius-xs); background: var(--surface); }
     .mr-repl-table {
       width: 100%;

@@ -110,7 +110,7 @@
   transition: var(--transition);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 12px;
   }

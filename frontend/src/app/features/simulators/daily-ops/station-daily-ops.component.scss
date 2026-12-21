@@ -999,7 +999,7 @@ app-dropdown.inline-table-dd {
 
 app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   border-color: #cbd5e1;
-  background: #f8fafc;
+  background: var(--surface-subtle);
   color: var(--text-primary);
 
   .dropdown-icon {
@@ -1358,7 +1358,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
   &.has-data {
     border-style: solid;
     border-color: var(--primary-soft);
-    background: #f8fafc;
+    background: var(--surface-subtle);
 
     &:hover {
       border-color: var(--primary);

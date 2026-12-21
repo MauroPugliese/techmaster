@@ -149,7 +149,7 @@
     &:hover { background: var(--primary-soft); }
     &.row-selected { background: var(--primary-soft); }
     &.row-overdue td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
-    &.row-done .title-text { text-decoration: line-through; color: #64748b; }
+    &.row-done .title-text { text-decoration: line-through; color: var(--text-muted); }
   }
 
   td {
@@ -199,7 +199,7 @@
   font-size: 0.7rem;
   font-weight: 600;
   color: #475569;
-  background: #f1f5f9;
+  background: var(--surface-alt);
   padding: 1px 6px;
   border-radius: 999px;
   .mat-i { font-size: 12px; }
@@ -365,7 +365,7 @@
 }
 
 .mat-i {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-weight: normal;
   line-height: 1;

@@ -847,7 +847,7 @@ app-dropdown.sim-filter-select {
   color: var(--text-secondary);
 
   .spec-icon {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 15px;
     color: var(--text-muted);
     flex-shrink: 0;
@@ -961,7 +961,7 @@ app-dropdown.sim-filter-select {
   font-size: 0.76rem;
 
   .mel-icon {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 16px;
     flex-shrink: 0;
   }
@@ -1062,7 +1062,7 @@ app-dropdown.sim-card-status-dd {
   color: var(--text-muted);
 
   .empty-icon {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-size: 46px;
     color: var(--primary-border);
     margin-bottom: 8px;
@@ -1230,7 +1230,7 @@ app-dropdown.sim-card-status-dd {
 .rep-orig-pill {
   padding: 2px 8px;
   border-radius: 999px;
-  background: #F1F5F9;
+  background: var(--surface-alt);
   color: #475569;
   font-size: 0.72rem;
   font-weight: 700;
@@ -1284,7 +1284,7 @@ app-dropdown.sim-card-status-dd {
   }
 
   &.is-original {
-    background: #F8FAFC;
+    background: var(--surface-subtle);
     border-color: #CBD5E1;
     color: #475569;
   }

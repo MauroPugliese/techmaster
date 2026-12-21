@@ -64,7 +64,13 @@
     </div>
   </div>
 
-  <div *ngIf="loading" class="sim-ws-loading"><div class="spinner"></div></div>
+  <div *ngIf="loading" class="sim-ws-skeleton" aria-busy="true" aria-label="Loading test device workspace">
+    <div class="sk-bone" style="height:124px;border-radius:16px;margin-bottom:16px"></div>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px">
+      <div class="sk-bone" style="height:84px;border-radius:12px" *ngFor="let _ of [1,2,3,4]"></div>
+    </div>
+    <div class="sk-bone" style="height:220px;border-radius:16px"></div>
+  </div>
 
   <ng-container *ngIf="!loading && dossier as d">
 

@@ -13,15 +13,6 @@
   gap: 16px;
   flex-wrap: wrap;
 
-  .tasks-eyebrow {
-    font-size: 0.72rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-    color: var(--primary);
-    margin-bottom: 2px;
-  }
-
   h1 {
     margin: 0;
     font-size: 1.5rem;
@@ -323,7 +314,7 @@
 .footer-meta {
   display: inline-flex; align-items: center; gap: 7px;
   .meta-chip {
-    display: inline-flex; align-items: center; gap: 2px; font-size: 0.71rem; color: #64748b; font-weight: 600;
+    display: inline-flex; align-items: center; gap: 2px; font-size: 0.71rem; color: var(--text-muted); font-weight: 600;
     .mat-i { font-size: 13px; }
     &.overrun { color: #dc2626; font-weight: 700; }
   }
@@ -366,7 +357,7 @@
   display: flex; align-items: center; gap: 6px;
   .btn-xs { padding: 4px 10px; font-size: 0.76rem; }
   .expand-btn {
-    margin-left: auto; border: 0; background: transparent; color: #64748b;
+    margin-left: auto; border: 0; background: transparent; color: var(--text-muted);
     padding: 4px; border-radius: 6px; cursor: pointer; display: inline-flex;
     .mat-i { font-size: 17px; }
     &:hover { background: var(--primary-soft); color: var(--primary); }
@@ -469,7 +460,7 @@
 .loading-wrap { display: flex; justify-content: center; padding: 60px; }
 
 .mat-i {
-  font-family: 'Material Icons Round'; font-style: normal; font-weight: normal;
+  font-family: var(--font-icon); font-style: normal; font-weight: normal;
   line-height: 1; vertical-align: middle; user-select: none; display: inline-block;
 }
 
@@ -565,7 +556,7 @@
   gap: 12px;
   flex-wrap: wrap;
   padding: 12px 16px;
-  background: #f8fafc;
+  background: var(--surface-subtle);
   border: 1px solid #cbd5e1;
   border-radius: var(--radius-lg);
 

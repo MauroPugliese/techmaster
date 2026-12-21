@@ -8,14 +8,11 @@
         <span *ngIf="!avatarUrl || avatarLoadError">{{ initials }}</span>
       </div>
       <div>
-        <div class="pr-eyebrow">Account &amp; Security</div>
         <h1>{{ fullName }}</h1>
         <p class="pr-sub">
           <span>{{ currentUser?.email }}</span>
-          <span class="pr-dot">•</span>
           <span class="pr-role-pill">{{ currentUser?.role?.name || 'member' | titlecase }}</span>
           <ng-container *ngIf="currentUser?.last_login">
-            <span class="pr-dot">•</span>
             <span class="pr-meta-num">Last sign-in {{ currentUser?.last_login | date:'medium' }}</span>
           </ng-container>
         </p>

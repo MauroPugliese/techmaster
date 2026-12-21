@@ -141,7 +141,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 8px;
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
     color: #D97706;
@@ -207,7 +207,7 @@ app-dropdown.sim-ws-dropdown {
   transition: var(--transition);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 17px;
   }
@@ -344,7 +344,7 @@ app-dropdown.sim-ws-dropdown {
 .sim-repl-card {
   padding: 18px 20px;
   border-radius: 12px;
-  background: #FFFFFF;
+  background: var(--surface);
   border: 1px solid var(--primary-border);
   box-shadow: var(--shadow-sm);
   display: flex;
@@ -365,7 +365,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 10px;
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 20px;
     padding: 7px;
@@ -412,7 +412,7 @@ app-dropdown.sim-ws-dropdown {
   white-space: nowrap;
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 16px;
     color: var(--primary);
@@ -492,7 +492,7 @@ app-dropdown.sim-ws-dropdown {
   color: var(--text-muted);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 16px;
     color: var(--primary);
@@ -512,7 +512,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 10px;
 
   .sub-ic {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 20px;
     color: var(--primary);
@@ -758,7 +758,7 @@ app-dropdown.sim-ws-dropdown {
 
   .meter-box {
     &.is-test { background: var(--primary-soft); border-color: var(--primary-border); }
-    &.is-idle { background: #F8FAFC; border-color: #E2E8F0; }
+    &.is-idle { background: var(--surface-subtle); border-color: var(--border); }
     &.is-off  { background: #FEF2F2; border-color: #FECACA; }
   }
 }
@@ -824,7 +824,7 @@ app-dropdown.sim-ws-dropdown {
   color: var(--primary);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 16px;
   }
@@ -838,7 +838,7 @@ app-dropdown.sim-ws-dropdown {
   .mat-i {
     position: absolute;
     left: 8px;
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 15px;
     color: var(--text-muted);
@@ -960,7 +960,7 @@ app-dropdown.sim-ws-dropdown {
   color: var(--text-secondary);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 16px;
     color: var(--primary);
@@ -1085,7 +1085,7 @@ app-dropdown.sim-ws-dropdown {
   .mat-i {
     position: absolute;
     left: 9px;
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 16px;
     color: var(--text-subtle);
@@ -1127,7 +1127,7 @@ app-dropdown.sim-ws-dropdown {
 
 .sub-history-row td {
   padding: 0;
-  background: #F8FAFC;
+  background: var(--surface-subtle);
   border-bottom: 2px solid var(--primary-border);
 }
 
@@ -1147,7 +1147,7 @@ app-dropdown.sim-ws-dropdown {
   color: var(--text-primary);
 
   .mat-i {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 17px;
     color: var(--primary);
@@ -1167,7 +1167,7 @@ app-dropdown.sim-ws-dropdown {
   flex-wrap: wrap;
   padding: 9px 12px;
   border-radius: 8px;
-  background: #FFFFFF;
+  background: var(--surface);
   border: 1px solid var(--border);
 
   &.is-current {
@@ -1181,7 +1181,7 @@ app-dropdown.sim-ws-dropdown {
   padding: 2px 7px;
   border-radius: 999px;
   background: #E2E8F0;
-  color: #334155;
+  color: var(--text-secondary);
   font-size: 0.66rem;
   font-weight: 800;
 

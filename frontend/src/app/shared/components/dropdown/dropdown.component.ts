@@ -353,7 +353,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
 
     .dropdown-icon,
     .dropdown-item-check {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-style: normal;
       font-size: 18px;
       line-height: 1;
@@ -405,7 +405,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     }
 
     .dropdown-search-ico {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-size: 17px;
       color: var(--text-subtle, #7c8798);
       flex-shrink: 0;
@@ -437,7 +437,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     }
 
     .dropdown-search-clear span {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-size: 15px;
     }
 
@@ -555,7 +555,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     }
 
     .dropdown-create-ico {
-      font-family: 'Material Icons Round';
+      font-family: var(--font-icon);
       font-size: 16px;
       flex-shrink: 0;
     }

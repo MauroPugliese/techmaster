@@ -8,8 +8,9 @@
   <div class="dash-page-head">
     <div>
       <h2>Operations Overview</h2>
-      <p class="dash-num">
-        {{today | date:'EEEE, MMM d'}} · {{dateFilterLabel}}
+      <p class="dash-num" style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+        <span>{{today | date:'EEEE, MMM d'}}</span>
+        <span class="badge" style="background:var(--surface-alt);color:var(--text-secondary);border:1px solid var(--border)">{{dateFilterLabel}}</span>
       </p>
     </div>
 
@@ -578,7 +579,7 @@
 
         <div class="dash-empty-box ok" *ngIf="!loading && !(warehouse?.criticalItems?.length)">
           <span class="mat-i">verified</span>
-          <h4>Inventory Levels Healthy</h4>
+          <h3>Inventory Levels Healthy</h3>
           <p>All active SKUs are currently above their reorder threshold.</p>
         </div>
       </div>
@@ -634,7 +635,7 @@
 
         <div class="dash-empty-box" *ngIf="!loading && !(overview?.todayShifts?.length)">
           <span class="mat-i">event_busy</span>
-          <h4>No Shifts Today</h4>
+          <h3>No Shifts Today</h3>
           <p>No personnel scheduled on today's shift calendar.</p>
         </div>
       </div>

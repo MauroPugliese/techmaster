@@ -2726,3 +2726,17 @@ body.density-compact {
   background: rgba(247, 248, 250, 0.92);
   backdrop-filter: blur(8px);
 }
+
+/* Hallmark floor: flatten nested bordered surfaces inside cards */
+.card .card,
+.card .dash-legend-row,
+.card .an-bar-row {
+  box-shadow: none;
+}
+
+.an-sub-flex {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
