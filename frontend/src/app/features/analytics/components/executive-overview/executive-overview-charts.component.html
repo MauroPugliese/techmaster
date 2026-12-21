@@ -122,6 +122,7 @@
           <div *ngFor="let item of statusLegend; let i = index"
                class="an-legend-card"
                [class.is-active]="hoveredStatusIndex === i"
+               (click)="onStatusHover(hoveredStatusIndex === i ? null : i)"
                (mouseenter)="onStatusHover(i)"
                (mouseleave)="onStatusHover(null)">
             <div class="an-legend-top">

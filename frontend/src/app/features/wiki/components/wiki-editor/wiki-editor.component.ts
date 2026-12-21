@@ -70,7 +70,7 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
   @ViewChild('splitPreview') splitPreviewRef?: ElementRef<HTMLDivElement>;
 
   editorMode: EditorMode = this.restoreMode();
-  showMetaBar = true;
+  showMetaBar = typeof window === 'undefined' ? true : window.innerWidth > 768;
   showTemplatesMenu = false;
 
   // Form fields (immutable snapshots synced cleanly)
@@ -208,6 +208,7 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
   }
 
   private initFromArticle(): void {
+    this.showMetaBar = typeof window === 'undefined' ? true : window.innerWidth > 768;
     this.showTemplatesMenu = false;
     this.showLinkBox = false;
     this.showImgBox = false;

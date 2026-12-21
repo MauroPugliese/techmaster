@@ -186,7 +186,7 @@
       </div>
 
       <!-- CARDS GRID VIEW -->
-      <section *ngIf="!loading && viewMode === 'cards' && articles.length" class="cards-grid">
+      <section *ngIf="!loading && articles.length" class="cards-grid" [class.m-only-grid]="viewMode === 'table'">
         <article *ngFor="let a of articles; trackBy: trackById"
                  class="doc-card"
                  [class.is-pinned]="a.is_pinned"
@@ -250,7 +250,7 @@
       </section>
 
       <!-- TABLE LIST VIEW -->
-      <section *ngIf="!loading && viewMode === 'table' && articles.length" class="table-container">
+      <section *ngIf="!loading && viewMode === 'table' && articles.length" class="table-container m-hide-mobile">
         <div class="table-head-bar">
           <span class="text-sm text-muted">{{total}} documents</span>
         </div>

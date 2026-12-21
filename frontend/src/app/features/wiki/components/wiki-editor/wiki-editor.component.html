@@ -33,8 +33,14 @@
         <button type="button" class="btn btn-secondary btn-sm" (click)="showTemplatesMenu = !showTemplatesMenu">
           <span class="btn-icon">description</span> Templates
         </button>
+        <div class="tpl-backdrop" *ngIf="showTemplatesMenu" (click)="showTemplatesMenu = false"></div>
         <div class="tpl-menu" *ngIf="showTemplatesMenu">
-          <div class="tpl-head">Choose Engineering Template</div>
+          <div class="tpl-head">
+            <span>Choose Engineering Template</span>
+            <button type="button" class="tpl-close-btn" (click)="showTemplatesMenu = false" aria-label="Close templates">
+              <span class="mat-i">close</span>
+            </button>
+          </div>
           <button *ngFor="let tpl of templates"
                   type="button"
                   class="tpl-item"

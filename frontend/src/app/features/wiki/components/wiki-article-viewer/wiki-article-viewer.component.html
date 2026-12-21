@@ -104,6 +104,25 @@
         </div>
       </header>
 
+      <details class="m-toc-disclosure" *ngIf="rendered.toc.length">
+        <summary class="m-toc-summary">
+          <span class="mat-i">toc</span>
+          <span>On This Page ({{ rendered.toc.length }})</span>
+          <span class="mat-i m-toc-caret">expand_more</span>
+        </summary>
+        <nav class="toc-list">
+          <a *ngFor="let h of rendered.toc"
+             [href]="'#' + h.id"
+             class="toc-item"
+             [class.lvl-2]="h.level === 2"
+             [class.lvl-3]="h.level === 3"
+             [class.active]="activeHeadingId === h.id"
+             (click)="scrollToHeading(h, $event)">
+            {{h.text}}
+          </a>
+        </nav>
+      </details>
+
       <div #proseContainer
            class="wiki-prose"
            [innerHTML]="rendered.safeHtml"
@@ -113,7 +132,7 @@
 
     <!-- Right Sticky Sidebar: "On This Page" TOC & Compact Details -->
     <aside class="doc-aside">
-      <div class="aside-card" *ngIf="rendered.toc.length">
+      <div class="aside-card aside-toc-card" *ngIf="rendered.toc.length">
         <div class="aside-title">On This Page</div>
         <nav class="toc-list">
           <a *ngFor="let h of rendered.toc"

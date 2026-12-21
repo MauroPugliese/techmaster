@@ -31,7 +31,7 @@
         </button>
       </div>
 
-      <div class="an-canvas-wrap">
+      <div class="an-canvas-wrap" [style.min-height.px]="topAssetsCanvasMinHeight">
         <canvas #costDowntimeCanvas></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasSummaryData">
           <span class="mat-i">build_circle</span>
@@ -49,7 +49,7 @@
         <span class="an-badge-pill an-num">{{topAssets.length}} Assets</span>
       </div>
 
-      <div class="an-canvas-wrap">
+      <div class="an-canvas-wrap" [style.min-height.px]="topAssetsCanvasMinHeight">
         <canvas #topAssetsCanvas></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasAssetsData">
           <span class="mat-i">precision_manufacturing</span>
@@ -64,7 +64,7 @@
     <div class="an-card-head">
       <div>
         <h3>Maintenance Financial &amp; Operational Summary</h3>
-        <p>Click column headers to sort categories</p>
+        <p class="m-hide-mobile">Click column headers to sort categories</p>
       </div>
       <span class="an-badge-pill an-num">{{maintSummary.length}} categories</span>
     </div>
@@ -144,11 +144,36 @@
       </table>
     </div>
 
+    <div class="m-chip-strip m-only-flex an-m-sort-strip" *ngIf="sortedSummary.length > 1">
+      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'type'" (click)="toggleSort('type')">
+        <span>Category</span><span class="mat-i">{{ sortIcon('type') }}</span>
+      </button>
+      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'count'" (click)="toggleSort('count')">
+        <span>WOs</span><span class="mat-i">{{ sortIcon('count') }}</span>
+      </button>
+      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'avg_downtime'" (click)="toggleSort('avg_downtime')">
+        <span>Downtime</span><span class="mat-i">{{ sortIcon('avg_downtime') }}</span>
+      </button>
+      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'total_cost'" (click)="toggleSort('total_cost')">
+        <span>Cost</span><span class="mat-i">{{ sortIcon('total_cost') }}</span>
+      </button>
+      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'completion_rate'" (click)="toggleSort('completion_rate')">
+        <span>Rate</span><span class="mat-i">{{ sortIcon('completion_rate') }}</span>
+      </button>
+    </div>
+
     <div class="m-card-feed m-only-flex">
       <div *ngFor="let row of sortedSummary" class="m-card has-accent" [style.--m-accent]="row.completion_rate >= 80 ? '#10B981' : (row.completion_rate >= 50 ? '#F59E0B' : '#EF4444')">
         <div class="m-card-top">
           <span class="badge badge-in-progress">{{ enumLabel(row.type) }}</span>
           <strong class="an-num">{{ row.completion_rate | number:'1.0-0' }}% complete</strong>
+        </div>
+
+        <div class="progress-bar an-rate-bar">
+          <div class="progress-fill"
+               [style.width.%]="row.completion_rate"
+               [style.background]="row.completion_rate >= 80 ? 'linear-gradient(90deg, #10B981, #34D399)' : (row.completion_rate >= 50 ? 'linear-gradient(90deg, #F59E0B, #FBBF24)' : 'linear-gradient(90deg, #EF4444, #FB7185)')">
+          </div>
         </div>
 
         <div class="m-card-meta-grid">
@@ -190,6 +215,10 @@
             <span class="m-meta-val">{{ downtimeLabel(overallAvgDowntimeHours) }} avg</span>
           </div>
         </div>
+      </div>
+
+      <div class="an-empty-cell" *ngIf="!sortedSummary.length">
+        No maintenance records recorded for the selected period
       </div>
     </div>
   </div>

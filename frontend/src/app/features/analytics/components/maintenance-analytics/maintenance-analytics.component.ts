@@ -127,6 +127,10 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     return (this.topAssets || []).some(a => Number(a.total_cost) > 0 || Number(a.total_downtime) > 0 || Number(a.records_count) > 0);
   }
 
+  get topAssetsCanvasMinHeight(): number {
+    return Math.max(220, (this.topAssets?.length || 0) * 36);
+  }
+
   get sortedSummary(): AnalyticsMaintSummaryRow[] {
     const dir = this.sortDir === 'ASC' ? 1 : -1;
     return [...(this.maintSummary || [])].sort((a, b) => {
@@ -251,7 +255,19 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
           },
           scales: {
             x: buildHorizontalXAxis(v => `${currencySymbol()}${v}`),
-            y: buildHorizontalYAxis()
+            y: {
+              ...buildHorizontalYAxis(),
+              ticks: {
+                ...(buildHorizontalYAxis() as any).ticks,
+                callback: function (value: any) {
+                  const lbl = String((this as any).getLabelForValue ? (this as any).getLabelForValue(value) : value);
+                  if (typeof window !== 'undefined' && window.innerWidth <= 640 && lbl.length > 16) {
+                    return lbl.slice(0, 15).trimEnd() + '…';
+                  }
+                  return lbl;
+                }
+              }
+            }
           }
         }
       });

@@ -58,3 +58,17 @@
   font-weight: 600;
   color: var(--text-secondary);
 }
+
+@media (max-width: 640px) {
+  .an-move-pills {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    -webkit-overflow-scrolling: touch;
+    &::-webkit-scrollbar { display: none; }
+  }
+
+  .an-move-pill {
+    flex-shrink: 0;
+  }
+}

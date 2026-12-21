@@ -23,7 +23,15 @@
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
 
-  @media (max-width: 780px) {
+  @media (min-width: 641px) and (max-width: 780px) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+
+    > :last-child:nth-child(odd) {
+      grid-column: 1 / -1;
+    }
+  }
+
+  @media (max-width: 640px) {
     grid-template-columns: 1fr;
   }
 }
@@ -36,7 +44,17 @@
   gap: 18px;
   min-height: 260px;
 
-  @media (max-width: 640px) {
+  @media (min-width: 769px) and (max-width: 1024px) {
+  .an-sim-table {
+    th,
+    td {
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
+  }
+}
+
+@media (max-width: 640px) {
     grid-template-columns: 1fr;
   }
 }
@@ -167,6 +185,16 @@
 
   .an-sim-table {
     min-width: 720px;
+  }
+}
+
+@media (min-width: 769px) and (max-width: 1024px) {
+  .an-sim-table {
+    th,
+    td {
+      padding: 8px 10px;
+      font-size: 0.8rem;
+    }
   }
 }
 

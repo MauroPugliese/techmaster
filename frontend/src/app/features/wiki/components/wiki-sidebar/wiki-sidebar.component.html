@@ -2,7 +2,7 @@
      wiki-sidebar.component.html — Collapsible Nested Docs Category Rail
      ========================================================================== -->
 
-<aside class="wiki-rail m-hide-mobile" [class.collapsed]="collapsed">
+<aside class="wiki-rail" [class.collapsed]="collapsed">
   <div class="rail-header">
     <span class="rail-title" *ngIf="!collapsed">Categories</span>
 
@@ -122,25 +122,25 @@
   </div>
 </aside>
 
-<!-- ── Native Mobile Category Chip Strip & Browse Drawer (<= 768px) ─────── -->
-<div class="wiki-mobile-nav m-only">
+<!-- ── Native Mobile/Tablet Category Chip Strip & Browse Drawer (<= 1024px) ── -->
+<div class="wiki-mobile-nav">
   <div class="wiki-mobile-bar">
     <div class="m-chip-strip wiki-mobile-chips">
       <button type="button"
               class="wiki-mchip"
               [class.active]="selectedCategoryId === null"
-              (click)="selectCategory.emit(null)">
+              (click)="selectCategory.emit(null); closeMobileDrawer()">
         <span>All</span>
         <span class="wiki-mchip-cnt">{{ totalArticles }}</span>
       </button>
       <button *ngFor="let cat of categories; trackBy: trackById"
               type="button"
               class="wiki-mchip"
-              [class.active]="selectedCategoryId === cat.id"
-              (click)="selectCategory.emit(cat.id)">
+              [class.active]="selectedCategoryId === cat.id || isParentOfSelected(cat)"
+              (click)="selectCategory.emit(cat.id); closeMobileDrawer()">
         <span class="mat-i">{{ cat.icon || 'folder' }}</span>
         <span>{{ cat.name }}</span>
-        <span class="wiki-mchip-cnt" *ngIf="cat.article_count">{{ cat.article_count }}</span>
+        <span class="wiki-mchip-cnt" *ngIf="(cat.total_count ?? cat.article_count ?? 0) > 0">{{ cat.total_count ?? cat.article_count ?? 0 }}</span>
       </button>
     </div>
 
@@ -162,64 +162,84 @@
     </div>
   </div>
 
-  <div class="wiki-mobile-drawer" *ngIf="mobileDrawerOpen">
-    <div class="wiki-mdrawer-sec">
-      <div class="wiki-mdrawer-title">Categories &amp; Subcategories</div>
-      <div class="wiki-mdrawer-list">
-        <div *ngFor="let cat of categories; trackBy: trackById" class="wiki-mdrawer-group">
-          <div class="wiki-mdrawer-row" [class.active]="selectedCategoryId === cat.id">
-            <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(cat.id); closeMobileDrawer()">
-              <span class="mat-i">{{ cat.icon || 'folder' }}</span>
-              <span>{{ cat.name }}</span>
-              <span class="wiki-mchip-cnt">{{ cat.article_count || 0 }}</span>
-            </button>
-            <div class="wiki-mdrawer-tools" *ngIf="canManageCategories">
-              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openCreateCategory(cat.id, $event)" title="Add Subcategory">
-                <span class="btn-icon">add</span>
-              </button>
-              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(cat, $event)" title="Edit">
-                <span class="btn-icon">edit</span>
-              </button>
-              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(cat, $event)" title="Delete">
-                <span class="btn-icon" style="color:#DC2626">delete</span>
-              </button>
-            </div>
-          </div>
+  <div class="wiki-mdrawer-backdrop" *ngIf="mobileDrawerOpen" (click)="closeMobileDrawer()">
+    <div class="wiki-mobile-drawer"
+         role="dialog"
+         aria-modal="true"
+         aria-label="Browse Wiki Categories"
+         (click)="$event.stopPropagation()">
+      <div class="wiki-mdrawer-head">
+        <span class="wiki-mdrawer-head-title">Browse Knowledge Base</span>
+        <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="closeMobileDrawer()" aria-label="Close">
+          <span class="btn-icon">close</span>
+        </button>
+      </div>
 
-          <div class="wiki-mdrawer-children" *ngIf="cat.children?.length">
-            <div *ngFor="let ch of cat.children; trackBy: trackById"
-                 class="wiki-mdrawer-row is-child"
-                 [class.active]="selectedCategoryId === ch.id">
-              <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(ch.id); closeMobileDrawer()">
-                <span class="mat-i">subdirectory_arrow_right</span>
-                <span>{{ ch.name }}</span>
-                <span class="wiki-mchip-cnt">{{ ch.article_count || 0 }}</span>
+      <div class="wiki-mdrawer-sec">
+        <div class="wiki-mdrawer-title">Categories &amp; Subcategories</div>
+        <div class="wiki-mdrawer-list">
+          <div class="wiki-mdrawer-row" [class.active]="selectedCategoryId === null">
+            <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(null); closeMobileDrawer()">
+              <span class="mat-i">apps</span>
+              <span>All Documents</span>
+              <span class="wiki-mchip-cnt">{{ totalArticles }}</span>
+            </button>
+          </div>
+          <div *ngFor="let cat of categories; trackBy: trackById" class="wiki-mdrawer-group">
+            <div class="wiki-mdrawer-row" [class.active]="selectedCategoryId === cat.id">
+              <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(cat.id); closeMobileDrawer()">
+                <span class="mat-i">{{ cat.icon || 'folder' }}</span>
+                <span>{{ cat.name }}</span>
+                <span class="wiki-mchip-cnt">{{ cat.total_count ?? cat.article_count ?? 0 }}</span>
               </button>
               <div class="wiki-mdrawer-tools" *ngIf="canManageCategories">
-                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(ch, $event)" title="Edit">
+                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openCreateCategory(cat.id, $event)" title="Add Subcategory">
+                  <span class="btn-icon">add</span>
+                </button>
+                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(cat, $event)" title="Edit">
                   <span class="btn-icon">edit</span>
                 </button>
-                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(ch, $event)" title="Delete">
+                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(cat, $event)" title="Delete">
                   <span class="btn-icon" style="color:#DC2626">delete</span>
                 </button>
+              </div>
+            </div>
+
+            <div class="wiki-mdrawer-children" *ngIf="cat.children?.length">
+              <div *ngFor="let ch of cat.children; trackBy: trackById"
+                   class="wiki-mdrawer-row is-child"
+                   [class.active]="selectedCategoryId === ch.id">
+                <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(ch.id); closeMobileDrawer()">
+                  <span class="mat-i">subdirectory_arrow_right</span>
+                  <span>{{ ch.name }}</span>
+                  <span class="wiki-mchip-cnt">{{ ch.article_count || 0 }}</span>
+                </button>
+                <div class="wiki-mdrawer-tools" *ngIf="canManageCategories">
+                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(ch, $event)" title="Edit">
+                    <span class="btn-icon">edit</span>
+                  </button>
+                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(ch, $event)" title="Delete">
+                    <span class="btn-icon" style="color:#DC2626">delete</span>
+                  </button>
+                </div>
               </div>
             </div>
           </div>
         </div>
       </div>
-    </div>
 
-    <div class="wiki-mdrawer-sec" *ngIf="pinnedArticles.length > 0">
-      <div class="wiki-mdrawer-title">Pinned Documents</div>
-      <div class="wiki-mdrawer-pins">
-        <button *ngFor="let p of pinnedArticles.slice(0, 6)"
-                type="button"
-                class="wiki-mpin-btn"
-                [class.active]="activeArticleSlug === p.slug"
-                (click)="selectArticle.emit(p); closeMobileDrawer()">
-          <span class="mat-i">push_pin</span>
-          <span>{{ p.title }}</span>
-        </button>
+      <div class="wiki-mdrawer-sec" *ngIf="pinnedArticles.length > 0">
+        <div class="wiki-mdrawer-title">Pinned Documents</div>
+        <div class="wiki-mdrawer-pins">
+          <button *ngFor="let p of pinnedArticles.slice(0, 6)"
+                  type="button"
+                  class="wiki-mpin-btn"
+                  [class.active]="activeArticleSlug === p.slug"
+                  (click)="selectArticle.emit(p); closeMobileDrawer()">
+            <span class="mat-i">push_pin</span>
+            <span>{{ p.title }}</span>
+          </button>
+        </div>
       </div>
     </div>
   </div>

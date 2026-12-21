@@ -164,6 +164,7 @@
   flex-direction: column;
   gap: 6px;
   margin-bottom: 14px;
+  min-width: 0;
 
   &:last-child {
     margin-bottom: 0;

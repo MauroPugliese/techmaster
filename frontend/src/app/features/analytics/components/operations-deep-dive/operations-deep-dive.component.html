@@ -190,6 +190,7 @@
           <div *ngFor="let item of statusLegend; let i = index"
                class="an-legend-card"
                [class.is-active]="hoveredStatusIndex === i"
+               (click)="onStatusHover(hoveredStatusIndex === i ? null : i)"
                (mouseenter)="onStatusHover(i)"
                (mouseleave)="onStatusHover(null)">
             <div class="an-legend-top">
@@ -281,6 +282,12 @@
         </div>
 
         <div class="m-card-sub">{{ stationKindLabel(row.station_kind) }}</div>
+
+        <div class="an-rel-track">
+          <div class="an-rel-fill"
+               [style.width.%]="row.utilization_pct ?? 0"
+               [style.background]="(row.utilization_pct ?? 0) >= 60 ? 'linear-gradient(90deg, #2563EB, #0EA5E9)' : ((row.utilization_pct ?? 0) >= 25 ? 'linear-gradient(90deg, #10B981, #34D399)' : '#94A3B8')"></div>
+        </div>
 
         <div class="m-card-meta-grid">
           <div class="m-card-meta-item">

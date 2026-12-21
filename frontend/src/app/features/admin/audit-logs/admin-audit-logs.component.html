@@ -188,7 +188,7 @@
               {{ log.status }}
             </span>
           </div>
-          <span class="mono-cell text-xs text-muted">{{ log.created_at | date:'MMM d, HH:mm:ss' }}</span>
+          <span class="mono-cell text-xs text-muted" style="white-space:nowrap;flex-shrink:0">{{ log.created_at | date:'MMM d, HH:mm:ss' }}</span>
         </div>
 
         <div>
@@ -203,7 +203,7 @@
           </div>
           <div class="m-card-meta-item">
             <span class="m-meta-lbl">IP Address</span>
-            <span class="m-meta-val mono-cell">{{ log.ip || '—' }}</span>
+            <span class="m-meta-val mono-cell" style="white-space:normal;overflow-wrap:anywhere">{{ log.ip || '—' }}</span>
           </div>
         </div>
       </div>

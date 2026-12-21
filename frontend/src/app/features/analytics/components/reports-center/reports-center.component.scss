@@ -185,7 +185,7 @@
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
-  @media (max-width: 720px) {
+  @media (max-width: 768px) {
     grid-template-columns: 1fr;
   }
 }
@@ -277,6 +277,14 @@
     justify-content: center;
     right: 4px;
   }
+
+  .an-report-actions {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .an-fmt-btn {
+    min-height: 40px;
+  }
 }
 
 @media (max-width: 640px) {
@@ -340,13 +348,5 @@
   .an-search-wrap {
     min-width: 0;
     width: 100%;
-  }
-
-  .an-report-actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .an-fmt-btn {
-    min-height: 40px;
   }
 }

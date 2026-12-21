@@ -56,11 +56,11 @@
 
 <!-- Bulk Selection Bar -->
 <div class="admin-bulk-bar" *ngIf="selectedIds.size > 0">
-  <div class="flex items-center gap-3">
+  <div class="bulk-summary">
     <strong>{{selectedIds.size}} user(s) selected</strong>
     <button type="button" class="bulk-clear-btn" (click)="clearSelection()" [disabled]="bulkBusy">Clear</button>
   </div>
-  <div class="flex items-center gap-2 flex-wrap">
+  <div class="bulk-actions">
     <button type="button" class="btn btn-secondary btn-sm" (click)="runBulkAction('activate')" [disabled]="bulkBusy">
       Activate
     </button>
@@ -146,7 +146,7 @@
             </span>
           </td>
           <td (click)="$event.stopPropagation()">
-            <div class="flex gap-1">
+            <div class="row-act-btns">
               <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openUserModal(u)" title="Edit">
                 <span class="btn-icon" style="font-size:16px">edit</span>
               </button>
@@ -177,14 +177,14 @@
       </tbody>
     </table>
 
-    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="users.length > 0">
-      <div class="flex items-center justify-between" style="padding:4px 4px 2px">
+    <div class="m-card-feed m-only-flex" *ngIf="users.length > 0">
+      <div class="flex items-center justify-between m-select-all-row" style="padding:4px 4px 2px">
         <label class="flex items-center gap-2 text-sm font-bold" style="cursor:pointer">
           <input type="checkbox"
                  [checked]="allPageSelected"
                  [disabled]="selectableUsers.length === 0"
                  (change)="toggleSelectAllPage()"
-                 style="width:18px;height:18px">
+                 style="width:18px;height:18px;accent-color:var(--primary)">
           <span>Select all on page</span>
         </label>
         <span class="text-xs text-muted">{{ users.length }} shown</span>
@@ -192,19 +192,21 @@
 
       <div *ngFor="let u of users"
            class="m-card has-accent is-clickable"
+           [class.row-selected]="selectedIds.has(u.id)"
            [style.--m-accent]="u.is_active ? '#10B981' : '#EF4444'"
            (click)="openUserDetail(u)">
         <div class="m-card-top">
-          <div class="m-card-badges">
-            <input type="checkbox"
-                   [checked]="selectedIds.has(u.id)"
-                   [disabled]="isSelf(u)"
-                   (click)="$event.stopPropagation()"
-                   (change)="toggleSelection(u)"
-                   [attr.aria-label]="'Select ' + u.username"
-                   style="width:18px;height:18px">
+          <div class="user-m-ident">
+            <label class="m-check-hit" (click)="$event.stopPropagation()">
+              <input type="checkbox"
+                     [checked]="selectedIds.has(u.id)"
+                     [disabled]="isSelf(u)"
+                     (change)="toggleSelection(u)"
+                     [attr.aria-label]="'Select ' + u.username"
+                     style="width:18px;height:18px;accent-color:var(--primary)">
+            </label>
             <div class="user-avatar-sm">{{ (u.first_name || '?')[0] }}{{ (u.last_name || '')[0] }}</div>
-            <div>
+            <div style="min-width:0;flex:1">
               <div class="m-card-title">
                 {{ u.first_name }} {{ u.last_name }}
                 <span class="self-tag" *ngIf="isSelf(u)">You</span>
@@ -212,7 +214,7 @@
               <div class="m-card-sub">&#64;{{ u.username }}</div>
             </div>
           </div>
-          <div class="m-card-badges">
+          <div class="m-card-badges" style="flex-shrink:0">
             <span class="badge"
                   [style.background]="getRoleColor(u.role?.name) + '22'"
                   [style.color]="getRoleColor(u.role?.name)"
@@ -524,7 +526,7 @@
         </div>
       </div>
 
-      <div class="flex items-center gap-3">
+      <div class="active-toggle-row">
         <label class="admin-switch">
           <input type="checkbox"
                  [(ngModel)]="userForm.is_active"

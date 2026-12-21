@@ -365,6 +365,8 @@
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(310px, 1fr));
   gap: 14px;
+
+  &.m-only-grid { display: none; }
 }
 
 .doc-card {
@@ -514,6 +516,8 @@
 }
 
 @media (max-width: 768px) {
+  .view-toggle { display: none; }
+  .cards-grid.m-only-grid { display: grid; }
   .view-toggle .vt-btn,
   .tag-picker-trigger,
   .facet-tag,
@@ -545,6 +549,17 @@
   .doc-card-foot { flex-wrap: wrap; }
   .pagination-bar { flex-wrap: wrap; gap: 10px; }
   .empty-actions { flex-wrap: wrap; width: 100%; justify-content: center; }
+  .tag-picker-popover {
+    position: fixed;
+    top: auto;
+    left: 12px;
+    right: 12px;
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    max-width: none;
+    max-height: 60dvh;
+    z-index: 1060;
+  }
 }
 
 @media (hover: none) {

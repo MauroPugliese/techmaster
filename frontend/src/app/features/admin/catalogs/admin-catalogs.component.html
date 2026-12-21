@@ -167,14 +167,14 @@
             <div class="m-card-title">{{ item.name }}</div>
             <span class="badge badge-info" *ngIf="activeTab === 'shift-types' && isStandardShiftType(item)">Standard</span>
           </div>
-          <span class="admin-usage-pill" [class.unused]="!item.used_count">
+          <span class="admin-usage-pill" [class.unused]="!item.used_count" style="flex-shrink:0;white-space:nowrap">
             {{ item.used_count ? ('Used: ' + item.used_count) : 'Unused' }}
           </span>
         </div>
 
         <div class="m-card-sub" *ngIf="item.description">{{ item.description }}</div>
 
-        <div class="m-card-meta-grid">
+        <div class="m-card-meta-grid" *ngIf="activeTab !== 'item-categories'">
           <ng-container *ngIf="activeTab === 'shift-types'">
             <div class="m-card-meta-item">
               <span class="m-meta-lbl">Code</span>
@@ -195,7 +195,7 @@
           </ng-container>
 
           <ng-container *ngIf="activeTab === 'asset-categories'">
-            <div class="m-card-meta-item">
+            <div class="m-card-meta-item span-2">
               <span class="m-meta-lbl">Asset Kind</span>
               <span class="m-meta-val">{{ item.type }}</span>
             </div>
@@ -230,6 +230,9 @@
               <input type="checkbox" [checked]="!!item.is_active" (change)="toggleLocationActive(item)">
               <span class="slider"></span>
             </label>
+            <span class="text-xs font-bold" [style.color]="item.is_active ? '#15803D' : 'var(--text-muted)'">
+              {{ item.is_active ? 'Active' : 'Inactive' }}
+            </span>
           </div>
           <button type="button" class="btn btn-secondary btn-sm" (click)="openItemModal(item)">
             <span class="btn-icon">edit</span> Edit
@@ -239,7 +242,7 @@
                   class="btn btn-ghost btn-icon-only btn-sm"
                   [disabled]="(item.used_count || 0) > 0"
                   (click)="deleteItem(item)"
-                  title="Delete">
+                  [title]="(item.used_count || 0) > 0 ? ('Cannot delete: referenced by ' + item.used_count + ' record(s)') : 'Delete'">
             <span class="btn-icon" [style.color]="(item.used_count || 0) > 0 ? 'var(--text-subtle)' : '#EF4444'">delete</span>
           </button>
         </div>

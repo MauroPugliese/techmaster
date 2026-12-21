@@ -2,7 +2,7 @@
 // features/admin/admin.component.ts — Modular Admin Settings Console Shell
 // =============================================================================
 import {
-  Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef
+  Component, ElementRef, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
@@ -72,6 +72,7 @@ export class AdminComponent implements OnInit, OnDestroy {
     private toast: ToastService,
     private route: ActivatedRoute,
     private router: Router,
+    private el: ElementRef<HTMLElement>,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -91,6 +92,7 @@ export class AdminComponent implements OnInit, OnDestroy {
         if (requested && this.validTabs.has(requested) && requested !== this.activeTab) {
           this.activeTab = requested as AdminTab;
           this.cdr.markForCheck();
+          this.scrollActiveTabIntoView();
         }
       });
 
@@ -122,6 +124,15 @@ export class AdminComponent implements OnInit, OnDestroy {
       this.loadSystemInfo();
     }
     this.cdr.markForCheck();
+    this.scrollActiveTabIntoView();
+  }
+
+  private scrollActiveTabIntoView(): void {
+    if (typeof window === 'undefined' || window.innerWidth > 1024) return;
+    requestAnimationFrame(() => {
+      const active = this.el.nativeElement.querySelector('.admin-nav-btn.active') as HTMLElement | null;
+      active?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    });
   }
 
   loadRoles(): void {

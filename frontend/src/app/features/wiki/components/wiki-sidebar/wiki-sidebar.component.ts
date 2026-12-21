@@ -3,7 +3,7 @@
 // =============================================================================
 import {
   Component, Input, Output, EventEmitter, OnChanges, SimpleChanges,
-  OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef
+  OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -88,6 +88,15 @@ export class WikiSidebarComponent implements OnChanges, OnDestroy {
 
   isExpanded(catId: number): boolean {
     return this.expandedIds.has(catId);
+  }
+
+  isParentOfSelected(cat: WikiCategory): boolean {
+    return !!cat.children?.some(ch => ch.id === this.selectedCategoryId);
+  }
+
+  @HostListener('document:keydown.escape')
+  onEsc(): void {
+    if (this.mobileDrawerOpen) this.closeMobileDrawer();
   }
 
   openCreateCategory(parentId: number | null = null, event?: MouseEvent): void {
