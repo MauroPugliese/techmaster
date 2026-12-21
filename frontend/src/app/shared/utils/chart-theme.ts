@@ -1,71 +1,68 @@
 // =============================================================================
-// shared/utils/chart-theme.ts — Outcrowd-Inspired Chart.js Engine & Theme Tokens
+// shared/utils/chart-theme.ts — Quiet Instrument Chart.js Theme Tokens (unslop)
 // =============================================================================
 import { Chart, Plugin, ScriptableContext, TooltipCallbacks } from 'chart.js';
 
 export const SMART_CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
-export const SMART_CHART_TEXT_COLOR = '#64748B';
-export const SMART_CHART_GRID_COLOR = 'rgba(148, 163, 184, 0.24)';
+export const SMART_CHART_MONO_FAMILY = "'JetBrains Mono', ui-monospace, monospace";
+export const SMART_CHART_TEXT_COLOR = '#6B7280';
+export const SMART_CHART_GRID_COLOR = 'rgba(15, 23, 42, 0.08)';
 
 export const SMART_CHART_PALETTE = {
   blue: '#2563EB',
   blueLight: '#60A5FA',
-  sky: '#0EA5E9',
+  sky: '#0284C7',
   skySoft: '#93C5FD',
-  indigo: '#6366F1',
-  violet: '#7C3AED',
+  indigo: '#4F46E5',
+  violet: '#6D28D9',
   violetLight: '#A78BFA',
-  emerald: '#10B981',
-  emeraldLight: '#34D399',
-  amber: '#F59E0B',
+  emerald: '#16A34A',
+  emeraldLight: '#4ADE80',
+  amber: '#D97706',
   amberLight: '#FBBF24',
-  rose: '#EF4444',
-  roseLight: '#FB7185',
+  rose: '#DC2626',
+  roseLight: '#F87171',
   slate: '#94A3B8',
-  slateSoft: '#CBD5E1'
+  slateSoft: '#D1D5DB'
 } as const;
 
+const BASE_TOOLTIP_CONFIG = {
+  backgroundColor: '#111827',
+  borderColor: 'rgba(255, 255, 255, 0.1)',
+  borderWidth: 1,
+  titleColor: '#F9FAFB',
+  bodyColor: '#E5E7EB',
+  cornerRadius: 8,
+  padding: 10,
+  displayColors: true,
+  usePointStyle: true,
+  boxWidth: 8,
+  boxHeight: 8,
+  boxPadding: 6,
+  titleMarginBottom: 6,
+  bodySpacing: 4,
+  titleFont: { family: SMART_CHART_FONT_FAMILY, weight: 600, size: 12 },
+  bodyFont: { family: SMART_CHART_MONO_FAMILY, weight: 500, size: 12 }
+};
+
 /**
- * Applies global Outcrowd typography, glass dark-navy tooltip defaults, and smooth
- * easing to a registered Chart class so charts across every module stay uniform.
+ * Applies quiet neutral typography, crisp tooltip defaults, and smooth easing
+ * to a registered Chart class so charts across every module stay uniform.
  */
 export function applySmartChartDefaults(chartClass: typeof Chart): void {
-  chartClass.defaults.font.family = SMART_CHART_FONT_FAMILY;
-  chartClass.defaults.font.size = 11.5;
+  chartClass.defaults.font.family = SMART_CHART_MONO_FAMILY;
+  chartClass.defaults.font.size = 12;
   chartClass.defaults.color = SMART_CHART_TEXT_COLOR;
 
   const animDefaults = chartClass.defaults.animation;
   if (animDefaults && typeof animDefaults === 'object') {
-    animDefaults.duration = 420;
+    animDefaults.duration = 320;
     animDefaults.easing = 'easeOutQuart';
   }
 
   const tooltipDefaults = chartClass.defaults.plugins?.tooltip;
   if (tooltipDefaults) {
-    tooltipDefaults.backgroundColor = 'rgba(11, 23, 42, 0.96)';
-    tooltipDefaults.borderColor = 'rgba(148, 163, 184, 0.22)';
-    tooltipDefaults.borderWidth = 1;
-    tooltipDefaults.titleColor = '#F8FAFC';
-    tooltipDefaults.bodyColor = '#E2E8F0';
-    tooltipDefaults.cornerRadius = 14;
-    tooltipDefaults.padding = 13;
-    tooltipDefaults.displayColors = true;
-    tooltipDefaults.usePointStyle = true;
-    tooltipDefaults.boxWidth = 8;
-    tooltipDefaults.boxHeight = 8;
-    tooltipDefaults.boxPadding = 6;
-    tooltipDefaults.titleMarginBottom = 8;
-    tooltipDefaults.bodySpacing = 6;
-    tooltipDefaults.titleFont = {
-      family: SMART_CHART_FONT_FAMILY,
-      weight: 'bold',
-      size: 12
-    };
-    tooltipDefaults.bodyFont = {
-      family: SMART_CHART_FONT_FAMILY,
-      weight: 600,
-      size: 12
-    };
+    Object.assign(tooltipDefaults, BASE_TOOLTIP_CONFIG);
   }
 }
 
@@ -90,15 +87,15 @@ export function hexToRgba(hex: string, alpha: number): string {
 
 export function createVerticalAreaGradient(
   hex: string,
-  topAlpha = 0.26,
+  topAlpha = 0.12,
   bottomAlpha = 0.0
 ): (context: ScriptableContext<'line'>) => string | CanvasGradient {
+  const safeTop = Math.min(topAlpha, 0.12);
   return (context: ScriptableContext<'line'>) => {
     const { ctx, chartArea } = context.chart;
-    if (!chartArea) return hexToRgba(hex, topAlpha * 0.5);
+    if (!chartArea) return hexToRgba(hex, safeTop * 0.5);
     const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-    gradient.addColorStop(0, hexToRgba(hex, topAlpha));
-    gradient.addColorStop(0.75, hexToRgba(hex, topAlpha * 0.24));
+    gradient.addColorStop(0, hexToRgba(hex, safeTop));
     gradient.addColorStop(1, hexToRgba(hex, bottomAlpha));
     return gradient;
   };
@@ -106,44 +103,30 @@ export function createVerticalAreaGradient(
 
 export function createVerticalBarGradient(
   topHex: string,
-  bottomHex: string
+  _bottomHex: string
 ): (context: ScriptableContext<'bar'>) => string | CanvasGradient {
-  return (context: ScriptableContext<'bar'>) => {
-    const { ctx, chartArea } = context.chart;
-    if (!chartArea) return topHex;
-    const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-    gradient.addColorStop(0, topHex);
-    gradient.addColorStop(1, bottomHex);
-    return gradient;
-  };
+  return () => topHex;
 }
 
 export function createHorizontalBarGradient(
-  leftHex: string,
+  _leftHex: string,
   rightHex: string
 ): (context: ScriptableContext<'bar'>) => string | CanvasGradient {
-  return (context: ScriptableContext<'bar'>) => {
-    const { ctx, chartArea } = context.chart;
-    if (!chartArea) return rightHex;
-    const gradient = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
-    gradient.addColorStop(0, leftHex);
-    gradient.addColorStop(1, rightHex);
-    return gradient;
-  };
+  return () => rightHex;
 }
 
 /**
- * Highlights the highest-value (or first) bar with a vivid Outcrowd spotlight
- * gradient while keeping secondary bars crisp and refined.
+ * Highlights the highest-value bar with a single solid accent while keeping
+ * secondary bars in a calm neutral ramp step.
  */
 export function createSpotlightHorizontalGradient(
   peakLeftHex: string,
-  peakRightHex: string,
-  restLeftHex: string,
-  restRightHex: string
+  _peakRightHex: string,
+  _restLeftHex: string,
+  _restRightHex: string
 ): (context: ScriptableContext<'bar'>) => string | CanvasGradient {
   return (context: ScriptableContext<'bar'>) => {
-    const { ctx, chartArea, data } = context.chart;
+    const { data } = context.chart;
     const rawValues = (data?.datasets?.[context.datasetIndex]?.data || []) as Array<number | null>;
     let maxVal = -Infinity;
     let peakIndex = 0;
@@ -155,34 +138,13 @@ export function createSpotlightHorizontalGradient(
       }
     });
     const isPeak = context.dataIndex === peakIndex && maxVal > 0;
-    const leftHex = isPeak ? peakLeftHex : restLeftHex;
-    const rightHex = isPeak ? peakRightHex : restRightHex;
-    if (!chartArea) return rightHex;
-    const gradient = ctx.createLinearGradient(chartArea.left, 0, chartArea.right, 0);
-    gradient.addColorStop(0, leftHex);
-    gradient.addColorStop(1, rightHex);
-    return gradient;
+    return isPeak ? peakLeftHex : SMART_CHART_PALETTE.slateSoft;
   };
 }
 
 export function buildSmartTooltip(callbacks?: Partial<TooltipCallbacks<any>>): Record<string, any> {
   return {
-    backgroundColor: 'rgba(11, 23, 42, 0.96)',
-    borderColor: 'rgba(148, 163, 184, 0.22)',
-    borderWidth: 1,
-    titleColor: '#F8FAFC',
-    bodyColor: '#E2E8F0',
-    cornerRadius: 14,
-    padding: 13,
-    displayColors: true,
-    usePointStyle: true,
-    boxWidth: 8,
-    boxHeight: 8,
-    boxPadding: 6,
-    titleMarginBottom: 8,
-    bodySpacing: 6,
-    titleFont: { family: SMART_CHART_FONT_FAMILY, weight: 'bold', size: 12 },
-    bodyFont: { family: SMART_CHART_FONT_FAMILY, weight: 600, size: 12 },
+    ...BASE_TOOLTIP_CONFIG,
     ...(callbacks ? { callbacks } : {})
   };
 }
@@ -196,7 +158,7 @@ export function buildCategoryXAxis(maxTicksLimit = 10, stacked = false): Record<
       maxTicksLimit,
       padding: 8,
       color: SMART_CHART_TEXT_COLOR,
-      font: { family: SMART_CHART_FONT_FAMILY, size: 11, weight: 600 }
+      font: { family: SMART_CHART_MONO_FAMILY, size: 12, weight: 400 }
     }
   };
 }
@@ -224,7 +186,7 @@ export function buildValueYAxis(options?: {
       ...(options?.precision !== undefined ? { precision: options.precision } : {}),
       padding: 8,
       color: SMART_CHART_TEXT_COLOR,
-      font: { family: SMART_CHART_FONT_FAMILY, size: 11, weight: 600 },
+      font: { family: SMART_CHART_MONO_FAMILY, size: 12, weight: 400 },
       ...(options?.tickCallback ? { callback: options.tickCallback } : {})
     }
   };
@@ -243,7 +205,7 @@ export function buildHorizontalXAxis(
     ticks: {
       padding: 8,
       color: SMART_CHART_TEXT_COLOR,
-      font: { family: SMART_CHART_FONT_FAMILY, size: 11, weight: 600 },
+      font: { family: SMART_CHART_MONO_FAMILY, size: 12, weight: 400 },
       ...(tickCallback ? { callback: tickCallback } : {})
     }
   };
@@ -254,9 +216,9 @@ export function buildHorizontalYAxis(): Record<string, any> {
     border: { display: false },
     grid: { display: false },
     ticks: {
-      padding: 10,
-      color: '#334155',
-      font: { family: SMART_CHART_FONT_FAMILY, size: 11.5, weight: 600 }
+      padding: 8,
+      color: '#4B5563',
+      font: { family: SMART_CHART_FONT_FAMILY, size: 12, weight: 500 }
     }
   };
 }
@@ -312,14 +274,14 @@ export const smartBarTrackPlugin: Plugin = {
     if (!chartArea || !meta?.data?.length) return;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(226, 232, 240, 0.48)';
+    ctx.fillStyle = 'rgba(15, 23, 42, 0.04)';
     for (const bar of meta.data as any[]) {
       const y = bar?.y;
       const h = bar?.height;
       if (typeof y !== 'number' || typeof h !== 'number' || h <= 0) continue;
       const top = y - h / 2;
       const width = chartArea.right - chartArea.left;
-      const radius = Math.min(h / 2, 999);
+      const radius = 4;
       ctx.beginPath();
       if (typeof ctx.roundRect === 'function') {
         ctx.roundRect(chartArea.left, top, width, h, radius);
