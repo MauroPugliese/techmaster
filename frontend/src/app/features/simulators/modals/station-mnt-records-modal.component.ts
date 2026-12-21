@@ -30,7 +30,7 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       <div class="modal mnt-records-modal" role="dialog" aria-modal="true" aria-label="Station MNT Records" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
-            <h3>{{ stationTitle }} · MNT RECORDS</h3>
+            <h3>{{ stationTitle }} · Maintenance records</h3>
             <p class="mr-sub">Rapid Preventive (Gray) &amp; Corrective / Fault (Red) Maintenance History</p>
           </div>
           <div class="mr-head-right">

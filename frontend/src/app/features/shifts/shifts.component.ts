@@ -843,7 +843,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
         next: res => {
           this.checkingId = null;
           this.api.notifyNavBadgesChanged();
-          this.toast.success('Clocked in cleanly.');
+          this.toast.success('Clocked in');
           if (this.detailShift?.id === shift.id && res?.data) {
             this.detailShift = res.data;
           }
@@ -866,7 +866,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
         next: res => {
           this.checkingId = null;
           this.api.notifyNavBadgesChanged();
-          this.toast.success('Clocked out — shift completed.');
+          this.toast.success('Clocked out');
           if (this.detailShift?.id === shift.id && res?.data) {
             this.detailShift = res.data;
           }

@@ -307,9 +307,9 @@ export class BulkSimTimeModalComponent {
   }
 
   get modeLabel(): string {
-    if (this.mode === 'start') return 'SIM TESTING START';
-    if (this.mode === 'end') return 'SIM TESTING END';
-    return 'START & END TIME';
+    if (this.mode === 'start') return 'Testing start';
+    if (this.mode === 'end') return 'Testing end';
+    return 'Start & end time';
   }
 
   open(opts: { shift: SimulatorDailyShift; mode: BulkTimeMode }): void {

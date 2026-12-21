@@ -26,10 +26,10 @@
   h2 {
     margin: 0 0 3px;
     font-family: var(--font-sans);
-    font-size: 1.8rem;
-    font-weight: 800;
+    font-size: 1.5rem;
+    font-weight: 600;
     color: var(--text-primary);
-    letter-spacing: -0.035em;
+    letter-spacing: -0.025em;
   }
 
   p {
@@ -54,49 +54,29 @@
 }
 
 .sh-kpi-card {
-  padding: 18px 20px;
+  padding: 16px 18px;
   flex-direction: row;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   text-align: left;
   font-family: var(--font-sans);
-  border-radius: var(--radius-lg);
+  border-radius: var(--radius-md);
   min-width: 0;
 
-  .kpi-icon-wrap {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    font-size: 20px;
-    flex-shrink: 0;
-  }
-
   &:first-child {
-    background:
-      radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.2), transparent 46%),
-      var(--pattern-dots-dark),
-      linear-gradient(145deg, #0E1F3D 0%, #091529 100%);
-    background-size: auto, 18px 18px, auto;
-    border-color: rgba(148, 163, 184, 0.18);
-    box-shadow: var(--shadow-dock);
+    background: var(--surface);
+    border-color: var(--border-strong);
+    border-top: 2px solid var(--primary);
+    box-shadow: none;
 
-    .kpi-icon-wrap {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
-    }
-
-    .sh-kpi-value { color: #FFFFFF; font-size: 1.85rem; }
-    .sh-kpi-title { color: rgba(241, 245, 249, 0.92); }
-    .sh-kpi-sub   { color: rgba(203, 213, 225, 0.8); }
+    .sh-kpi-value { color: var(--text-primary); font-size: 1.75rem; }
+    .sh-kpi-title { color: var(--text-secondary); }
+    .sh-kpi-sub   { color: var(--text-muted); }
 
     &.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent), var(--shadow-dock);
-      background:
-        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.26), transparent 46%),
-        var(--pattern-dots-dark),
-        linear-gradient(145deg, #0E1F3D 0%, #091529 100%);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
+      background: var(--surface-subtle);
     }
   }
 
@@ -126,19 +106,19 @@
 .sh-kpi-value {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 1.7rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
-  line-height: 1.06;
+  line-height: 1.1;
 }
 
 .sh-kpi-title {
   font-family: var(--font-sans);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-secondary);
-  line-height: 1.2;
+  line-height: 1.25;
 }
 
 .sh-kpi-sub {
@@ -154,10 +134,9 @@
 /* ── Single-Row Filter Toolbar Card ──────────────────────────────────────── */
 .sh-toolbar-card {
   background: var(--surface);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
 }
 
 .sh-filter-row {
@@ -202,25 +181,25 @@
 .view-toggle {
   margin-left: auto;
   display: inline-flex;
-  background: #E4E9F2;
-  border: none;
-  border-radius: var(--radius-pill);
-  padding: 4px;
-  gap: 3px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
+  gap: 2px;
 }
 
 .view-toggle-btn {
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 6px 12px;
+  padding: 5px 11px;
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   background: transparent;
   font-family: var(--font-sans);
   color: var(--text-muted);
   font-size: 0.78rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
   transition: var(--transition);
 
@@ -234,9 +213,9 @@
   }
 
   &.active {
-    background: var(--sidebar-bg);
-    color: #FFFFFF;
-    box-shadow: 0 3px 10px rgba(11, 23, 42, 0.18);
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xs);
   }
 }
 
@@ -306,10 +285,8 @@
 
 .legend-group-label {
   font-family: var(--font-sans);
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  font-size: 0.72rem;
+  font-weight: 600;
   color: var(--text-muted);
   margin-right: 4px;
 }
@@ -324,8 +301,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
-  border-radius: 999px;
+  padding: 4px 9px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border);
   background: var(--surface);
   font-family: var(--font-sans);
@@ -553,11 +530,12 @@
 
 .shift-tag-custom {
   font-variant-numeric: tabular-nums;
-  font-size: 0.65rem;
-  font-weight: 700;
+  font-size: 0.69rem;
+  font-weight: 600;
   padding: 1px 5px;
-  border-radius: 999px;
-  background: color-mix(in srgb, var(--shift-color, #7c3aed) 18%, var(--surface));
+  border-radius: var(--radius-xs);
+  background: var(--surface-alt);
+  color: var(--text-secondary);
   white-space: nowrap;
 }
 
@@ -577,16 +555,14 @@
 }
 
 .status-chip-mini {
-  font-size: 0.62rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.03em;
+  font-size: 0.69rem;
+  font-weight: 600;
 
   &.live { color: #0284C7; }
   &.done { color: #15803D; }
   &.confirmed { color: #059669; }
   &.absent { color: #DC2626; }
-  &.swapped { color: #7C3AED; }
+  &.swapped { color: var(--text-secondary); }
 }
 
 .note-dot {
@@ -635,13 +611,13 @@
 }
 
 .summary-ot {
-  color: #6D28D9;
-  font-weight: 700;
+  color: var(--text-secondary);
+  font-weight: 600;
 }
 
 .summary-leave {
-  color: #0D9488;
-  font-weight: 600;
+  color: var(--text-muted);
+  font-weight: 500;
 }
 
 .coverage-row td {
@@ -719,8 +695,8 @@
 }
 
 .sh-ot-val {
-  font-weight: 700;
-  color: #6D28D9;
+  font-weight: 600;
+  color: var(--text-secondary);
 }
 
 .sh-action-icon {
@@ -761,12 +737,12 @@
 
 .list-custom-tag {
   font-family: var(--font-sans);
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-size: 0.69rem;
+  font-weight: 600;
   padding: 1px 6px;
-  border-radius: 999px;
-  background: #EDE9FE;
-  color: #6D28D9;
+  border-radius: var(--radius-xs);
+  background: var(--surface-alt);
+  color: var(--text-secondary);
 }
 
 .checkbox-inline {
@@ -1371,11 +1347,12 @@ thead th.sh-month-summary-th {
 
   .m-day-cnt {
     padding: 1px 6px;
-    border-radius: 99px;
+    border-radius: var(--radius-xs);
     background: var(--primary-soft);
     color: var(--primary);
-    font-size: 0.62rem;
-    font-weight: 800;
+    font-size: 0.69rem;
+    font-weight: 600;
+    font-variant-numeric: tabular-nums;
   }
 
   .m-roster-day-bar {

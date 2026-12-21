@@ -4,7 +4,7 @@
   <div class="sh-page-head">
     <div>
       <h2>Shifts &amp; Engineering Roster</h2>
-      <p>Technician coverage, shift rotations, labor rest compliance &amp; Test Devices handovers.</p>
+      <p>Technician coverage, shift rotations, rest compliance and handovers</p>
     </div>
 
     <div class="sh-head-actions">
@@ -100,7 +100,7 @@
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
             [class.active]="selectedEntryKind === 'CUSTOM'"
-            style="--kpi-color:#7C3AED"
+            style="--kpi-color:#475569"
             (click)="filterByKpi('CUSTOM')">
       <div class="kpi-icon-wrap">more_time</div>
       <div class="sh-kpi-body">
@@ -121,7 +121,7 @@
                  type="text"
                  [(ngModel)]="searchTerm"
                  (ngModelChange)="onFilterChanged()"
-                 placeholder="Search employee or dept… (Press /)">
+                 placeholder="Search employee or dept">
           <button *ngIf="searchTerm"
                   type="button"
                   class="sh-search-clear"
@@ -489,7 +489,7 @@
                       </div>
 
                       <div class="shift-pill-footer" *ngIf="shift.status !== 'SCHEDULED' || shift.notes">
-                        <span *ngIf="shift.status === 'IN_PROGRESS'" class="status-chip-mini live">LIVE</span>
+                        <span *ngIf="shift.status === 'IN_PROGRESS'" class="status-chip-mini live">Live</span>
                         <span *ngIf="shift.status === 'COMPLETED'" class="status-chip-mini done">Done</span>
                         <span *ngIf="shift.status === 'CONFIRMED'" class="status-chip-mini confirmed">Conf</span>
                         <span *ngIf="shift.status === 'ABSENT'" class="status-chip-mini absent">Absent</span>

@@ -61,7 +61,7 @@ const SHIFT_CODE_LABELS: Record<string, string> = {
                         [disabled]="prefilling"
                         (click)="prefillFromLiveStatus()"
                         title="Pull live Test Devices status and open maintenance faults">
-                  <span class="btn-icon">auto_awesome</span>
+                  <span class="btn-icon">sync</span>
                   {{ prefilling ? 'Loading…' : 'Auto-fill Live Status' }}
                 </button>
                 <button type="button" class="btn btn-ghost btn-sm" (click)="showForm = !showForm">

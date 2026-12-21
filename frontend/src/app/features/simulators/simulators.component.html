@@ -161,7 +161,7 @@
             <div class="td-kpi-value sim-num">{{ deviceStats.replacedParts }}</div>
             <div class="td-kpi-title">Replaced Components</div>
             <div class="td-kpi-sub sim-num" [class.text-danger]="deviceStats.offlineHours > 0">
-              {{ deviceStats.offlineHours > 0 ? (deviceStats.offlineHours | number:'1.0-1') + 'h offline (NA)' : 'Click to open fleet tracker' }}
+              {{ deviceStats.offlineHours > 0 ? (deviceStats.offlineHours | number:'1.0-1') + 'h offline (NA)' : 'Component replacement tracker' }}
             </div>
           </div>
         </button>
