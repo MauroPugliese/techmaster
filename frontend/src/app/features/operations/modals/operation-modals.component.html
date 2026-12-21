@@ -114,11 +114,11 @@
           </div>
           <div class="form-group">
             <label class="form-label">Instructor <span class="ops-opt-tag">(External · Optional)</span></label>
-            <input class="form-control" list="ops-instructor-list" [(ngModel)]="form.instructor_name" placeholder="Type instructor name…">
+            <input class="form-control" list="ops-instructor-list" [(ngModel)]="form.instructor_name" placeholder="Instructor name">
           </div>
           <div class="form-group">
             <label class="form-label">Pilot <span class="ops-opt-tag">(External · Optional)</span></label>
-            <input class="form-control" list="ops-pilot-list" [(ngModel)]="form.pilot_name" placeholder="Type pilot name…">
+            <input class="form-control" list="ops-pilot-list" [(ngModel)]="form.pilot_name" placeholder="Pilot name">
           </div>
         </div>
 
@@ -145,7 +145,7 @@
             <div class="form-row">
               <div class="form-group">
                 <label class="form-label">Co-Pilot / Pilot 2 (External)</label>
-                <input class="form-control" list="ops-pilot-list" [(ngModel)]="form.copilot_name" placeholder="Optional second pilot name…">
+                <input class="form-control" list="ops-pilot-list" [(ngModel)]="form.copilot_name" placeholder="Second pilot name">
               </div>
 
               <div class="form-group">
@@ -434,7 +434,7 @@
         </div>
         <div class="form-group">
           <label>Debrief / Snag Notes</label>
-          <textarea class="form-control" rows="2" [(ngModel)]="debriefForm.snag_summary" placeholder="Crew handover, simulator anomalies, or training completion notes..."></textarea>
+          <textarea class="form-control" rows="2" [(ngModel)]="debriefForm.snag_summary" placeholder="Handover, anomalies or completion notes"></textarea>
         </div>
         <div *ngIf="detailOp.simulator_id || detailOp.simulator?.id" style="margin-bottom:8px">
           <label class="flex items-center gap-2" style="cursor:pointer;font-size:0.82rem;font-weight:700;color:#1e293b">
@@ -581,7 +581,7 @@
           </div>
           <div class="form-group">
             <label>Technical Description / Crew Notes</label>
-            <textarea class="form-control" rows="2" [(ngModel)]="snagForm.description" placeholder="Symptoms, fault codes, or instructor observations..."></textarea>
+            <textarea class="form-control" rows="2" [(ngModel)]="snagForm.description" placeholder="Symptoms, fault codes or observations"></textarea>
           </div>
           <div class="flex justify-end gap-2">
             <button type="button" class="btn btn-ghost btn-sm" (click)="toggleSnagForm()">Cancel</button>

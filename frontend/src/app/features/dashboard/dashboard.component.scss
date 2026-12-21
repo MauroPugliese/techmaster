@@ -59,8 +59,8 @@
 }
 
 .dash-fleet-pct {
-  font-size: 2.15rem;
-  font-weight: 800;
+  font-size: 2rem;
+  font-weight: 600;
   letter-spacing: -0.03em;
   line-height: 1;
 }
@@ -73,8 +73,8 @@
 
 .dash-readiness-track {
   width: 100%;
-  height: 10px;
-  border-radius: 999px;
+  height: 6px;
+  border-radius: var(--radius-pill);
   background: var(--border);
   overflow: hidden;
   display: flex;
@@ -82,7 +82,7 @@
 
 .dash-readiness-seg {
   height: 100%;
-  transition: width 0.45s cubic-bezier(0.4, 0, 0.2, 1);
+  transition: transform 0.28s var(--ease-ui);
 }
 
 .dash-asset-boxes {
@@ -113,16 +113,14 @@
 
 .dash-asset-val {
   font-size: 1.2rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   line-height: 1.15;
 }
 
 .dash-asset-lbl {
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--text-muted);
   margin-top: 2px;
 }
@@ -136,10 +134,8 @@
 }
 
 .dash-sublist-title {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -177,7 +173,7 @@
 
   strong {
     font-size: 0.96rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
     line-height: 1.2;
 
@@ -241,7 +237,7 @@
 }
 
 .dash-qty-warn {
-  font-weight: 800;
+  font-weight: 600;
   color: var(--danger);
 }
 
@@ -256,18 +252,15 @@
   align-items: center;
   flex-wrap: wrap;
   gap: 8px;
-  padding: 12px 18px;
+  padding: 12px 16px;
   background: var(--surface);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
 }
 
 .dash-quick-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--text-subtle);
   margin-right: 4px;
 }
@@ -282,19 +275,20 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 14px;
-  border-radius: var(--radius-pill);
+  padding: 6px 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-primary);
   font-family: var(--font-sans);
   font-size: 0.79rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   transition: var(--transition);
 
   .mat-i {
     font-size: 16px;
+    color: var(--text-muted);
     flex-shrink: 0;
   }
 
@@ -302,8 +296,8 @@
     background: var(--surface);
     border-color: var(--primary-border);
     color: var(--primary);
-    box-shadow: var(--shadow-xs);
-    transform: translateY(-1px);
+
+    .mat-i { color: var(--primary); }
   }
 }
 
@@ -325,7 +319,7 @@
   h3 {
     margin: 0;
     font-size: 1rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
   }
   p {
@@ -373,16 +367,16 @@
   display: inline-flex;
   align-items: center;
   gap: 5px;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
+  padding: 3px 8px;
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   font-size: 0.74rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary);
 
   strong {
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
   }
 }
@@ -448,15 +442,16 @@
   align-items: center;
   gap: 5px;
   padding: 4px 10px;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   font-size: 0.76rem;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-secondary);
 
   strong {
     color: var(--text-primary);
+    font-weight: 600;
   }
 
   &.is-good strong { color: var(--success); }
@@ -474,36 +469,33 @@
   display: flex;
   flex-direction: column;
   gap: 9px;
-  padding: 16px 18px;
-  border-radius: var(--radius-lg);
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  padding: 14px 16px;
+  border-radius: var(--radius-md);
+  border: 1px solid var(--border);
   background: var(--surface-subtle);
-  box-shadow: var(--shadow-xs);
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease, background-color 0.18s ease;
+  transition: border-color 0.16s var(--ease-ui), background-color 0.16s var(--ease-ui);
 
   &:hover {
     background: var(--surface);
     border-color: var(--primary-border);
-    box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
   }
 
   &.sim-aog {
     border-color: var(--danger-border);
-    box-shadow: inset 3px 0 0 var(--danger), var(--shadow-xs);
+    box-shadow: inset 3px 0 0 var(--danger);
   }
 
   &.sim-degraded {
     border-color: var(--warning-border);
-    box-shadow: inset 3px 0 0 var(--warning), var(--shadow-xs);
+    box-shadow: inset 3px 0 0 var(--warning);
   }
 }
 
 .dash-sim-bar-track {
   width: 100%;
-  height: 5px;
+  height: 4px;
   border-radius: var(--radius-pill);
   background: var(--border);
   overflow: hidden;
@@ -514,8 +506,8 @@
   height: 100%;
   max-width: 100%;
   border-radius: var(--radius-pill);
-  background: linear-gradient(90deg, #2563EB 0%, #38BDF8 100%);
-  transition: width 0.35s ease;
+  background: var(--primary);
+  transition: transform 0.28s var(--ease-ui);
 }
 
 .dash-sim-top {
@@ -528,22 +520,22 @@
 .dash-bay-tag {
   display: inline-flex;
   align-items: center;
-  padding: 3px 9px;
-  border-radius: var(--radius-pill);
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
   background: var(--sidebar-bg);
   color: var(--text-inverse);
   font-size: 0.7rem;
-  font-weight: 700;
+  font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
 .dash-sim-st {
   display: inline-flex;
   align-items: center;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
-  font-size: 0.69rem;
-  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: var(--radius-xs);
+  font-size: 0.7rem;
+  font-weight: 600;
 }
 
 .dash-sim-power-pill {
@@ -734,8 +726,8 @@
   }
 
   .dash-asset-lbl {
-    font-size: 0.62rem;
-    letter-spacing: 0.02em;
+    font-size: 0.69rem;
+    letter-spacing: 0.01em;
     overflow-wrap: anywhere;
   }
 }

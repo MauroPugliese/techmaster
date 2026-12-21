@@ -165,7 +165,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
           y: buildValueYAxis({ precision: 0 })
         },
         elements: {
-          line: { tension: 0.4, borderWidth: 2.5 }
+          line: { tension: 0.35, borderWidth: 2 }
         }
       }
     });
@@ -183,9 +183,9 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
           data: [],
           backgroundColor: [],
           borderWidth: 0,
-          borderRadius: 10,
-          spacing: 4,
-          hoverOffset: 7
+          borderRadius: 4,
+          spacing: 2,
+          hoverOffset: 4
         }]
       },
       options: {
@@ -228,13 +228,13 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
       {
         key: 'maintenance',
         label: 'Maintenance',
-        color: SMART_CHART_PALETTE.amber,
+        color: SMART_CHART_PALETTE.blue,
         data: this.trends?.maintenance || []
       },
       {
         key: 'tasks',
         label: 'Tasks',
-        color: SMART_CHART_PALETTE.violet,
+        color: '#64748B',
         data: this.trends?.tasks || []
       }
     ];
@@ -246,7 +246,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
         label: s.label,
         data: s.data,
         borderColor: s.color,
-        backgroundColor: createVerticalAreaGradient(s.color, 0.24, 0.0),
+        backgroundColor: createVerticalAreaGradient(s.color, 0.12, 0.0),
         fill: true,
         ...smartLinePointStyle(s.color, showDots)
       }));
@@ -266,10 +266,10 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
       }
       const order = [
         { key: 'DAILY', label: 'Daily', color: SMART_CHART_PALETTE.blue },
-        { key: 'WEEKLY', label: 'Weekly', color: SMART_CHART_PALETTE.sky },
-        { key: 'MONTHLY', label: 'Monthly', color: '#38BDF8' },
-        { key: 'YEARLY', label: 'Yearly', color: '#8B5CF6' },
-        { key: 'ONCE', label: 'One-time', color: SMART_CHART_PALETTE.emerald }
+        { key: 'WEEKLY', label: 'Weekly', color: '#475569' },
+        { key: 'MONTHLY', label: 'Monthly', color: '#64748B' },
+        { key: 'YEARLY', label: 'Yearly', color: '#94A3B8' },
+        { key: 'ONCE', label: 'One-time', color: '#CBD5E1' }
       ];
       rawItems = order.map(o => ({
         label: o.label,
@@ -321,8 +321,8 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     ds.backgroundColor = hasValues
       ? rawItems.map(i => i.color)
       : ['rgba(148, 163, 184, 0.22)'];
-    ds.spacing = hasValues ? 4 : 0;
-    ds.borderRadius = hasValues ? 10 : 0;
+    ds.spacing = hasValues ? 2 : 0;
+    ds.borderRadius = hasValues ? 4 : 0;
 
     highlightDoughnutSlice(this.breakdownChart, null);
     this.breakdownChart.update();

@@ -4,7 +4,7 @@
   <div class="ops-page-head">
     <div>
       <h2>Test Shift Schedule</h2>
-      <p>24-hour Test Devices shift timeline, scheduled vs actual testing hours &amp; daily shift log.</p>
+      <p>24-hour device timeline, scheduled vs actual hours and daily shift log</p>
     </div>
 
     <div class="ops-head-actions">
@@ -169,7 +169,7 @@
           <input #searchInput
                  [ngModel]="searchQuery"
                  (ngModelChange)="onSearchModelChange($event)"
-                 placeholder="Search device code, shift, test program, notes… ( / )"
+                 placeholder="Search device, shift or program"
                  aria-label="Search test shifts">
           <button *ngIf="searchQuery"
                   type="button"

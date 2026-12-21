@@ -7,10 +7,9 @@
   <!-- ── Command Header Bar ──────────────────────────────────────────────── -->
   <div class="dash-page-head">
     <div>
-      <span class="dash-eyebrow"><span class="dash-eyebrow-dot" aria-hidden="true"></span>Operational Telemetry</span>
-      <h2>Operational Command Center</h2>
+      <h2>Operations Overview</h2>
       <p class="dash-num">
-        {{today | date:'EEEE, MMM d'}} · Scope: {{dateFilterLabel}}
+        {{today | date:'EEEE, MMM d'}} · {{dateFilterLabel}}
       </p>
     </div>
 
@@ -280,7 +279,7 @@
         </div>
 
         <div class="dash-sim-sortie" *ngIf="sim.telemetry?.activeShiftLabel; else idleDeviceTpl">
-          <strong>LIVE:</strong> {{sim.telemetry?.activeShiftLabel}}
+          <strong>Live:</strong> {{sim.telemetry?.activeShiftLabel}}
         </div>
         <ng-template #idleDeviceTpl>
           <div class="dash-sim-sortie is-idle">Standby / Ready for testing</div>
@@ -310,22 +309,22 @@
   <div class="dash-quick-strip" *ngIf="auth.canWrite && hasAnyQuickCreate" aria-label="Quick creation shortcuts">
     <span class="dash-quick-label">Quick Create</span>
     <a class="dash-quick-pill" *ngIf="canShowSection('operations')" routerLink="/operations" [queryParams]="{ action: 'new' }">
-      <span class="mat-i" style="color:var(--primary)">calendar_month</span> Log Test Shift
+      <span class="mat-i">calendar_month</span> Log Test Shift
     </a>
     <a class="dash-quick-pill" *ngIf="canShowSection('maintenance')" routerLink="/maintenance" [queryParams]="{ action: 'new' }">
-      <span class="mat-i" style="color:#D97706">build_circle</span> Work Order
+      <span class="mat-i">build_circle</span> Work Order
     </a>
     <a class="dash-quick-pill" *ngIf="canShowSection('tasks')" routerLink="/tasks" [queryParams]="{ action: 'new' }">
-      <span class="mat-i" style="color:#7C3AED">task_alt</span> New Task
+      <span class="mat-i">task_alt</span> New Task
     </a>
     <a class="dash-quick-pill" *ngIf="canShowSection('warehouse')" routerLink="/warehouse" [queryParams]="{ action: 'movement' }">
-      <span class="mat-i" style="color:#059669">swap_horiz</span> Stock Move
+      <span class="mat-i">swap_horiz</span> Stock Move
     </a>
     <a class="dash-quick-pill" *ngIf="auth.canManage && canShowSection('shifts')" routerLink="/shifts" [queryParams]="{ action: 'new' }">
-      <span class="mat-i" style="color:#E65100">schedule</span> Plan Shift
+      <span class="mat-i">schedule</span> Plan Shift
     </a>
     <a class="dash-quick-pill" *ngIf="canShowSection('wiki')" routerLink="/wiki" [queryParams]="{ action: 'new' }">
-      <span class="mat-i" style="color:#0288D1">menu_book</span> Write Doc
+      <span class="mat-i">menu_book</span> Write Doc
     </a>
   </div>
 
@@ -334,7 +333,7 @@
     <div class="dash-insights-head">
       <div class="dash-insights-title">
         <h3>Operational Insights</h3>
-        <p>Switch views without scrolling across crowded walls of panels</p>
+        <p>Trends, warehouse stock, today's roster and recent activity</p>
       </div>
 
       <div class="ux-segmented-tabs" role="tablist" aria-label="Insights panels">
@@ -625,7 +624,7 @@
             </div>
 
             <div class="dash-row-end">
-              <span class="badge dash-badge-live" *ngIf="shift.is_live">LIVE</span>
+              <span class="badge dash-badge-live" *ngIf="shift.is_live">Live</span>
               <span class="badge" *ngIf="!shift.is_live" [ngClass]="shiftBadge(shift.status)">
                 {{enumLabel(shift.status)}}
               </span>

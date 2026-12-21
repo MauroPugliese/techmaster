@@ -1,4 +1,4 @@
-<div class="dash-grid-2">
+<div class="dash-charts-grid">
 
   <!-- ── Activity Velocity Area Chart ─────────────────────────────────────── -->
   <div class="card dash-card">
@@ -6,7 +6,7 @@
       <div>
         <h3>Activity Velocity</h3>
         <p class="dash-num">
-          {{hasGlobalDateFilter ? ('Filtered: ' + dateFilterLabel) : ('Last ' + (trends?.daysCount ?? trendDays) + ' days continuous stream')}}
+          {{hasGlobalDateFilter ? ('Filtered: ' + dateFilterLabel) : ('Last ' + (trends?.daysCount ?? trendDays) + ' days')}}
         </p>
       </div>
 
@@ -37,11 +37,11 @@
         <div class="dash-share-seg"
              *ngIf="visibleSeries.maintenance && (trends?.totals?.maintenance ?? 0) > 0"
              [style.width.%]="maintSharePct"
-             style="background:#F59E0B"></div>
+             style="background:#2563EB"></div>
         <div class="dash-share-seg"
              *ngIf="visibleSeries.tasks && (trends?.totals?.tasks ?? 0) > 0"
              [style.width.%]="tasksSharePct"
-             style="background:#7C3AED"></div>
+             style="background:#64748B"></div>
       </div>
     </div>
 
@@ -51,7 +51,7 @@
               class="dash-series-pill"
               [class.muted]="!visibleSeries.maintenance"
               (click)="toggleSeries('maintenance')">
-        <span class="dash-series-dot" style="background:#F59E0B"></span>
+        <span class="dash-series-dot" style="background:#2563EB"></span>
         <span>Maintenance</span>
         <strong class="dash-num">{{trends?.totals?.maintenance ?? 0}}</strong>
         <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{maintSharePct}}%</span>
@@ -61,7 +61,7 @@
               class="dash-series-pill"
               [class.muted]="!visibleSeries.tasks"
               (click)="toggleSeries('tasks')">
-        <span class="dash-series-dot" style="background:#7C3AED"></span>
+        <span class="dash-series-dot" style="background:#64748B"></span>
         <span>Tasks</span>
         <strong class="dash-num">{{trends?.totals?.tasks ?? 0}}</strong>
         <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{tasksSharePct}}%</span>

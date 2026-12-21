@@ -47,7 +47,7 @@
         class="tl-now-jump tl-num"
         (click)="jumpToNow()"
         title="Scroll directly to the current local time marker">
-        <span class="leg-now-dot"></span>NOW {{ nowTimeLabel }}
+        <span class="leg-now-dot"></span>Now {{ nowTimeLabel }}
       </button>
 
       <div class="tl-day-nav">
@@ -254,7 +254,7 @@
               <ng-container *ngIf="sb.isBackground; else foregroundShiftTpl">
                 <span class="ready-pill tl-num">
                   <span class="ready-dot" aria-hidden="true"></span>
-                  READY
+                  Ready
                 </span>
                 <span class="ready-time tl-num" *ngIf="sb.displayTier === 'full'">{{ sb.timeRangeLabel }}</span>
               </ng-container>
@@ -330,7 +330,7 @@
                 <div class="bar-top">
                   <span class="bar-maint-badge tl-num">
                     <span class="mat-i" aria-hidden="true">build</span>
-                    {{ mb.block.severity === 'AOG' ? 'AOG' : 'MAINT' }}
+                    {{ mb.block.severity === 'AOG' ? 'AOG' : 'Maint' }}
                   </span>
                   <span class="bar-meta-right">
                     <span class="bar-time tl-num">{{ mb.timeRangeLabel }}</span>
