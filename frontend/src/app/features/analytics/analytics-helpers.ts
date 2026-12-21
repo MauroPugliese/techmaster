@@ -284,8 +284,8 @@ export function formatEnumLabel(value?: string | null): string {
 export function formatDelta(delta?: number | null, suffix = '%'): string {
   if (delta === null || delta === undefined || !Number.isFinite(Number(delta))) return '—';
   const num = Math.round(Number(delta));
-  if (num > 0) return `+${num}${suffix}`;
-  return `${num}${suffix}`;
+  if (num > 0) return `+${num}${suffix} vs prev`;
+  return `${num}${suffix} vs prev`;
 }
 
 export function formatShortDateLabel(rawDate?: string | null, granularity: AnalyticsGranularity = 'day'): string {

@@ -13,10 +13,10 @@
 
   h2 {
     margin: 0 0 4px;
-    font-size: 1.75rem;
-    font-weight: 800;
+    font-size: 1.5rem;
+    font-weight: 600;
     color: var(--text-primary);
-    letter-spacing: -0.035em;
+    letter-spacing: -0.025em;
   }
 
   p {
@@ -40,22 +40,13 @@
   margin-bottom: 20px;
 
   .kpi-card:first-child {
-    background:
-      radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.2), transparent 46%),
-      var(--pattern-dots-dark),
-      linear-gradient(145deg, #0E1F3D 0%, #091529 100%);
-    background-size: auto, 18px 18px, auto;
-    border-color: rgba(148, 163, 184, 0.18);
-    box-shadow: var(--shadow-dock);
+    background: var(--surface);
+    border-color: var(--border-strong);
+    border-top: 2px solid var(--primary);
+    box-shadow: none;
 
-    .kpi-icon-wrap {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
-    }
-
-    .kpi-value { color: #FFFFFF; }
-    .kpi-label { color: rgba(226, 232, 240, 0.88); }
+    .kpi-value { color: var(--text-primary); }
+    .kpi-label { color: var(--text-secondary); }
   }
 }
 
@@ -72,10 +63,9 @@
 
 .admin-card {
   background: var(--surface);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: var(--radius-lg);
-  padding: 20px 22px;
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 18px 20px;
 }
 
 .admin-card-head {
@@ -102,14 +92,13 @@
 
 .admin-toolbar-card {
   background: var(--surface);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
   margin-bottom: 16px;
   display: flex;
   flex-direction: column;
-  gap: 12px;
+  gap: 10px;
 }
 
 .admin-filter-row {
@@ -130,8 +119,8 @@
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-secondary);
-  border-radius: var(--radius-pill);
-  padding: 5px 12px;
+  border-radius: var(--radius-xs);
+  padding: 5px 10px;
   font-family: var(--font-sans);
   font-size: 0.78rem;
   font-weight: 600;
@@ -397,13 +386,13 @@
   align-items: center;
   padding: 2px 7px;
   border-radius: 5px;
-  background: var(--primary-soft);
+  background: var(--surface-alt);
   border: 1px solid var(--border);
   color: var(--text-secondary);
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.76rem;
-  font-weight: 600;
+  font-size: 0.75rem;
+  font-weight: 500;
 }
 
 @media (max-width: 1024px) {

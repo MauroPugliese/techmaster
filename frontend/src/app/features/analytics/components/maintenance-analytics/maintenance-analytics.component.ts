@@ -330,7 +330,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
           '#F87171'
         ),
         borderWidth: 0,
-        borderRadius: 999,
+        borderRadius: 4,
         borderSkipped: false,
         maxBarThickness: 22,
         barPercentage: 0.72

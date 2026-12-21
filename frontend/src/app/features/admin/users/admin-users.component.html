@@ -494,7 +494,7 @@
           <label class="form-label">Password {{editingUser ? '(leave blank to keep current)' : '*'}}</label>
           <div class="flex gap-2">
             <button type="button" class="btn btn-secondary btn-sm" (click)="generateUserPassword()">
-              <span class="btn-icon">auto_awesome</span> Generate
+              <span class="btn-icon">key</span> Generate
             </button>
             <button type="button" class="btn btn-ghost btn-sm" *ngIf="userForm.password" (click)="copyGeneratedPassword(userForm.password)">
               <span class="btn-icon">content_copy</span> Copy
@@ -567,7 +567,7 @@
           <label class="form-label">New Password *</label>
           <div class="flex gap-2">
             <button type="button" class="btn btn-secondary btn-sm" (click)="generateResetPassword()">
-              <span class="btn-icon">auto_awesome</span> Generate
+              <span class="btn-icon">key</span> Generate
             </button>
             <button type="button" class="btn btn-ghost btn-sm" *ngIf="newPassword" (click)="copyGeneratedPassword(newPassword)">
               <span class="btn-icon">content_copy</span> Copy
