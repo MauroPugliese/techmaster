@@ -205,8 +205,7 @@
       <!-- Live Local Clock -->
       <div class="aviation-clock-pill" title="Local Time">
         <span class="clock-live-dot" aria-hidden="true"></span>
-        <span class="clock-ico" aria-hidden="true">schedule</span>
-        <span class="clock-val">LOCAL {{ localClock }}</span>
+        <span class="clock-val">{{ localClock }}</span>
       </div>
 
       <!-- Unified Compact Global Date Filter (Presets live inside the dialog to keep topbar calm) -->
@@ -231,7 +230,7 @@
       <!-- Command Palette Trigger -->
       <button type="button" class="cmd-trigger" (click)="openCommandPalette()" title="Search or jump to page">
         <span class="cmd-trigger-icon" aria-hidden="true">search</span>
-        <span class="cmd-trigger-text">Search…</span>
+        <span class="cmd-trigger-text">Search</span>
         <span class="cmd-trigger-kbd">{{ isMac ? '⌘K' : 'Ctrl+K' }}</span>
       </button>
 
@@ -290,7 +289,7 @@
           <div class="notif-list">
             <div class="notif-empty" *ngIf="filteredNotifications.length === 0">
               <span class="notif-empty-icon">notifications_none</span>
-              <span>{{ notifFilter === 'unread' ? 'All notifications caught up.' : 'No notifications yet.' }}</span>
+              <span>{{ notifFilter === 'unread' ? 'All notifications caught up' : 'No notifications yet' }}</span>
             </div>
 
             <div class="notif-item"

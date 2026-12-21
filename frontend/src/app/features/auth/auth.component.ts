@@ -14,33 +14,24 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
-  <div class="auth-bg-decor">
-    <div class="auth-orb-top"></div>
-    <div class="auth-orb-bottom"></div>
-  </div>
-
   <div class="auth-shell slide-up">
     <aside class="auth-showcase" aria-hidden="true">
-      <div class="auth-showcase-badge">
-        <span class="mat-i">verified</span>
-        <span>SMaRT Operational Suite</span>
-      </div>
       <div class="auth-showcase-copy">
-        <h2>Operational Precision,<br>Unified.</h2>
-        <p>Monitor Test Devices readiness, shift scheduling, preventive maintenance, and spare inventory from one control room.</p>
+        <h2>Flight-sim lab<br>operations, unified</h2>
+        <p>Monitor test device readiness, shift scheduling, preventive maintenance, and spare inventory from one control room.</p>
       </div>
       <div class="auth-cap-list">
         <div class="auth-cap-pill">
           <span class="mat-i">flight_takeoff</span>
-          <span>Live Test Devices &amp; 24h Shift Timeline</span>
+          <span>Live test devices &amp; 24h shift timeline</span>
         </div>
         <div class="auth-cap-pill">
           <span class="mat-i">build_circle</span>
-          <span>Preventive &amp; EASA/FAA QTG Tracking</span>
+          <span>Preventive &amp; EASA/FAA QTG tracking</span>
         </div>
         <div class="auth-cap-pill">
           <span class="mat-i">insights</span>
-          <span>Executive Utilization &amp; Cost Analytics</span>
+          <span>Device utilization &amp; cost analytics</span>
         </div>
       </div>
     </aside>
@@ -50,8 +41,8 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
         <div class="auth-brand-icon">
           <span>dns</span>
         </div>
-        <h1>Welcome back</h1>
-        <p>Sign in to SMaRT Platform</p>
+        <h1>Sign in to SMaRT</h1>
+        <p>Enter your operator credentials</p>
       </div>
 
     <div class="auth-forgot-notice" *ngIf="pendingNotice" style="margin-bottom:14px">
@@ -195,33 +186,24 @@ export class LoginComponent {
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
-  <div class="auth-bg-decor">
-    <div class="auth-orb-top"></div>
-    <div class="auth-orb-bottom"></div>
-  </div>
-
   <div class="auth-shell auth-shell-wide slide-up">
     <aside class="auth-showcase" aria-hidden="true">
-      <div class="auth-showcase-badge">
-        <span class="mat-i">shield</span>
-        <span>Team Access Request</span>
-      </div>
       <div class="auth-showcase-copy">
-        <h2>Built for Engineering<br>&amp; Test Ops.</h2>
+        <h2>Built for flight-sim<br>engineering</h2>
         <p>Create your operator account to request workspace access and collaborate across shifts, tasks, and documentation.</p>
       </div>
       <div class="auth-cap-list">
         <div class="auth-cap-pill">
           <span class="mat-i">schedule</span>
-          <span>Synced Roster &amp; Shift Logs</span>
+          <span>Synced roster &amp; shift logs</span>
         </div>
         <div class="auth-cap-pill">
           <span class="mat-i">inventory_2</span>
-          <span>StockTrace &amp; Spares Reorder</span>
+          <span>Stock trace &amp; spares reorder</span>
         </div>
         <div class="auth-cap-pill">
           <span class="mat-i">menu_book</span>
-          <span>Runbooks, LOTO &amp; Technical Wiki</span>
+          <span>Runbooks, LOTO &amp; technical wiki</span>
         </div>
       </div>
     </aside>
@@ -229,32 +211,32 @@ export class LoginComponent {
     <div class="auth-card auth-card-wide">
       <div class="auth-header">
         <div class="auth-brand-icon">
-          <span>person_add</span>
+          <span>dns</span>
         </div>
         <h1>Create your account</h1>
-        <p>Join the SMaRT Platform</p>
+        <p>Request access to SMaRT Platform</p>
       </div>
 
     <form (ngSubmit)="register()" novalidate>
       <div class="form-row">
         <div class="form-group">
           <label class="form-label">First Name *</label>
-          <input class="form-control" name="first_name" autocomplete="given-name" [(ngModel)]="form.first_name" placeholder="John" />
+          <input class="form-control" name="first_name" autocomplete="given-name" [(ngModel)]="form.first_name" placeholder="First name" />
         </div>
         <div class="form-group">
           <label class="form-label">Last Name *</label>
-          <input class="form-control" name="last_name" autocomplete="family-name" [(ngModel)]="form.last_name" placeholder="Doe" />
+          <input class="form-control" name="last_name" autocomplete="family-name" [(ngModel)]="form.last_name" placeholder="Last name" />
         </div>
       </div>
 
       <div class="form-group">
         <label class="form-label">Username *</label>
-        <input class="form-control" name="username" autocomplete="username" [(ngModel)]="form.username" placeholder="johndoe" />
+        <input class="form-control" name="username" autocomplete="username" [(ngModel)]="form.username" placeholder="Username" />
       </div>
 
       <div class="form-group">
         <label class="form-label">Email address *</label>
-        <input type="email" class="form-control" name="email" autocomplete="email" [(ngModel)]="form.email" placeholder="john&#64;company.com" />
+        <input type="email" class="form-control" name="email" autocomplete="email" [(ngModel)]="form.email" placeholder="name&#64;facility.org" />
       </div>
 
       <div class="form-row">

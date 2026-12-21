@@ -77,7 +77,7 @@ function formatShortHumanDate(d: Date): string {
         role="menu"
         *ngIf="open"
         (click)="$event.stopPropagation()">
-        <div class="export-dropdown-header">Export A4 Executive Report</div>
+        <div class="export-dropdown-header">Export A4 report</div>
 
         <!-- Report Period Selector (Default / Weekly / Monthly / Custom) -->
         <div class="export-period-box" *ngIf="showPeriodSelector">
@@ -281,27 +281,27 @@ function formatShortHumanDate(d: Date): string {
       transform-origin: top left;
     }
     .export-dropdown-header {
-      padding: 4px 8px 6px;
-      font-size: 0.68rem;
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      padding: 4px 8px 8px;
+      font-size: 0.76rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
       color: var(--text-muted);
     }
     .export-period-box {
       background: var(--surface-subtle);
       border: 1px solid var(--border);
-      border-radius: 12px;
+      border-radius: var(--radius-sm);
       padding: 8px;
       margin-bottom: 8px;
     }
     .export-period-label {
-      font-size: 0.66rem;
-      font-weight: 700;
-      letter-spacing: 0.05em;
-      text-transform: uppercase;
+      font-size: 0.74rem;
+      font-weight: 500;
+      letter-spacing: 0;
+      text-transform: none;
       color: var(--text-muted);
-      margin-bottom: 5px;
+      margin-bottom: 6px;
     }
     .export-period-pills {
       display: grid;
@@ -309,14 +309,14 @@ function formatShortHumanDate(d: Date): string {
       gap: 4px;
     }
     .period-pill {
-      padding: 5px 4px;
-      border-radius: var(--radius-pill);
+      padding: 4px 6px;
+      border-radius: var(--radius-xs);
       border: 1px solid var(--border);
       background: var(--surface);
       color: var(--text-secondary);
       font-family: var(--font-sans);
-      font-size: 0.72rem;
-      font-weight: 600;
+      font-size: 0.74rem;
+      font-weight: 500;
       cursor: pointer;
       text-align: center;
       transition: var(--transition);
@@ -390,11 +390,11 @@ function formatShortHumanDate(d: Date): string {
       min-width: 0;
     }
     .custom-date-lbl {
-      font-size: 0.67rem;
-      font-weight: 700;
+      font-size: 0.72rem;
+      font-weight: 500;
       color: var(--text-muted);
-      text-transform: uppercase;
-      letter-spacing: 0.04em;
+      text-transform: none;
+      letter-spacing: 0;
     }
     .export-date-input {
       font-size: 0.75rem;
@@ -428,31 +428,13 @@ function formatShortHumanDate(d: Date): string {
     .export-item-icon {
       width: 32px;
       height: 32px;
-      border-radius: 10px;
+      border-radius: var(--radius-xs);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       flex-shrink: 0;
-    }
-    .export-item-icon.fmt-xlsx {
-      background: #dcfce7;
-      color: #15803d;
-    }
-    .export-item-icon.fmt-docx {
-      background: #dbeafe;
-      color: #1d4ed8;
-    }
-    .export-item-icon.fmt-pdf {
-      background: #fee2e2;
-      color: #b91c1c;
-    }
-    .export-item-icon.fmt-pptx {
-      background: #ffedd5;
-      color: #c2410c;
-    }
-    .export-item-icon.fmt-json {
-      background: #ede9fe;
-      color: #6d28d9;
+      background: var(--surface-alt);
+      color: var(--text-secondary);
     }
     .export-fmt-svg {
       width: 18px;
@@ -477,9 +459,9 @@ function formatShortHumanDate(d: Date): string {
       margin-top: 1px;
     }
     .export-item-ext {
-      font-size: 0.7rem;
-      font-weight: 700;
-      font-family: var(--font-sans);
+      font-size: 0.72rem;
+      font-weight: 500;
+      font-family: var(--font-mono);
       font-variant-numeric: tabular-nums;
       color: var(--text-secondary);
       background: var(--surface-alt);

@@ -30,7 +30,7 @@
       <div class="card-header">
         <div>
           <h3>Personal Information</h3>
-          <p class="card-subtitle">Keep your contact details and display profile up to date.</p>
+          <p class="card-subtitle">Keep your contact details and display profile up to date</p>
         </div>
       </div>
 
@@ -102,7 +102,7 @@
         <div class="card-header">
           <div>
             <h3>Change Password</h3>
-            <p class="card-subtitle">Use at least 8 characters with uppercase, lowercase, and numbers.</p>
+            <p class="card-subtitle">Use at least 8 characters with uppercase, lowercase, and numbers</p>
           </div>
         </div>
 
@@ -177,7 +177,7 @@
                 </button>
               </div>
               <div class="pr-mismatch" *ngIf="confirmPassword && !passwordsMatch">
-                Passwords do not match.
+                Passwords do not match
               </div>
             </div>
 
@@ -196,7 +196,7 @@
         <div class="card-header pr-sessions-header">
           <div>
             <h3>Active Sessions</h3>
-            <p class="card-subtitle">Active refresh tokens issued for your account.</p>
+            <p class="card-subtitle">Active refresh tokens issued for your account</p>
           </div>
           <span class="pr-session-count">{{ sessions.length }} active</span>
         </div>
@@ -213,7 +213,7 @@
           </div>
 
           <div class="pr-session-empty" *ngIf="!loadingSessions && sessions.length === 0">
-            No active refresh sessions found.
+            No active refresh sessions found
           </div>
 
           <div class="pr-session-list" *ngIf="!loadingSessions && sessions.length > 0">

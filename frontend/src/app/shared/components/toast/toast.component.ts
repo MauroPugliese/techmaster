@@ -17,11 +17,11 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
   animations: [
     trigger('toastMotion', [
       transition(':enter', [
-        style({ opacity: 0, transform: 'translateX(28px) translateY(8px) scale(0.96)' }),
-        animate('280ms cubic-bezier(0.16, 1, 0.3, 1)', style({ opacity: 1, transform: 'none' }))
+        style({ opacity: 0, transform: 'translateY(8px)' }),
+        animate('220ms cubic-bezier(0.22, 1, 0.36, 1)', style({ opacity: 1, transform: 'none' }))
       ]),
       transition(':leave', [
-        animate('200ms cubic-bezier(0.4, 0, 1, 1)', style({ opacity: 0, transform: 'translateX(24px) scale(0.95)' }))
+        animate('160ms cubic-bezier(0.22, 1, 0.36, 1)', style({ opacity: 0, transform: 'translateY(4px)' }))
       ])
     ])
   ],
@@ -46,14 +46,12 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
        class="toast-card"
        [ngClass]="'toast-' + t.type">
 
-    <span class="toast-aura" aria-hidden="true"></span>
-
-    <!-- Luminous Semantic Orb -->
+    <!-- Quiet Semantic Icon -->
     <span aria-hidden="true" class="toast-orb">
       {{ icon(t) }}
     </span>
 
-    <!-- Tag + High-Contrast Message -->
+    <!-- Tag + Message -->
     <div class="toast-body">
       <div class="toast-tag-row">
         <span class="toast-tag">
@@ -64,7 +62,7 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       <div class="toast-msg">{{ t.message }}</div>
     </div>
 
-    <!-- Dark-Glass Dismiss -->
+    <!-- Dismiss -->
     <button type="button"
             aria-label="Dismiss notification"
             class="toast-close"
@@ -72,7 +70,7 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       close
     </button>
 
-    <!-- Glowing Countdown Pill Bar (matches ToastService 4500ms timeout) -->
+    <!-- Countdown Bar (matches ToastService 4500ms timeout) -->
     <div class="toast-progress-track" aria-hidden="true">
       <span class="toast-progress"></span>
     </div>
@@ -83,13 +81,13 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
   styles: [`
     .toast-stack {
       position: fixed;
-      bottom: 22px;
-      right: 22px;
+      bottom: 20px;
+      right: 20px;
       z-index: 9999;
       display: flex;
       flex-direction: column;
       align-items: flex-end;
-      gap: 10px;
+      gap: 8px;
       pointer-events: none;
       max-width: calc(100vw - 24px);
     }
@@ -99,143 +97,100 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 5px 12px;
-      border-radius: 999px;
-      border: 1px solid rgba(15, 23, 42, 0.12);
-      background: rgba(255, 255, 255, 0.94);
-      backdrop-filter: blur(12px);
-      color: #0F172A;
+      padding: 4px 12px;
+      border-radius: var(--radius-sm);
+      border: 1px solid var(--border-strong);
+      background: var(--surface);
+      color: var(--text-primary);
       font-family: var(--font-sans);
-      font-size: 0.72rem;
-      font-weight: 700;
-      letter-spacing: 0.01em;
-      box-shadow: var(--shadow-md);
+      font-size: 0.76rem;
+      font-weight: 500;
+      box-shadow: var(--shadow-sm);
       cursor: pointer;
-      transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+      transition: background-color 150ms var(--ease-ui), border-color 150ms var(--ease-ui), color 150ms var(--ease-ui);
     }
 
     .toast-clear-all:hover {
-      background: #FFFFFF;
-      border-color: var(--primary, #2563eb);
-      color: var(--primary, #2563eb);
-      transform: translateY(-1px);
+      background: var(--surface-subtle);
+      border-color: var(--primary);
+      color: var(--primary);
     }
 
     .toast-clear-ico {
       font-family: 'Material Icons Round';
       font-style: normal;
-      font-size: 14px;
+      font-size: 16px;
       line-height: 1;
     }
 
     .toast-card {
-      --t-orb-a: #38BDF8;
-      --t-orb-b: #2563EB;
-      --t-glow: rgba(56, 189, 248, 0.45);
-      --t-tag-bg: rgba(56, 189, 248, 0.18);
-      --t-tag-fg: #7DD3FC;
+      --t-accent: #2563EB;
+      --t-tint: #EFF6FF;
 
       position: relative;
       overflow: hidden;
       pointer-events: all;
-      width: min(388px, calc(100vw - 24px));
+      width: min(380px, calc(100vw - 24px));
       max-width: 100%;
       box-sizing: border-box;
-      background: linear-gradient(145deg, rgba(15, 30, 58, 0.96) 0%, rgba(9, 19, 38, 0.98) 100%);
-      backdrop-filter: blur(20px) saturate(160%);
-      border: 1px solid rgba(148, 163, 184, 0.22);
-      border-radius: 26px;
-      padding: 12px 14px 16px 12px;
+      background: var(--surface);
+      border: 1px solid rgba(15, 23, 42, 0.1);
+      border-radius: var(--radius-md);
+      padding: 12px 12px 16px 12px;
       display: flex;
       align-items: center;
       gap: 12px;
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1),
-                  0 22px 48px -12px rgba(5, 12, 28, 0.55),
-                  0 8px 20px -6px rgba(5, 12, 28, 0.35);
+      box-shadow: 0 8px 24px rgba(15, 23, 42, 0.1);
       font-family: var(--font-sans);
-      transition: transform 0.18s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)), box-shadow 0.18s ease, border-color 0.18s ease;
+      transition: border-color 150ms var(--ease-ui);
     }
 
     .toast-card:hover {
-      transform: translateY(-2px);
-      border-color: rgba(148, 163, 184, 0.38);
-      box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14),
-                  0 26px 52px -12px rgba(5, 12, 28, 0.65),
-                  0 10px 24px -6px rgba(5, 12, 28, 0.42);
-    }
-
-    .toast-aura {
-      position: absolute;
-      top: -32px;
-      left: -24px;
-      width: 130px;
-      height: 130px;
-      border-radius: 50%;
-      background: radial-gradient(circle, var(--t-glow) 0%, transparent 72%);
-      opacity: 0.45;
-      pointer-events: none;
+      border-color: rgba(15, 23, 42, 0.18);
     }
 
     .toast-card.toast-success {
-      --t-orb-a: #34D399;
-      --t-orb-b: #059669;
-      --t-glow: rgba(16, 185, 129, 0.45);
-      --t-tag-bg: rgba(16, 185, 129, 0.18);
-      --t-tag-fg: #6EE7B7;
+      --t-accent: #16A34A;
+      --t-tint: #ECFDF5;
     }
 
     .toast-card.toast-error {
-      --t-orb-a: #FB7185;
-      --t-orb-b: #DC2626;
-      --t-glow: rgba(244, 63, 94, 0.48);
-      --t-tag-bg: rgba(244, 63, 94, 0.2);
-      --t-tag-fg: #FDA4AF;
+      --t-accent: #DC2626;
+      --t-tint: #FEF2F2;
     }
 
     .toast-card.toast-warning {
-      --t-orb-a: #FBBF24;
-      --t-orb-b: #D97706;
-      --t-glow: rgba(245, 158, 11, 0.45);
-      --t-tag-bg: rgba(245, 158, 11, 0.2);
-      --t-tag-fg: #FDE68A;
+      --t-accent: #D97706;
+      --t-tint: #FFFBEB;
     }
 
     .toast-card.toast-info {
-      --t-orb-a: #38BDF8;
-      --t-orb-b: #2563EB;
-      --t-glow: rgba(56, 189, 248, 0.45);
-      --t-tag-bg: rgba(56, 189, 248, 0.18);
-      --t-tag-fg: #7DD3FC;
+      --t-accent: #2563EB;
+      --t-tint: #EFF6FF;
     }
 
     .toast-orb {
-      position: relative;
-      z-index: 1;
-      width: 38px;
-      height: 38px;
-      border-radius: 50%;
+      width: 32px;
+      height: 32px;
+      border-radius: var(--radius-sm);
       display: inline-flex;
       align-items: center;
       justify-content: center;
       font-family: 'Material Icons Round';
       font-style: normal;
-      font-size: 19px;
+      font-size: 18px;
       flex-shrink: 0;
-      background: linear-gradient(135deg, var(--t-orb-a), var(--t-orb-b));
-      color: #FFFFFF;
-      box-shadow: 0 0 18px var(--t-glow), inset 0 1px 1px rgba(255, 255, 255, 0.35);
-      animation: toastIconPop 0.34s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
+      background: var(--t-tint);
+      color: var(--t-accent);
     }
 
     .toast-body {
-      position: relative;
-      z-index: 1;
       flex: 1;
       min-width: 0;
       overflow-wrap: anywhere;
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 2px;
     }
 
     .toast-tag-row {
@@ -247,72 +202,68 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
     .toast-tag {
       display: inline-flex;
       align-items: center;
-      gap: 5px;
-      padding: 2px 8px;
-      border-radius: 999px;
-      background: var(--t-tag-bg);
-      color: var(--t-tag-fg);
-      font-size: 0.65rem;
-      font-weight: 800;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
+      gap: 6px;
+      padding: 0;
+      background: transparent;
+      color: var(--t-accent);
+      font-size: 0.76rem;
+      font-weight: 600;
+      letter-spacing: 0;
+      text-transform: none;
       line-height: 1.3;
     }
 
     .toast-tag-dot {
-      width: 5px;
-      height: 5px;
+      width: 6px;
+      height: 6px;
       border-radius: 50%;
       background: currentColor;
       flex-shrink: 0;
     }
 
     .toast-msg {
-      font-size: 0.83rem;
-      font-weight: 600;
-      color: #F8FAFC;
-      line-height: 1.38;
+      font-size: 0.85rem;
+      font-weight: 400;
+      color: var(--text-primary);
+      line-height: 1.4;
     }
 
     .toast-close {
-      position: relative;
-      z-index: 1;
       width: 28px;
       height: 28px;
       border: none;
-      border-radius: 50%;
-      background: rgba(255, 255, 255, 0.07);
+      border-radius: var(--radius-xs);
+      background: transparent;
       cursor: pointer;
       padding: 0;
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      color: rgba(203, 213, 225, 0.8);
+      color: var(--text-muted);
       font-family: 'Material Icons Round';
       font-style: normal;
       font-size: 16px;
       flex-shrink: 0;
       line-height: 1;
-      transition: background 0.14s ease, color 0.14s ease, transform 0.14s ease;
+      transition: background-color 150ms var(--ease-ui), color 150ms var(--ease-ui);
     }
 
     .toast-close:hover {
-      background: rgba(255, 255, 255, 0.16);
-      color: #FFFFFF;
+      background: var(--surface-alt);
+      color: var(--text-primary);
     }
 
     .toast-close:active {
-      transform: scale(0.92);
+      transform: scale(0.96);
     }
 
     .toast-progress-track {
       position: absolute;
-      left: 20px;
-      right: 20px;
-      bottom: 6px;
-      height: 2.5px;
-      border-radius: 999px;
-      background: rgba(255, 255, 255, 0.1);
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 3px;
+      background: var(--surface-alt);
       overflow: hidden;
       pointer-events: none;
     }
@@ -321,9 +272,7 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
       display: block;
       width: 100%;
       height: 100%;
-      border-radius: 999px;
-      background: linear-gradient(90deg, var(--t-orb-a), var(--t-orb-b));
-      box-shadow: 0 0 10px var(--t-glow);
+      background: var(--t-accent);
       transform-origin: left center;
       animation: toastCountdown 4.5s linear forwards;
     }
@@ -331,12 +280,6 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
     @keyframes toastCountdown {
       from { transform: scaleX(1); }
       to   { transform: scaleX(0); }
-    }
-
-    @keyframes toastIconPop {
-      0%   { transform: scale(0.7); opacity: 0.4; }
-      70%  { transform: scale(1.06); opacity: 1; }
-      100% { transform: scale(1); opacity: 1; }
     }
 
     @media (max-width: 768px) {

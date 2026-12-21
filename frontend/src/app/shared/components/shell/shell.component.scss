@@ -1,8 +1,6 @@
 .sidebar {
-  background:
-    radial-gradient(circle at 88% 6%, rgba(56, 189, 248, 0.16), transparent 40%),
-    linear-gradient(175deg, #0D1C36 0%, #081224 58%, #0B1931 100%);
-  border-right: 1px solid rgba(148, 163, 184, 0.14);
+  background: #0B172A;
+  border-right: 1px solid rgba(255, 255, 255, 0.08);
 
   a:focus-visible,
   button:focus-visible {
@@ -33,8 +31,8 @@
     width: 38%;
     height: 100%;
     border-radius: 999px;
-    background: linear-gradient(90deg, var(--primary), var(--accent));
-    animation: routeBarSlide 0.9s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+    background: var(--primary);
+    animation: routeBarSlide 0.9s var(--ease-ui) infinite;
   }
 }
 
@@ -56,23 +54,23 @@
   z-index: 850;
   width: 42px;
   height: 42px;
-  border-radius: 50%;
-  border: 1px solid rgba(148, 163, 184, 0.24);
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
   background: var(--sidebar-bg);
   color: #FFFFFF;
-  box-shadow: var(--shadow-dock);
+  box-shadow: var(--shadow-md);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   cursor: pointer;
   opacity: 0;
-  transform: translateY(14px) scale(0.9);
+  transform: translateY(8px);
   pointer-events: none;
-  transition: opacity 0.24s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)),
-              transform 0.24s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1)),
-              background 0.18s ease;
+  transition: opacity 180ms var(--ease-ui),
+              transform 180ms var(--ease-ui),
+              background-color 150ms var(--ease-ui);
 
-  .btn-icon { font-size: 20px; }
+  .btn-icon { font-size: 18px; }
 
   &.visible {
     opacity: 1;
@@ -82,7 +80,6 @@
 
   &:hover {
     background: var(--primary);
-    transform: translateY(-2px);
   }
 
   &:active {
@@ -141,7 +138,6 @@ main.page-content:focus {
 .nav-item .nav-badge.nav-badge-danger {
   background: #DC2626;
   color: #FFFFFF;
-  box-shadow: 0 0 0 2px rgba(220, 38, 38, 0.22);
 }
 
 .nav-item .nav-badge.nav-badge-warn {
@@ -299,47 +295,47 @@ main.page-content:focus {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  height: 38px;
-  min-width: 210px;
-  padding: 0 10px 0 14px;
-  border-radius: var(--radius-pill);
+  height: 36px;
+  min-width: 200px;
+  padding: 0 8px 0 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-muted);
   font-family: var(--font-sans);
   font-size: 0.82rem;
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: var(--transition);
   flex-shrink: 0;
 
   &:hover {
-    border-color: var(--primary-border);
+    border-color: var(--border-strong);
     background: var(--surface);
     color: var(--text-primary);
-    box-shadow: var(--shadow-sm);
   }
 }
 
 .cmd-trigger-icon {
   font-family: 'Material Icons Round';
   font-style: normal;
-  font-size: 17px;
+  font-size: 16px;
   color: var(--text-muted);
 }
 
 .cmd-trigger:hover .cmd-trigger-icon {
-  color: var(--primary);
+  color: var(--text-primary);
 }
 
 .cmd-trigger-kbd {
   margin-left: auto;
-  padding: 2px 8px;
-  border-radius: var(--radius-pill);
+  padding: 2px 6px;
+  border-radius: 5px;
   background: var(--surface);
   border: 1px solid var(--border);
-  font-size: 0.68rem;
-  font-weight: 700;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 500;
   color: var(--text-secondary);
   font-variant-numeric: tabular-nums;
 }
@@ -347,18 +343,18 @@ main.page-content:focus {
 .header-date-controls {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
   flex-shrink: 0;
 }
 
 .date-filter-bar {
   height: 36px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-primary);
-  font-weight: 600;
+  font-weight: 500;
   box-shadow: var(--shadow-xs);
 
   .date-icon {
@@ -416,23 +412,23 @@ main.page-content:focus {
 }
 
 .date-modal-label {
-  font-size: 0.72rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
   color: var(--text-muted);
 }
 
 .date-modal-divider {
   display: flex;
   align-items: center;
-  gap: 10px;
-  margin: 18px 0 14px;
-  color: var(--text-subtle);
-  font-size: 0.74rem;
-  font-weight: 600;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
+  gap: 12px;
+  margin: 16px 0 12px;
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  font-weight: 500;
+  text-transform: none;
+  letter-spacing: 0;
 
   &::before,
   &::after {
@@ -466,13 +462,6 @@ main.page-content:focus {
   border-radius: 50%;
   background: var(--danger);
   border: 2px solid var(--surface);
-  box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55);
-  animation: notifDotPulse 2.4s cubic-bezier(0.4, 0, 0.6, 1) infinite;
-}
-
-@keyframes notifDotPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(220, 38, 38, 0.55); }
-  55%      { box-shadow: 0 0 0 5px rgba(220, 38, 38, 0); }
 }
 
 .notif-popover {
@@ -777,30 +766,29 @@ main.page-content:focus {
 }
 
 
-/* ── Live Local Clock Pill ──────────────────────────────────────────────── */
+/* ── Live Local Clock ───────────────────────────────────────────────────── */
 .aviation-clock-pill {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
   height: 36px;
-  padding: 0 13px;
-  border-radius: var(--radius-pill);
+  padding: 0 12px;
+  border-radius: var(--radius-sm);
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   color: var(--text-secondary);
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-variant-numeric: tabular-nums;
-  font-size: 0.76rem;
-  font-weight: 700;
+  font-size: 0.78rem;
+  font-weight: 500;
   white-space: nowrap;
   flex-shrink: 0;
 
   .clock-live-dot {
-    width: 7px;
-    height: 7px;
-    border-radius: var(--radius-pill);
-    background: #10B981;
-    box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: #16A34A;
     flex-shrink: 0;
   }
 
@@ -893,17 +881,17 @@ main.page-content:focus {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 26px;
+  min-width: 24px;
   height: 24px;
-  padding: 0 7px;
-  border-radius: 7px;
+  padding: 0 6px;
+  border-radius: 5px;
   background: var(--surface);
   border: 1px solid var(--border-strong);
-  box-shadow: 0 1px 0 var(--border-strong);
+  box-shadow: 0 1px 0 var(--border);
   color: var(--text-primary);
-  font-family: var(--font-sans);
+  font-family: var(--font-mono);
   font-size: 0.72rem;
-  font-weight: 700;
+  font-weight: 500;
   font-variant-numeric: tabular-nums;
 }
 
@@ -1159,13 +1147,13 @@ main.page-content:focus {
   }
 
   .launcher-avatar {
-    width: 42px;
-    height: 42px;
+    width: 40px;
+    height: 40px;
     border-radius: 50%;
-    background: linear-gradient(135deg, var(--primary), var(--accent));
+    background: var(--primary);
     color: #fff;
-    font-weight: 800;
-    font-size: 0.9rem;
+    font-weight: 600;
+    font-size: 0.88rem;
     display: flex;
     align-items: center;
     justify-content: center;
@@ -1204,18 +1192,18 @@ main.page-content:focus {
 
   .launcher-qpill {
     flex-shrink: 0;
-    min-height: 42px;
+    min-height: 40px;
     padding: 6px 12px;
-    border-radius: var(--radius-pill);
+    border-radius: var(--radius-sm);
     border: 1px solid var(--border);
     background: var(--surface-subtle);
     color: var(--text-secondary);
     font-family: var(--font-sans);
-    font-size: 0.76rem;
-    font-weight: 700;
+    font-size: 0.78rem;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 6px;
     cursor: pointer;
 
     &.active {
@@ -1244,10 +1232,10 @@ main.page-content:focus {
   }
 
   .launcher-sec-label {
-    font-size: 0.68rem;
-    font-weight: 800;
-    text-transform: uppercase;
-    letter-spacing: 0.06em;
+    font-size: 0.76rem;
+    font-weight: 500;
+    text-transform: none;
+    letter-spacing: 0;
     color: var(--text-muted);
     margin-bottom: 8px;
   }
@@ -1264,51 +1252,45 @@ main.page-content:focus {
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 6px;
-    padding: 12px 6px;
-    border-radius: 16px;
+    gap: 8px;
+    padding: 12px 8px;
+    border-radius: var(--radius-md);
     border: 1px solid var(--border);
     background: var(--surface-subtle);
     text-decoration: none;
     color: var(--text-primary);
     text-align: center;
-    transition: transform 0.14s ease, border-color 0.14s ease;
+    transition: border-color 140ms var(--ease-ui), background-color 140ms var(--ease-ui), transform 140ms var(--ease-ui);
 
-    &:active { transform: scale(0.96); }
+    &:active { transform: scale(0.98); }
     &.active {
       background: var(--primary-soft);
       border-color: var(--primary-border);
+
+      .tile-ico {
+        background: rgba(37, 99, 235, 0.1);
+        color: var(--primary);
+      }
     }
   }
 
   .tile-ico {
-    width: 42px;
-    height: 42px;
-    border-radius: 13px;
+    width: 36px;
+    height: 36px;
+    border-radius: var(--radius-sm);
     font-family: 'Material Icons Round';
     font-style: normal;
-    font-size: 21px;
+    font-size: 18px;
     display: flex;
     align-items: center;
     justify-content: center;
-    background: #eff6ff;
-    color: #2563eb;
-
-    &.is-teal { background: #f0fdfa; color: #0d9488; }
-    &.is-indigo { background: #eef2ff; color: #4f46e5; }
-    &.is-purple { background: #f5f3ff; color: #7c3aed; }
-    &.is-sky { background: #e0f2fe; color: #0284c7; }
-    &.is-amber { background: #fef3c7; color: #d97706; }
-    &.is-orange { background: #ffedd5; color: #ea580c; }
-    &.is-emerald { background: #d1fae5; color: #059669; }
-    &.is-violet { background: #f3e8ff; color: #9333ea; }
-    &.is-cyan { background: #cffafe; color: #0891b2; }
-    &.is-slate { background: #e2e8f0; color: #334155; }
+    background: var(--surface-alt);
+    color: var(--text-secondary);
   }
 
   .tile-lbl {
-    font-size: 0.72rem;
-    font-weight: 700;
+    font-size: 0.74rem;
+    font-weight: 500;
     line-height: 1.15;
     max-width: 100%;
     overflow: hidden;
@@ -1323,11 +1305,12 @@ main.page-content:focus {
     min-width: 18px;
     height: 18px;
     padding: 0 5px;
-    border-radius: 99px;
+    border-radius: 5px;
     background: var(--primary);
     color: #fff;
-    font-size: 0.65rem;
-    font-weight: 800;
+    font-family: var(--font-mono);
+    font-size: 0.7rem;
+    font-weight: 500;
     display: inline-flex;
     align-items: center;
     justify-content: center;
