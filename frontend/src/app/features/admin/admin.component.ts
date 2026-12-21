@@ -10,6 +10,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../core/services/services';
 import { ToastService } from '../../core/services/toast.service';
+import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
 import {
   ADMIN_NAV_GROUPS,
   ALL_ADMIN_TABS,
@@ -131,7 +132,7 @@ export class AdminComponent implements OnInit, OnDestroy {
     if (typeof window === 'undefined' || window.innerWidth > 1024) return;
     requestAnimationFrame(() => {
       const active = this.el.nativeElement.querySelector('.admin-nav-btn.active') as HTMLElement | null;
-      active?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      active?.scrollIntoView({ behavior: preferredScrollBehavior(), inline: 'center', block: 'nearest' });
     });
   }
 

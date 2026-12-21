@@ -20,6 +20,7 @@ import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, catchError, takeUntil } from 'rxjs/operators';
 import { ApiService, SectionAccessService, NavSectionAccess } from '../../../core/services/services';
 import { AuthService } from '../../../core/services/auth.service';
+import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/smart-animations';
 
 export interface PaletteItem {
   key: string;
@@ -76,6 +77,7 @@ const KIND_ICONS: Record<string, string> = {
   imports: [CommonModule, FormsModule],
   templateUrl: './command-palette.component.html',
   styleUrls: ['./command-palette.component.scss'],
+  animations: [overlayBackdropAnimation, modalPanelAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {

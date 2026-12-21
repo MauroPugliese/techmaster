@@ -1,11 +1,12 @@
 import { ApplicationConfig } from '@angular/core';
-import { provideRouter, withInMemoryScrolling } from '@angular/router';
+import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
 import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { sectionAccessGuard } from './core/guards/section-access.guard';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
+import { reducedMotionEnabled } from './shared/animations/smart-animations';
 
 const appRoutes: Routes = [
   { path: '', redirectTo: '/dashboard', pathMatch: 'full' },
@@ -115,7 +116,15 @@ export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(
       appRoutes,
-      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' })
+      withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
+      withViewTransitions({
+        skipInitialTransition: true,
+        onViewTransitionCreated: ({ transition }) => {
+          if (reducedMotionEnabled()) {
+            transition.skipTransition();
+          }
+        }
+      })
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
     provideAnimations(),

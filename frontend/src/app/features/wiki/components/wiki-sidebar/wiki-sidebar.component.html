@@ -162,8 +162,11 @@
     </div>
   </div>
 
-  <div class="wiki-mdrawer-backdrop" *ngIf="mobileDrawerOpen" (click)="closeMobileDrawer()">
+  <div class="wiki-mdrawer-backdrop" *ngIf="mobileDrawerOpen" [@overlayBackdrop] (click)="closeMobileDrawer()">
     <div class="wiki-mobile-drawer"
+         [@sheetSlide]
+         appSwipeDismiss
+         (dismissed)="closeMobileDrawer()"
          role="dialog"
          aria-modal="true"
          aria-label="Browse Wiki Categories"

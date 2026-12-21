@@ -33,6 +33,8 @@ import { DashboardUrgentCenterComponent } from './urgent-center/dashboard-urgent
 import { DashboardTodayRadarComponent } from './today-radar/dashboard-today-radar.component';
 import { DashboardActivityPanelComponent } from './activity-panel/dashboard-activity-panel.component';
 import { currencyChanges$ } from '../../shared/utils/currency.util';
+import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
+import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import {
   formatCurrency,
   formatEnumLabel,
@@ -51,7 +53,8 @@ import {
     DashboardChartsComponent,
     DashboardUrgentCenterComponent,
     DashboardTodayRadarComponent,
-    DashboardActivityPanelComponent
+    DashboardActivityPanelComponent,
+    SlidingTabsDirective
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],
@@ -213,7 +216,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.cdr.detectChanges();
     if (typeof document === 'undefined') return;
     requestAnimationFrame(() => {
-      document.getElementById('urgent-center')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      document.getElementById('urgent-center')?.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
     });
   }
 

@@ -7,7 +7,7 @@ import { trigger, transition, style, animate } from '@angular/animations';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ToastService, Toast } from '../../../core/services/toast.service';
-import { reducedMotionEnabled } from '../../animations/smart-animations';
+import { reducedMotionEnabled, watchReducedMotion } from '../../animations/smart-animations';
 
 @Component({
   selector: 'app-toast',
@@ -325,18 +325,27 @@ import { reducedMotionEnabled } from '../../animations/smart-animations';
 export class ToastComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   toasts: Toast[] = [];
-  readonly reduceMotion = reducedMotionEnabled();
+  reduceMotion = reducedMotionEnabled();
+  private unwatchReducedMotion: (() => void) | null = null;
 
   constructor(public toast: ToastService, private cdr: ChangeDetectorRef) {}
 
   ngOnInit(): void {
+    this.unwatchReducedMotion = watchReducedMotion((reduced) => {
+      this.reduceMotion = reduced;
+      this.cdr.markForCheck();
+    });
     this.toast.toasts$.pipe(takeUntil(this.destroy$)).subscribe(ts => {
       this.toasts = ts;
       this.cdr.markForCheck();
     });
   }
 
-  ngOnDestroy(): void { this.destroy$.next(); this.destroy$.complete(); }
+  ngOnDestroy(): void {
+    this.unwatchReducedMotion?.();
+    this.destroy$.next();
+    this.destroy$.complete();
+  }
 
   trackById(_: number, t: Toast): number { return t.id; }
 

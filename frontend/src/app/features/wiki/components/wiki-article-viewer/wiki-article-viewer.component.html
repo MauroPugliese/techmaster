@@ -5,7 +5,7 @@
 <div class="reader-shell">
   <!-- Reading Progress Bar -->
   <div class="reading-track">
-    <div class="reading-fill" [style.width.%]="readingProgress"></div>
+    <div class="reading-fill" [style.transform]="'scaleX(' + (readingProgress / 100) + ')'"></div>
   </div>
 
   <!-- Clean Top Breadcrumb Bar -->
@@ -167,8 +167,8 @@
 </div>
 
 <!-- ── Diagram & Image Lightbox ─────────────────────────────────────────────── -->
-<div class="lightbox-overlay" *ngIf="lightboxImgSrc || lightboxSvgHtml" (click)="closeLightbox()">
-  <div class="lightbox-card" (click)="$event.stopPropagation()">
+<div class="lightbox-overlay" *ngIf="lightboxImgSrc || lightboxSvgHtml" [@overlayBackdrop] (click)="closeLightbox()">
+  <div class="lightbox-card" [@modalPanel] (click)="$event.stopPropagation()">
     <button type="button" class="lightbox-close" (click)="closeLightbox()" title="Close (Esc)">&times;</button>
     <img *ngIf="lightboxImgSrc" [src]="lightboxImgSrc" alt="Expanded diagram preview">
     <div *ngIf="lightboxSvgHtml" class="lightbox-svg" [innerHTML]="lightboxSvgHtml"></div>

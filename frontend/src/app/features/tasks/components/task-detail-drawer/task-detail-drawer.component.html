@@ -2,8 +2,8 @@
      task-detail-drawer.component.html — 2-Column Slide-Over Task Detail Drawer
      ========================================================================== -->
 
-<div class="drawer-backdrop" *ngIf="open" (click)="onBackdropClick($event)">
-  <aside class="task-drawer" role="dialog" aria-modal="true"
+<div class="drawer-backdrop" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)">
+  <aside class="task-drawer" [@drawerSlide] role="dialog" aria-modal="true"
          [attr.aria-label]="task ? 'Edit Task' : 'New Task'">
 
     <!-- ── Header ─────────────────────────────────────────────────────────── -->

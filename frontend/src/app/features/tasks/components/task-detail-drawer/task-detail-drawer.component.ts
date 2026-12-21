@@ -16,6 +16,7 @@ import {
 import { DateTimePickerComponent } from '../../../../shared/components/datetime-picker/datetime-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
+import { drawerSlideAnimation, overlayBackdropAnimation } from '../../../../shared/animations/smart-animations';
 import {
   CommentSegment,
   HoursProgress,
@@ -43,6 +44,7 @@ import {
   ],
   templateUrl: './task-detail-drawer.component.html',
   styleUrls: ['./task-detail-drawer.component.scss'],
+  animations: [overlayBackdropAnimation, drawerSlideAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {

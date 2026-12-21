@@ -169,7 +169,7 @@
 
       <!-- Device Class Segmented Switcher + View Layout Toggle -->
       <div class="sim-kind-tabs-wrap">
-        <div class="ux-segmented-tabs" role="tablist" aria-label="Device class">
+        <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Device class">
           <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'ALL'" (click)="setStationKindFilter('ALL')">
             <span class="mat-i" aria-hidden="true">devices</span>
             <span>All Devices</span>

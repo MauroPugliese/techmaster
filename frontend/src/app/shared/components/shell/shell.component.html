@@ -266,7 +266,7 @@
           <span class="notif-dot" *ngIf="unreadNotifications > 0"></span>
         </button>
 
-        <div class="notif-popover" *ngIf="showNotifications" (click)="$event.stopPropagation()">
+        <div class="notif-popover" *ngIf="showNotifications" [@popover] (click)="$event.stopPropagation()">
           <div class="notif-pop-header">
             <div class="notif-title-group">
               <strong>Notifications</strong>
@@ -318,8 +318,8 @@
 
     </header>
 
-    <main #pageContent id="main-content" class="page-content" tabindex="-1" appSmoothScroll (scroll)="onPageScroll($event)">
-      <div class="route-stage" [@routeTransition]="prepareRoute(outlet)" [@.disabled]="reduceMotion">
+    <main #pageContent id="main-content" class="page-content" tabindex="-1" appSmoothScroll>
+      <div class="route-stage" [@routeTransition]="prepareRoute(outlet)" [@.disabled]="reduceMotion || useViewTransitions">
         <router-outlet #outlet="outlet"></router-outlet>
       </div>
     </main>
@@ -384,8 +384,8 @@
   </nav>
 
   <!-- Native Mobile App Launcher Sheet (<= 768px) -->
-  <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" (click)="closeMobileLauncher()">
-    <div class="mobile-launcher-sheet" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
+  <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" [@overlayBackdrop] (click)="closeMobileLauncher()">
+    <div class="mobile-launcher-sheet" [@sheetSlide] appSwipeDismiss (dismissed)="closeMobileLauncher()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
       <div class="launcher-sheet-head">
         <div class="launcher-handle" aria-hidden="true"></div>
         <button type="button" class="launcher-close-btn" (click)="closeMobileLauncher()" aria-label="Close app launcher">
@@ -516,8 +516,8 @@
 </div>
 
 <!-- Date Picker Modal -->
-<div class="modal-overlay" *ngIf="showDatePicker" (click)="closeDatePicker($event)">
-  <div class="modal date-picker-modal" role="dialog" aria-modal="true" aria-label="Select Time Period">
+<div class="modal-overlay" *ngIf="showDatePicker" [@overlayBackdrop] (click)="closeDatePicker($event)">
+  <div class="modal date-picker-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Select Time Period">
     <div class="modal-header">
       <h3>Filter by Time Period</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showDatePicker=false" aria-label="Close">
@@ -570,8 +570,8 @@
 </div>
 
 <!-- Keyboard Shortcuts Modal -->
-<div class="modal-overlay" *ngIf="showShortcutsModal" (click)="closeShortcutsModal($event)">
-  <div class="modal shortcuts-modal" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
+<div class="modal-overlay" *ngIf="showShortcutsModal" [@overlayBackdrop] (click)="closeShortcutsModal($event)">
+  <div class="modal shortcuts-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
     <div class="modal-header">
       <h3>Keyboard Shortcuts</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showShortcutsModal=false" aria-label="Close">

@@ -4,7 +4,7 @@
 import {
   Component, Input, Output, EventEmitter, OnChanges, SimpleChanges,
   AfterViewInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef,
-  ViewChild, ElementRef, HostListener
+  ViewChild, ElementRef, HostListener, NgZone
 } from '@angular/core';
 import { CommonModule, DatePipe } from '@angular/common';
 import { DomSanitizer, SafeHtml } from '@angular/platform-browser';
@@ -16,6 +16,7 @@ import { ExportMenuComponent } from '../../../../shared/components/export-menu/e
 import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
 import { RenderedMarkdown, TocHeading, WikiMarkdownService } from '../../wiki-markdown.service';
 import { getArticleStatusBadge, getArticleStatusLabel } from '../../wiki-templates';
+import { modalPanelAnimation, overlayBackdropAnimation, preferredScrollBehavior } from '../../../../shared/animations/smart-animations';
 
 @Component({
   selector: 'app-wiki-article-viewer',
@@ -23,6 +24,7 @@ import { getArticleStatusBadge, getArticleStatusLabel } from '../../wiki-templat
   imports: [CommonModule, DatePipe, ExportMenuComponent],
   templateUrl: './wiki-article-viewer.component.html',
   styleUrls: ['./wiki-article-viewer.component.scss'],
+  animations: [overlayBackdropAnimation, modalPanelAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnDestroy {
@@ -46,7 +48,8 @@ export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnD
   lightboxSvgHtml: SafeHtml | null = null;
 
   private scrollTarget: HTMLElement | Window | null = null;
-  private boundOnScroll = () => this.updateScrollTracking();
+  private scrollRafId: number | null = null;
+  private boundOnScroll = () => this.scheduleScrollUpdate();
   private hydrateTimer: any = null;
 
   constructor(
@@ -54,7 +57,8 @@ export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnD
     private mdSvc: WikiMarkdownService,
     private toast: ToastService,
     private sanitizer: DomSanitizer,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
   ) {}
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -95,7 +99,7 @@ export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnD
     event.preventDefault();
     const el = document.getElementById(heading.id);
     if (el) {
-      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      el.scrollIntoView({ behavior: preferredScrollBehavior(), block: 'start' });
       this.activeHeadingId = heading.id;
     }
   }
@@ -167,7 +171,17 @@ export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnD
     const host = this.proseRef?.nativeElement;
     const container = host?.closest('.page-content') as HTMLElement | null;
     this.scrollTarget = container || window;
-    this.scrollTarget.addEventListener('scroll', this.boundOnScroll, { passive: true });
+    this.zone.runOutsideAngular(() => {
+      this.scrollTarget?.addEventListener('scroll', this.boundOnScroll, { passive: true });
+    });
+  }
+
+  private scheduleScrollUpdate(): void {
+    if (this.scrollRafId !== null) return;
+    this.scrollRafId = requestAnimationFrame(() => {
+      this.scrollRafId = null;
+      this.updateScrollTracking();
+    });
   }
 
   private updateScrollTracking(): void {
@@ -188,9 +202,11 @@ export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnD
     }
 
     if (nextPct !== this.readingProgress || nextHeading !== this.activeHeadingId) {
-      this.readingProgress = nextPct;
-      this.activeHeadingId = nextHeading;
-      this.cdr.markForCheck();
+      this.zone.run(() => {
+        this.readingProgress = nextPct;
+        this.activeHeadingId = nextHeading;
+        this.cdr.markForCheck();
+      });
     }
   }
 
@@ -199,6 +215,7 @@ export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnD
 
   ngOnDestroy(): void {
     if (this.hydrateTimer) clearTimeout(this.hydrateTimer);
+    if (this.scrollRafId !== null) cancelAnimationFrame(this.scrollRafId);
     this.scrollTarget?.removeEventListener('scroll', this.boundOnScroll);
   }
 }

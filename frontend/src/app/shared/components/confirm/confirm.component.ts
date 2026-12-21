@@ -6,15 +6,17 @@ import { CommonModule } from '@angular/common';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.service';
+import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/smart-animations';
 
 @Component({
   selector: 'app-confirm',
   standalone: true,
   imports: [CommonModule],
+  animations: [overlayBackdropAnimation, modalPanelAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-<div class="modal-overlay confirm-overlay" *ngIf="current" (click)="answer(false)">
-  <div class="modal confirm-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" (click)="$event.stopPropagation()">
+<div class="modal-overlay confirm-overlay" *ngIf="current" [@overlayBackdrop] (click)="answer(false)">
+  <div class="modal confirm-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" (click)="$event.stopPropagation()">
 
     <div class="modal-header">
       <div class="confirm-head-left">

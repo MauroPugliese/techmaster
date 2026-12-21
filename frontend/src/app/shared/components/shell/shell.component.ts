@@ -2,8 +2,10 @@
 // shell.component.ts — App Shell with Sidebar + Contextual Header + Palette
 // =============================================================================
 import {
+  AfterViewInit,
   Component,
   ElementRef,
+  NgZone,
   OnInit,
   OnDestroy,
   HostListener,
@@ -31,8 +33,18 @@ import { ConfirmComponent } from '../confirm/confirm.component';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { hasBlockingTopOverlay } from '../../utils/overlay-stack.util';
-import { routeTransitionAnimation, reducedMotionEnabled } from '../../animations/smart-animations';
+import {
+  routeTransitionAnimation,
+  overlayBackdropAnimation,
+  modalPanelAnimation,
+  sheetSlideAnimation,
+  popoverAnimation,
+  reducedMotionEnabled,
+  supportsViewTransitions,
+  watchReducedMotion
+} from '../../animations/smart-animations';
 import { SmoothScrollDirective } from '../../directives/smooth-scroll.directive';
+import { SwipeDismissDirective } from '../../directives/swipe-dismiss.directive';
 
 interface NavPage {
   path: string;
@@ -73,14 +85,21 @@ const PAGE_MAP: Record<string, NavPage> = {
     ToastComponent,
     ConfirmComponent,
     CommandPaletteComponent,
-    SmoothScrollDirective
+    SmoothScrollDirective,
+    SwipeDismissDirective
   ],
   templateUrl: './shell.component.html',
   styleUrls: ['./shell.component.scss'],
-  animations: [routeTransitionAnimation],
+  animations: [
+    routeTransitionAnimation,
+    overlayBackdropAnimation,
+    modalPanelAnimation,
+    sheetSlideAnimation,
+    popoverAnimation
+  ],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class ShellComponent implements OnInit, OnDestroy {
+export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('pageContent') pageContentRef?: ElementRef<HTMLElement>;
   @ViewChild(SmoothScrollDirective) smoothScroll?: SmoothScrollDirective;
 
@@ -102,7 +121,10 @@ export class ShellComponent implements OnInit, OnDestroy {
   routeLoading = false;
   isPageScrolled = false;
   showBackToTop = false;
-  readonly reduceMotion = reducedMotionEnabled();
+  reduceMotion = reducedMotionEnabled();
+  readonly useViewTransitions = supportsViewTransitions();
+  private unwatchReducedMotion: (() => void) | null = null;
+  private boundOnPageScroll = () => this.handlePageScroll();
 
   currentUser!: User;
   pageGroup = 'Overview';
@@ -141,8 +163,17 @@ export class ShellComponent implements OnInit, OnDestroy {
     private sectionAccess: SectionAccessService,
     private toast: ToastService,
     private router: Router,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
   ) {}
+
+  ngAfterViewInit(): void {
+    const el = this.pageContentRef?.nativeElement;
+    if (!el) return;
+    this.zone.runOutsideAngular(() => {
+      el.addEventListener('scroll', this.boundOnPageScroll, { passive: true });
+    });
+  }
 
   ngOnInit(): void {
     try {
@@ -153,6 +184,10 @@ export class ShellComponent implements OnInit, OnDestroy {
       this.compactMode = false;
     }
     this.applyDensityClass();
+    this.unwatchReducedMotion = watchReducedMotion((reduced) => {
+      this.reduceMotion = reduced;
+      this.cdr.markForCheck();
+    });
 
     this.routeAnimKey = this.cleanRouteKey(this.router.url);
     this.resolvePageFromUrl(this.router.url);
@@ -412,6 +447,10 @@ export class ShellComponent implements OnInit, OnDestroy {
       // ignore storage failure
     }
     this.applyDensityClass();
+    this.unwatchReducedMotion = watchReducedMotion((reduced) => {
+      this.reduceMotion = reduced;
+      this.cdr.markForCheck();
+    });
     this.cdr.markForCheck();
   }
 
@@ -623,14 +662,16 @@ export class ShellComponent implements OnInit, OnDestroy {
     return `${section}:${mode}:${path}` || this.routeAnimKey;
   }
 
-  onPageScroll(event: Event): void {
-    const scrollTop = (event.target as HTMLElement | null)?.scrollTop ?? 0;
+  private handlePageScroll(): void {
+    const scrollTop = this.pageContentRef?.nativeElement?.scrollTop ?? 0;
     const scrolled = scrollTop > 12;
     const backTop = scrollTop > 360;
     if (scrolled !== this.isPageScrolled || backTop !== this.showBackToTop) {
-      this.isPageScrolled = scrolled;
-      this.showBackToTop = backTop;
-      this.cdr.markForCheck();
+      this.zone.run(() => {
+        this.isPageScrolled = scrolled;
+        this.showBackToTop = backTop;
+        this.cdr.markForCheck();
+      });
     }
   }
 
@@ -730,6 +771,8 @@ export class ShellComponent implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    this.unwatchReducedMotion?.();
+    this.pageContentRef?.nativeElement?.removeEventListener('scroll', this.boundOnPageScroll);
     if (typeof document !== 'undefined') {
       document.body.classList.remove('density-compact');
     }

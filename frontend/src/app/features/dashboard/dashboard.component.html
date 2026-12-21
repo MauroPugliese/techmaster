@@ -61,7 +61,7 @@
 
   <!-- ── Device Class Filter Bar (separates Test Places / IOS / Proc. Devices) ─ -->
   <div class="dash-class-bar">
-    <div class="ux-segmented-tabs" role="tablist" aria-label="Filter dashboard by device class">
+    <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Filter dashboard by device class">
       <button type="button" class="ux-seg-tab" [class.active]="deviceKindFilter === 'ALL'" (click)="setDeviceKindFilter('ALL')">
         <span>All Devices</span>
         <span class="ux-seg-count">{{allDeviceClassCount}}</span>
@@ -236,7 +236,7 @@
 
     <!-- Clean Device Class Tabs -->
     <div class="dash-wall-tabs">
-      <div class="ux-segmented-tabs" role="tablist" aria-label="Device class">
+      <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Device class">
         <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'TEST_PLACE'" (click)="setWallKindFilter('TEST_PLACE')">
           <span>Test Places</span>
           <span class="ux-seg-count">{{simKindCounts.TEST_PLACE}}</span>
@@ -336,7 +336,7 @@
         <p>Trends, warehouse stock, today's roster and recent activity</p>
       </div>
 
-      <div class="ux-segmented-tabs" role="tablist" aria-label="Insights panels">
+      <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Insights panels">
         <button type="button"
                 role="tab"
                 class="ux-seg-tab"

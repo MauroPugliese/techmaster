@@ -23,6 +23,7 @@ import { UiCustomizationService, UiSectionPreferences } from '../../core/service
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
+import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
 import {
   Shift,
   ShiftEmployee,
@@ -707,7 +708,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
     requestAnimationFrame(() => {
       const strip = this.mobileDayStrip?.nativeElement;
       const activePill = strip?.querySelector('.m-day-pill.active') as HTMLElement | null;
-      activePill?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+      activePill?.scrollIntoView({ behavior: preferredScrollBehavior(), inline: 'center', block: 'nearest' });
     });
   }
 

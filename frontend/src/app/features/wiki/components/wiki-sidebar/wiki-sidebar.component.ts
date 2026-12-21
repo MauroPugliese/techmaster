@@ -14,13 +14,16 @@ import { ApiService, ConfirmService, ToastService } from '../../../../core/servi
 import { WikiArticle, WikiCategory } from '../../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { WIKI_ICON_CHOICES } from '../../wiki-templates';
+import { overlayBackdropAnimation, sheetSlideAnimation } from '../../../../shared/animations/smart-animations';
+import { SwipeDismissDirective } from '../../../../shared/directives/swipe-dismiss.directive';
 
 @Component({
   selector: 'app-wiki-sidebar',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, SwipeDismissDirective],
   templateUrl: './wiki-sidebar.component.html',
   styleUrls: ['./wiki-sidebar.component.scss'],
+  animations: [overlayBackdropAnimation, sheetSlideAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiSidebarComponent implements OnChanges, OnDestroy {
