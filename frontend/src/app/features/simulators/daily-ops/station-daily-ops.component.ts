@@ -97,6 +97,7 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
 export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();
   private loadSeq = 0;
+  private savedEntryTimer: ReturnType<typeof setTimeout> | null = null;
 
   @Input() stationKind: SimulatorStationKind = 'TEST_PLACE';
   @Input() refreshTick = 0;
@@ -299,6 +300,10 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.savedEntryTimer) {
+      clearTimeout(this.savedEntryTimer);
+      this.savedEntryTimer = null;
+    }
     this.destroy$.next();
     this.destroy$.complete();
   }
@@ -1362,7 +1367,9 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
           }
           if (isNote) {
             this.savedEntryId = entry.id;
-            setTimeout(() => {
+            if (this.savedEntryTimer) clearTimeout(this.savedEntryTimer);
+            this.savedEntryTimer = setTimeout(() => {
+              this.savedEntryTimer = null;
               if (this.savedEntryId === entry.id) {
                 this.savedEntryId = null;
                 this.cdr.markForCheck();

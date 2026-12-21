@@ -18,6 +18,7 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
   private currentDy = 0;
   private tracking = false;
   private dragging = false;
+  private settleTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(
     private el: ElementRef<HTMLElement>,
@@ -35,6 +36,10 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.settleTimer) {
+      clearTimeout(this.settleTimer);
+      this.settleTimer = null;
+    }
     const host = this.el.nativeElement;
     host.removeEventListener('touchstart', this.onTouchStart);
     host.removeEventListener('touchmove', this.onTouchMove);
@@ -97,17 +102,21 @@ export class SwipeDismissDirective implements OnInit, OnDestroy {
         this.zone.run(() => this.dismissed.emit());
         return;
       }
+      if (this.settleTimer) clearTimeout(this.settleTimer);
       host.style.transition = 'transform 160ms cubic-bezier(0.4, 0, 1, 1)';
       host.style.transform = 'translate3d(0, 100%, 0)';
-      setTimeout(() => {
+      this.settleTimer = setTimeout(() => {
+        this.settleTimer = null;
         host.style.transform = '';
         host.style.transition = '';
         this.zone.run(() => this.dismissed.emit());
       }, 150);
     } else {
+      if (this.settleTimer) clearTimeout(this.settleTimer);
       host.style.transition = 'transform 180ms cubic-bezier(0.22, 1, 0.36, 1)';
       host.style.transform = 'translate3d(0, 0, 0)';
-      setTimeout(() => {
+      this.settleTimer = setTimeout(() => {
+        this.settleTimer = null;
         host.style.transform = '';
         host.style.transition = '';
       }, 190);

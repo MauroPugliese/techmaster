@@ -134,6 +134,7 @@ export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {
   private apiGroups: Array<{ label: string; items: PaletteItem[] }> = [];
   private recents: PaletteItem[] = [];
   private lastFocused: HTMLElement | null = null;
+  private focusTimer: ReturnType<typeof setTimeout> | null = null;
 
   visibleGroups: Array<{ label: string; items: PaletteItem[] }> = [];
   flatItems: PaletteItem[] = [];
@@ -214,7 +215,9 @@ export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {
         this.activeIndex = 0;
         this.recents = this.loadRecents();
         this.rebuildVisibleList();
-        setTimeout(() => {
+        if (this.focusTimer) clearTimeout(this.focusTimer);
+        this.focusTimer = setTimeout(() => {
+          this.focusTimer = null;
           this.searchInput?.nativeElement?.focus();
         }, 10);
       } else if (changes['open'].previousValue) {
@@ -419,6 +422,10 @@ export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   ngOnDestroy(): void {
+    if (this.focusTimer) {
+      clearTimeout(this.focusTimer);
+      this.focusTimer = null;
+    }
     this.destroy$.next();
     this.destroy$.complete();
   }

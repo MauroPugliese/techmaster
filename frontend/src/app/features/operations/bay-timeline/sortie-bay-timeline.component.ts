@@ -225,6 +225,7 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
   private resizeObserver: ResizeObserver | null = null;
   private resizeRafId: number | null = null;
   private hoverIntentTimer: ReturnType<typeof setTimeout> | null = null;
+  private autoScrollTimer: ReturnType<typeof setTimeout> | null = null;
   private realTrackWidthPx = 0;
   private hasAutoScrolledToNow = false;
 
@@ -259,6 +260,10 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
 
   ngOnDestroy(): void {
     this.cancelHoverIntent();
+    if (this.autoScrollTimer) {
+      clearTimeout(this.autoScrollTimer);
+      this.autoScrollTimer = null;
+    }
     if (this.resizeRafId !== null) {
       cancelAnimationFrame(this.resizeRafId);
       this.resizeRafId = null;
@@ -305,7 +310,11 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
     if (this.hasAutoScrolledToNow || !this.isTodaySelected || this.nowLinePct === null) return;
     if (!this.tlScroll?.nativeElement || this.sortedSimulators.length === 0) return;
     this.hasAutoScrolledToNow = true;
-    setTimeout(() => this.jumpToNow(true), 80);
+    if (this.autoScrollTimer) clearTimeout(this.autoScrollTimer);
+    this.autoScrollTimer = setTimeout(() => {
+      this.autoScrollTimer = null;
+      this.jumpToNow(true);
+    }, 80);
   }
 
   @HostListener('window:keydown', ['$event'])
