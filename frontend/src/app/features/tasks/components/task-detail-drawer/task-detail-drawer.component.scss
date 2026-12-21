@@ -582,19 +582,19 @@
   justify-content: center;
   gap: 5px;
   padding: 6px 8px;
-  border-radius: 8px;
-  border: 1px solid #ddd6fe;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border);
   background: #fff;
-  color: #5b21b6;
+  color: var(--text-secondary);
   font-family: var(--font-sans);
   font-size: 0.74rem;
-  font-weight: 700;
+  font-weight: 600;
   cursor: pointer;
-  transition: all .15s;
+  transition: border-color .15s var(--ease-ui), background-color .15s var(--ease-ui), color .15s var(--ease-ui);
 
   .mat-i { font-size: 15px; }
-  &:hover { border-color: #8b5cf6; background: #ede9fe; }
-  &.active { background: #6d28d9; border-color: #6d28d9; color: #fff; }
+  &:hover { border-color: var(--border-strong); background: var(--surface-alt); }
+  &.active { background: var(--sidebar-bg); border-color: var(--sidebar-bg); color: #fff; }
 }
 
 .archived-banner-pill {
@@ -632,14 +632,14 @@
     margin-top: 2px;
     width: 16px;
     height: 16px;
-    accent-color: #6d28d9;
+    accent-color: var(--primary);
     cursor: pointer;
     flex-shrink: 0;
   }
 
   .mat-i {
     font-size: 18px;
-    color: #6d28d9;
+    color: var(--text-secondary);
     flex-shrink: 0;
     margin-top: 1px;
   }
@@ -651,7 +651,7 @@
   gap: 2px;
   strong {
     font-size: 0.82rem;
-    color: #4c1d95;
+    color: var(--text-primary);
   }
   span {
     font-size: 0.72rem;

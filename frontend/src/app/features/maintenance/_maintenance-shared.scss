@@ -19,10 +19,10 @@
   h2 {
     margin: 0 0 3px;
     font-family: var(--font-sans);
-    font-size: 1.8rem;
-    font-weight: 800;
+    font-size: 1.5rem;
+    font-weight: 600;
     color: var(--text-primary);
-    letter-spacing: -0.035em;
+    letter-spacing: -0.025em;
   }
 
   p {
@@ -72,47 +72,27 @@
 }
 
 .mnt-kpi-card {
-  padding: 18px 20px;
+  padding: 16px 18px;
   flex-direction: row;
   align-items: center;
-  gap: 14px;
+  gap: 12px;
   text-align: left;
   font-family: var(--font-sans);
-  border-radius: var(--radius-lg);
-
-  .kpi-icon-wrap {
-    width: 42px;
-    height: 42px;
-    border-radius: 50%;
-    font-size: 20px;
-    flex-shrink: 0;
-  }
+  border-radius: var(--radius-md);
 
   &:first-child {
-    background:
-      radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.2), transparent 46%),
-      var(--pattern-dots-dark),
-      linear-gradient(145deg, #0E1F3D 0%, #091529 100%);
-    background-size: auto, 18px 18px, auto;
-    border-color: rgba(148, 163, 184, 0.18);
-    box-shadow: var(--shadow-dock);
+    background: var(--surface);
+    border-color: var(--border-strong);
+    border-top: 2px solid var(--primary);
+    box-shadow: none;
 
-    .kpi-icon-wrap {
-      background: rgba(255, 255, 255, 0.12);
-      border-color: rgba(255, 255, 255, 0.2);
-      color: #FFFFFF;
-    }
-
-    .mnt-kpi-value { color: #FFFFFF; font-size: 1.85rem; }
-    .kpi-label { color: rgba(226, 232, 240, 0.88); }
+    .mnt-kpi-value { color: var(--text-primary); font-size: 1.7rem; }
+    .kpi-label { color: var(--text-secondary); }
 
     &.active {
-      border-color: var(--accent);
-      box-shadow: 0 0 0 2px var(--accent), var(--shadow-dock);
-      background:
-        radial-gradient(circle at 88% 12%, rgba(56, 189, 248, 0.26), transparent 46%),
-        var(--pattern-dots-dark),
-        linear-gradient(145deg, #0E1F3D 0%, #091529 100%);
+      border-color: var(--primary);
+      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+      background: var(--surface-subtle);
     }
   }
 
@@ -141,24 +121,23 @@
 .mnt-kpi-value {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 1.7rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
+  font-size: 1.55rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
   color: var(--text-primary);
-  line-height: 1.06;
+  line-height: 1.1;
 }
 
-/* ── Navigation Tab Strip (Fitonist Recessed Capsule) ─────────────────────── */
+/* ── Navigation Tab Strip ─────────────────────────────────────────────────── */
 .mnt-tab-bar {
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
-  gap: 4px;
-  background: #E4E9F2;
-  border: none;
-  border-radius: var(--radius-pill);
-  padding: 4px;
-  box-shadow: none;
+  gap: 2px;
+  background: var(--surface-alt);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 3px;
   width: fit-content;
   max-width: 100%;
 }
@@ -166,19 +145,19 @@
 .mnt-tab-btn {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
-  padding: 8px 16px;
+  gap: 7px;
+  padding: 6px 12px;
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: var(--radius-xs);
   background: transparent;
   color: var(--text-muted);
   font-family: var(--font-sans);
-  font-size: 0.85rem;
-  font-weight: 700;
+  font-size: 0.82rem;
+  font-weight: 600;
   cursor: pointer;
   transition: var(--transition);
 
-  .mat-i { font-size: 18px; }
+  .mat-i { font-size: 17px; }
 
   &:hover:not(.active) {
     background: rgba(255, 255, 255, 0.6);
@@ -186,19 +165,19 @@
   }
 
   &.active {
-    background: var(--sidebar-bg);
-    color: #fff;
-    box-shadow: 0 4px 12px rgba(11, 23, 42, 0.2);
+    background: var(--surface);
+    color: var(--text-primary);
+    box-shadow: var(--shadow-xs);
   }
 }
 
 .mnt-tab-pill {
-  padding: 1px 8px;
-  border-radius: var(--radius-pill);
+  padding: 1px 6px;
+  border-radius: var(--radius-xs);
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.7rem;
+  font-weight: 600;
   background: var(--primary-soft);
   color: var(--primary);
 
@@ -208,18 +187,17 @@
   }
 
   .mnt-tab-btn.active & {
-    background: rgba(255, 255, 255, 0.22);
-    color: #fff;
+    background: var(--primary-soft);
+    color: var(--primary);
   }
 }
 
 /* ── Single-Row Filter Toolbars ───────────────────────────────────────────── */
 .mnt-toolbar-card {
   background: var(--surface);
-  border: 1px solid rgba(15, 23, 42, 0.06);
-  border-radius: var(--radius-lg);
-  padding: 14px 16px;
-  box-shadow: var(--shadow-sm);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -269,11 +247,11 @@
   justify-content: space-between;
   flex-wrap: wrap;
   gap: 10px;
-  padding: 12px 18px;
+  padding: 10px 14px;
   background: var(--sidebar-bg);
   color: #fff;
-  border-radius: 18px;
-  box-shadow: var(--shadow-dock);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-md);
   font-size: 0.84rem;
 }
 
@@ -289,6 +267,10 @@
   background: #fff;
   border-radius: var(--radius-md);
   color: var(--text-primary);
+}
+
+.mnt-kind-filter-wrap {
+  margin-bottom: 12px;
 }
 
 /* ── Compact Tables (Zero Horizontal Scroll on Desktop) ───────────────────── */

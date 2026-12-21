@@ -7,9 +7,8 @@
   <!-- ── Unified Page Header (Consistent 1-Primary-CTA Header) ─────────────── -->
   <header class="tasks-page-head">
     <div>
-      <div class="tasks-eyebrow">Execution &amp; Coordination</div>
       <h1>Task Manager</h1>
-      <p class="tasks-sub">Manage sprint cards, recurring operational checklists, and overdue queues</p>
+      <p class="tasks-sub">Sprint cards, recurring checklists and overdue queues</p>
     </div>
 
     <div class="toolbar-primary-actions">
@@ -31,7 +30,7 @@
           <input #searchInput
                  type="text"
                  class="form-control"
-                 placeholder="Search tasks, assignee, tags… (/)"
+                 placeholder="Search tasks, assignee or tags"
                  [(ngModel)]="searchTerm"
                  (ngModelChange)="onClientFilterChange()">
           <button *ngIf="searchTerm" class="clear" type="button" (click)="clearSearch()" title="Clear search">

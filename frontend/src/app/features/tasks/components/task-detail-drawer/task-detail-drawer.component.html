@@ -294,7 +294,7 @@
                 {{formHoursProgress.actual}}h logged
                 <ng-container *ngIf="formHoursProgress.estimated > 0">
                   / {{formHoursProgress.estimated}}h est.
-                  ({{formHoursProgress.isOverrun ? 'Overrun!' : formHoursProgress.percent + '%'}})
+                  ({{formHoursProgress.isOverrun ? 'Over budget' : formHoursProgress.percent + '%'}})
                 </ng-container>
               </span>
             </div>
@@ -471,7 +471,7 @@
         <ng-template #createHint>
           <div class="comments-empty create-note">
             <span class="mat-i">alternate_email</span>
-            <p>Save the task first to unlock interactive subtasks checklist and team <span class="kbd-pill">&#64;mention</span> comments.</p>
+            <p>Save the task first to add subtasks and team <span class="kbd-pill">&#64;mention</span> comments.</p>
           </div>
         </ng-template>
       </aside>
