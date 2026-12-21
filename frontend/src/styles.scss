@@ -12,20 +12,21 @@
   --sidebar-bg:           #0B172A;
   --sidebar-surface:      #12233E;
   --sidebar-hover:        rgba(255, 255, 255, 0.07);
-  --sidebar-active-bg:    #1D4ED8;
   --sidebar-active-border: rgba(96, 165, 250, 0.35);
   --sidebar-border:       rgba(255, 255, 255, 0.08);
   --sidebar-text:         rgba(241, 245, 249, 0.72);
   --sidebar-text-active:  #FFFFFF;
   --sidebar-section-text: rgba(203, 213, 225, 0.72);
+  --sidebar-badge-alert:  #DC2626;
+  --sidebar-badge-live:   #10B981;
 
   /* ── Light Surface Scale (Neutral Graphite/Slate Canvas) ──────────────── */
   --bg-canvas:        #F7F8FA;
   --background:       var(--bg-canvas);
   --surface:          #FFFFFF;
   --surface-subtle:   #F4F5F7;
-  --surface-raised:   var(--surface-subtle);
-  --surface-2:        var(--surface-subtle);
+  --surface-recessed: #F4F5F7;
+  --surface-raised:   #FFFFFF;
   --surface-alt:      #ECEEF2;
   --surface-hover:    #F1F3F6;
   --surface-dark:     #0B172A;
@@ -36,14 +37,12 @@
   --border-subtle:    rgba(15, 23, 42, 0.05);
   --border-strong:    rgba(15, 23, 42, 0.16);
   --border-focus:     #2563EB;
-  --border-dark:      rgba(255, 255, 255, 0.09);
 
   /* ── Brand & Interactive Accent (Single Signal Cobalt) ────────────────── */
   --primary:          #2563EB;
   --primary-hover:    #1D4ED8;
   --primary-active:   #1E40AF;
   --primary-soft:     #EFF6FF;
-  --primary-light:    var(--primary-soft);
   --primary-border:   #BFDBFE;
   --accent:           #38BDF8;
 
@@ -54,7 +53,7 @@
   --text-muted:       #6B7280;
   --text-subtle:      #6B7280;
   --text-inverse:     #F8FAFC;
-  --text-inverse-dim: rgba(248, 250, 252, 0.68);
+  --text-on-primary:  #FFFFFF;
 
   /* ── Semantic Operational States ──────────────────────────────────────── */
   --success:          #15803D;  --success-bg:  #ECFDF5;  --success-border:  #A7F3D0;
@@ -64,56 +63,33 @@
   --critical:         #9D174D;  --critical-bg: #FDF2F8;  --critical-border: #FBCFE8;
   --planned:          #4338CA;  --planned-bg:  #EEF2FF;  --planned-border:  #C7D2FE;
 
-  /* ── Legacy Status & Priority Compatibility Tokens ────────────────────── */
-  --status-planned:     var(--planned);
-  --status-progress:    var(--info);
-  --status-completed:   var(--success);
-  --status-cancelled:   var(--danger);
-  --status-hold:        var(--warning);
-  --status-scheduled:   #0F766E;
+  /* ── Skeleton Tokens ──────────────────────────────────────────────────── */
+  --skeleton-base:    #E8ECF2;
+  --skeleton-shine:   #F4F6FA;
 
-  --priority-low:      #16A34A;
-  --priority-medium:   #D97706;
-  --priority-high:     #DC2626;
-  --priority-critical: var(--critical);
-
-  /* ── Legacy Blue Palette Compatibility Aliases ────────────────────────── */
-  --blue-950:  #0F172A;
-  --blue-900:  #1E293B;
-  --blue-800:  #1D4ED8;
-  --blue-700:  #2563EB;
-  --blue-600:  #3B82F6;
-  --blue-500:  #3B82F6;
-  --blue-400:  #60A5FA;
+  /* ── Active Blue Reference Tokens (kept only where referenced) ────────── */
   --blue-300:  #93C5FD;
-  --blue-200:  #BFDBFE;
   --blue-100:  #DBEAFE;
   --blue-50:   #EFF6FF;
 
   /* ── Typography Scale ─────────────────────────────────────────────────── */
   --font-sans: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
   --font-mono: 'JetBrains Mono', ui-monospace, monospace;
-  --text-xs:   0.8rem;
+  --font-icon: 'Material Icons Round';
   --text-sm:   0.85rem;
   --text-base: 0.9rem;
-  --text-md:   0.95rem;
   --text-lg:   1.15rem;
   --text-xl:   1.45rem;
-  --text-kpi:  1.75rem;
 
-  /* ── Spacing Scale (4px Grid) & Radii ─────────────────────────────────── */
-  --space-1: 4px;
-  --space-2: 8px;
+  /* ── Spacing Scale (4px Grid) & Concentric Radii ──────────────────────── */
   --space-3: 12px;
   --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
 
-  --radius-xs:   6px;
+  --radius-xs:   4px;
   --radius-sm:   8px;
   --radius-md:   12px;
-  --radius-lg:   14px;
-  --radius-xl:   18px;
+  --radius-lg:   16px;
+  --radius-xl:   20px;
   --radius-pill: 999px;
 
   /* ── Neutral Elevation Shadows (no colored glows or dot washes) ───────── */
@@ -123,19 +99,12 @@
   --shadow-lg:  0 12px 32px rgba(15, 23, 42, 0.10);
   --shadow-xl:  0 20px 44px rgba(15, 23, 42, 0.14);
   --shadow-dock: 0 8px 24px rgba(11, 23, 42, 0.18);
-  --pattern-dots-dark: none;
   --ring-focus: 0 0 0 3px rgba(37, 99, 235, 0.18);
 
   /* ── Transitions & Single Easing Curve (no transition: all) ───────────── */
   --ease-ui:         cubic-bezier(0.22, 1, 0.36, 1);
   --ease-out-expo:   var(--ease-ui);
-  --ease-spring:     var(--ease-ui);
-  --dur-fast:        150ms;
-  --dur-base:        180ms;
-  --dur-smooth:      260ms;
-  --dur-page:        300ms;
   --transition:      color 150ms var(--ease-ui), background-color 150ms var(--ease-ui), border-color 150ms var(--ease-ui), opacity 150ms var(--ease-ui), transform 150ms var(--ease-ui);
-  --transition-slow: opacity 300ms var(--ease-ui), transform 300ms var(--ease-ui);
 
   /* ── Floating Dock Shell Layout Dimensions ────────────────────────────── */
   --sidebar-width:     256px;
@@ -150,6 +119,9 @@
 html {
   font-size: 15px;
   scroll-behavior: smooth;
+  overflow-x: clip;
+  font-optical-sizing: auto;
+  text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
 }
 
@@ -158,7 +130,7 @@ body {
   background: var(--bg-canvas);
   color: var(--text-primary);
   line-height: 1.6;
-  overflow-x: hidden;
+  overflow-x: clip;
 }
 
 button,
@@ -223,6 +195,8 @@ pre     { padding: 16px; overflow-x: auto; }
 .page-content {
   flex: 1;
   overflow-y: auto;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
@@ -397,7 +371,7 @@ pre     { padding: 16px; overflow-x: auto; }
   flex: 1;
   padding: 8px;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
   scroll-behavior: smooth;
   overscroll-behavior-y: contain;
 
@@ -412,7 +386,7 @@ pre     { padding: 16px; overflow-x: auto; }
   letter-spacing: 0.01em;
   text-transform: none;
   color: var(--sidebar-section-text);
-  padding: 20px 12px 6px;
+  padding: 20px 12px 8px;
   white-space: nowrap;
   overflow: hidden;
   transition: opacity 0.18s var(--ease-ui);
@@ -446,7 +420,7 @@ pre     { padding: 16px; overflow-x: auto; }
     flex-shrink: 0;
     width: 20px;
     text-align: center;
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     transition: color 150ms var(--ease-ui);
   }
@@ -508,8 +482,8 @@ pre     { padding: 16px; overflow-x: auto; }
     background: var(--sidebar-surface);
     border: 1px solid var(--sidebar-active-border);
     display: flex; align-items: center; justify-content: center;
-    color: #fff;
-    font-weight: 700;
+    color: var(--text-on-primary);
+    font-weight: 600;
     font-size: 0.78rem;
     flex-shrink: 0;
     overflow: hidden;
@@ -572,7 +546,7 @@ pre     { padding: 16px; overflow-x: auto; }
 
   &:hover { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
 
-  .date-icon { font-family: 'Material Icons Round'; font-style: normal; font-size: 16px; }
+  .date-icon { font-family: var(--font-icon); font-style: normal; font-size: 16px; }
 }
 
 .preset-chips {
@@ -688,7 +662,7 @@ pre     { padding: 16px; overflow-x: auto; }
 
 /* ── Buttons ────────────────────────────────────────────────────────────────── */
 .material-icons-round {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-weight: 400;
   line-height: 1;
@@ -705,7 +679,7 @@ pre     { padding: 16px; overflow-x: auto; }
 
 .btn-icon,
 .mat-i {
-  font-family: 'Material Icons Round';
+  font-family: var(--font-icon);
   font-style: normal;
   font-weight: 400;
   line-height: 1;
@@ -752,7 +726,7 @@ pre     { padding: 16px; overflow-x: auto; }
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .btn-icon {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
   }
@@ -805,24 +779,25 @@ select:focus-visible,
 
 .skip-to-content {
   position: fixed;
-  top: -64px;
+  top: 12px;
   left: 16px;
   z-index: 3000;
-  padding: 9px 14px;
+  padding: 8px 16px;
   background: var(--sidebar-bg);
-  color: #FFFFFF;
+  color: var(--text-on-primary);
   border: 2px solid var(--accent);
   border-radius: var(--radius-sm);
   font-family: var(--font-sans);
   font-size: 0.84rem;
-  font-weight: 700;
+  font-weight: 600;
   text-decoration: none;
   box-shadow: var(--shadow-lg);
-  transition: top 0.14s ease;
+  transform: translateY(calc(-100% - 24px));
+  transition: transform 150ms var(--ease-ui);
 
   &:focus,
   &:focus-visible {
-    top: 12px;
+    transform: translateY(0);
     outline: 2px solid var(--accent);
     outline-offset: 2px;
   }
@@ -831,7 +806,7 @@ select:focus-visible,
 .btn-primary {
   background: var(--primary);
   border-color: transparent;
-  color: #FFFFFF;
+  color: var(--text-on-primary);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.12);
   &:hover:not(:disabled) {
     background: var(--primary-hover);
@@ -1005,6 +980,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   border-radius: var(--radius-lg);
   overflow-x: auto;
   overflow-y: visible;
+  overscroll-behavior-x: contain;
   scroll-behavior: smooth;
   -webkit-overflow-scrolling: touch;
   box-shadow: var(--shadow-xs);
@@ -1141,7 +1117,8 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   max-width: 560px;
   max-height: 90vh;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
+  scrollbar-gutter: stable;
   scroll-behavior: smooth;
   overscroll-behavior: contain;
   scrollbar-width: thin;
@@ -1170,7 +1147,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   h3 { font-size: var(--text-lg); color: var(--text-primary); }
 }
 
-.modal-body   { padding: 20px 24px; min-width: 0; overflow-x: hidden; }
+.modal-body   { padding: 20px 24px; min-width: 0; overflow-x: clip; }
 .modal-footer { padding: 16px 24px; background: var(--surface-subtle); border-top: 1px solid var(--border-subtle); display: flex; gap: 8px; justify-content: flex-end; }
 
 /* ── Search Bar ─────────────────────────────────────────────────────────────── */
@@ -1189,7 +1166,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   &:hover:not(:focus-within) { border-color: var(--border-strong); background: var(--surface); }
   &:focus-within { border-color: var(--border-focus); background: var(--surface); box-shadow: var(--ring-focus); }
 
-  .search-icon { font-family: 'Material Icons Round'; font-style: normal; font-size: 19px; color: var(--text-subtle); }
+  .search-icon { font-family: var(--font-icon); font-style: normal; font-size: 19px; color: var(--text-subtle); }
 
   input {
     border: none;
@@ -1282,7 +1259,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 32px;
     color: var(--primary);
@@ -1530,7 +1507,7 @@ a,
     transform: translateX(-100%);
     visibility: hidden;
     pointer-events: none;
-    transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), width 0.3s ease, visibility 0.25s ease;
+    transition: transform 250ms var(--ease-ui), visibility 250ms var(--ease-ui);
     box-shadow: none;
 
     &.collapsed {
@@ -2132,7 +2109,7 @@ a,
   }
 
   .ux-acc-icon {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 18px;
     color: var(--primary);
@@ -2153,7 +2130,7 @@ a,
   }
 
   .ux-acc-chevron {
-    font-family: 'Material Icons Round';
+    font-family: var(--font-icon);
     font-style: normal;
     font-size: 20px;
     color: var(--text-muted);
@@ -2373,8 +2350,8 @@ body.density-compact {
   }
 
   .card {
-    padding: 14px 16px;
-    border-radius: 16px;
+    padding: 12px 16px;
+    border-radius: var(--radius-md);
   }
 
   .card-header {
@@ -2382,14 +2359,14 @@ body.density-compact {
   }
 
   .kpi-grid {
-    gap: 10px;
+    gap: 12px;
     margin-bottom: 16px;
   }
 
   .kpi-card {
-    padding: 13px 15px;
-    gap: 6px;
-    border-radius: 16px;
+    padding: 12px 16px;
+    gap: 8px;
+    border-radius: var(--radius-md);
 
     .kpi-icon-wrap {
       width: 34px;
@@ -2405,7 +2382,7 @@ body.density-compact {
   .data-table {
     th {
       padding: 8px 12px;
-      font-size: 0.67rem;
+      font-size: 0.75rem;
     }
 
     td {

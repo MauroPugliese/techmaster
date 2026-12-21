@@ -525,8 +525,8 @@
       </div>
       <div class="progress-bar">
         <div class="progress-fill"
-             [style.width.%]="task.subtasks!.length ? (getDoneSubtasks(task)/task.subtasks!.length)*100 : 0"
-             [style.background]="getDoneSubtasks(task)===task.subtasks!.length ? '#10B981' : 'var(--primary)'">
+             [style.transform]="'scaleX(' + (task.subtasks!.length ? (getDoneSubtasks(task) / task.subtasks!.length) : 0) + ')'"
+             [style.background]="getDoneSubtasks(task)===task.subtasks!.length ? 'var(--success)' : 'var(--primary)'">
         </div>
       </div>
     </div>

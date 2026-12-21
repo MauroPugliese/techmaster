@@ -715,7 +715,7 @@
     bottom: 0;
     background-color: #CBD5E1;
     border-radius: 24px;
-    transition: 0.25s;
+    transition: background-color 180ms var(--ease-ui);
 
     &:before {
       position: absolute;
@@ -727,7 +727,7 @@
       background-color: white;
       border-radius: 50%;
       box-shadow: 0 1px 3px rgba(0,0,0,0.25);
-      transition: 0.25s;
+      transition: transform 180ms var(--ease-ui);
     }
   }
 }

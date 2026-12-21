@@ -206,7 +206,7 @@
     inset: 0;
     background-color: var(--border-strong);
     border-radius: 22px;
-    transition: 0.2s ease;
+    transition: background-color 180ms var(--ease-ui);
 
     &::before {
       content: '';
@@ -215,10 +215,10 @@
       height: 16px;
       left: 3px;
       bottom: 3px;
-      background: #fff;
+      background: var(--text-on-primary);
       border-radius: 50%;
       box-shadow: 0 1px 3px rgba(0, 0, 0, 0.25);
-      transition: 0.2s ease;
+      transition: transform 180ms var(--ease-ui);
     }
   }
 }

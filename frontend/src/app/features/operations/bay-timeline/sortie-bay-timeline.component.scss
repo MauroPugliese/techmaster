@@ -455,6 +455,7 @@ app-datetime-picker.tl-date-picker {
 
 .tl-scroll {
   overflow-x: auto;
+  overscroll-behavior-x: contain;
   width: 100%;
   scroll-behavior: smooth;
   scrollbar-width: thin;

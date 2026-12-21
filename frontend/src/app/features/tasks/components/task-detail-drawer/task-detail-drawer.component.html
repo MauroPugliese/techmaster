@@ -300,7 +300,7 @@
             </div>
             <div class="meter-bar">
               <div class="meter-fill"
-                   [style.width.%]="formHoursProgress.percent"
+                   [style.transform]="'scaleX(' + (formHoursProgress.percent > 100 ? 1 : (formHoursProgress.percent < 0 ? 0 : formHoursProgress.percent / 100)) + ')'"
                    [class.overrun]="formHoursProgress.isOverrun"
                    [class.warn]="formHoursProgress.isWarning"></div>
             </div>
@@ -341,7 +341,7 @@
             </div>
             <div class="sub-progress" *ngIf="subtasksList.length">
               <div class="sub-progress-fill"
-                   [style.width.%]="(doneSubtasksCount / subtasksList.length) * 100"
+                   [style.transform]="'scaleX(' + (doneSubtasksCount / subtasksList.length) + ')'"
                    [class.complete]="doneSubtasksCount === subtasksList.length"></div>
             </div>
           </div>

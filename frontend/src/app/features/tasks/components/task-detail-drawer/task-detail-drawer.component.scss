@@ -103,7 +103,8 @@
 .drawer-main {
   padding: 20px 22px;
   overflow-y: auto;
-  overflow-x: hidden;
+  overflow-x: clip;
+  overscroll-behavior: contain;
   min-width: 0;
   border-right: 1px solid var(--border);
   display: flex;
@@ -175,10 +176,12 @@
     overflow: hidden;
   }
   .meter-fill {
+    width: 100%;
     height: 100%;
     background: var(--primary);
     border-radius: 999px;
-    transition: width .25s;
+    transform-origin: left center;
+    transition: transform 250ms var(--ease-ui);
     &.warn    { background: #f59e0b; }
     &.overrun { background: #ef4444; }
   }
@@ -276,9 +279,11 @@
     overflow: hidden;
   }
   .sub-progress-fill {
+    width: 100%;
     height: 100%;
     background: var(--primary);
-    transition: width .25s;
+    transform-origin: left center;
+    transition: transform 250ms var(--ease-ui);
     &.complete { background: #10b981; }
   }
 }
@@ -366,6 +371,7 @@
   flex: 1;
   min-height: 0;
   overflow-y: auto;
+  overscroll-behavior: contain;
   display: flex;
   flex-direction: column;
   gap: 10px;

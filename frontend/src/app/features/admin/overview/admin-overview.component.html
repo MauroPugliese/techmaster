@@ -32,7 +32,7 @@
       </div>
       <div class="health-value">{{systemInfo.node_version}}</div>
       <div class="health-bar-track">
-        <div class="health-bar-fill" [style.width.%]="heapUsagePct"></div>
+        <div class="health-bar-fill" [style.transform]="'scaleX(' + (heapUsagePct > 100 ? 1 : (heapUsagePct < 0 ? 0 : heapUsagePct / 100)) + ')'"></div>
       </div>
       <div class="health-sub">
         {{systemInfo.health?.memory?.heap_used_mb || 0}} / {{systemInfo.health?.memory?.heap_total_mb || 0}} MB heap

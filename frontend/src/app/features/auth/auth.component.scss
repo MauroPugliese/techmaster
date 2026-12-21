@@ -7,7 +7,7 @@
   background: var(--bg-canvas);
   padding: 24px;
   position: relative;
-  overflow-x: hidden;
+  overflow-x: clip;
   overflow-y: auto;
   font-family: var(--font-sans);
 }
