@@ -6,11 +6,12 @@ import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { AuthService, SectionAccessService, ToastService } from '../../core/services/services';
+import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent],
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
@@ -19,6 +20,9 @@ import { AuthService, SectionAccessService, ToastService } from '../../core/serv
       <div class="auth-showcase-copy">
         <h2>Flight-sim lab<br>operations, unified</h2>
         <p>Monitor test device readiness, shift scheduling, preventive maintenance, and spare inventory from one control room.</p>
+      </div>
+      <div class="auth-showcase-figure">
+        <app-hairline-figure variant="hexapod-bay" tone="dark" [size]="200"></app-hairline-figure>
       </div>
       <div class="auth-cap-list">
         <div class="auth-cap-pill">
@@ -186,7 +190,7 @@ export class LoginComponent {
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule],
+  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent],
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
@@ -195,6 +199,9 @@ export class LoginComponent {
       <div class="auth-showcase-copy">
         <h2>Built for flight-sim<br>engineering</h2>
         <p>Create your operator account to request workspace access and collaborate across shifts, tasks, and documentation.</p>
+      </div>
+      <div class="auth-showcase-figure">
+        <app-hairline-figure variant="hexapod-bay" tone="dark" [size]="200"></app-hairline-figure>
       </div>
       <div class="auth-cap-list">
         <div class="auth-cap-pill">

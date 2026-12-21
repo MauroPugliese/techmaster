@@ -304,7 +304,7 @@
 
       <!-- Empty State -->
       <div class="empty-state card" *ngIf="!loading && !articles.length">
-        <span class="empty-icon">menu_book</span>
+        <app-hairline-figure variant="blueprint-doc" tone="light" [size]="112"></app-hairline-figure>
         <h3>No documentation found</h3>
         <p>{{hasActiveFilters ? 'Try clearing some filters or search terms.' : 'Create your first SOP or technical guide from a template.'}}</p>
         <div class="empty-actions">

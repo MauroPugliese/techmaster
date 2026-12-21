@@ -518,7 +518,7 @@
       </div>
 
       <div class="empty-state" *ngIf="replacedSubsystems.length === 0">
-        <span class="empty-icon">verified</span>
+        <app-hairline-figure variant="hardware-original" tone="light" [size]="112"></app-hairline-figure>
         <h3>All components are original from delivery</h3>
         <p>No component replacements have been logged on {{ d.code }} yet.</p>
       </div>

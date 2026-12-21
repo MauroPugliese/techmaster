@@ -114,7 +114,8 @@
 
   <!-- Empty Device Notice -->
   <div class="tl-empty" *ngIf="sortedSimulators.length === 0">
-    No Test Devices match the current filter. Adjust the filter or register a device in Test Devices.
+    <app-hairline-figure variant="bay-console" tone="light" [size]="112"></app-hairline-figure>
+    <p>No Test Devices match the current filter. Adjust the filter or register a device in Test Devices.</p>
   </div>
 
   <!-- Gantt Scroll Container -->

@@ -23,6 +23,7 @@ import { ApiService, DateFilterService, SectionAccessService, NavSectionAccess }
 import { AuthService } from '../../../core/services/auth.service';
 import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/smart-animations';
 import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
+import { HairlineFigureComponent } from '../hairline-figure/hairline-figure.component';
 
 export interface PaletteItem {
   key: string;
@@ -109,7 +110,7 @@ function fuzzyScore(text: string, query: string): number {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [CommonModule, FormsModule, A11yModule],
+  imports: [CommonModule, FormsModule, A11yModule, HairlineFigureComponent],
   templateUrl: './command-palette.component.html',
   styleUrls: ['./command-palette.component.scss'],
   animations: [overlayBackdropAnimation, modalPanelAnimation],

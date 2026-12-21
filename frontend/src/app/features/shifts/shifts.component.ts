@@ -24,6 +24,7 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
+import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import {
   Shift,
   ShiftEmployee,
@@ -79,6 +80,7 @@ export type ShiftViewMode = 'grid' | 'month';
     ShiftFormModalComponent,
     ShiftTypesModalComponent,
     ShiftHandoverModalComponent,
+    HairlineFigureComponent,
   ],
   templateUrl: './shifts.component.html',
   styleUrl: './shifts.component.scss',

@@ -34,7 +34,7 @@
       </div>
 
       <div class="cp-empty" *ngIf="!loading && flatItems.length === 0">
-        <span class="cp-empty-icon">manage_search</span>
+        <app-hairline-figure variant="avionics-compass" tone="light" [size]="96"></app-hairline-figure>
         <div class="cp-empty-title">No matching results for “{{ query }}”</div>
         <div class="cp-empty-sub">Try another keyword such as a device code, work order, SKU, asset serial number, or page name.</div>
       </div>

@@ -561,7 +561,7 @@
       </div>
 
       <div class="empty-state" *ngIf="!pagedEmployees.length && !loading">
-        <span class="empty-icon">group</span>
+        <app-hairline-figure variant="shift-radar" tone="light" [size]="108"></app-hairline-figure>
         <h3>No matching employees</h3>
         <p *ngIf="hasActiveFilters">Try clearing or adjusting your active search and filters.</p>
         <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary mt-3" (click)="clearFilters()">Clear Filters</button>
@@ -697,7 +697,7 @@
       </div>
 
       <div class="empty-state" *ngIf="!pagedEmployees.length && !loading">
-        <span class="empty-icon">group</span>
+        <app-hairline-figure variant="shift-radar" tone="light" [size]="108"></app-hairline-figure>
         <h3>No matching employees</h3>
         <p *ngIf="hasActiveFilters">Try clearing or adjusting your active search and filters.</p>
         <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary mt-3" (click)="clearFilters()">Clear Filters</button>

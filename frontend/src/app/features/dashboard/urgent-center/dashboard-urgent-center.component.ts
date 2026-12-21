@@ -3,6 +3,7 @@ import { CommonModule, DatePipe } from '@angular/common';
 import { RouterLink } from '@angular/router';
 import { DashboardAlertCounts, DashboardUrgentAlerts } from '../../../core/models/interfaces';
 import { getPriorityBadge } from '../dashboard-helpers';
+import { HairlineFigureComponent } from '../../../shared/components/hairline-figure/hairline-figure.component';
 
 export type UrgentFilterTab = 'ALL' | 'MAINT' | 'TASKS' | 'STOCK';
 
@@ -22,7 +23,7 @@ export interface UrgentQueueRow {
 @Component({
   selector: 'app-dashboard-urgent-center',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink],
+  imports: [CommonModule, DatePipe, RouterLink, HairlineFigureComponent],
   templateUrl: './dashboard-urgent-center.component.html',
   styleUrls: ['./dashboard-urgent-center.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

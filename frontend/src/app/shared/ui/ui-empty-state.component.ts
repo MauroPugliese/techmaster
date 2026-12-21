@@ -1,16 +1,18 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { HairlineFigureComponent, HairlineVariant } from '../components/hairline-figure/hairline-figure.component';
 
 @Component({
   selector: 'app-ui-empty-state',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, HairlineFigureComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ui-empty-state" [class.is-ok]="tone === 'ok'">
       <div class="ui-empty-visual">
         <ng-content select="[visual]"></ng-content>
-        <span class="ui-empty-icon" *ngIf="icon" aria-hidden="true">{{ icon }}</span>
+        <app-hairline-figure *ngIf="figure" [variant]="figure" tone="light" [size]="116"></app-hairline-figure>
+        <span class="ui-empty-icon" *ngIf="!figure && icon" aria-hidden="true">{{ icon }}</span>
       </div>
       <h3 class="ui-empty-title">{{ title }}</h3>
       <p class="ui-empty-desc" *ngIf="description">{{ description }}</p>
@@ -98,6 +100,7 @@ import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 })
 export class UiEmptyStateComponent {
   @Input() icon = '';
+  @Input() figure?: HairlineVariant;
   @Input() title = '';
   @Input() description = '';
   @Input() tone: 'default' | 'ok' = 'default';
