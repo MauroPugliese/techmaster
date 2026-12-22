@@ -44,7 +44,12 @@ import { HairlineFigureComponent, HairlineVariant } from '../components/hairline
       display: flex;
       align-items: center;
       justify-content: center;
-      margin-bottom: 4px;
+      width: 136px;
+      height: 112px;
+      border-radius: var(--radius-lg);
+      background: var(--surface-subtle);
+      border: 1px solid var(--border-subtle);
+      margin-bottom: 6px;
     }
 
     .ui-empty-icon {

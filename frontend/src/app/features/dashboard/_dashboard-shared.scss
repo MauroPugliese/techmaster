@@ -242,6 +242,28 @@
 
 .dash-anchor-gauge {
   flex-shrink: 0;
+  position: relative;
+  z-index: 2;
+}
+
+.dash-anchor-watermark {
+  position: absolute;
+  right: 8px;
+  bottom: 4px;
+  opacity: 0.22;
+  pointer-events: none;
+  z-index: 0;
+
+  @media (max-width: 640px) {
+    display: none;
+  }
+}
+
+.dash-kpi-anchor .dash-kpi-top-row,
+.dash-kpi-anchor .dash-anchor-body,
+.dash-kpi-anchor .dash-anchor-progress {
+  position: relative;
+  z-index: 1;
 }
 
 .dash-kpi-body {

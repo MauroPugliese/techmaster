@@ -97,6 +97,7 @@
         <div class="kpi-icon-wrap">{{totalTestDevices > 0 ? 'devices' : 'precision_manufacturing'}}</div>
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
       </div>
+      <app-hairline-figure class="dash-anchor-watermark" variant="hexapod-bay" tone="dark" [size]="122"></app-hairline-figure>
       <div class="dash-kpi-body dash-anchor-body">
         <div class="dash-anchor-copy">
           <div class="dash-kpi-value" [appCountUp]="overview ? simulatorReadinessPct : null" countUpSuffix="%">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>

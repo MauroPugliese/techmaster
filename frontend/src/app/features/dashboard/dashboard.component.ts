@@ -39,6 +39,7 @@ import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
 import { UiSectionNavComponent, SectionNavItem } from '../../shared/ui/ui-section-nav.component';
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
+import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import {
   formatCurrency,
   formatEnumLabel,
@@ -62,7 +63,8 @@ import {
     CountUpDirective,
     ScrollRevealDirective,
     UiSectionNavComponent,
-    UiRadialGaugeComponent
+    UiRadialGaugeComponent,
+    HairlineFigureComponent
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],

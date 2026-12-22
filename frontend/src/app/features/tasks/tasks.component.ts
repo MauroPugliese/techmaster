@@ -26,6 +26,7 @@ import {
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { ToastActionService } from '../../shared/services/toast-action.service';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import {
   BulkTaskCommand, TaskListViewComponent
@@ -78,6 +79,7 @@ const LS_SWIMLANE = 'tasks.swimlaneBy.v1';
     FormsModule,
     DragDropModule,
     SlidingTabsDirective,
+    HairlineFigureComponent,
     ExportMenuComponent,
     DropdownComponent,
     DropdownOptionComponent,

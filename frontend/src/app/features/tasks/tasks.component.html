@@ -320,7 +320,7 @@
 
     <ng-template #mobileEmptyColTpl>
       <div class="m-kanban-empty">
-        <span class="mat-i">inbox</span>
+        <app-hairline-figure variant="task-board" tone="light" [size]="96"></app-hairline-figure>
         <p>No tasks in this stage.</p>
         <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openDrawerForCreate(mobileKanbanStatus, auth.isAdmin && taskScope === 'private')">
           + Add Task Here
