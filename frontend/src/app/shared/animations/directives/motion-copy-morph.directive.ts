@@ -1,7 +1,8 @@
 // =============================================================================
 // shared/animations/directives/motion-copy-morph.directive.ts
 // Copy-to-clipboard micro-confirmation: brief spring pop + success accent glow.
-// Pairs seamlessly with Material Icons ligatures (optional icon text morph).
+// Awaits clipboard write when copyText is provided, guards stale .finished races,
+// and restores swapped icon ligature cleanly on reset or destroy.
 // =============================================================================
 import {
   DestroyRef,
@@ -13,7 +14,7 @@ import {
   inject
 } from '@angular/core';
 import { AnimationControls, animate } from 'motion';
-import { createSpring } from '../motion-tokens';
+import { clearMotionTransformVars, createSpring } from '../motion-tokens';
 import { reducedMotionEnabled } from '../smart-animations';
 
 @Directive({
@@ -34,13 +35,33 @@ export class MotionCopyMorphDirective {
   private controls: AnimationControls | null = null;
   private timer: number | null = null;
   private originalIconText: string | null = null;
+  private swappedIconEl: HTMLElement | null = null;
+  private destroyed = false;
+  private runId = 0;
 
   constructor() {
     afterNextRender(() => this.bind());
     this.destroyRef.onDestroy(() => {
-      if (this.timer !== null) window.clearTimeout(this.timer);
+      this.destroyed = true;
+      this.runId++;
+      if (this.timer !== null) {
+        window.clearTimeout(this.timer);
+        this.timer = null;
+      }
       this.controls?.stop();
+      this.controls = null;
+      this.restoreIconAndClass();
+      clearMotionTransformVars(this.el.nativeElement);
     });
+  }
+
+  private restoreIconAndClass(): void {
+    this.el.nativeElement.classList.remove('is-copied');
+    if (this.swappedIconEl && this.originalIconText !== null) {
+      this.swappedIconEl.textContent = this.originalIconText;
+    }
+    this.swappedIconEl = null;
+    this.originalIconText = null;
   }
 
   private bind(): void {
@@ -48,7 +69,13 @@ export class MotionCopyMorphDirective {
 
     const onClick = () => {
       if (this.copyText && typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
-        navigator.clipboard.writeText(this.copyText).catch(() => {});
+        navigator.clipboard
+          .writeText(this.copyText)
+          .then(() => {
+            if (!this.destroyed) this.triggerFeedback(host);
+          })
+          .catch(() => {});
+        return;
       }
       this.triggerFeedback(host);
     };
@@ -60,6 +87,7 @@ export class MotionCopyMorphDirective {
   }
 
   private triggerFeedback(host: HTMLElement): void {
+    if (this.destroyed) return;
     if (this.timer !== null) {
       window.clearTimeout(this.timer);
       this.timer = null;
@@ -68,38 +96,33 @@ export class MotionCopyMorphDirective {
     host.classList.add('is-copied');
 
     const iconEl = host.querySelector<HTMLElement>('.mat-i, .btn-icon');
-    if (iconEl && this.copySuccessIcon) {
+    if (iconEl && this.copySuccessIcon && iconEl.children.length === 0) {
       if (this.originalIconText === null) {
         this.originalIconText = iconEl.textContent ?? '';
+        this.swappedIconEl = iconEl;
       }
       iconEl.textContent = this.copySuccessIcon;
     }
 
     if (!reducedMotionEnabled()) {
+      const myRun = ++this.runId;
       this.controls?.stop();
-      this.controls = animate(
+      const ctrl = animate(
         host,
-        { transform: ['scale(0.92)', 'scale(1.06)', 'scale(1)'] },
+        { scale: [0.92, 1.06, 1] },
         { easing: createSpring('bouncy') }
       );
-      this.controls.finished
-        .then(() => {
-          host.style.removeProperty('transform');
-          this.controls = null;
-        })
-        .catch(() => {
-          host.style.removeProperty('transform');
-          this.controls = null;
-        });
+      this.controls = ctrl;
+      ctrl.finished.then(() => {
+        if (this.destroyed || this.runId !== myRun) return;
+        clearMotionTransformVars(host);
+        this.controls = null;
+      });
     }
 
     this.timer = window.setTimeout(() => {
-      host.classList.remove('is-copied');
-      if (iconEl && this.originalIconText !== null) {
-        iconEl.textContent = this.originalIconText;
-        this.originalIconText = null;
-      }
       this.timer = null;
+      this.restoreIconAndClass();
     }, Math.max(600, this.copyResetMs));
   }
 }

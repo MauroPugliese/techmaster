@@ -13,7 +13,7 @@
 
   <!-- ── 6 Horizontal Testing Hours & Device Utilization KPIs ─────────────── -->
   <div class="an-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
-    <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #5C6BC0">
+    <div class="kpi-card an-kpi-card" appMotionSpotlight="dark" [motionBorderGlow]="true" style="--kpi-color: #5C6BC0">
       <div class="kpi-icon-wrap">event_available</div>
       <div class="an-kpi-body">
         <div class="an-kpi-value an-num" [appMotionCountUp]="testingMetrics ? testingMetrics.totalScheduledHours : null" [motionDecimals]="1" motionSuffix="h">{{testingMetrics ? (testingMetrics.totalScheduledHours + 'h') : '—'}}</div>

@@ -612,10 +612,17 @@ app-dropdown.sim-filter-select {
   overflow: hidden;
   transition: border-color 180ms var(--ease-ui), transform 220ms var(--ease-spring-soft), background-color 160ms var(--ease-ui);
 
+  &[data-motion-transform] {
+    transition: border-color 180ms var(--ease-ui), background-color 160ms var(--ease-ui);
+  }
+
+  &:not([data-motion-transform]):hover {
+    transform: translateY(-2px);
+  }
+
   &:hover {
     border-color: var(--primary-border);
     box-shadow: var(--shadow-md);
-    transform: translateY(-2px);
 
     .td-card-arrow {
       background: var(--primary);

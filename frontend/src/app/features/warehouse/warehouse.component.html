@@ -21,7 +21,7 @@
   <div class="wh-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
-            appMotionSpotlight="light"
+            appMotionSpotlight="dark"
             [motionBorderGlow]="true"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'all'"
             style="--kpi-color: var(--primary)"
@@ -41,7 +41,7 @@
             (click)="selectTab('inventory')">
       <div class="kpi-icon-wrap">account_balance_wallet</div>
       <div class="wh-kpi-body">
-        <div class="wh-kpi-value" [appMotionCountUp]="summary?.total_value ?? 0" motionPrefix="€">{{money(summary?.total_value ?? 0)}}</div>
+        <div class="wh-kpi-value" [appMotionCountUp]="summary?.total_value ?? 0" motionPrefix="€" [motionDecimals]="2">{{money(summary?.total_value ?? 0)}}</div>
         <div class="kpi-label">Valuation · Restock {{money(summary?.estimated_restock_cost ?? 0)}}</div>
       </div>
     </button>

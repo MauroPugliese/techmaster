@@ -152,7 +152,7 @@ export const chipPop = trigger('chipPop', [
  * Crisp horizontal shake for invalid form submissions. Bind to an incrementing counter.
  */
 export const shakeError = trigger('shakeError', [
-  transition('* => *', [
+  transition(':increment', [
     animate(
       '360ms ease-out',
       keyframes([

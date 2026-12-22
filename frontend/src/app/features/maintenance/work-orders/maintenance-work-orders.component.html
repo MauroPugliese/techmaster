@@ -2,7 +2,7 @@
 <div class="mnt-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
   <button type="button"
           class="kpi-card mnt-kpi-card mnt-kpi-clickable"
-          appMotionSpotlight="light"
+          appMotionSpotlight="dark"
           [motionBorderGlow]="true"
           [class.active]="statusFilter === 'SCHEDULED'"
           style="--kpi-color:#2563EB"
@@ -59,7 +59,7 @@
   <div class="kpi-card mnt-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
     <div class="kpi-icon-wrap">payments</div>
     <div class="mnt-kpi-body">
-      <div class="mnt-kpi-value" [appMotionCountUp]="summary?.total_cost ?? 0" motionPrefix="€">{{money(summary?.total_cost ?? 0)}}</div>
+      <div class="mnt-kpi-value" [appMotionCountUp]="summary?.total_cost ?? 0" motionPrefix="€" [motionDecimals]="2">{{money(summary?.total_cost ?? 0)}}</div>
       <div class="kpi-label mnt-num">Downtime: {{downtime(summary?.total_downtime_hours ?? 0)}}</div>
     </div>
   </div>

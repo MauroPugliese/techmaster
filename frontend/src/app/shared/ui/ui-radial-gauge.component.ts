@@ -140,8 +140,10 @@ export class UiRadialGaugeComponent implements AfterViewInit, OnDestroy {
     this.zone.runOutsideAngular(() => {
       this.raf1 = requestAnimationFrame(() => {
         this.raf2 = requestAnimationFrame(() => {
-          this.mounted = true;
-          this.cdr.markForCheck();
+          this.zone.run(() => {
+            this.mounted = true;
+            this.cdr.markForCheck();
+          });
         });
       });
     });

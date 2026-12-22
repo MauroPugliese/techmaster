@@ -783,7 +783,7 @@ pre     { padding: 16px; overflow-x: auto; }
     outline-offset: 2px;
   }
 
-  &:active:not(:disabled) { transform: scale(0.975); }
+  &:active:not(:disabled):not([data-motion-transform]) { transform: scale(0.975); }
   &:disabled { opacity: 0.5; cursor: not-allowed; }
 
   .btn-icon {
@@ -1976,11 +1976,6 @@ a,
   z-index: 3000 !important;
 }
 
-.cdk-global-overlay-wrapper,
-.cdk-overlay-pane {
-  z-index: 3000 !important;
-}
-
 /* ── Global Wiki Prose & TipTap Surface Typography ─────────────────────────── */
 @import './app/features/wiki/styles/wiki-prose';
 @import './app/shared/styles/entity-detail-modal';
@@ -2361,6 +2356,10 @@ a,
 }
 
 /* ── Floating Dark-Navy Pill Bulk / Dirty Dock ──────────────────────────── */
+.smart-floating-dock:not(.ng-trigger) {
+  animation: smartDockUp 260ms var(--ease-spring-soft) backwards;
+}
+
 .smart-floating-dock {
   position: fixed !important;
   left: 0 !important;
@@ -2383,7 +2382,6 @@ a,
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: var(--shadow-xl);
   color: #FFFFFF;
-  animation: smartDockUp 260ms var(--ease-spring-soft) backwards;
 
   strong, .bulk-count, .mat-i {
     color: #FFFFFF !important;
@@ -2413,7 +2411,7 @@ a,
 }
 
 /* Filter chip spring pop-in */
-.filter-chip {
+.filter-chip:not(.ng-trigger) {
   animation: smartChipPop 180ms var(--ease-spring-soft) both;
 }
 
@@ -2733,6 +2731,11 @@ body.density-compact {
     color: #0F172A !important;
   }
 
+  .motion-in-view-pending {
+    opacity: 1 !important;
+    transform: none !important;
+  }
+
   .sidebar,
   .sidebar-backdrop,
   .sidebar-hover-tooltip,
@@ -2944,7 +2947,8 @@ body.density-compact {
     animation: none !important;
   }
 
-  .sr-item {
+  .sr-item,
+  .motion-in-view-pending {
     opacity: 1 !important;
     transform: none !important;
   }
@@ -3149,10 +3153,18 @@ body.density-compact {
    ============================================================================= */
 
 /* ── Pointer-Tracking Radial Spotlight (Light & Dark Navy Variants) ───────── */
+.motion-in-view-pending {
+  opacity: 0;
+}
+
+[data-motion-transform] {
+  transition: var(--transition-colors);
+}
+
 .motion-spotlight-host,
 .motion-spotlight-dark {
   position: relative;
-  overflow: hidden;
+  isolation: isolate;
   --spot-x: 50%;
   --spot-y: 50%;
 
@@ -3171,7 +3183,7 @@ body.density-compact {
     opacity: 1;
   }
 
-  > * {
+  > :not(.smart-chart-tooltip):not([data-floating]) {
     position: relative;
     z-index: 1;
   }
@@ -3196,7 +3208,7 @@ body.density-compact {
 }
 
 .motion-border-glow {
-  transition: border-color 200ms var(--ease-ui), box-shadow 220ms var(--ease-ui);
+  transition: border-color 200ms var(--ease-ui), background-color 180ms var(--ease-ui), box-shadow 220ms var(--ease-ui);
 
   &.is-spotlight-active {
     border-color: var(--motion-border-sheen);
@@ -3233,7 +3245,7 @@ body.density-compact {
     }
   }
 
-  &:active:not(:disabled) {
+  &:active:not(:disabled):not([data-motion-transform]) {
     transform: scale(0.955);
   }
 }
@@ -3243,7 +3255,7 @@ body.density-compact {
 .btn-danger {
   transition: background-color 150ms var(--ease-ui), border-color 150ms var(--ease-ui), color 150ms var(--ease-ui), box-shadow 180ms var(--ease-ui), transform 180ms var(--ease-spring-soft);
 
-  &:active:not(:disabled) {
+  &:active:not(:disabled):not([data-motion-transform]) {
     transform: scale(0.955);
   }
 }
@@ -3311,7 +3323,7 @@ input[type="radio"] {
 }
 
 /* ── Motion One Gliding Active Pill Indicator ─────────────────────────────── */
-.has-motion-indicator > *:not(.motion-active-pill) {
+.has-motion-indicator > :not(.motion-active-pill):not([data-motion-indicator]) {
   position: relative;
   z-index: 1;
 }
@@ -3383,7 +3395,8 @@ input[type="radio"] {
 
 .cdk-drag-preview {
   box-shadow: var(--shadow-xl), 0 0 0 1px var(--primary-border) !important;
-  transform: rotate(1.5deg) scale(1.02) !important;
+  rotate: 1.5deg;
+  scale: 1.02;
 }
 
 .cdk-drop-list-receiving {

@@ -32,8 +32,8 @@ export interface SectionNavItem {
   imports: [CommonModule, SlidingTabsDirective, MotionEnterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="ui-sec-nav" *ngIf="sections.length > 1" aria-label="Jump to section">
-      <div class="ui-sec-pill" appSlidingTabs appMotionEnter="down" [motionDistance]="8" motionSpring="snappy" role="tablist">
+    <nav class="ui-sec-nav" *ngIf="sections.length > 1" appMotionEnter="down" [motionDistance]="8" motionSpring="snappy" aria-label="Jump to section">
+      <div class="ui-sec-pill" appSlidingTabs role="tablist">
         <button
           *ngFor="let sec of sections; trackBy: trackById"
           type="button"

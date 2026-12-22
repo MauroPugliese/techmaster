@@ -306,7 +306,7 @@
       <div class="detail-section">
         <div class="json-head-row">
           <span class="detail-section-title">Sanitized Request Payload &amp; Metadata</span>
-          <button type="button" class="btn btn-secondary btn-sm" [appMotionCopyMorph]="formatDetailsJson(selectedLog)" (click)="copyDetailsJson(selectedLog)">
+          <button type="button" class="btn btn-secondary btn-sm" appMotionCopyMorph (click)="copyDetailsJson(selectedLog)">
             <span class="btn-icon">content_copy</span> Copy JSON
           </button>
         </div>

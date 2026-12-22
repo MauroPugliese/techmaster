@@ -286,6 +286,10 @@
   text-decoration: none;
   transition: var(--transition);
 
+  &[data-motion-transform] {
+    transition: var(--transition-colors);
+  }
+
   .mat-i {
     font-size: 16px;
     color: var(--text-muted);
@@ -343,6 +347,10 @@
   font-weight: 700;
   text-decoration: none;
   transition: var(--transition);
+
+  &[data-motion-transform] {
+    transition: var(--transition-colors);
+  }
 
   .mat-i {
     font-size: 18px;
@@ -477,10 +485,17 @@
   overflow: hidden;
   transition: border-color 180ms var(--ease-ui), background-color 180ms var(--ease-ui), transform 220ms var(--ease-spring-soft);
 
+  &[data-motion-transform] {
+    transition: border-color 180ms var(--ease-ui), background-color 180ms var(--ease-ui);
+  }
+
+  &:not([data-motion-transform]):hover {
+    transform: translate3d(0, -2px, 0);
+  }
+
   &:hover {
     background: radial-gradient(200px 110px at 100% 0%, rgba(37, 99, 235, 0.065), transparent 72%), var(--surface);
     border-color: var(--primary-border);
-    transform: translate3d(0, -2px, 0);
   }
 
   &.sim-aog {

@@ -7,7 +7,6 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ApiService, SectionAccessService, ToastService, ConfirmService } from '../../../core/services/services';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
-import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 import { MotionEnterDirective, expandCollapse } from '../../../shared/animations';
 
 export type AccessTarget = 'global' | 'role' | 'user';
@@ -32,7 +31,7 @@ export interface AccessSummaryItem {
 @Component({
   selector: 'app-section-access-manager',
   standalone: true,
-  imports: [CommonModule, FormsModule, TitleCasePipe, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionEnterDirective],
+  imports: [CommonModule, FormsModule, TitleCasePipe, DropdownComponent, DropdownOptionComponent, MotionEnterDirective],
   templateUrl: './section-access-manager.component.html',
   styleUrls: ['./section-access-manager.component.scss'],
   animations: [expandCollapse],

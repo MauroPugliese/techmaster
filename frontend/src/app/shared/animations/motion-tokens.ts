@@ -51,6 +51,8 @@ export const MOTION_EASINGS = {
   in: 'cubic-bezier(0.4, 0, 1, 1)',
   springCss: 'cubic-bezier(0.34, 1.32, 0.64, 1)',
   springSoftCss: 'cubic-bezier(0.22, 1.16, 0.36, 1)',
+  springTuple: [0.34, 1.32, 0.64, 1] as [number, number, number, number],
+  springSoftTuple: [0.22, 1.16, 0.36, 1] as [number, number, number, number],
   outTuple: [0.22, 1, 0.36, 1] as [number, number, number, number],
   inTuple: [0.4, 0, 1, 1] as [number, number, number, number]
 } as const;
@@ -98,12 +100,62 @@ export function isCoarsePointer(): boolean {
 }
 
 /**
+ * Finds the nearest scrollable ancestor container (or falls back to `.page-content`
+ * or `null` for the browser viewport). Safe inside modals, drawers, and nested panes.
+ */
+export function findScrollRoot(el: HTMLElement): HTMLElement | null {
+  if (typeof window === 'undefined') return null;
+  let node: HTMLElement | null = el.parentElement;
+  while (node && node !== document.body && node !== document.documentElement) {
+    const oy = getComputedStyle(node).overflowY;
+    if ((oy === 'auto' || oy === 'scroll' || oy === 'overlay') && node.scrollHeight > node.clientHeight + 2) {
+      return node;
+    }
+    node = node.parentElement;
+  }
+  const pageContent = el.closest('.page-content') as HTMLElement | null;
+  if (pageContent) {
+    const oy = getComputedStyle(pageContent).overflowY;
+    if (oy === 'auto' || oy === 'scroll' || oy === 'overlay') {
+      return pageContent;
+    }
+  }
+  return null;
+}
+
+const MOTION_TRANSFORM_VARS = [
+  '--motion-translateX',
+  '--motion-translateY',
+  '--motion-scale',
+  '--motion-scaleX',
+  '--motion-scaleY',
+  '--motion-rotate',
+  '--motion-rotateX',
+  '--motion-rotateY'
+] as const;
+
+/**
+ * Clear Motion One independent transform CSS variables and inline transform.
+ */
+export function clearMotionTransformVars(el: HTMLElement): void {
+  el.style.removeProperty('transform');
+  for (const v of MOTION_TRANSFORM_VARS) {
+    el.style.removeProperty(v);
+  }
+}
+
+/**
  * Safely clear residual GPU hint / transform styles after one-shot entrances so
  * anchored popovers, dropdowns, and tooltips are never trapped in a stacking context.
  */
-export function clearResidualMotionStyles(el: HTMLElement): void {
-  el.style.removeProperty('transform');
+export function clearResidualMotionStyles(
+  el: HTMLElement,
+  opts?: { preserveTransformIfActive?: boolean }
+): void {
   el.style.removeProperty('filter');
   el.style.removeProperty('will-change');
   el.style.removeProperty('opacity');
+  if (!(opts?.preserveTransformIfActive && el.hasAttribute('data-motion-active'))) {
+    clearMotionTransformVars(el);
+  }
 }

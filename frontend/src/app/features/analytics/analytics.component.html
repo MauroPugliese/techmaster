@@ -106,7 +106,7 @@
 
     <!-- 6 Horizontal KPIs with Period Deltas -->
     <div class="an-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
-      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #2563EB">
+      <div class="kpi-card an-kpi-card" appMotionSpotlight="dark" [motionBorderGlow]="true" style="--kpi-color: #2563EB">
         <div class="kpi-icon-wrap">schedule</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -126,7 +126,7 @@
         <div class="kpi-icon-wrap">build_circle</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
-            <span class="an-kpi-value" [appMotionCountUp]="kpis ? kpis.totalMaintenanceCost : null" motionPrefix="€">{{kpis ? money(kpis.totalMaintenanceCost) : '—'}}</span>
+            <span class="an-kpi-value" [appMotionCountUp]="kpis ? kpis.totalMaintenanceCost : null" motionPrefix="€" [motionDecimals]="kpis && (kpis.totalMaintenanceCost >= 1000 || kpis.totalMaintenanceCost % 1 === 0) ? 0 : 2">{{kpis ? money(kpis.totalMaintenanceCost) : '—'}}</span>
             <span *ngIf="overview?.hasComparison && deltas?.totalMaintenanceCost !== null"
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.totalMaintenanceCost, true)">

@@ -43,6 +43,7 @@ export class SlidingTabsDirective implements AfterViewInit, OnDestroy {
       }
 
       host.addEventListener('scroll', this.onScroll, { passive: true });
+      host.addEventListener('motion-stagger-done', this.onStaggerDone);
     });
   }
 
@@ -51,9 +52,14 @@ export class SlidingTabsDirective implements AfterViewInit, OnDestroy {
     this.mutationObserver?.disconnect();
     this.resizeObserver?.disconnect();
     this.el.nativeElement.removeEventListener('scroll', this.onScroll);
+    this.el.nativeElement.removeEventListener('motion-stagger-done', this.onStaggerDone);
   }
 
   private readonly onScroll = (): void => {
+    this.scheduleMeasure();
+  };
+
+  private readonly onStaggerDone = (): void => {
     this.scheduleMeasure();
   };
 
@@ -73,17 +79,31 @@ export class SlidingTabsDirective implements AfterViewInit, OnDestroy {
       return;
     }
 
-    const hostRect = host.getBoundingClientRect();
-    const actRect = active.getBoundingClientRect();
+    let left = 0;
+    let top = 0;
+    let node: HTMLElement | null = active;
+    while (node && node !== host) {
+      left += node.offsetLeft;
+      top += node.offsetTop;
+      node = node.offsetParent as HTMLElement | null;
+    }
 
-    // Padding-box coordinates (subtract borders, add scroll offset).
-    const left = (actRect.left - hostRect.left) - host.clientLeft + host.scrollLeft;
-    const top = (actRect.top - hostRect.top) - host.clientTop + host.scrollTop;
+    let width = active.offsetWidth;
+    let height = active.offsetHeight;
+
+    if (node !== host) {
+      const hostRect = host.getBoundingClientRect();
+      const actRect = active.getBoundingClientRect();
+      left = (actRect.left - hostRect.left) - host.clientLeft + host.scrollLeft;
+      top = (actRect.top - hostRect.top) - host.clientTop + host.scrollTop;
+      width = actRect.width;
+      height = actRect.height;
+    }
 
     host.style.setProperty('--st-x', `${left.toFixed(1)}px`);
     host.style.setProperty('--st-y', `${top.toFixed(1)}px`);
-    host.style.setProperty('--st-w', `${actRect.width.toFixed(1)}px`);
-    host.style.setProperty('--st-h', `${actRect.height.toFixed(1)}px`);
+    host.style.setProperty('--st-w', `${width.toFixed(1)}px`);
+    host.style.setProperty('--st-h', `${height.toFixed(1)}px`);
     host.classList.add('has-sliding-pill');
   }
 }

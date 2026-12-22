@@ -25,7 +25,7 @@ export class MotionSpotlightDirective {
   /** Enable subtle animated border sheen on hover. */
   @Input() motionBorderGlow = false;
 
-  private readonly el = inject(ElementRef<HTMLElement>);
+  private readonly el: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private rafId: number | null = null;
@@ -36,7 +36,7 @@ export class MotionSpotlightDirective {
 
   private bind(): void {
     const host = this.el.nativeElement;
-    if (reducedMotionEnabled() || isCoarsePointer()) return;
+    if (isCoarsePointer()) return;
 
     const isDark = this.variant === 'dark';
     host.classList.add(isDark ? 'motion-spotlight-dark' : 'motion-spotlight-host');
@@ -49,6 +49,10 @@ export class MotionSpotlightDirective {
 
     const flush = () => {
       this.rafId = null;
+      if (reducedMotionEnabled()) {
+        host.classList.remove('is-spotlight-active');
+        return;
+      }
       const rect = host.getBoundingClientRect();
       const x = ((lastX - rect.left) / Math.max(1, rect.width)) * 100;
       const y = ((lastY - rect.top) / Math.max(1, rect.height)) * 100;
@@ -57,6 +61,10 @@ export class MotionSpotlightDirective {
     };
 
     const onMove = (e: PointerEvent) => {
+      if (reducedMotionEnabled()) {
+        host.classList.remove('is-spotlight-active');
+        return;
+      }
       lastX = e.clientX;
       lastY = e.clientY;
       if (this.rafId === null) {
@@ -65,6 +73,10 @@ export class MotionSpotlightDirective {
     };
 
     const onEnter = (e: PointerEvent) => {
+      if (reducedMotionEnabled()) {
+        host.classList.remove('is-spotlight-active');
+        return;
+      }
       lastX = e.clientX;
       lastY = e.clientY;
       flush();
@@ -79,12 +91,15 @@ export class MotionSpotlightDirective {
       host.addEventListener('pointerenter', onEnter, { passive: true });
       host.addEventListener('pointermove', onMove, { passive: true });
       host.addEventListener('pointerleave', onLeave, { passive: true });
+      host.addEventListener('pointercancel', onLeave, { passive: true });
 
       this.destroyRef.onDestroy(() => {
         if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+        host.classList.remove('is-spotlight-active');
         host.removeEventListener('pointerenter', onEnter);
         host.removeEventListener('pointermove', onMove);
         host.removeEventListener('pointerleave', onLeave);
+        host.removeEventListener('pointercancel', onLeave);
       });
     });
   }

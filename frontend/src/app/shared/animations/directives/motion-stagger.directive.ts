@@ -1,8 +1,8 @@
 // =============================================================================
 // shared/animations/directives/motion-stagger.directive.ts
 // Cascading spring entrance for grids, KPI rows, lists & compact tables.
-// Caps animated children, skips hidden nodes, clears transforms on finish, and
-// sets data-motion-managed="true" so global CSS KPI stagger never doubles up.
+// Uses numeric Motion One transform props, handles async DOM arrival, guards
+// stale .finished races, and preserves active hover/tilt transforms on children.
 // =============================================================================
 import {
   DestroyRef,
@@ -50,31 +50,73 @@ export class MotionStaggerDirective implements OnChanges {
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private controls: AnimationControls | null = null;
+  private lastTargets: HTMLElement[] = [];
   private initialized = false;
+  private destroyed = false;
+  private runId = 0;
   private replayRaf: number | null = null;
+  private asyncObserver: MutationObserver | null = null;
 
   constructor() {
     this.el.nativeElement.setAttribute('data-motion-managed', 'true');
     afterNextRender(() => {
       this.initialized = true;
-      this.runCascade();
+      this.runCascade(true);
     });
     this.destroyRef.onDestroy(() => {
-      if (this.replayRaf !== null) cancelAnimationFrame(this.replayRaf);
+      this.destroyed = true;
+      this.runId++;
+      if (this.replayRaf !== null) {
+        cancelAnimationFrame(this.replayRaf);
+        this.replayRaf = null;
+      }
+      this.disconnectAsyncObserver();
       this.controls?.stop();
       this.controls = null;
+      this.lastTargets.forEach(t => clearResidualMotionStyles(t, { preserveTransformIfActive: true }));
+      this.lastTargets = [];
     });
   }
 
   ngOnChanges(changes: SimpleChanges): void {
-    if (!this.initialized) return;
+    if (!this.initialized || this.destroyed) return;
     if ('motionStaggerKey' in changes && !changes['motionStaggerKey'].firstChange) {
-      if (this.replayRaf !== null) cancelAnimationFrame(this.replayRaf);
-      this.replayRaf = requestAnimationFrame(() => {
-        this.replayRaf = null;
-        this.runCascade();
+      this.disconnectAsyncObserver();
+      this.zone.runOutsideAngular(() => {
+        if (this.replayRaf !== null) cancelAnimationFrame(this.replayRaf);
+        this.replayRaf = requestAnimationFrame(() => {
+          this.replayRaf = null;
+          this.runCascade(false);
+        });
       });
     }
+  }
+
+  private disconnectAsyncObserver(): void {
+    this.asyncObserver?.disconnect();
+    this.asyncObserver = null;
+  }
+
+  private observeAsyncArrival(): void {
+    if (this.asyncObserver || this.destroyed || typeof MutationObserver === 'undefined') return;
+    const host = this.el.nativeElement;
+    this.zone.runOutsideAngular(() => {
+      this.asyncObserver = new MutationObserver(() => {
+        if (this.destroyed) {
+          this.disconnectAsyncObserver();
+          return;
+        }
+        const targets = this.getTargets();
+        if (targets.length > 0) {
+          this.disconnectAsyncObserver();
+          this.runCascade(false);
+        }
+      });
+      this.asyncObserver.observe(host, {
+        childList: true,
+        subtree: Boolean(this.childSelector)
+      });
+    });
   }
 
   private getTargets(): HTMLElement[] {
@@ -85,24 +127,47 @@ export class MotionStaggerDirective implements OnChanges {
 
     return raw
       .filter(node => {
-        if (node.hidden || node.classList.contains('cdk-drag-placeholder')) return false;
+        if (node.hidden || node.classList.contains('cdk-drag-placeholder') || node.hasAttribute('data-motion-indicator')) {
+          return false;
+        }
         const style = getComputedStyle(node);
         return style.display !== 'none' && style.visibility !== 'hidden';
       })
       .slice(0, Math.max(1, this.motionStaggerMax));
   }
 
-  private runCascade(): void {
+  private emitDone(): void {
+    this.el.nativeElement.dispatchEvent(new CustomEvent('motion-stagger-done'));
+  }
+
+  private runCascade(watchIfEmpty: boolean): void {
+    if (this.destroyed) return;
+    this.runId++;
+    const myRun = this.runId;
+
     this.controls?.stop();
     this.controls = null;
+    if (this.lastTargets.length > 0) {
+      this.lastTargets.forEach(t => clearResidualMotionStyles(t, { preserveTransformIfActive: true }));
+      this.lastTargets = [];
+    }
 
     const targets = this.getTargets();
-    if (targets.length === 0) return;
-
-    if (reducedMotionEnabled()) {
-      targets.forEach(clearResidualMotionStyles);
+    if (targets.length === 0) {
+      if (watchIfEmpty) {
+        this.observeAsyncArrival();
+      }
       return;
     }
+
+    if (reducedMotionEnabled()) {
+      targets.forEach(t => clearResidualMotionStyles(t, { preserveTransformIfActive: true }));
+      this.emitDone();
+      return;
+    }
+
+    this.disconnectAsyncObserver();
+    this.lastTargets = targets;
 
     const dist = this.motionStaggerDistance;
     const scale = this.motionStaggerScale;
@@ -113,29 +178,26 @@ export class MotionStaggerDirective implements OnChanges {
       for (const el of targets) {
         el.style.willChange = 'transform, opacity';
       }
-      this.controls = animate(
+      const ctrl = animate(
         targets,
         {
           opacity: [0, 1],
-          transform: [
-            `translate3d(0, ${dist}px, 0) scale(${scale})`,
-            'translate3d(0, 0, 0) scale(1)'
-          ]
+          y: [dist, 0],
+          scale: [scale, 1]
         },
         {
           delay: stagger(stepS, { start: delayS }),
           easing: createSpring(this.motionStaggerSpring)
         }
       );
-      this.controls.finished
-        .then(() => {
-          targets.forEach(clearResidualMotionStyles);
-          this.controls = null;
-        })
-        .catch(() => {
-          targets.forEach(clearResidualMotionStyles);
-          this.controls = null;
-        });
+      this.controls = ctrl;
+      ctrl.finished.then(() => {
+        if (this.destroyed || this.runId !== myRun) return;
+        targets.forEach(t => clearResidualMotionStyles(t, { preserveTransformIfActive: true }));
+        this.lastTargets = [];
+        this.controls = null;
+        this.emitDone();
+      });
     });
   }
 }

@@ -157,7 +157,17 @@ export const appConfig: ApplicationConfig = {
       withViewTransitions({
         skipInitialTransition: true,
         onViewTransitionCreated: ({ transition, from, to }) => {
-          if (reducedMotionEnabled() || extractSnapshotPath(from) === extractSnapshotPath(to)) {
+          if (extractSnapshotPath(from) === extractSnapshotPath(to)) {
+            transition.skipTransition();
+            return;
+          }
+
+          const pageContent = document.querySelector<HTMLElement>('.page-content');
+          if (pageContent && pageContent.scrollTop > 0) {
+            pageContent.scrollTop = 0;
+          }
+
+          if (reducedMotionEnabled()) {
             transition.skipTransition();
             return;
           }
@@ -166,11 +176,6 @@ export const appConfig: ApplicationConfig = {
           const dir = (fromIdx !== -1 && toIdx !== -1 && toIdx < fromIdx) ? 'back' : 'forward';
           const root = document.documentElement;
           root.dataset['vtDir'] = dir;
-
-          const pageContent = document.querySelector<HTMLElement>('.page-content');
-          if (pageContent && pageContent.scrollTop > 0) {
-            pageContent.scrollTop = 0;
-          }
 
           transition.finished.finally(() => {
             if (root.dataset['vtDir'] === dir) {

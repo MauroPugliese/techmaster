@@ -1,7 +1,9 @@
 // =============================================================================
 // shared/animations/directives/motion-active-indicator.directive.ts
 // Gliding spring active pill/bar indicator for lists, palettes, & nav groups.
-// Uses a real child indicator element driven by Motion One spring physics.
+// Uses transform-immune layout offsets, numeric Motion One spring glides,
+// removes has-motion-indicator when hidden/destroyed, and re-measures after
+// sibling appMotionStagger settles.
 // =============================================================================
 import {
   DestroyRef,
@@ -9,6 +11,8 @@ import {
   ElementRef,
   Input,
   NgZone,
+  OnChanges,
+  SimpleChanges,
   afterNextRender,
   inject
 } from '@angular/core';
@@ -16,13 +20,15 @@ import { AnimationControls, animate } from 'motion';
 import { MotionSpringPreset, createSpring } from '../motion-tokens';
 import { reducedMotionEnabled } from '../smart-animations';
 
+const DEFAULT_ACTIVE_SELECTOR = '.active, .is-active, [aria-selected="true"]';
+
 @Directive({
   selector: '[appMotionActiveIndicator]',
   standalone: true
 })
-export class MotionActiveIndicatorDirective {
+export class MotionActiveIndicatorDirective implements OnChanges {
   /** CSS selector matching the active item inside the host. */
-  @Input('appMotionActiveIndicator') activeSelector = '.active, .is-active, [aria-selected="true"]';
+  @Input('appMotionActiveIndicator') activeSelector: string | '' = DEFAULT_ACTIVE_SELECTOR;
   /** Extra CSS class applied to the gliding indicator element. */
   @Input() indicatorClass = 'motion-active-pill';
   /** Border radius of the gliding indicator. */
@@ -36,33 +42,67 @@ export class MotionActiveIndicatorDirective {
   private indicator: HTMLElement | null = null;
   private mutationObserver: MutationObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
+  private observedActive: HTMLElement | null = null;
   private controls: AnimationControls | null = null;
   private rafId: number | null = null;
   private placedOnce = false;
+  private initialized = false;
+  private destroyed = false;
+  private lastRect = { x: NaN, y: NaN, w: NaN, h: NaN };
+
+  private readonly onStaggerDone = () => this.schedule(true);
 
   constructor() {
-    afterNextRender(() => this.setup());
+    afterNextRender(() => {
+      this.initialized = true;
+      this.setup();
+    });
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
       if (this.rafId !== null) cancelAnimationFrame(this.rafId);
       this.controls?.stop();
+      this.controls = null;
       this.mutationObserver?.disconnect();
       this.resizeObserver?.disconnect();
-      this.el.nativeElement.removeEventListener('scroll', this.onScroll);
+      const host = this.el.nativeElement;
+      host.removeEventListener('motion-stagger-done', this.onStaggerDone);
+      host.classList.remove('has-motion-indicator');
       this.indicator?.remove();
+      this.indicator = null;
     });
   }
 
-  private readonly onScroll = () => this.schedule(true);
+  ngOnChanges(changes: SimpleChanges): void {
+    if (!this.initialized || this.destroyed) return;
+    const pill = this.indicator;
+    if (!pill) return;
+    if ('indicatorClass' in changes) {
+      this.applyPillClass(pill);
+    }
+    if ('indicatorRadius' in changes) {
+      pill.style.borderRadius = this.indicatorRadius;
+    }
+    if ('activeSelector' in changes) {
+      this.schedule(true);
+    }
+  }
+
+  private applyPillClass(pill: HTMLElement): void {
+    const extra = (this.indicatorClass || '').trim();
+    pill.className = extra && extra !== 'motion-active-pill'
+      ? `motion-active-pill ${extra}`
+      : 'motion-active-pill';
+  }
 
   private setup(): void {
     const host = this.el.nativeElement;
     if (getComputedStyle(host).position === 'static') {
       host.style.position = 'relative';
     }
-    host.classList.add('has-motion-indicator');
 
     const pill = document.createElement('span');
-    pill.className = this.indicatorClass;
+    this.applyPillClass(pill);
+    pill.setAttribute('data-motion-indicator', 'true');
     pill.setAttribute('aria-hidden', 'true');
     pill.style.position = 'absolute';
     pill.style.top = '0';
@@ -76,24 +116,28 @@ export class MotionActiveIndicatorDirective {
 
     this.zone.runOutsideAngular(() => {
       this.schedule(true);
+      host.addEventListener('motion-stagger-done', this.onStaggerDone);
 
-      this.mutationObserver = new MutationObserver(() => this.schedule(false));
-      this.mutationObserver.observe(host, {
-        attributes: true,
-        attributeFilter: ['class', 'aria-selected'],
-        subtree: true,
-        childList: true
-      });
+      if (typeof MutationObserver !== 'undefined') {
+        this.mutationObserver = new MutationObserver(() => this.schedule(false));
+        this.mutationObserver.observe(host, {
+          attributes: true,
+          attributeFilter: ['class', 'aria-selected', 'aria-current'],
+          subtree: true,
+          childList: true,
+          characterData: true
+        });
+      }
 
       if (typeof ResizeObserver !== 'undefined') {
         this.resizeObserver = new ResizeObserver(() => this.schedule(true));
         this.resizeObserver.observe(host);
       }
-      host.addEventListener('scroll', this.onScroll, { passive: true });
     });
   }
 
   private schedule(instant: boolean): void {
+    if (this.destroyed) return;
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
     this.rafId = requestAnimationFrame(() => {
       this.rafId = null;
@@ -101,31 +145,75 @@ export class MotionActiveIndicatorDirective {
     });
   }
 
+  private computeLayoutRect(host: HTMLElement, active: HTMLElement): { x: number; y: number; w: number; h: number } {
+    let x = 0;
+    let y = 0;
+    let node: HTMLElement | null = active;
+    while (node && node !== host) {
+      x += node.offsetLeft;
+      y += node.offsetTop;
+      node = node.offsetParent as HTMLElement | null;
+    }
+    if (node === host) {
+      return { x, y, w: active.offsetWidth, h: active.offsetHeight };
+    }
+    const hostRect = host.getBoundingClientRect();
+    const actRect = active.getBoundingClientRect();
+    return {
+      x: actRect.left - hostRect.left - host.clientLeft + host.scrollLeft,
+      y: actRect.top - hostRect.top - host.clientTop + host.scrollTop,
+      w: actRect.width,
+      h: actRect.height
+    };
+  }
+
   private measure(instant: boolean): void {
+    if (this.destroyed) return;
     const host = this.el.nativeElement;
     const pill = this.indicator;
     if (!pill) return;
 
-    const active = host.querySelector<HTMLElement>(this.activeSelector);
+    const selector = (this.activeSelector || '').trim() || DEFAULT_ACTIVE_SELECTOR;
+    const active = host.querySelector<HTMLElement>(selector);
     if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) {
       pill.style.opacity = '0';
+      host.classList.remove('has-motion-indicator');
+      if (this.observedActive && this.resizeObserver) {
+        this.resizeObserver.unobserve(this.observedActive);
+        this.observedActive = null;
+      }
       this.placedOnce = false;
+      this.lastRect = { x: NaN, y: NaN, w: NaN, h: NaN };
       return;
     }
 
-    const hostRect = host.getBoundingClientRect();
-    const actRect = active.getBoundingClientRect();
-    const x = actRect.left - hostRect.left - host.clientLeft + host.scrollLeft;
-    const y = actRect.top - hostRect.top - host.clientTop + host.scrollTop;
-    const w = actRect.width;
-    const h = actRect.height;
+    if (this.observedActive !== active && this.resizeObserver) {
+      if (this.observedActive) this.resizeObserver.unobserve(this.observedActive);
+      this.resizeObserver.observe(active);
+      this.observedActive = active;
+    }
 
+    const { x, y, w, h } = this.computeLayoutRect(host, active);
+    const sameRect =
+      this.placedOnce &&
+      Math.abs(x - this.lastRect.x) < 0.5 &&
+      Math.abs(y - this.lastRect.y) < 0.5 &&
+      Math.abs(w - this.lastRect.w) < 0.5 &&
+      Math.abs(h - this.lastRect.h) < 0.5;
+    if (sameRect) {
+      return;
+    }
+
+    this.lastRect = { x, y, w, h };
+    host.classList.add('has-motion-indicator');
     this.controls?.stop();
 
     if (instant || !this.placedOnce || reducedMotionEnabled()) {
-      pill.style.width = `${w.toFixed(1)}px`;
-      pill.style.height = `${h.toFixed(1)}px`;
-      pill.style.transform = `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`;
+      this.controls = animate(
+        pill,
+        { x, y, width: w, height: h },
+        { duration: 0 }
+      );
       pill.style.opacity = '1';
       this.placedOnce = true;
       return;
@@ -134,11 +222,7 @@ export class MotionActiveIndicatorDirective {
     pill.style.opacity = '1';
     this.controls = animate(
       pill,
-      {
-        width: `${w.toFixed(1)}px`,
-        height: `${h.toFixed(1)}px`,
-        transform: `translate3d(${x.toFixed(1)}px, ${y.toFixed(1)}px, 0)`
-      },
+      { x, y, width: w, height: h },
       { easing: createSpring(this.indicatorSpring) }
     );
   }

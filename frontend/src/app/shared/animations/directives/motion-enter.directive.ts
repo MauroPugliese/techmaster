@@ -1,6 +1,7 @@
 // =============================================================================
 // shared/animations/directives/motion-enter.directive.ts
 // Spring / blur-fade entrance with automatic identity transform cleanup.
+// Uses numeric Motion One transform props so spring() physics run natively.
 // =============================================================================
 import {
   DestroyRef,
@@ -11,7 +12,7 @@ import {
   afterNextRender,
   inject
 } from '@angular/core';
-import { AnimationControls, animate } from 'motion';
+import { AnimationControls, MotionKeyframesDefinition, animate } from 'motion';
 import {
   MOTION_DURATIONS_S,
   MotionSpringPreset,
@@ -35,57 +36,72 @@ export class MotionEnterDirective {
   @Input() motionDuration = MOTION_DURATIONS_S.base;
   @Input() motionSpring: MotionSpringPreset | 'ease' = 'snappy';
 
-  private readonly el = inject(ElementRef<HTMLElement>);
+  private readonly el: ElementRef<HTMLElement> = inject(ElementRef);
   private readonly zone = inject(NgZone);
   private readonly destroyRef = inject(DestroyRef);
   private controls: AnimationControls | null = null;
+  private runId = 0;
+  private destroyed = false;
 
   constructor() {
+    if (!reducedMotionEnabled()) {
+      this.el.nativeElement.style.opacity = '0';
+    }
     afterNextRender(() => this.run());
     this.destroyRef.onDestroy(() => {
+      this.destroyed = true;
+      this.runId++;
       this.controls?.stop();
       this.controls = null;
+      clearResidualMotionStyles(this.el.nativeElement);
     });
   }
 
   private run(): void {
     const host = this.el.nativeElement;
-    if (reducedMotionEnabled()) {
+    if (this.destroyed || reducedMotionEnabled()) {
       clearResidualMotionStyles(host);
       return;
     }
 
     const dir = (this.direction || 'up') as MotionEnterDirection;
     const dist = this.motionDistance;
-    let fromTransform = 'translate3d(0, 0, 0)';
+    const s = this.motionScale;
+    const keyframes: MotionKeyframesDefinition = {
+      opacity: [0, 1]
+    };
+
     switch (dir) {
       case 'up':
-        fromTransform = `translate3d(0, ${dist}px, 0) scale(${this.motionScale})`;
+        keyframes.y = [dist, 0];
+        keyframes.scale = [s, 1];
         break;
       case 'down':
-        fromTransform = `translate3d(0, -${dist}px, 0) scale(${this.motionScale})`;
+        keyframes.y = [-dist, 0];
+        keyframes.scale = [s, 1];
         break;
       case 'left':
-        fromTransform = `translate3d(${dist}px, 0, 0) scale(${this.motionScale})`;
+        keyframes.x = [dist, 0];
+        keyframes.scale = [s, 1];
         break;
       case 'right':
-        fromTransform = `translate3d(-${dist}px, 0, 0) scale(${this.motionScale})`;
+        keyframes.x = [-dist, 0];
+        keyframes.scale = [s, 1];
         break;
       case 'pop':
-        fromTransform = `scale(${Math.min(this.motionScale, 0.92)})`;
+        keyframes.scale = [Math.min(s, 0.92), 1];
         break;
       case 'none':
-        fromTransform = `scale(${this.motionScale})`;
+        keyframes.scale = [s, 1];
         break;
     }
 
-    const keyframes: Record<string, string[] | number[]> = {
-      opacity: [0, 1],
-      transform: [fromTransform, 'translate3d(0, 0, 0) scale(1)']
-    };
     if (this.motionBlur) {
-      keyframes['filter'] = ['blur(5px)', 'blur(0px)'];
+      keyframes.filter = ['blur(5px)', 'blur(0px)'];
     }
+
+    const normalizedDur = this.motionDuration > 10 ? this.motionDuration / 1000 : this.motionDuration;
+    const myRun = ++this.runId;
 
     this.zone.runOutsideAngular(() => {
       host.style.willChange = 'transform, opacity';
@@ -93,20 +109,17 @@ export class MotionEnterDirective {
         this.motionSpring === 'ease'
           ? ([0.22, 1, 0.36, 1] as [number, number, number, number])
           : createSpring(this.motionSpring);
-      this.controls = animate(host, keyframes as Parameters<typeof animate>[1], {
+      const ctrl = animate(host, keyframes, {
         delay: Math.max(0, this.motionDelay) / 1000,
-        duration: this.motionSpring === 'ease' ? this.motionDuration : undefined,
+        duration: this.motionSpring === 'ease' ? normalizedDur : undefined,
         easing
       });
-      this.controls.finished
-        .then(() => {
-          clearResidualMotionStyles(host);
-          this.controls = null;
-        })
-        .catch(() => {
-          clearResidualMotionStyles(host);
-          this.controls = null;
-        });
+      this.controls = ctrl;
+      ctrl.finished.then(() => {
+        if (this.destroyed || this.runId !== myRun) return;
+        clearResidualMotionStyles(host);
+        this.controls = null;
+      });
     });
   }
 }

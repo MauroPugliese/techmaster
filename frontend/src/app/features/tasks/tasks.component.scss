@@ -296,7 +296,7 @@
     background: radial-gradient(220px 120px at 100% 0%, rgba(220, 38, 38, 0.09), transparent 75%), var(--surface);
   }
   &.done .card-title { text-decoration: line-through; color: var(--text-muted); }
-  &.cdk-drag-preview { box-shadow: var(--shadow-xl); transform: scale(1.02) rotate(1.5deg); opacity: 0.96; }
+  &.cdk-drag-preview { box-shadow: var(--shadow-xl); scale: 1.02; rotate: 1.5deg; opacity: 0.96; }
   &.cdk-drag-placeholder { opacity: 0.2; }
 }
 

@@ -15,7 +15,7 @@
     </div>
     <div class="wh-reorder-stat">
       <span class="wh-reorder-label">Est. Replenishment Cost</span>
-      <strong class="wh-num text-primary" [appMotionCountUp]="totals.total_estimated_cost" motionPrefix="€">{{money(totals.total_estimated_cost)}}</strong>
+      <strong class="wh-num text-primary" [appMotionCountUp]="totals.total_estimated_cost" motionPrefix="€" [motionDecimals]="2">{{money(totals.total_estimated_cost)}}</strong>
     </div>
     <div class="wh-reorder-stat">
       <span class="wh-reorder-label">Suppliers</span>

@@ -19,7 +19,7 @@
 
   <!-- ── Testing Hours & Device Readiness KPI Strip ────────────────────────── -->
   <div class="ops-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
-    <div class="kpi-card ops-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
+    <div class="kpi-card ops-kpi-card" appMotionSpotlight="dark" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
       <div class="kpi-icon-wrap">event_available</div>
       <div class="ops-kpi-body">
         <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.scheduledHours ?? 0" [countUpDecimals]="1" countUpSuffix="h">{{hoursSummary?.scheduledHours ?? 0}}h</div>

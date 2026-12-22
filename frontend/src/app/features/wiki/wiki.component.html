@@ -93,7 +93,7 @@
               <span class="mat-i caret">expand_more</span>
             </button>
 
-            <div class="tag-picker-popover" *ngIf="showTagPicker" (click)="$event.stopPropagation()">
+            <div class="tag-picker-popover" *ngIf="showTagPicker" [@popover] (click)="$event.stopPropagation()">
               <div class="picker-search">
                 <span class="mat-i">search</span>
                 <input type="text"

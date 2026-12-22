@@ -17,7 +17,7 @@ import { MotionEnterDirective, MotionMagneticDirective, MotionStaggerDirective, 
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
-  <div class="auth-shell slide-up" [@shakeError]="shakeCount">
+  <div class="auth-shell" [@shakeError]="shakeCount">
     <aside class="auth-showcase" aria-hidden="true">
       <div class="auth-showcase-copy">
         <h2>Flight-sim lab<br>operations, unified</h2>
@@ -200,7 +200,7 @@ export class LoginComponent {
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
-  <div class="auth-shell auth-shell-wide slide-up" [@shakeError]="shakeCount">
+  <div class="auth-shell auth-shell-wide" [@shakeError]="shakeCount">
     <aside class="auth-showcase" aria-hidden="true">
       <div class="auth-showcase-copy">
         <h2>Built for flight-sim<br>engineering</h2>
@@ -382,6 +382,7 @@ export class RegisterComponent {
     const { first_name, last_name, username, email, password } = this.form;
     if (!first_name || !last_name || !username || !email || !password) {
       this.error = 'Please fill in all required fields';
+      this.shakeCount++;
       return;
     }
     if (password.length < 8) {

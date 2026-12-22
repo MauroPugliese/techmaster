@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <div class="wh-chip-group" appSlidingTabs slidingSelector=".wh-chip.active" slidingRadius="999px">
+    <div class="wh-chip-group">
       <button type="button" class="wh-chip" [class.active]="typeFilter === 'ALL'" (click)="setTypeFilter('ALL')">
         <span>All</span>
         <span class="wh-chip-count">{{getTypeCount('ALL')}}</span>

@@ -126,8 +126,8 @@
   </div>
 
   <!-- ── Catalog Grid ────────────────────────────────────────────────────── -->
-  <div class="an-reports-grid" *ngIf="!loading && filteredModules.length > 0" appMotionStagger=".an-report-card" [motionStaggerStep]="30" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="activeCategory + ':' + searchQuery">
-    <div *ngFor="let mod of filteredModules" class="card an-report-card" appMotionSpotlight="light" [motionBorderGlow]="true" appMotionHover [motionHoverY]="-3" [motionHoverScale]="1.01">
+  <div class="an-reports-grid" *ngIf="!loading && filteredModules.length > 0" appMotionStagger=".an-report-card" [motionStaggerStep]="30" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="activeCategory + ':' + filteredModules.length">
+    <div *ngFor="let mod of filteredModules" class="card an-report-card" appMotionSpotlight="light" [motionBorderGlow]="true">
       <div class="an-report-head">
         <span class="an-badge-pill an-num">{{mod.docCode}}</span>
         <span class="an-report-cat">{{mod.category}}</span>
