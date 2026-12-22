@@ -1143,7 +1143,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   justify-content: center;
   z-index: 2000;
   padding: 20px;
-  animation: smartBackdropIn 0.24s var(--ease-out-expo);
+}
+
+.modal-overlay:not(.ng-trigger) {
+  animation: smartBackdropIn 0.22s var(--ease-ui);
 }
 
 .modal {
@@ -1162,7 +1165,10 @@ textarea.form-control { resize: vertical; min-height: 100px; }
   scrollbar-color: rgba(148, 163, 184, 0.45) transparent;
   box-sizing: border-box;
   box-shadow: var(--shadow-xl);
-  animation: smartModalIn 0.24s var(--ease-ui);
+
+  &:not(.ng-trigger) {
+    animation: smartModalIn 0.24s var(--ease-spring-soft);
+  }
 
   &::-webkit-scrollbar { width: 7px; }
   &::-webkit-scrollbar-track { background: transparent; }
@@ -1372,18 +1378,28 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 
 .chip:active { transform: scale(0.97); }
 
-/* ── Outcrowd Shimmer Skeleton System ───────────────────────────────────────── */
+/* ── GPU Shimmer Skeleton System (translate3d pseudo-layer) ─────────────── */
 @keyframes smartShimmer {
-  0%   { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0%   { transform: translate3d(-100%, 0, 0); }
+  100% { transform: translate3d(100%, 0, 0); }
 }
 
 .sk-bone {
+  position: relative;
   display: block;
+  overflow: hidden;
   border-radius: var(--radius-xs);
-  background: linear-gradient(90deg, var(--skeleton-base) 25%, var(--skeleton-shine) 50%, var(--skeleton-base) 75%);
-  background-size: 200% 100%;
-  animation: smartShimmer 1.45s ease-in-out infinite;
+  background: var(--skeleton-base);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(90deg, transparent 0%, var(--skeleton-shine) 50%, transparent 100%);
+    transform: translate3d(-100%, 0, 0);
+    animation: smartShimmer 1.35s var(--ease-ui) infinite;
+    pointer-events: none;
+  }
 }
 
 @keyframes smartContentReveal {
@@ -2225,23 +2241,173 @@ a,
   &.has-sliding-pill::before {
     content: '';
     position: absolute;
-    top: 0;
-    left: 0;
-    width: var(--st-w, 0px);
-    height: var(--st-h, 0px);
-    transform: translate3d(var(--st-x, 0px), var(--st-y, 0px), 0);
+    inset: 0;
+    clip-path: var(--st-clip, inset(0 100% 0 0 round 999px));
     background: var(--surface);
     border-radius: var(--radius-pill);
     box-shadow: var(--shadow-xs);
-    transition: transform 200ms var(--ease-ui), width 200ms var(--ease-ui);
+    transition: clip-path 240ms var(--ease-spring-soft);
     pointer-events: none;
     z-index: 0;
+    will-change: clip-path;
   }
 
   &.has-sliding-pill .ux-seg-tab.active {
     background: transparent;
     box-shadow: none;
   }
+}
+
+/* Universal GPU sliding pill support for feature segmented bars */
+[appSlidingTabs]:not(.sidebar-nav) {
+  position: relative;
+
+  &.has-sliding-pill > * {
+    position: relative;
+    z-index: 1;
+  }
+
+  &.has-sliding-pill::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    clip-path: var(--st-clip, inset(0 100% 0 0 round 999px));
+    background: var(--surface);
+    border-radius: var(--st-radius, 999px);
+    box-shadow: var(--shadow-xs);
+    transition: clip-path 240ms var(--ease-spring-soft);
+    pointer-events: none;
+    z-index: 0;
+    will-change: clip-path;
+  }
+
+  &.has-sliding-pill .active {
+    background: transparent !important;
+    box-shadow: none !important;
+  }
+}
+
+/* ── Living Bento Tile Hover Sheen, Lift & Arrow Cue ────────────────────── */
+.bento-tile {
+  position: relative;
+  overflow: hidden;
+  transition: transform 240ms var(--ease-spring-soft),
+              border-color 180ms var(--ease-ui),
+              background-color 180ms var(--ease-ui);
+
+  &:hover {
+    transform: translate3d(0, -3px, 0);
+
+    .bento-arrow-btn {
+      transform: translate3d(2px, -2px, 0) scale(1.06);
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #FFFFFF;
+    }
+
+    .kpi-icon-wrap {
+      transform: scale(1.08);
+    }
+  }
+
+  &:active {
+    transform: translate3d(0, 0, 0) scale(0.988);
+  }
+
+  .kpi-icon-wrap {
+    transition: transform 240ms var(--ease-spring-soft);
+  }
+}
+
+.dash-kpi-anchor.bento-tile:hover .bento-arrow-btn {
+  background: rgba(59, 130, 246, 0.36);
+  border-color: rgba(147, 197, 253, 0.4);
+  color: #FFFFFF;
+}
+
+/* ── Truthful Live Telemetry Pulse Ring (GPU transform + opacity only) ──── */
+@keyframes smartLivePulse {
+  0%   { transform: scale(1); opacity: 0.55; }
+  75%  { transform: scale(2.4); opacity: 0; }
+  100% { transform: scale(2.4); opacity: 0; }
+}
+
+.dash-live-toggle.active .dash-live-dot,
+.dash-status-pill.has-alerts .dash-status-dot,
+.clock-live-dot,
+.tl-now-dot,
+.live-pulse-dot {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 50%;
+    background: currentColor;
+    animation: smartLivePulse 2.2s var(--ease-out-quart) infinite;
+    pointer-events: none;
+  }
+}
+
+/* ── Floating Dark-Navy Pill Bulk / Dirty Dock ──────────────────────────── */
+.smart-floating-dock {
+  position: fixed !important;
+  left: 50% !important;
+  bottom: 24px !important;
+  top: auto !important;
+  transform: translateX(-50%) !important;
+  z-index: 860 !important;
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px;
+  max-width: calc(100vw - 28px);
+  padding: 10px 16px;
+  border-radius: var(--radius-pill);
+  background: rgba(11, 23, 42, 0.94);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  box-shadow: var(--shadow-xl);
+  color: #FFFFFF;
+  animation: smartDockUp 260ms var(--ease-spring-soft) both;
+
+  strong, .bulk-count, .mat-i {
+    color: #FFFFFF !important;
+  }
+
+  .bulk-clear, .btn-ghost {
+    color: rgba(226, 232, 240, 0.9) !important;
+    &:hover {
+      background: rgba(255, 255, 255, 0.12) !important;
+      color: #FFFFFF !important;
+    }
+  }
+}
+
+@keyframes smartDockUp {
+  from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
+  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+}
+
+@media (max-width: 768px) {
+  .smart-floating-dock {
+    bottom: calc(82px + env(safe-area-inset-bottom, 0px)) !important;
+    border-radius: 24px;
+    width: calc(100vw - 24px);
+    justify-content: space-between;
+  }
+}
+
+/* Filter chip spring pop-in */
+.filter-chip {
+  animation: smartChipPop 180ms var(--ease-spring-soft) both;
+}
+
+@keyframes smartChipPop {
+  from { opacity: 0; transform: scale(0.88); }
+  to   { opacity: 1; transform: scale(1); }
 }
 
 .ux-seg-tab {
@@ -2394,7 +2560,7 @@ a,
   font-size: 16px;
   line-height: 1;
   flex-shrink: 0;
-  transition: var(--transition);
+  transition: transform 240ms var(--ease-spring-soft), background-color 180ms var(--ease-ui), border-color 180ms var(--ease-ui), color 180ms var(--ease-ui);
 }
 
 /* Flattened hero KPI override — keeps surface calm and readable */

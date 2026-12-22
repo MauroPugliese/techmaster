@@ -33,12 +33,13 @@ import { DateTimePickerComponent } from '../../../shared/components/datetime-pic
 import { formatLocalYmd, parseIncomingDate } from '../../../shared/components/datetime-picker/datetime-picker.utils';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 import { formatRecurrenceText } from '../maintenance-helpers';
 
 @Component({
   selector: 'app-planned-maintenance-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DateTimePickerComponent, ExportMenuComponent, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DateTimePickerComponent, ExportMenuComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planned-maintenance-dashboard.component.html',
   styleUrls: ['./planned-maintenance-dashboard.component.scss']

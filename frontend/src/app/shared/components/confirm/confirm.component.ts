@@ -7,7 +7,7 @@ import { A11yModule } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.service';
-import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/smart-animations';
+import { modalPanelAnimation, overlayBackdropAnimation, reducedMotionEnabled } from '../../animations/smart-animations';
 import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 
 @Component({
@@ -17,7 +17,7 @@ import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
   animations: [overlayBackdropAnimation, modalPanelAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-<div class="modal-overlay confirm-overlay" *ngIf="current" [@overlayBackdrop] (click)="answer(false)">
+<div class="modal-overlay confirm-overlay" *ngIf="current" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="answer(false)">
   <div class="modal confirm-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" (click)="$event.stopPropagation()">
 
     <div class="modal-header">
@@ -140,6 +140,7 @@ export class ConfirmComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private lastFocused: HTMLElement | null = null;
   current: ConfirmRequest | null = null;
+  reduceMotion = reducedMotionEnabled();
 
   constructor(private confirmSvc: ConfirmService, private cdr: ChangeDetectorRef) {}
 

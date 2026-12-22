@@ -70,7 +70,7 @@
 
 <!-- ── Device Class Filter Bar (Test Places / IOS Consoles / Proc. Devices) ─ -->
 <div class="mnt-kind-filter-wrap">
-  <div class="ux-segmented-tabs" role="tablist" aria-label="Filter maintenance by device class">
+  <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Filter maintenance by device class">
     <button type="button" class="ux-seg-tab" [class.active]="stationKindFilter === 'ALL'" (click)="setStationKindFilter('ALL')">
       <span>All Devices</span>
       <span class="ux-seg-count">{{totalNonFfsSimulators}}</span>
@@ -229,7 +229,7 @@
 </div>
 
 <!-- ── Contextual Bulk Action Bar ──────────────────────────────────────── -->
-<div class="mnt-bulk-bar" *ngIf="auth.canManage && selectedIds.size > 0">
+<div class="mnt-bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedIds.size > 0">
   <div class="mnt-head-actions">
     <span class="mat-i">checklist</span>
     <strong>{{selectedIds.size}} record{{selectedIds.size > 1 ? 's' : ''}} selected</strong>

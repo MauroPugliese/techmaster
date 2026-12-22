@@ -22,7 +22,7 @@
       </button>
     </div>
 
-    <nav class="sidebar-nav">
+    <nav class="sidebar-nav" appSlidingTabs slidingSelector=".nav-item.active" slidingRadius="14px">
 
       <div class="nav-section-label" *ngIf="showNavSection('dashboard')">Overview</div>
 
@@ -654,7 +654,7 @@
           <strong>Display Density</strong>
           <span>{{ compactMode ? 'Tighter tables &amp; cards for dense operations' : 'Balanced spacing for everyday operations' }}</span>
         </div>
-        <div class="ux-segmented-tabs density-segmented" role="group" aria-label="Display density">
+        <div class="ux-segmented-tabs density-segmented" appSlidingTabs role="group" aria-label="Display density">
           <button type="button"
                   class="ux-seg-tab"
                   [class.active]="!compactMode"

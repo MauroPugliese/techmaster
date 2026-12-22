@@ -1,13 +1,18 @@
 // =============================================================================
-// shared/directives/sliding-tabs.directive.ts — GPU Sliding Segmented Tab Pill
+// shared/directives/sliding-tabs.directive.ts — GPU Sliding Pill (clip-path)
+// Zero layout thrash: animates clip-path inset() on an inset:0 ::before layer.
+// Works seamlessly on both horizontal segmented bars and vertical nav lists.
 // =============================================================================
-import { AfterViewInit, Directive, ElementRef, NgZone, OnDestroy } from '@angular/core';
+import { AfterViewInit, Directive, ElementRef, Input, NgZone, OnDestroy } from '@angular/core';
 
 @Directive({
   selector: '[appSlidingTabs]',
   standalone: true
 })
 export class SlidingTabsDirective implements AfterViewInit, OnDestroy {
+  @Input() slidingSelector = '.ux-seg-tab.active, .active';
+  @Input() slidingRadius = '999px';
+
   private mutationObserver: MutationObserver | null = null;
   private resizeObserver: ResizeObserver | null = null;
   private rafId: number | null = null;
@@ -20,6 +25,7 @@ export class SlidingTabsDirective implements AfterViewInit, OnDestroy {
   ngAfterViewInit(): void {
     this.zone.runOutsideAngular(() => {
       const host = this.el.nativeElement;
+      host.style.setProperty('--st-radius', this.slidingRadius);
       this.scheduleMeasure();
 
       this.mutationObserver = new MutationObserver(() => this.scheduleMeasure());
@@ -60,16 +66,35 @@ export class SlidingTabsDirective implements AfterViewInit, OnDestroy {
 
   private measure(): void {
     const host = this.el.nativeElement;
-    const active = host.querySelector<HTMLElement>('.ux-seg-tab.active, .active');
-    if (!active) {
+    const active = host.querySelector<HTMLElement>(this.slidingSelector);
+    if (!active || active.offsetWidth === 0 || active.offsetHeight === 0) {
       host.classList.remove('has-sliding-pill');
       return;
     }
 
-    host.style.setProperty('--st-x', `${active.offsetLeft}px`);
-    host.style.setProperty('--st-y', `${active.offsetTop}px`);
-    host.style.setProperty('--st-w', `${active.offsetWidth}px`);
-    host.style.setProperty('--st-h', `${active.offsetHeight}px`);
+    const hostRect = host.getBoundingClientRect();
+    const actRect = active.getBoundingClientRect();
+
+    // Coordinates relative to host's scrolled inner content box.
+    const top = Math.max(0, (actRect.top - hostRect.top) + host.scrollTop);
+    const left = Math.max(0, (actRect.left - hostRect.left) + host.scrollLeft);
+    const contentW = Math.max(host.scrollWidth, host.clientWidth);
+    const contentH = Math.max(host.scrollHeight, host.clientHeight);
+    const right = Math.max(0, contentW - (left + actRect.width));
+    const bottom = Math.max(0, contentH - (top + actRect.height));
+
+    // Legacy vars kept for any custom consumer.
+    host.style.setProperty('--st-x', `${left.toFixed(1)}px`);
+    host.style.setProperty('--st-y', `${top.toFixed(1)}px`);
+    host.style.setProperty('--st-w', `${actRect.width.toFixed(1)}px`);
+    host.style.setProperty('--st-h', `${actRect.height.toFixed(1)}px`);
+
+    // GPU-composited clip-path vars (zero width/height layout thrash).
+    host.style.setProperty('--st-t', `${top.toFixed(1)}px`);
+    host.style.setProperty('--st-r', `${right.toFixed(1)}px`);
+    host.style.setProperty('--st-b', `${bottom.toFixed(1)}px`);
+    host.style.setProperty('--st-l', `${left.toFixed(1)}px`);
+    host.style.setProperty('--st-clip', `inset(${top.toFixed(1)}px ${right.toFixed(1)}px ${bottom.toFixed(1)}px ${left.toFixed(1)}px round ${this.slidingRadius})`);
     host.classList.add('has-sliding-pill');
   }
 }

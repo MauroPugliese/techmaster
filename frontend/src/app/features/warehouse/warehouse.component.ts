@@ -22,6 +22,7 @@ import {
   WarehouseSummary
 } from '../../core/models/interfaces';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { WarehouseInventoryComponent } from './inventory/warehouse-inventory.component';
 import { WarehouseMovementsComponent } from './movements/warehouse-movements.component';
 import { WarehouseReorderComponent } from './reorder/warehouse-reorder.component';
@@ -41,7 +42,8 @@ export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
     WarehouseInventoryComponent,
     WarehouseMovementsComponent,
     WarehouseReorderComponent,
-    WarehouseModalsComponent
+    WarehouseModalsComponent,
+    SlidingTabsDirective
   ],
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.scss'],

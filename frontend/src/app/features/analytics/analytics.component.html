@@ -15,7 +15,7 @@
     </div>
 
     <div class="an-head-actions">
-      <div class="an-seg-group" role="radiogroup" aria-label="Filter analytics by device class">
+      <div class="an-seg-group" appSlidingTabs role="radiogroup" aria-label="Filter analytics by device class">
         <button *ngFor="let opt of deviceClassOptions"
                 type="button"
                 class="an-seg-btn"
@@ -35,7 +35,7 @@
   </div>
 
   <!-- ── 5-Tab Intelligence Switcher ─────────────────────────────────────── -->
-  <div class="an-tab-bar" role="tablist" aria-label="Analytics domains">
+  <div class="an-tab-bar" appSlidingTabs role="tablist" aria-label="Analytics domains">
     <button type="button"
             role="tab"
             class="an-tab-btn"

@@ -32,7 +32,7 @@
     </div>
 
     <!-- Clean View Switcher Tabs (Test Environment Daily Stations Only) -->
-    <nav class="sim-tabs-bar" *ngIf="pageMode === 'environment'" aria-label="Test Environment views">
+    <nav class="sim-tabs-bar" appSlidingTabs *ngIf="pageMode === 'environment'" aria-label="Test Environment views">
       <button
         type="button"
         class="sim-top-tab"
@@ -192,7 +192,7 @@
           </button>
         </div>
 
-        <div class="sim-view-toggle" role="group" aria-label="View layout">
+        <div class="sim-view-toggle" appSlidingTabs role="group" aria-label="View layout">
           <button
             type="button"
             class="sim-view-btn"

@@ -190,7 +190,7 @@
         <span class="btn-icon">filter_alt_off</span> Reset
       </button>
 
-      <div class="ops-view-toggle" role="group" aria-label="View mode">
+      <div class="ops-view-toggle" appSlidingTabs role="group" aria-label="View mode">
         <button type="button" class="ops-view-btn" [class.active]="viewMode === 'timeline'" (click)="viewMode = 'timeline'">
           <span class="mat-i">view_timeline</span> 24h Timeline
         </button>

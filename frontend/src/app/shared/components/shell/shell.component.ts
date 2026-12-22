@@ -47,6 +47,7 @@ import {
 } from '../../animations/smart-animations';
 import { SmoothScrollDirective } from '../../directives/smooth-scroll.directive';
 import { SwipeDismissDirective } from '../../directives/swipe-dismiss.directive';
+import { SlidingTabsDirective } from '../../directives/sliding-tabs.directive';
 
 interface NavPage {
   path: string;
@@ -89,7 +90,8 @@ const PAGE_MAP: Record<string, NavPage> = {
     ConfirmComponent,
     CommandPaletteComponent,
     SmoothScrollDirective,
-    SwipeDismissDirective
+    SwipeDismissDirective,
+    SlidingTabsDirective
   ],
   templateUrl: './shell.component.html',
   styleUrls: ['./shell.component.scss'],

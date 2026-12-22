@@ -4,7 +4,7 @@
 
 <div class="list-view-wrap">
   <!-- ── Floating Bulk Action Bar ────────────────────────────────────────── -->
-  <div class="bulk-bar" *ngIf="auth.canManage && selectedCount > 0">
+  <div class="bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedCount > 0">
     <div class="bulk-left">
       <span class="bulk-count">{{selectedCount}} selected</span>
       <button type="button" class="bulk-clear" (click)="clearSelection()" [disabled]="busyBulk">

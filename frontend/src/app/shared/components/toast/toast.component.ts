@@ -29,11 +29,11 @@ interface DisplayToast {
   animations: [
     trigger('toastMotion', [
       transition(':enter', [
-        style({ opacity: 0, transform: 'translateY(8px)' }),
-        animate('220ms cubic-bezier(0.22, 1, 0.36, 1)', style({ opacity: 1, transform: 'none' }))
+        style({ opacity: 0, transform: 'translate3d(24px, 0, 0) scale(0.95)' }),
+        animate('260ms cubic-bezier(0.22, 1.16, 0.36, 1)', style({ opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }))
       ]),
       transition(':leave', [
-        animate('160ms cubic-bezier(0.22, 1, 0.36, 1)', style({ opacity: 0, transform: 'translateY(4px)' }))
+        animate('160ms cubic-bezier(0.4, 0, 1, 1)', style({ opacity: 0, transform: 'translate3d(28px, 0, 0) scale(0.95)' }))
       ])
     ])
   ],

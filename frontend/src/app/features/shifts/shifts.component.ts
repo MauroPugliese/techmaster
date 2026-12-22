@@ -23,8 +23,9 @@ import { UiCustomizationService, UiSectionPreferences } from '../../core/service
 import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
-import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
+import { preferredScrollBehavior, overlayBackdropAnimation, modalPanelAnimation } from '../../shared/animations/smart-animations';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
+import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import {
   Shift,
   ShiftEmployee,
@@ -73,6 +74,7 @@ export type ShiftViewMode = 'grid' | 'month';
     FormsModule,
     DatePipe,
     DateTimePickerComponent,
+    SlidingTabsDirective,
     ExportMenuComponent,
     DropdownComponent,
     DropdownOptionComponent,
@@ -84,6 +86,7 @@ export type ShiftViewMode = 'grid' | 'month';
   ],
   templateUrl: './shifts.component.html',
   styleUrl: './shifts.component.scss',
+  animations: [overlayBackdropAnimation, modalPanelAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShiftsComponent implements OnInit, OnDestroy {

@@ -20,6 +20,7 @@ import { ExportMenuComponent } from '../../shared/components/export-menu/export-
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
+import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { WikiSidebarComponent } from './components/wiki-sidebar/wiki-sidebar.component';
 import { WikiArticleViewerComponent } from './components/wiki-article-viewer/wiki-article-viewer.component';
 import { WikiEditorComponent } from './components/wiki-editor/wiki-editor.component';
@@ -48,7 +49,8 @@ const LS_SIDEBAR   = 'wiki.sidebarCollapsed.v1';
     WikiSidebarComponent,
     WikiArticleViewerComponent,
     WikiEditorComponent,
-    HairlineFigureComponent
+    HairlineFigureComponent,
+    SlidingTabsDirective
   ],
   templateUrl: './wiki.component.html',
   styleUrls:   ['./wiki.component.scss'],

@@ -57,7 +57,7 @@
             <app-dropdown-option value="oldest">Oldest First</app-dropdown-option>
           </app-dropdown>
 
-          <div class="view-toggle" role="group" aria-label="Explorer layout">
+          <div class="view-toggle" appSlidingTabs role="group" aria-label="Explorer layout">
             <button type="button" class="vt-btn" [class.active]="viewMode==='cards'" (click)="setViewMode('cards')" title="Cards Grid">
               <span class="mat-i">grid_view</span>
             </button>

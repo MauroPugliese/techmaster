@@ -155,7 +155,7 @@
         <span class="btn-icon">filter_alt_off</span> Clear
       </button>
 
-      <div class="view-toggle" role="group" aria-label="Roster view mode">
+      <div class="view-toggle" appSlidingTabs role="group" aria-label="Roster view mode">
         <button type="button"
                 class="view-toggle-btn"
                 [class.active]="viewMode === 'grid'"
@@ -761,8 +761,8 @@
 </app-shift-form-modal>
 
 <!-- ── Copy Previous Week Modal ───────────────────────────────────────────── -->
-<div class="modal-overlay" *ngIf="showCopyWeekModal" (click)="closeCopyWeekModal($event)">
-  <div class="modal sh-copy-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="copy-week-title">
+<div class="modal-overlay" *ngIf="showCopyWeekModal" [@overlayBackdrop] (click)="closeCopyWeekModal($event)">
+  <div class="modal sh-copy-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="copy-week-title">
     <div class="modal-header">
       <h3 id="copy-week-title">Copy Previous Week Roster</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showCopyWeekModal = false">
