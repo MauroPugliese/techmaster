@@ -12,6 +12,7 @@ import {
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MotionSpotlightDirective } from '../../../../shared/animations';
 import { Chart, ChartDataset } from 'chart.js';
 import {
   AnalyticsStockByTypeRow,
@@ -49,7 +50,7 @@ export interface ShiftPillItem {
 @Component({
   selector: 'app-workforce-warehouse-analytics',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MotionSpotlightDirective],
   templateUrl: './workforce-warehouse-analytics.component.html',
   styleUrls: ['./workforce-warehouse-analytics.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

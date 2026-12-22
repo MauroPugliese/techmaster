@@ -12,44 +12,44 @@
   </div>
 
   <!-- ── 6 Horizontal Testing Hours & Device Utilization KPIs ─────────────── -->
-  <div class="an-kpi-grid">
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #5C6BC0">
+  <div class="an-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
+    <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #5C6BC0">
       <div class="kpi-icon-wrap">event_available</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.totalScheduledHours + 'h') : '—'}}</div>
+        <div class="an-kpi-value an-num" [appMotionCountUp]="testingMetrics ? testingMetrics.totalScheduledHours : null" [motionDecimals]="1" motionSuffix="h">{{testingMetrics ? (testingMetrics.totalScheduledHours + 'h') : '—'}}</div>
         <div class="an-kpi-title">Scheduled Testing Hours</div>
         <div class="an-kpi-sub">Planned shift capacity</div>
       </div>
     </div>
 
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #0288D1">
+    <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #0288D1">
       <div class="kpi-icon-wrap">schedule</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.totalActualHours + 'h') : '—'}}</div>
+        <div class="an-kpi-value an-num" [appMotionCountUp]="testingMetrics ? testingMetrics.totalActualHours : null" [motionDecimals]="1" motionSuffix="h">{{testingMetrics ? (testingMetrics.totalActualHours + 'h') : '—'}}</div>
         <div class="an-kpi-title">Actual Testing Hours</div>
         <div class="an-kpi-sub">Executed in test shifts</div>
       </div>
     </div>
 
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #10B981">
+    <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #10B981">
       <div class="kpi-icon-wrap">speed</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.utilizationPct + '%') : '—'}}</div>
+        <div class="an-kpi-value an-num" [appMotionCountUp]="testingMetrics ? testingMetrics.utilizationPct : null" motionSuffix="%">{{testingMetrics ? (testingMetrics.utilizationPct + '%') : '—'}}</div>
         <div class="an-kpi-title">Testing Utilization</div>
         <div class="an-kpi-sub">Actual vs scheduled</div>
       </div>
     </div>
 
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #2563EB">
+    <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #2563EB">
       <div class="kpi-icon-wrap">play_circle</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value an-num">{{testingMetrics?.totalSessions ?? '—'}}</div>
+        <div class="an-kpi-value an-num" [appMotionCountUp]="testingMetrics ? testingMetrics.totalSessions : null">{{testingMetrics?.totalSessions ?? '—'}}</div>
         <div class="an-kpi-title">Active Shift Sessions</div>
         <div class="an-kpi-sub">Recorded testing blocks</div>
       </div>
     </div>
 
-    <div class="kpi-card an-kpi-card" style="--kpi-color: var(--primary)">
+    <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
       <div class="kpi-icon-wrap">timer</div>
       <div class="an-kpi-body">
         <div class="an-kpi-value an-num">{{testingMetrics ? dur(testingMetrics.avgSessionMinutes) : '—'}}</div>
@@ -58,10 +58,10 @@
       </div>
     </div>
 
-    <div class="kpi-card an-kpi-card" style="--kpi-color: #D97706">
+    <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #D97706">
       <div class="kpi-icon-wrap">build_circle</div>
       <div class="an-kpi-body">
-        <div class="an-kpi-value an-num">{{testingMetrics ? (testingMetrics.totalDowntimeHours + 'h') : '—'}}</div>
+        <div class="an-kpi-value an-num" [appMotionCountUp]="testingMetrics ? testingMetrics.totalDowntimeHours : null" [motionDecimals]="1" motionSuffix="h">{{testingMetrics ? (testingMetrics.totalDowntimeHours + 'h') : '—'}}</div>
         <div class="an-kpi-title">Maintenance Downtime</div>
         <div class="an-kpi-sub an-num">{{testingMetrics?.naEventsCount ?? 0}} NA shift events</div>
       </div>
@@ -69,7 +69,7 @@
   </div>
 
   <!-- ── Peak & Device Class Insights ────────────────────────────────────── -->
-  <div class="an-ops-insights">
+  <div class="an-ops-insights" appMotionStagger=".an-insight-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <div class="an-insight-card">
       <div class="an-insight-domain">Most Active Device Class</div>
       <div class="an-insight-val">{{testingMetrics?.mostActiveKind || 'Test Places'}}</div>

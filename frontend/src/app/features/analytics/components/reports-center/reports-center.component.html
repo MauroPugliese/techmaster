@@ -22,7 +22,7 @@
     <div class="an-cadence-bar">
       <div class="an-cadence-left">
         <span class="an-cadence-lbl">Report Period</span>
-        <div class="an-seg-group" role="radiogroup" aria-label="Report period cadence">
+        <div class="an-seg-group" appSlidingTabs role="radiogroup" aria-label="Report period cadence">
           <button type="button" class="an-seg-btn" [class.active]="cadence === 'global'" (click)="setCadence('global')">
             Global Scope
           </button>
@@ -90,7 +90,7 @@
         </button>
       </div>
 
-      <div class="an-seg-group" role="tablist" aria-label="Filter report category">
+      <div class="an-seg-group" appSlidingTabs role="tablist" aria-label="Filter report category">
         <button *ngFor="let cat of categories"
                 type="button"
                 class="an-seg-btn"
@@ -100,7 +100,7 @@
         </button>
       </div>
 
-      <div class="an-seg-group" role="radiogroup" aria-label="Filter exports by device class">
+      <div class="an-seg-group" appSlidingTabs role="radiogroup" aria-label="Filter exports by device class">
         <button *ngFor="let opt of deviceClassOptions"
                 type="button"
                 class="an-seg-btn"
@@ -126,8 +126,8 @@
   </div>
 
   <!-- ── Catalog Grid ────────────────────────────────────────────────────── -->
-  <div class="an-reports-grid" *ngIf="!loading && filteredModules.length > 0">
-    <div *ngFor="let mod of filteredModules" class="card an-report-card">
+  <div class="an-reports-grid" *ngIf="!loading && filteredModules.length > 0" appMotionStagger=".an-report-card" [motionStaggerStep]="30" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="activeCategory + ':' + searchQuery">
+    <div *ngFor="let mod of filteredModules" class="card an-report-card" appMotionSpotlight="light" [motionBorderGlow]="true">
       <div class="an-report-head">
         <span class="an-badge-pill an-num">{{mod.docCode}}</span>
         <span class="an-report-cat">{{mod.category}}</span>

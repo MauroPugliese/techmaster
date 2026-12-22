@@ -105,8 +105,8 @@
   <div class="an-page tab-panel-enter" *ngIf="activeTab === 'overview'">
 
     <!-- 6 Horizontal KPIs with Period Deltas -->
-    <div class="an-kpi-grid">
-      <div class="kpi-card an-kpi-card" style="--kpi-color: #2563EB">
+    <div class="an-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
+      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: #2563EB">
         <div class="kpi-icon-wrap">schedule</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -122,11 +122,11 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--warning)">
+      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--warning)">
         <div class="kpi-icon-wrap">build_circle</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
-            <span class="an-kpi-value">{{kpis ? money(kpis.totalMaintenanceCost) : '—'}}</span>
+            <span class="an-kpi-value" [appMotionCountUp]="kpis ? kpis.totalMaintenanceCost : null" motionPrefix="€">{{kpis ? money(kpis.totalMaintenanceCost) : '—'}}</span>
             <span *ngIf="overview?.hasComparison && deltas?.totalMaintenanceCost !== null"
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.totalMaintenanceCost, true)">
@@ -138,7 +138,7 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--success)">
+      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--success)">
         <div class="kpi-icon-wrap">precision_manufacturing</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -149,7 +149,7 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--info)">
+      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--info)">
         <div class="kpi-icon-wrap">inventory_2</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -162,7 +162,7 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--primary)">
+      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
         <div class="kpi-icon-wrap">task_alt</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -178,7 +178,7 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--success)">
+      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--success)">
         <div class="kpi-icon-wrap">groups</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -196,7 +196,7 @@
     </div>
 
     <!-- Automated Executive Insights -->
-    <div class="an-insights-grid" *ngIf="overview?.insights?.length">
+    <div class="an-insights-grid" *ngIf="overview?.insights?.length" appMotionStagger=".an-insight-card" [motionStaggerStep]="36" [motionStaggerDistance]="10">
       <div *ngFor="let ins of overview?.insights"
            class="an-insight-card"
            [ngClass]="'tone-' + ins.tone">

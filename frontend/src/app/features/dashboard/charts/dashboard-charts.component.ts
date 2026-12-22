@@ -36,6 +36,7 @@ import {
   syncSmartChart
 } from '../../../shared/utils/chart-theme';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
+import { MotionCountUpDirective, MotionSpotlightDirective } from '../../../shared/animations';
 
 registerSmartCharts();
 
@@ -49,7 +50,7 @@ export interface BreakdownLegendItem {
 @Component({
   selector: 'app-dashboard-charts',
   standalone: true,
-  imports: [CommonModule, RouterLink, SlidingTabsDirective],
+  imports: [CommonModule, RouterLink, SlidingTabsDirective, MotionSpotlightDirective, MotionCountUpDirective],
   templateUrl: './dashboard-charts.component.html',
   styleUrls: ['./dashboard-charts.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

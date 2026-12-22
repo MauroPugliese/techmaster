@@ -10,6 +10,8 @@ import {
   getMovementIcon,
   getTaskStatusBadge
 } from '../dashboard-helpers';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
+import { MotionStaggerDirective } from '../../../shared/animations';
 
 export type ActivityTab = 'ALL' | 'SHIFTS' | 'MAINT' | 'TASKS' | 'STOCK';
 
@@ -29,7 +31,7 @@ export interface ActivityFeedRow {
 @Component({
   selector: 'app-dashboard-activity-panel',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink],
+  imports: [CommonModule, DatePipe, RouterLink, SlidingTabsDirective, MotionStaggerDirective],
   templateUrl: './dashboard-activity-panel.component.html',
   styleUrls: ['./dashboard-activity-panel.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -45,6 +47,10 @@ export class DashboardActivityPanelComponent {
 
   setTab(tab: ActivityTab): void {
     this.activeTab = tab;
+  }
+
+  trackByFeed(_: number, item: ActivityFeedRow): string {
+    return `${item.title}:${item.timestamp}:${item.statusText}`;
   }
 
   get feedItems(): ActivityFeedRow[] {

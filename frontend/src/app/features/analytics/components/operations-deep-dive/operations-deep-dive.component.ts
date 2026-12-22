@@ -50,13 +50,14 @@ import {
 } from '../../../../shared/utils/chart-theme';
 import { retryTransientHttp } from '../../../../shared/utils/http-retry.util';
 import { SlidingTabsDirective } from '../../../../shared/directives/sliding-tabs.directive';
+import { MotionCountUpDirective, MotionSpotlightDirective, MotionStaggerDirective } from '../../../../shared/animations';
 
 registerSmartCharts();
 
 @Component({
   selector: 'app-operations-deep-dive',
   standalone: true,
-  imports: [CommonModule, SlidingTabsDirective],
+  imports: [CommonModule, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
   templateUrl: './operations-deep-dive.component.html',
   styleUrls: ['./operations-deep-dive.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

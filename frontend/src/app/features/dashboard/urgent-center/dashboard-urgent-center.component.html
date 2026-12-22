@@ -10,7 +10,7 @@
       </div>
     </div>
 
-    <div class="dash-seg-group" role="tablist" aria-label="Filter urgent alerts">
+    <div class="dash-seg-group" appSlidingTabs role="tablist" aria-label="Filter urgent alerts">
       <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'ALL'" (click)="setTab('ALL')">
         All <span class="dash-seg-count">{{totalCount}}</span>
       </button>
@@ -26,8 +26,8 @@
     </div>
   </div>
 
-  <div class="dash-list dash-urgent-scroll" *ngIf="visibleRows.length > 0">
-    <div *ngFor="let row of visibleRows"
+  <div class="dash-list dash-urgent-scroll" *ngIf="visibleRows.length > 0" appMotionStagger=".dash-urgent-row" [motionStaggerStep]="28" [motionStaggerMax]="10" [motionStaggerDistance]="8" [motionStaggerKey]="activeTab + ':' + visibleRows.length">
+    <div *ngFor="let row of visibleRows; trackBy: trackByRow"
          class="dash-row-item dash-urgent-row">
       <span class="dash-urgent-medallion"
             [class.is-maint]="row.domain === 'MAINT'"

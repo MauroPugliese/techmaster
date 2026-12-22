@@ -4,6 +4,8 @@ import { RouterLink } from '@angular/router';
 import { DashboardAlertCounts, DashboardUrgentAlerts } from '../../../core/models/interfaces';
 import { getPriorityBadge } from '../dashboard-helpers';
 import { HairlineFigureComponent } from '../../../shared/components/hairline-figure/hairline-figure.component';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
+import { MotionStaggerDirective } from '../../../shared/animations';
 
 export type UrgentFilterTab = 'ALL' | 'MAINT' | 'TASKS' | 'STOCK';
 
@@ -23,7 +25,7 @@ export interface UrgentQueueRow {
 @Component({
   selector: 'app-dashboard-urgent-center',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink, HairlineFigureComponent],
+  imports: [CommonModule, DatePipe, RouterLink, HairlineFigureComponent, SlidingTabsDirective, MotionStaggerDirective],
   templateUrl: './dashboard-urgent-center.component.html',
   styleUrls: ['./dashboard-urgent-center.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -38,6 +40,10 @@ export class DashboardUrgentCenterComponent {
 
   setTab(tab: UrgentFilterTab): void {
     this.activeTab = tab;
+  }
+
+  trackByRow(_: number, row: UrgentQueueRow): string {
+    return `${row.domain}:${row.title}:${row.sku || ''}`;
   }
 
   get maintCount(): number {

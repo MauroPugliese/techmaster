@@ -15,11 +15,12 @@ import { ExportMenuComponent } from '../../shared/components/export-menu/export-
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
 import { OperationsDeepDiveComponent } from '../analytics/components/operations-deep-dive/operations-deep-dive.component';
 import { AnalyticsPeriod, OperationsMetricsPayload } from '../analytics/analytics-helpers';
+import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 
 @Component({
   selector: 'app-operations-analytics',
   standalone: true,
-  imports: [CommonModule, RouterLink, ExportMenuComponent, OperationsDeepDiveComponent],
+  imports: [CommonModule, RouterLink, ExportMenuComponent, OperationsDeepDiveComponent, SlidingTabsDirective],
   templateUrl: './operations-analytics.component.html',
   styleUrls: ['./operations-analytics.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

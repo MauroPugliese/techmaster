@@ -22,6 +22,8 @@ import { formatLocalYmd, MONTH_SHORT } from '../../../../shared/components/datet
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { AnalyticsOverview, ExportModuleCatalogItem } from '../../analytics-helpers';
 import { DeviceClassFilter, sortByDeviceClass } from '../../../simulators/simulator-helpers';
+import { SlidingTabsDirective } from '../../../../shared/directives/sliding-tabs.directive';
+import { MotionStaggerDirective, MotionSpotlightDirective } from '../../../../shared/animations';
 
 export type ReportsCenterCadence = 'global' | 'weekly' | 'monthly' | 'custom';
 
@@ -49,7 +51,7 @@ function fmtHumanDate(d: Date): string {
 @Component({
   selector: 'app-reports-center',
   standalone: true,
-  imports: [CommonModule, FormsModule, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective],
   templateUrl: './reports-center.component.html',
   styleUrls: ['./reports-center.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

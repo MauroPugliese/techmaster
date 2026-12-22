@@ -12,6 +12,7 @@ import {
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MotionSpotlightDirective } from '../../../../shared/animations';
 import { Chart } from 'chart.js';
 import {
   AnalyticsStatusBucket,
@@ -50,7 +51,7 @@ export interface StatusLegendRow {
 @Component({
   selector: 'app-executive-overview-charts',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MotionSpotlightDirective],
   templateUrl: './executive-overview-charts.component.html',
   styleUrls: ['./executive-overview-charts.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

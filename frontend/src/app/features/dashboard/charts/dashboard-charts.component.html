@@ -1,7 +1,7 @@
 <div class="dash-charts-grid">
 
   <!-- ── Activity Velocity Area Chart ─────────────────────────────────────── -->
-  <div class="card dash-card">
+  <div class="card dash-card" appMotionSpotlight="light">
     <div class="dash-card-head">
       <div>
         <h3>Activity Velocity</h3>
@@ -30,7 +30,7 @@
     <!-- Ramos-style Headline Summary & Proportional Share Strip -->
     <div class="dash-velocity-summary">
       <div class="dash-velocity-metric">
-        <span class="dash-velocity-num dash-num">{{totalVelocityEvents}}</span>
+        <span class="dash-velocity-num dash-num" [appMotionCountUp]="totalVelocityEvents">{{totalVelocityEvents}}</span>
         <span class="dash-velocity-lbl">total events</span>
       </div>
       <div class="dash-share-bar" *ngIf="totalVelocityEvents > 0" aria-hidden="true">
@@ -84,7 +84,7 @@
   </div>
 
   <!-- ── Operational Workload Breakdown ───────────────────────────────────── -->
-  <div class="card dash-card">
+  <div class="card dash-card" appMotionSpotlight="light">
     <div class="dash-card-head">
       <div>
         <h3>Workload Breakdown</h3>

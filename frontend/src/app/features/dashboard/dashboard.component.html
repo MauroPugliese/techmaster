@@ -83,9 +83,12 @@
   </div>
 
   <!-- ── BAND 1: Asymmetric Outcrowd Bento KPI Grid ──────────────────────── -->
-  <div id="dash-kpis" class="dash-kpi-grid section-anchor">
+  <div id="dash-kpis" class="dash-kpi-grid section-anchor" appMotionStagger=".kpi-card" [motionStaggerStep]="45" [motionStaggerDistance]="14">
 
     <a class="kpi-card dash-kpi-card dash-kpi-anchor bento-tile"
+       appMotionSpotlight="dark"
+       [motionBorderGlow]="true"
+       [appMotionTilt]="2.2"
        [routerLink]="totalTestDevices > 0 ? '/test-devices' : '/maintenance'"
        [queryParams]="totalTestDevices > 0 ? {} : { tab: 'assets' }"
        [style.--kpi-color]="simulatorReadinessStatus === 'CRITICAL' ? '#DC2626' : (simulatorReadinessStatus === 'ATTENTION' ? '#D97706' : '#10B981')"
@@ -127,6 +130,9 @@
     </a>
 
     <a class="kpi-card dash-kpi-card bento-tile"
+       appMotionSpotlight="light"
+       [motionBorderGlow]="true"
+       [appMotionTilt]="2.2"
        routerLink="/operations"
        style="--kpi-color: #2563EB"
        title="Open 24h Test Shift Schedule">
@@ -144,6 +150,9 @@
     </a>
 
     <a class="kpi-card dash-kpi-card bento-tile"
+       appMotionSpotlight="light"
+       [motionBorderGlow]="true"
+       [appMotionTilt]="2.2"
        routerLink="/maintenance"
        [queryParams]="(kpis?.overdueMaint ?? 0) > 0 ? { status: 'OVERDUE' } : { status: 'SCHEDULED' }"
        style="--kpi-color: #D97706"
@@ -167,6 +176,9 @@
     </a>
 
     <a class="kpi-card dash-kpi-card bento-tile"
+       appMotionSpotlight="light"
+       [motionBorderGlow]="true"
+       [appMotionTilt]="2.2"
        routerLink="/warehouse"
        [queryParams]="{ tab: 'reorder' }"
        [style.--kpi-color]="(kpis?.lowStockCount ?? 0) > 0 ? '#DC2626' : '#059669'"
@@ -266,7 +278,7 @@
       </div>
     </div>
 
-    <div class="dash-sim-grid tab-panel-enter" *ngIf="wallSimulators.length > 0; else emptySimWallTpl">
+    <div class="dash-sim-grid tab-panel-enter" *ngIf="wallSimulators.length > 0; else emptySimWallTpl" appMotionStagger=".dash-sim-card" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerKey]="wallKindFilter">
       <a
         class="dash-sim-card"
         *ngFor="let sim of wallSimulators; trackBy: trackById"
@@ -320,7 +332,7 @@
   </div>
 
   <!-- ── Compact 1-Row Quick Actions Bar ─────────────────────────────────── -->
-  <div class="dash-quick-strip" *ngIf="auth.canWrite && hasAnyQuickCreate" aria-label="Quick creation shortcuts">
+  <div class="dash-quick-strip" *ngIf="auth.canWrite && hasAnyQuickCreate" appMotionStagger=".dash-quick-pill" [motionStaggerStep]="28" [motionStaggerDistance]="8" aria-label="Quick creation shortcuts">
     <span class="dash-quick-label">Quick Create</span>
     <a class="dash-quick-pill" *ngIf="canShowSection('operations')" routerLink="/operations" [queryParams]="{ action: 'new' }">
       <span class="mat-i">calendar_month</span> Log Test Shift
@@ -407,7 +419,7 @@
     </app-dashboard-charts>
 
     <!-- Tab 2: Fleet & Warehouse Replenishment -->
-    <div class="dash-grid-2" *ngIf="activeInsightsTab === 'assets'">
+    <div class="dash-grid-2 tab-panel-enter" *ngIf="activeInsightsTab === 'assets'">
       <!-- Fleet & Equipment Readiness -->
       <div class="card dash-card">
         <div class="dash-card-head">
@@ -600,7 +612,7 @@
     </div>
 
     <!-- Tab 3: Today's On-Duty Roster & Tasks Snapshot -->
-    <div class="dash-grid-2" *ngIf="activeInsightsTab === 'roster'">
+    <div class="dash-grid-2 tab-panel-enter" *ngIf="activeInsightsTab === 'roster'">
       <div class="card dash-card">
         <div class="dash-card-head">
           <div>
@@ -707,6 +719,7 @@
 
     <!-- Tab 4: Activity Stream -->
     <app-dashboard-activity-panel
+      class="tab-panel-enter"
       *ngIf="activeInsightsTab === 'activity'"
       [recentTestShifts]="overview?.recentActivity?.testShifts ?? emptyArr"
       [recentMaintenance]="overview?.recentActivity?.maintenance ?? emptyArr"

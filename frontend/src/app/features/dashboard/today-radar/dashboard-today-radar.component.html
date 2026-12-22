@@ -12,7 +12,7 @@
       </div>
     </div>
 
-    <div class="dash-seg-group" role="tablist" aria-label="Schedule radar tabs">
+    <div class="dash-seg-group" appSlidingTabs role="tablist" aria-label="Schedule radar tabs">
       <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'shifts'" (click)="setTab('shifts')">
         Test Shifts <span class="dash-seg-count">{{testShifts.length}}</span>
       </button>
@@ -27,8 +27,8 @@
 
   <!-- ── Test Shifts Tab ───────────────────────────────────────────────────── -->
   <ng-container *ngIf="activeTab === 'shifts'">
-    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="testShifts.length > 0">
-      <a *ngFor="let sh of testShifts"
+    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="testShifts.length > 0" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'shifts:' + testShifts.length">
+      <a *ngFor="let sh of testShifts; trackBy: trackByShift"
          class="dash-row-item dash-radar-link"
          [routerLink]="['/operations']"
          [queryParams]="{ simulatorId: sh.simulator_id }">
@@ -64,8 +64,8 @@
 
   <!-- ── Planned Maintenance Due Tab ──────────────────────────────────────── -->
   <ng-container *ngIf="activeTab === 'planned'">
-    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="plannedItems.length > 0">
-      <a *ngFor="let occ of plannedItems"
+    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="plannedItems.length > 0" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'planned:' + plannedItems.length">
+      <a *ngFor="let occ of plannedItems; trackBy: trackByPlanned"
          class="dash-row-item dash-radar-link"
          [routerLink]="['/maintenance/planned']">
         <div class="dash-row-main">
@@ -93,8 +93,8 @@
 
   <!-- ── Upcoming Work Orders Tab ─────────────────────────────────────────── -->
   <ng-container *ngIf="activeTab === 'workorders'">
-    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="workOrders.length > 0">
-      <a *ngFor="let m of workOrders"
+    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="workOrders.length > 0" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'wo:' + workOrders.length">
+      <a *ngFor="let m of workOrders; trackBy: trackByWo"
          class="dash-row-item dash-radar-link"
          [routerLink]="['/maintenance']"
          [queryParams]="{ search: m.part_number || m.title }">

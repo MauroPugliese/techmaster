@@ -8,13 +8,15 @@ import {
   getMaintenanceStatusBadge,
   getPriorityBadge
 } from '../dashboard-helpers';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
+import { MotionStaggerDirective } from '../../../shared/animations';
 
 export type RadarTab = 'shifts' | 'planned' | 'workorders';
 
 @Component({
   selector: 'app-dashboard-today-radar',
   standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink],
+  imports: [CommonModule, DatePipe, RouterLink, SlidingTabsDirective, MotionStaggerDirective],
   templateUrl: './dashboard-today-radar.component.html',
   styleUrls: ['./dashboard-today-radar.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -27,6 +29,18 @@ export class DashboardTodayRadarComponent {
 
   setTab(tab: RadarTab): void {
     this.activeTab = tab;
+  }
+
+  trackByShift(_: number, sh: DashboardTestShiftItem): string | number {
+    return `${sh.simulator_id}:${sh.shift_name}:${sh.log_date || ''}`;
+  }
+
+  trackByPlanned(_: number, occ: DashboardPlannedDueItem): string | number {
+    return `${occ.task}:${occ.operationDateStart || ''}:${occ.reference || ''}`;
+  }
+
+  trackByWo(_: number, m: MaintenanceRecord): number {
+    return m.id;
   }
 
   get testShifts(): DashboardTestShiftItem[] {

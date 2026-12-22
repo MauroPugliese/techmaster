@@ -12,6 +12,7 @@ import {
   ViewChild
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { MotionSpotlightDirective } from '../../../../shared/animations';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { Chart, ChartDataset } from 'chart.js';
@@ -50,7 +51,7 @@ type MaintSortCol = 'type' | 'count' | 'avg_downtime' | 'total_cost' | 'completi
 @Component({
   selector: 'app-maintenance-analytics',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MotionSpotlightDirective],
   templateUrl: './maintenance-analytics.component.html',
   styleUrls: ['./maintenance-analytics.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

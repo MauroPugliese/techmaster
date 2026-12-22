@@ -16,6 +16,7 @@ import { UiCustomizationService, UiSectionPreferences } from '../../core/service
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import { MotionCountUpDirective, MotionSpotlightDirective, MotionStaggerDirective } from '../../shared/animations';
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
 import { currencyChanges$ } from '../../shared/utils/currency.util';
 import { retryTransientHttp } from '../../shared/utils/http-retry.util';
@@ -48,7 +49,10 @@ import { DeviceClassFilter } from '../simulators/simulator-helpers';
     WorkforceWarehouseAnalyticsComponent,
     ReportsCenterComponent,
     CountUpDirective,
-    SlidingTabsDirective
+    SlidingTabsDirective,
+    MotionStaggerDirective,
+    MotionSpotlightDirective,
+    MotionCountUpDirective
   ],
   templateUrl: './analytics.component.html',
   styleUrls: ['./analytics.component.scss'],

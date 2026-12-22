@@ -5,7 +5,7 @@
       <p>Recent Test Shifts, maintenance, tasks &amp; stock activity</p>
     </div>
 
-    <div class="dash-seg-group" role="tablist" aria-label="Filter activity events">
+    <div class="dash-seg-group" appSlidingTabs role="tablist" aria-label="Filter activity events">
       <button type="button" class="dash-seg-btn" [class.active]="activeTab === 'ALL'" (click)="setTab('ALL')">
         All
       </button>
@@ -35,8 +35,8 @@
     </div>
   </div>
 
-  <div class="dash-list dash-activity-scroll" *ngIf="feedItems.length > 0">
-    <a *ngFor="let item of feedItems"
+  <div class="dash-list dash-activity-scroll" *ngIf="feedItems.length > 0" appMotionStagger=".dash-activity-row" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="6" [motionStaggerKey]="activeTab + ':' + feedItems.length">
+    <a *ngFor="let item of feedItems; trackBy: trackByFeed"
        class="dash-row-item dash-activity-row"
        [routerLink]="item.routerLink"
        [queryParams]="item.queryParams">
