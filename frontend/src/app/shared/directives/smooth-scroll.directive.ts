@@ -14,6 +14,7 @@ export class SmoothScrollDirective implements AfterViewInit, OnDestroy {
   private rafId: number | null = null;
   private telemetryRafId: number | null = null;
   private shellEl: HTMLElement | null = null;
+  private detachUserCancel: (() => void) | null = null;
 
   constructor(
     private el: ElementRef<HTMLElement>,
@@ -78,6 +79,10 @@ export class SmoothScrollDirective implements AfterViewInit, OnDestroy {
     const startTime = performance.now();
 
     const cancelOnInput = () => this.stop();
+    this.detachUserCancel = () => {
+      host.removeEventListener('wheel', cancelOnInput);
+      host.removeEventListener('touchstart', cancelOnInput);
+    };
     host.addEventListener('wheel', cancelOnInput, { passive: true, once: true });
     host.addEventListener('touchstart', cancelOnInput, { passive: true, once: true });
 
@@ -91,8 +96,8 @@ export class SmoothScrollDirective implements AfterViewInit, OnDestroy {
           this.rafId = requestAnimationFrame(tick);
         } else {
           this.rafId = null;
-          host.removeEventListener('wheel', cancelOnInput);
-          host.removeEventListener('touchstart', cancelOnInput);
+          this.detachUserCancel?.();
+          this.detachUserCancel = null;
         }
       };
       this.rafId = requestAnimationFrame(tick);
@@ -104,6 +109,8 @@ export class SmoothScrollDirective implements AfterViewInit, OnDestroy {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
     }
+    this.detachUserCancel?.();
+    this.detachUserCancel = null;
   }
 
   private readonly onScroll = (): void => {

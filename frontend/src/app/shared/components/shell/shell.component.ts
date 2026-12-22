@@ -160,7 +160,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   readonly isMac = typeof navigator !== 'undefined' && /Mac|iPhone|iPad/i.test(navigator.platform || '');
   private lastUserInitKey = '';
   private modalReturnFocus: HTMLElement | null = null;
-  private gChordPending = false;
+  gChordPending = false;
   private gChordTimer: ReturnType<typeof setTimeout> | null = null;
 
   constructor(

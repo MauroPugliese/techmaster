@@ -157,6 +157,7 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
   private scrollRoot: HTMLElement | null = null;
   private rafId: number | null = null;
   private suppressSpyUntil = 0;
+  private detachUserCancel: (() => void) | null = null;
 
   constructor(
     private el: ElementRef<HTMLElement>,
@@ -180,6 +181,8 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
 
   ngOnDestroy(): void {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.detachUserCancel?.();
+    this.detachUserCancel = null;
     this.observer?.disconnect();
     this.observer = null;
   }
@@ -223,6 +226,7 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
 
   private animateScroll(container: HTMLElement, targetTop: number): void {
     if (this.rafId !== null) cancelAnimationFrame(this.rafId);
+    this.detachUserCancel?.();
     const startTop = container.scrollTop;
     const delta = targetTop - startTop;
     if (Math.abs(delta) < 2) return;
@@ -235,6 +239,11 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
         cancelAnimationFrame(this.rafId);
         this.rafId = null;
       }
+      this.detachUserCancel?.();
+      this.detachUserCancel = null;
+    };
+
+    this.detachUserCancel = () => {
       container.removeEventListener('wheel', cancelOnUser);
       container.removeEventListener('touchstart', cancelOnUser);
     };
@@ -251,8 +260,8 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
           this.rafId = requestAnimationFrame(step);
         } else {
           this.rafId = null;
-          container.removeEventListener('wheel', cancelOnUser);
-          container.removeEventListener('touchstart', cancelOnUser);
+          this.detachUserCancel?.();
+          this.detachUserCancel = null;
         }
       };
       this.rafId = requestAnimationFrame(step);
