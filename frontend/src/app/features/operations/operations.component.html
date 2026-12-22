@@ -11,7 +11,7 @@
       <a class="btn btn-secondary btn-sm" routerLink="/simulators">
         <span class="btn-icon">fact_check</span> Daily Sheet
       </a>
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openQuickShiftEntry()">
+      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openQuickShiftEntry()">
         <span class="btn-icon">add</span> Log Shift Entry
       </button>
     </div>
@@ -375,7 +375,7 @@
       <span class="mat-i">event_note</span>
       <h3>No shift entries for {{timelineDate}}</h3>
       <p>Click on any hour slot in the 24h Timeline or use Log Shift Entry to record testing hours.</p>
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openQuickShiftEntry()">
+      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openQuickShiftEntry()">
         <span class="btn-icon">add</span> Log Shift Entry
       </button>
     </div>

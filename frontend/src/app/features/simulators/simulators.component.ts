@@ -24,6 +24,7 @@ import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.direc
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
 import {
+  MotionMagneticDirective,
   MotionSpotlightDirective,
   MotionStaggerDirective,
   MotionTiltDirective,
@@ -78,7 +79,8 @@ const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'pro
     UiRadialGaugeComponent,
     MotionStaggerDirective,
     MotionSpotlightDirective,
-    MotionTiltDirective
+    MotionTiltDirective,
+    MotionMagneticDirective
   ],
   templateUrl: './simulators.component.html',
   styleUrls: ['./simulators.component.scss'],

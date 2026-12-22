@@ -22,7 +22,7 @@ import { debounceTime, distinctUntilChanged, switchMap, catchError, takeUntil } 
 import { ApiService, DateFilterService, SectionAccessService, NavSectionAccess } from '../../../core/services/services';
 import { AuthService } from '../../../core/services/auth.service';
 import { modalPanelAnimation, overlayBackdropAnimation, reducedMotionEnabled } from '../../animations/smart-animations';
-import { MotionStaggerDirective } from '../../animations';
+import { MotionActiveIndicatorDirective, MotionStaggerDirective } from '../../animations';
 import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 import { HairlineFigureComponent } from '../hairline-figure/hairline-figure.component';
 
@@ -111,7 +111,7 @@ function fuzzyScore(text: string, query: string): number {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [CommonModule, FormsModule, A11yModule, HairlineFigureComponent, MotionStaggerDirective],
+  imports: [CommonModule, FormsModule, A11yModule, HairlineFigureComponent, MotionStaggerDirective, MotionActiveIndicatorDirective],
   templateUrl: './command-palette.component.html',
   styleUrls: ['./command-palette.component.scss'],
   animations: [overlayBackdropAnimation, modalPanelAnimation],

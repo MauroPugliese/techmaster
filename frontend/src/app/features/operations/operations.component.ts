@@ -46,6 +46,7 @@ import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.direc
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import {
   MotionCountUpDirective,
+  MotionMagneticDirective,
   MotionSpotlightDirective,
   MotionStaggerDirective,
   expandCollapse
@@ -89,6 +90,7 @@ import {
     MotionStaggerDirective,
     MotionSpotlightDirective,
     MotionCountUpDirective,
+    MotionMagneticDirective,
     RouterLink,
     ExportMenuComponent,
     DropdownComponent,

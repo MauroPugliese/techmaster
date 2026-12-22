@@ -41,6 +41,8 @@ import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.dir
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import {
+  MotionHoverDirective,
+  MotionInViewDirective,
   MotionSpotlightDirective,
   MotionStaggerDirective,
   MotionTiltDirective
@@ -71,7 +73,9 @@ import {
     HairlineFigureComponent,
     MotionStaggerDirective,
     MotionSpotlightDirective,
-    MotionTiltDirective
+    MotionTiltDirective,
+    MotionInViewDirective,
+    MotionHoverDirective
   ],
   templateUrl: './dashboard.component.html',
   styleUrls: ['./dashboard.component.scss'],

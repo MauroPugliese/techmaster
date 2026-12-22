@@ -222,7 +222,7 @@
     </div>
   </div>
 
-  <div class="dash-grid-2" appScrollReveal>
+  <div class="dash-grid-2" appMotionInView [motionInViewDistance]="16">
     <app-dashboard-urgent-center
       id="urgent-center"
       [class.m-panel-hidden]="mobileBand2Tab !== 'urgent'"
@@ -239,7 +239,7 @@
   </div>
 
   <!-- ── BAND 3: Live Test Devices Readiness Wall ─────────────────────────── -->
-  <div id="dash-devices" class="card dash-card dash-sim-wall section-anchor" *ngIf="simulators.length > 0" appScrollReveal [srDelay]="40">
+  <div id="dash-devices" class="card dash-card dash-sim-wall section-anchor" *ngIf="simulators.length > 0" appMotionInView [motionInViewDelay]="40" [motionInViewDistance]="16">
     <div class="dash-card-head dash-sim-head">
       <div>
         <h3>Live Test Devices Readiness</h3>
@@ -334,22 +334,22 @@
   <!-- ── Compact 1-Row Quick Actions Bar ─────────────────────────────────── -->
   <div class="dash-quick-strip" *ngIf="auth.canWrite && hasAnyQuickCreate" appMotionStagger=".dash-quick-pill" [motionStaggerStep]="28" [motionStaggerDistance]="8" aria-label="Quick creation shortcuts">
     <span class="dash-quick-label">Quick Create</span>
-    <a class="dash-quick-pill" *ngIf="canShowSection('operations')" routerLink="/operations" [queryParams]="{ action: 'new' }">
+    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('operations')" routerLink="/operations" [queryParams]="{ action: 'new' }">
       <span class="mat-i">calendar_month</span> Log Test Shift
     </a>
-    <a class="dash-quick-pill" *ngIf="canShowSection('maintenance')" routerLink="/maintenance" [queryParams]="{ action: 'new' }">
+    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('maintenance')" routerLink="/maintenance" [queryParams]="{ action: 'new' }">
       <span class="mat-i">build_circle</span> Work Order
     </a>
-    <a class="dash-quick-pill" *ngIf="canShowSection('tasks')" routerLink="/tasks" [queryParams]="{ action: 'new' }">
+    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('tasks')" routerLink="/tasks" [queryParams]="{ action: 'new' }">
       <span class="mat-i">task_alt</span> New Task
     </a>
-    <a class="dash-quick-pill" *ngIf="canShowSection('warehouse')" routerLink="/warehouse" [queryParams]="{ action: 'movement' }">
+    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('warehouse')" routerLink="/warehouse" [queryParams]="{ action: 'movement' }">
       <span class="mat-i">swap_horiz</span> Stock Move
     </a>
-    <a class="dash-quick-pill" *ngIf="auth.canManage && canShowSection('shifts')" routerLink="/shifts" [queryParams]="{ action: 'new' }">
+    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="auth.canManage && canShowSection('shifts')" routerLink="/shifts" [queryParams]="{ action: 'new' }">
       <span class="mat-i">schedule</span> Plan Shift
     </a>
-    <a class="dash-quick-pill" *ngIf="canShowSection('wiki')" routerLink="/wiki" [queryParams]="{ action: 'new' }">
+    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('wiki')" routerLink="/wiki" [queryParams]="{ action: 'new' }">
       <span class="mat-i">menu_book</span> Write Doc
     </a>
   </div>

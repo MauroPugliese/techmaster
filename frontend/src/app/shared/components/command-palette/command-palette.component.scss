@@ -155,6 +155,11 @@
   }
 }
 
+.cp-body.has-motion-indicator .cp-item.active {
+  background: transparent;
+  border-color: transparent;
+}
+
 .cp-item-icon {
   font-family: var(--font-icon);
   font-style: normal;

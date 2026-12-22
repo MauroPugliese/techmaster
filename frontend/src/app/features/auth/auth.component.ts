@@ -7,12 +7,12 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { AuthService, SectionAccessService, ToastService } from '../../core/services/services';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
-import { MotionEnterDirective, shakeError } from '../../shared/animations';
+import { MotionEnterDirective, MotionMagneticDirective, MotionStaggerDirective, shakeError } from '../../shared/animations';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective],
+  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective],
   animations: [shakeError],
   styleUrls: ['./auth.component.scss'],
   template: `
@@ -26,7 +26,7 @@ import { MotionEnterDirective, shakeError } from '../../shared/animations';
       <div class="auth-showcase-figure">
         <app-hairline-figure variant="hexapod-bay" tone="dark" [size]="200"></app-hairline-figure>
       </div>
-      <div class="auth-cap-list">
+      <div class="auth-cap-list" appMotionStagger=".auth-cap-pill" [motionStaggerStep]="50" [motionStaggerDelay]="120" [motionStaggerDistance]="8">
         <div class="auth-cap-pill">
           <span class="mat-i">flight_takeoff</span>
           <span>Live test devices &amp; 24h shift timeline</span>
@@ -109,7 +109,7 @@ import { MotionEnterDirective, shakeError } from '../../shared/animations';
         {{ error }}
       </div>
 
-      <button type="submit" class="btn btn-primary w-full auth-submit" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
+      <button type="submit" class="btn btn-primary w-full auth-submit" [appMotionMagnetic]="0.16" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
         <div class="spinner auth-spinner" *ngIf="loading"></div>
         {{ loading ? 'Signing in…' : 'Sign In' }}
       </button>
@@ -195,7 +195,7 @@ export class LoginComponent {
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective],
+  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective],
   animations: [shakeError],
   styleUrls: ['./auth.component.scss'],
   template: `
@@ -209,7 +209,7 @@ export class LoginComponent {
       <div class="auth-showcase-figure">
         <app-hairline-figure variant="hexapod-bay" tone="dark" [size]="200"></app-hairline-figure>
       </div>
-      <div class="auth-cap-list">
+      <div class="auth-cap-list" appMotionStagger=".auth-cap-pill" [motionStaggerStep]="50" [motionStaggerDelay]="120" [motionStaggerDistance]="8">
         <div class="auth-cap-pill">
           <span class="mat-i">schedule</span>
           <span>Synced roster &amp; shift logs</span>
@@ -317,7 +317,7 @@ export class LoginComponent {
         {{ error }}
       </div>
 
-      <button type="submit" class="btn btn-primary w-full auth-submit" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
+      <button type="submit" class="btn btn-primary w-full auth-submit" [appMotionMagnetic]="0.16" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
         <div class="spinner auth-spinner" *ngIf="loading"></div>
         {{ loading ? 'Creating account…' : 'Create Account' }}
       </button>

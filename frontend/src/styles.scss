@@ -3323,6 +3323,24 @@ input[type="radio"] {
   will-change: transform, width;
 }
 
+.cp-active-glide {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  box-shadow: 0 2px 8px -2px var(--motion-glow);
+  will-change: transform, width, height;
+}
+
+.admin-active-glide {
+  background: var(--sidebar-bg);
+  box-shadow: 0 4px 12px rgba(11, 23, 42, 0.2);
+  will-change: transform, width, height;
+}
+
+.admin-sidebar.has-motion-indicator .admin-nav-btn.active {
+  background: transparent !important;
+  box-shadow: none !important;
+}
+
 /* ── Ambient Bell Wiggle (Unread Notifications) ───────────────────────────── */
 @keyframes mc2BellWiggle {
   0%, 84%, 100% { transform: rotate(0deg); }

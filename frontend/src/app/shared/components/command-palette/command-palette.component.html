@@ -22,7 +22,15 @@
       </button>
     </div>
 
-    <div class="cp-body" appMotionStagger=".cp-item" [motionStaggerStep]="20" [motionStaggerMax]="12" [motionStaggerDistance]="6" [motionStaggerKey]="query + ':' + flatItems.length">
+    <div class="cp-body"
+         appMotionStagger=".cp-item"
+         [motionStaggerStep]="20"
+         [motionStaggerMax]="12"
+         [motionStaggerDistance]="6"
+         [motionStaggerKey]="query + ':' + flatItems.length"
+         appMotionActiveIndicator=".cp-item.active"
+         indicatorClass="cp-active-glide"
+         indicatorRadius="12px">
       <div class="cp-skeleton-list" *ngIf="loading" aria-busy="true" aria-label="Searching">
         <div class="cp-skeleton-row" *ngFor="let _ of skeletonRows">
           <span class="sk-bone cp-sk-ico"></span>
