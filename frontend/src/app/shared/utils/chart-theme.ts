@@ -1,12 +1,14 @@
 // =============================================================================
 // shared/utils/chart-theme.ts — Quiet Instrument Chart.js 2027 Theme & Plugins
 // =============================================================================
+import { NgZone } from '@angular/core';
 import {
   ArcElement,
   BarController,
   BarElement,
   CategoryScale,
   Chart,
+  ChartConfiguration,
   DoughnutController,
   Filler,
   Legend,
@@ -17,7 +19,8 @@ import {
   PointElement,
   ScriptableContext,
   Tooltip,
-  TooltipCallbacks
+  TooltipCallbacks,
+  UpdateMode
 } from 'chart.js';
 import { reducedMotionEnabled } from '../animations/smart-animations';
 
@@ -193,6 +196,151 @@ function escapeHtml(input: string): string {
 }
 
 let chartsRegistered = false;
+
+interface SmartChartLifecycle {
+  observer?: ResizeObserver;
+  rafId?: number;
+  settleTimer?: ReturnType<typeof setTimeout>;
+  lastW?: number;
+  lastH?: number;
+}
+
+const smartChartLifecycles = new WeakMap<Chart, SmartChartLifecycle>();
+
+function runOutsideZone<T>(zone: NgZone | undefined, fn: () => T): T {
+  return zone ? zone.runOutsideAngular(fn) : fn();
+}
+
+function maybeResizeChartToParent(chart: Chart): void {
+  const canvas = chart.canvas;
+  const parent = canvas?.parentElement;
+  if (!canvas || !canvas.isConnected || !parent) return;
+
+  const rect = parent.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  const area = chart.chartArea;
+  const invalidArea = !area || (area.right - area.left) <= 0 || (area.bottom - area.top) <= 0;
+  const invalidSize = chart.width <= 0 || chart.height <= 0;
+  const drifted = Math.abs(chart.width - rect.width) > 2 || Math.abs(chart.height - rect.height) > 2;
+
+  if (invalidArea || invalidSize || drifted) {
+    chart.resize();
+    chart.update('none');
+  }
+}
+
+/**
+ * Safely creates a Chart.js instance outside Angular zone, destroying any stale
+ * instance on the same canvas and attaching a ResizeObserver for 0x0 recovery.
+ */
+export function createSmartChart(
+  canvas: HTMLCanvasElement | null | undefined,
+  config: ChartConfiguration<any>,
+  zone?: NgZone
+): Chart | null {
+  if (!canvas) return null;
+  registerSmartCharts();
+
+  const existing = Chart.getChart(canvas);
+  if (existing) {
+    destroySmartChart(existing);
+  }
+
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return null;
+
+  const chart = runOutsideZone(zone, () => new Chart(ctx, config));
+  const lifecycle: SmartChartLifecycle = { lastW: chart.width, lastH: chart.height };
+
+  const parent = canvas.parentElement;
+  if (parent && typeof ResizeObserver !== 'undefined') {
+    runOutsideZone(zone, () => {
+      const observer = new ResizeObserver((entries) => {
+        const entry = entries[0];
+        if (!entry) return;
+        const { width, height } = entry.contentRect;
+        if (width <= 0 || height <= 0) return;
+
+        const prevW = lifecycle.lastW ?? 0;
+        const prevH = lifecycle.lastH ?? 0;
+        if (prevW > 0 && prevH > 0 && Math.abs(width - prevW) <= 2 && Math.abs(height - prevH) <= 2) {
+          return;
+        }
+        lifecycle.lastW = width;
+        lifecycle.lastH = height;
+
+        if (lifecycle.rafId !== undefined) {
+          cancelAnimationFrame(lifecycle.rafId);
+        }
+        lifecycle.rafId = requestAnimationFrame(() => {
+          lifecycle.rafId = undefined;
+          if (!chart.canvas || !chart.canvas.isConnected) return;
+          chart.resize();
+          chart.update('none');
+        });
+      });
+      observer.observe(parent);
+      lifecycle.observer = observer;
+    });
+  }
+
+  smartChartLifecycles.set(chart, lifecycle);
+  return chart;
+}
+
+/**
+ * Updates a chart outside Angular zone and schedules post-layout / post-transition
+ * settle checks so charts rendered during route or tab animations never stay blank.
+ */
+export function syncSmartChart(chart: Chart | null, zone?: NgZone, mode?: UpdateMode): void {
+  if (!chart || !chart.canvas || !chart.canvas.isConnected) return;
+
+  runOutsideZone(zone, () => {
+    chart.update(mode);
+
+    const lifecycle = smartChartLifecycles.get(chart) ?? {};
+    smartChartLifecycles.set(chart, lifecycle);
+
+    if (lifecycle.rafId !== undefined) {
+      cancelAnimationFrame(lifecycle.rafId);
+      lifecycle.rafId = undefined;
+    }
+    if (lifecycle.settleTimer !== undefined) {
+      clearTimeout(lifecycle.settleTimer);
+      lifecycle.settleTimer = undefined;
+    }
+
+    lifecycle.rafId = requestAnimationFrame(() => {
+      lifecycle.rafId = undefined;
+      maybeResizeChartToParent(chart);
+    });
+
+    lifecycle.settleTimer = setTimeout(() => {
+      lifecycle.settleTimer = undefined;
+      maybeResizeChartToParent(chart);
+    }, 280);
+  });
+}
+
+/**
+ * Cleans up ResizeObserver, timers, and destroys a Chart.js instance safely.
+ */
+export function destroySmartChart(chart: Chart | null): void {
+  if (!chart) return;
+  const lifecycle = smartChartLifecycles.get(chart);
+  if (lifecycle) {
+    lifecycle.observer?.disconnect();
+    if (lifecycle.rafId !== undefined) {
+      cancelAnimationFrame(lifecycle.rafId);
+    }
+    if (lifecycle.settleTimer !== undefined) {
+      clearTimeout(lifecycle.settleTimer);
+    }
+    smartChartLifecycles.delete(chart);
+  }
+  chart.destroy();
+}
 
 /**
  * Idempotently registers only the Chart.js controllers, scales, elements, and

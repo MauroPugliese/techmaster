@@ -6,6 +6,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  NgZone,
   OnChanges,
   OnDestroy,
   OnInit,
@@ -15,7 +16,7 @@ import {
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, switchMap, takeUntil, timeout } from 'rxjs/operators';
 import { Chart } from 'chart.js';
 import { ApiService } from '../../../../core/services/api.service';
 import { DateFilterService } from '../../../../core/services/date-filter.service';
@@ -34,16 +35,20 @@ import {
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
+  createSmartChart,
   createVerticalAreaGradient,
   createVerticalBarGradient,
+  destroySmartChart,
   highlightDoughnutSlice,
   registerSmartCharts,
   SMART_CHART_PALETTE,
   SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
   smartLinePointStyle,
-  smartReferenceLinePlugin
+  smartReferenceLinePlugin,
+  syncSmartChart
 } from '../../../../shared/utils/chart-theme';
+import { retryTransientHttp } from '../../../../shared/utils/http-retry.util';
 import { SlidingTabsDirective } from '../../../../shared/directives/sliding-tabs.directive';
 
 registerSmartCharts();
@@ -73,6 +78,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
 
   readonly domainColors = SMART_DOMAIN_COLORS;
   loading = true;
+  loadError = false;
   granularity: AnalyticsGranularity = 'day';
   readonly granularities: Array<{ value: AnalyticsGranularity; label: string }> = [
     { value: 'hour', label: 'Hour' },
@@ -104,7 +110,8 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     private api: ApiService,
     private dateFilter: DateFilterService,
     private toast: ToastService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
   ) {}
 
   ngOnInit(): void {
@@ -123,8 +130,10 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
             queryParams['station_kind'] = this.stationKind;
           }
           return this.api
-            .get<any>('/analytics/operations-metrics', queryParams, this.dateFilter.effectiveRange)
+            .get<any>('/analytics/operations-metrics', queryParams, this.dateFilter.currentRange)
             .pipe(
+              timeout(25000),
+              retryTransientHttp(2, 600),
               catchError(err => {
                 this.toast.error(err?.error?.message || 'Failed to load test devices metrics.');
                 return of(null);
@@ -134,13 +143,18 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
         takeUntil(this.destroy$)
       )
       .subscribe(res => {
-        this.payload = res?.data || null;
-        this.loading = false;
-        this.computeStatusLegend();
-        this.payloadLoaded.emit(this.payload);
-        if (this.viewReady) {
-          this.renderAllCharts();
+        if (res?.data) {
+          this.payload = res.data;
+          this.loadError = false;
+          this.computeStatusLegend();
+          this.payloadLoaded.emit(this.payload);
+          if (this.viewReady) {
+            this.renderAllCharts();
+          }
+        } else {
+          this.loadError = true;
         }
+        this.loading = false;
         this.cdr.markForCheck();
       });
 
@@ -157,6 +171,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     if (this.payload) {
       this.renderAllCharts();
     }
+    this.cdr.markForCheck();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
@@ -165,14 +180,24 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     if (this.initialized && (periodChanged || kindChanged)) {
       this.reload$.next();
     }
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy(): void {
-    this.trendChart?.destroy();
-    this.timeChart?.destroy();
-    this.statusChart?.destroy();
+    destroySmartChart(this.trendChart);
+    destroySmartChart(this.timeChart);
+    destroySmartChart(this.statusChart);
+    this.trendChart = null;
+    this.timeChart = null;
+    this.statusChart = null;
     this.destroy$.next();
     this.destroy$.complete();
+  }
+
+  retryLoad(): void {
+    this.loadError = false;
+    this.reload$.next();
+    this.cdr.markForCheck();
   }
 
   setGranularity(g: AnalyticsGranularity): void {
@@ -188,7 +213,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     if (this.trendChart && this.trendChart.data.datasets.length === 2) {
       this.trendChart.setDatasetVisibility(0, this.visibleTrend.scheduled);
       this.trendChart.setDatasetVisibility(1, this.visibleTrend.actual);
-      this.trendChart.update();
+      syncSmartChart(this.trendChart, this.zone);
     } else {
       this.renderTrendChart();
     }
@@ -201,7 +226,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     if (this.timeChart && this.timeChart.data.datasets.length === 2) {
       this.timeChart.setDatasetVisibility(0, this.visibleDist.scheduled);
       this.timeChart.setDatasetVisibility(1, this.visibleDist.actual);
-      this.timeChart.update();
+      syncSmartChart(this.timeChart, this.zone);
     } else {
       this.renderTimeDistChart();
     }
@@ -339,9 +364,8 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   }
 
   private initCharts(): void {
-    const trCtx = this.trendCanvas?.nativeElement?.getContext('2d');
-    if (trCtx) {
-      this.trendChart = new Chart(trCtx, {
+    if (!this.trendChart && this.trendCanvas?.nativeElement) {
+      this.trendChart = createSmartChart(this.trendCanvas.nativeElement, {
         type: 'line',
         data: { labels: [], datasets: [] },
         plugins: [smartCrosshairPlugin, smartReferenceLinePlugin],
@@ -361,12 +385,11 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
           },
           elements: { line: { tension: 0.4, borderWidth: 2.5 } }
         }
-      });
+      }, this.zone);
     }
 
-    const tmCtx = this.timeDistCanvas?.nativeElement?.getContext('2d');
-    if (tmCtx) {
-      this.timeChart = new Chart(tmCtx, {
+    if (!this.timeChart && this.timeDistCanvas?.nativeElement) {
+      this.timeChart = createSmartChart(this.timeDistCanvas.nativeElement, {
         type: 'bar',
         data: { labels: [], datasets: [] },
         options: {
@@ -391,12 +414,11 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
             y: buildValueYAxis({ tickCallback: v => `${v}h` })
           }
         }
-      });
+      }, this.zone);
     }
 
-    const stCtx = this.statusCanvas?.nativeElement?.getContext('2d');
-    if (stCtx) {
-      this.statusChart = new Chart(stCtx, {
+    if (!this.statusChart && this.statusCanvas?.nativeElement) {
+      this.statusChart = createSmartChart(this.statusCanvas.nativeElement, {
         type: 'doughnut',
         data: {
           labels: [],
@@ -434,7 +456,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
             })
           }
         }
-      });
+      }, this.zone);
     }
   }
 
@@ -463,13 +485,16 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   }
 
   private renderTrendChart(): void {
+    if (!this.trendChart && this.viewReady && this.trendCanvas?.nativeElement) {
+      this.initCharts();
+    }
     const tCharts = this.testingCharts;
     if (!this.trendChart) return;
     if (!tCharts) {
       this.trendChart.data.labels = [];
       this.trendChart.data.datasets = [];
       (this.trendChart.options.plugins as any).smartReferenceLine = undefined;
-      this.trendChart.update();
+      syncSmartChart(this.trendChart, this.zone);
       return;
     }
 
@@ -506,16 +531,19 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
         pointRadius: singlePoint ? 5 : (showDots ? 3 : 0)
       }
     ];
-    this.trendChart.update();
+    syncSmartChart(this.trendChart, this.zone);
   }
 
   private renderTimeDistChart(): void {
+    if (!this.timeChart && this.viewReady && this.timeDistCanvas?.nativeElement) {
+      this.initCharts();
+    }
     const tCharts = this.testingCharts;
     if (!this.timeChart) return;
     if (!tCharts) {
       this.timeChart.data.labels = [];
       this.timeChart.data.datasets = [];
-      this.timeChart.update();
+      syncSmartChart(this.timeChart, this.zone);
       return;
     }
 
@@ -547,10 +575,13 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
         hidden: !this.visibleDist.actual
       }
     ];
-    this.timeChart.update();
+    syncSmartChart(this.timeChart, this.zone);
   }
 
   private renderStatusDonut(): void {
+    if (!this.statusChart && this.viewReady && this.statusCanvas?.nativeElement) {
+      this.initCharts();
+    }
     if (!this.statusChart) return;
     const total = this.statusTotal;
     const hasValues = total > 0;
@@ -563,6 +594,6 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     ds.borderRadius = hasValues ? 10 : 0;
 
     highlightDoughnutSlice(this.statusChart, null);
-    this.statusChart.update();
+    syncSmartChart(this.statusChart, this.zone);
   }
 }

@@ -1,5 +1,16 @@
 <div class="an-deep-dive">
 
+  <!-- ── Transient Load Error Banner ──────────────────────────────────────── -->
+  <div *ngIf="loadError" class="an-error-banner" role="alert">
+    <div class="an-error-banner-left">
+      <span class="mat-i">cloud_off</span>
+      <span>Unable to load test devices metrics. {{payload ? 'Showing last loaded snapshot.' : 'Check your connection or retry.'}}</span>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()" [disabled]="loading">
+      <span class="btn-icon">refresh</span> Retry
+    </button>
+  </div>
+
   <!-- ── 6 Horizontal Testing Hours & Device Utilization KPIs ─────────────── -->
   <div class="an-kpi-grid">
     <div class="kpi-card an-kpi-card" style="--kpi-color: #5C6BC0">

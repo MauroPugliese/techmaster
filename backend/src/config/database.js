@@ -15,7 +15,7 @@ const sequelize = new Sequelize(
     timezone: '+00:00',
     logging: (msg) => logger.debug(msg),
     pool: {
-      max:     10,
+      max:     Number(process.env.DB_POOL_MAX) || 20,
       min:     0,
       acquire: 30000,
       idle:    10000

@@ -34,6 +34,17 @@
     </div>
   </div>
 
+  <!-- ── Transient Load Error Banner ──────────────────────────────────────── -->
+  <div *ngIf="loadError" class="an-error-banner" role="alert">
+    <div class="an-error-banner-left">
+      <span class="mat-i">cloud_off</span>
+      <span>Unable to load analytics data. {{overview ? 'Showing last loaded snapshot.' : 'Check your connection or retry.'}}</span>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()" [disabled]="loading">
+      <span class="btn-icon">refresh</span> Retry
+    </button>
+  </div>
+
   <!-- ── 5-Tab Intelligence Switcher ─────────────────────────────────────── -->
   <div class="an-tab-bar" appSlidingTabs role="tablist" aria-label="Analytics domains">
     <button type="button"

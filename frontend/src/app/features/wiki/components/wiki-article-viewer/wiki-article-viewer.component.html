@@ -3,11 +3,6 @@
      ========================================================================== -->
 
 <div class="reader-shell">
-  <!-- Reading Progress Bar -->
-  <div class="reading-track">
-    <div class="reading-fill" [style.transform]="'scaleX(' + (readingProgress / 100) + ')'"></div>
-  </div>
-
   <!-- Clean Top Breadcrumb Bar -->
   <div class="reader-topbar">
     <div class="topbar-nav">
@@ -129,7 +124,10 @@
     <!-- Right Sticky Sidebar: "On This Page" TOC & Compact Details -->
     <aside class="doc-aside">
       <div class="aside-card aside-toc-card" *ngIf="rendered.toc.length">
-        <div class="aside-title">On This Page</div>
+        <div class="aside-title-row">
+          <div class="aside-title">On This Page</div>
+          <span class="aside-progress-pill" *ngIf="readingProgress > 0">{{readingProgress}}%</span>
+        </div>
         <nav class="toc-list">
           <a *ngFor="let h of rendered.toc"
              [href]="'#' + h.id"

@@ -8,7 +8,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject, of } from 'rxjs';
-import { catchError, debounceTime, switchMap, takeUntil } from 'rxjs/operators';
+import { catchError, debounceTime, switchMap, takeUntil, timeout } from 'rxjs/operators';
 import { ApiService } from '../../core/services/api.service';
 import { DateFilterService } from '../../core/services/date-filter.service';
 import { ToastService } from '../../core/services/toast.service';
@@ -18,6 +18,7 @@ import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
 import { currencyChanges$ } from '../../shared/utils/currency.util';
+import { retryTransientHttp } from '../../shared/utils/http-retry.util';
 import { ExecutiveOverviewChartsComponent } from './components/executive-overview/executive-overview-charts.component';
 import { OperationsDeepDiveComponent } from './components/operations-deep-dive/operations-deep-dive.component';
 import { MaintenanceAnalyticsComponent } from './components/maintenance-analytics/maintenance-analytics.component';
@@ -59,6 +60,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   period: AnalyticsPeriod = 'all';
   stationKind: DeviceClassFilter = 'ALL';
   loading = true;
+  loadError = false;
   dateLabel = 'All time';
   uiPrefs: UiSectionPreferences | null = null;
   overview: AnalyticsOverview | null = null;
@@ -124,8 +126,10 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
           const queryParams: Record<string, string> = { period: apiPeriod };
           if (this.stationKind !== 'ALL') queryParams['station_kind'] = this.stationKind;
           return this.api
-            .get<any>('/analytics/overview', queryParams, this.dateFilter.effectiveRange)
+            .get<any>('/analytics/overview', queryParams, this.dateFilter.currentRange)
             .pipe(
+              timeout(25000),
+              retryTransientHttp(2, 600),
               catchError(err => {
                 this.toast.error(err?.error?.message || 'Failed to load analytics overview.');
                 return of(null);
@@ -135,7 +139,12 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
         takeUntil(this.destroy$)
       )
       .subscribe(res => {
-        this.overview = res?.data || null;
+        if (res?.data) {
+          this.overview = res.data;
+          this.loadError = false;
+        } else {
+          this.loadError = true;
+        }
         this.loading = false;
         this.cdr.markForCheck();
       });
@@ -172,6 +181,12 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   selectStationKind(kind: DeviceClassFilter): void {
     if (this.stationKind === kind) return;
     this.stationKind = kind;
+    this.reload$.next();
+    this.cdr.markForCheck();
+  }
+
+  retryLoad(): void {
+    this.loadError = false;
     this.reload$.next();
     this.cdr.markForCheck();
   }

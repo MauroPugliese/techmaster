@@ -5,6 +5,7 @@ import {
   Component,
   ElementRef,
   Input,
+  NgZone,
   OnChanges,
   OnDestroy,
   SimpleChanges,
@@ -29,14 +30,17 @@ import {
   buildHorizontalYAxis,
   buildSmartTooltip,
   buildValueYAxis,
+  createSmartChart,
   createSpotlightHorizontalGradient,
   createVerticalBarGradient,
+  destroySmartChart,
   registerSmartCharts,
   SMART_DOMAIN_COLORS,
   smartBarEndLabelPlugin,
   smartBarTrackPlugin,
   smartCrosshairPlugin,
-  smartLinePointStyle
+  smartLinePointStyle,
+  syncSmartChart
 } from '../../../../shared/utils/chart-theme';
 
 registerSmartCharts();
@@ -76,13 +80,15 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
 
   constructor(
     private uiCustomization: UiCustomizationService,
-    private cdr: ChangeDetectorRef
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
   ) {}
 
   ngAfterViewInit(): void {
     this.viewReady = true;
     this.initCharts();
     this.renderCharts();
+    this.cdr.markForCheck();
 
     currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
       this.rebuildChartsForCurrency();
@@ -95,13 +101,16 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     if (changes['maintSummary'] || changes['topAssets']) {
       this.renderCharts();
     }
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy(): void {
     this.destroy$.next();
     this.destroy$.complete();
-    this.costChart?.destroy();
-    this.assetsChart?.destroy();
+    destroySmartChart(this.costChart);
+    destroySmartChart(this.assetsChart);
+    this.costChart = null;
+    this.assetsChart = null;
   }
 
   toggleCostSeries(key: 'spend' | 'downtime'): void {
@@ -111,15 +120,15 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     if (this.costChart && this.costChart.data.datasets.length === 2) {
       this.costChart.setDatasetVisibility(0, this.visibleCostSeries.spend);
       this.costChart.setDatasetVisibility(1, this.visibleCostSeries.downtime);
-      this.costChart.update();
+      syncSmartChart(this.costChart, this.zone);
     } else {
       this.renderCharts();
     }
   }
 
   private rebuildChartsForCurrency(): void {
-    this.costChart?.destroy();
-    this.assetsChart?.destroy();
+    destroySmartChart(this.costChart);
+    destroySmartChart(this.assetsChart);
     this.costChart = null;
     this.assetsChart = null;
     this.initCharts();
@@ -211,9 +220,8 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
   }
 
   private initCharts(): void {
-    const cCtx = this.costDowntimeCanvas?.nativeElement?.getContext('2d');
-    if (cCtx) {
-      this.costChart = new Chart(cCtx, {
+    if (!this.costChart && this.costDowntimeCanvas?.nativeElement) {
+      this.costChart = createSmartChart(this.costDowntimeCanvas.nativeElement, {
         type: 'bar',
         data: { labels: [], datasets: [] },
         plugins: [smartCrosshairPlugin],
@@ -243,12 +251,11 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
             })
           }
         }
-      });
+      }, this.zone);
     }
 
-    const aCtx = this.topAssetsCanvas?.nativeElement?.getContext('2d');
-    if (aCtx) {
-      this.assetsChart = new Chart(aCtx, {
+    if (!this.assetsChart && this.topAssetsCanvas?.nativeElement) {
+      this.assetsChart = createSmartChart(this.topAssetsCanvas.nativeElement, {
         type: 'bar',
         data: { labels: [], datasets: [] },
         plugins: [smartBarTrackPlugin, smartBarEndLabelPlugin],
@@ -286,11 +293,14 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
             }
           }
         }
-      });
+      }, this.zone);
     }
   }
 
   private renderCharts(): void {
+    if (this.viewReady && ((!this.costChart && this.costDowntimeCanvas?.nativeElement) || (!this.assetsChart && this.topAssetsCanvas?.nativeElement))) {
+      this.initCharts();
+    }
     const rows = this.maintSummary || [];
     if (this.costChart) {
       const datasets: ChartDataset<any>[] = [
@@ -327,7 +337,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
 
       this.costChart.data.labels = rows.map(r => formatEnumLabel(r.type));
       this.costChart.data.datasets = datasets;
-      this.costChart.update();
+      syncSmartChart(this.costChart, this.zone);
     }
 
     if (this.assetsChart) {
@@ -373,7 +383,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
         maxBarThickness: 22,
         barPercentage: 0.72
       }];
-      this.assetsChart.update();
+      syncSmartChart(this.assetsChart, this.zone);
     }
   }
 }

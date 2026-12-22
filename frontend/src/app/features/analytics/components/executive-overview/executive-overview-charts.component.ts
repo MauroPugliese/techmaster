@@ -5,6 +5,7 @@ import {
   Component,
   ElementRef,
   Input,
+  NgZone,
   OnChanges,
   OnDestroy,
   SimpleChanges,
@@ -23,15 +24,18 @@ import {
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
+  createSmartChart,
   createVerticalAreaGradient,
   createVerticalBarGradient,
+  destroySmartChart,
   highlightDoughnutSlice,
   registerSmartCharts,
   SMART_CHART_PALETTE,
   SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
   smartLinePointStyle,
-  smartReferenceLinePlugin
+  smartReferenceLinePlugin,
+  syncSmartChart
 } from '../../../../shared/utils/chart-theme';
 
 registerSmartCharts();
@@ -83,7 +87,10 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   private opsTypeChart: Chart | null = null;
   private statusChart: Chart | null = null;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
+  ) {}
 
   ngAfterViewInit(): void {
     this.viewReady = true;
@@ -101,6 +108,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     if (changes['activityTrend'] || changes['testingHoursTrend']) this.renderVelocity();
     if (changes['testingHoursByKind']) this.renderKindHours();
     if (changes['shiftUsageBreakdown']) this.renderStatusDonut();
+    this.cdr.markForCheck();
   }
 
   private computeStatusLegend(): void {
@@ -123,9 +131,12 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   }
 
   ngOnDestroy(): void {
-    this.velocityChart?.destroy();
-    this.opsTypeChart?.destroy();
-    this.statusChart?.destroy();
+    destroySmartChart(this.velocityChart);
+    destroySmartChart(this.opsTypeChart);
+    destroySmartChart(this.statusChart);
+    this.velocityChart = null;
+    this.opsTypeChart = null;
+    this.statusChart = null;
   }
 
   toggleVelocity(key: 'sessions' | 'maintenance' | 'tasks'): void {
@@ -136,7 +147,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
       this.velocityChart.setDatasetVisibility(0, this.visibleVelocity.sessions);
       this.velocityChart.setDatasetVisibility(1, this.visibleVelocity.maintenance);
       this.velocityChart.setDatasetVisibility(2, this.visibleVelocity.tasks);
-      this.velocityChart.update();
+      syncSmartChart(this.velocityChart, this.zone);
     } else {
       this.renderVelocity();
     }
@@ -149,7 +160,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     if (this.opsTypeChart && this.opsTypeChart.data.datasets.length === 2) {
       this.opsTypeChart.setDatasetVisibility(0, this.visibleKindSeries.scheduled);
       this.opsTypeChart.setDatasetVisibility(1, this.visibleKindSeries.actual);
-      this.opsTypeChart.update();
+      syncSmartChart(this.opsTypeChart, this.zone);
     } else {
       this.renderKindHours();
     }
@@ -233,9 +244,8 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   }
 
   private initCharts(): void {
-    const velCtx = this.velocityCanvas?.nativeElement?.getContext('2d');
-    if (velCtx) {
-      this.velocityChart = new Chart(velCtx, {
+    if (!this.velocityChart && this.velocityCanvas?.nativeElement) {
+      this.velocityChart = createSmartChart(this.velocityCanvas.nativeElement, {
         type: 'line',
         data: { labels: [], datasets: [] },
         plugins: [smartCrosshairPlugin, smartReferenceLinePlugin],
@@ -253,12 +263,11 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
           },
           elements: { line: { tension: 0.4, borderWidth: 2.5 } }
         }
-      });
+      }, this.zone);
     }
 
-    const typeCtx = this.opsTypeCanvas?.nativeElement?.getContext('2d');
-    if (typeCtx) {
-      this.opsTypeChart = new Chart(typeCtx, {
+    if (!this.opsTypeChart && this.opsTypeCanvas?.nativeElement) {
+      this.opsTypeChart = createSmartChart(this.opsTypeCanvas.nativeElement, {
         type: 'bar',
         data: { labels: [], datasets: [] },
         options: {
@@ -283,12 +292,11 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
             y: buildValueYAxis({ tickCallback: v => `${v}h` })
           }
         }
-      });
+      }, this.zone);
     }
 
-    const stCtx = this.statusCanvas?.nativeElement?.getContext('2d');
-    if (stCtx) {
-      this.statusChart = new Chart(stCtx, {
+    if (!this.statusChart && this.statusCanvas?.nativeElement) {
+      this.statusChart = createSmartChart(this.statusCanvas.nativeElement, {
         type: 'doughnut',
         data: {
           labels: [],
@@ -326,7 +334,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
             })
           }
         }
-      });
+      }, this.zone);
     }
   }
 
@@ -337,6 +345,9 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   }
 
   private renderVelocity(): void {
+    if (!this.velocityChart && this.viewReady && this.velocityCanvas?.nativeElement) {
+      this.initCharts();
+    }
     if (!this.velocityChart) return;
     const t = this.activityTrend;
     const dates = t?.dates || [];
@@ -372,10 +383,13 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
       ...smartLinePointStyle(s.color, showDots),
       ...(singlePoint ? { pointRadius: 4 } : {})
     }));
-    this.velocityChart.update();
+    syncSmartChart(this.velocityChart, this.zone);
   }
 
   private renderKindHours(): void {
+    if (!this.opsTypeChart && this.viewReady && this.opsTypeCanvas?.nativeElement) {
+      this.initCharts();
+    }
     if (!this.opsTypeChart) return;
     const rows = this.testingHoursByKind || [];
     this.opsTypeChart.data.labels = rows.map(r => r.label);
@@ -405,10 +419,13 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
         hidden: !this.visibleKindSeries.actual
       }
     ];
-    this.opsTypeChart.update();
+    syncSmartChart(this.opsTypeChart, this.zone);
   }
 
   private renderStatusDonut(): void {
+    if (!this.statusChart && this.viewReady && this.statusCanvas?.nativeElement) {
+      this.initCharts();
+    }
     if (!this.statusChart) return;
     const total = this.statusTotal;
     const hasValues = total > 0;
@@ -421,6 +438,6 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     ds.borderRadius = hasValues ? 10 : 0;
 
     highlightDoughnutSlice(this.statusChart, null);
-    this.statusChart.update();
+    syncSmartChart(this.statusChart, this.zone);
   }
 }

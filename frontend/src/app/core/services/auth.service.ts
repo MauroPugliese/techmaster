@@ -1,7 +1,7 @@
 import { Injectable, Injector } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, tap } from 'rxjs';
+import { BehaviorSubject, Observable, finalize, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { User, AuthTokens, LoginPayload, RegisterPayload, ApiResponse } from '../models/interfaces';
 import { SectionAccessService } from './section-access.service';
@@ -13,6 +13,7 @@ export class AuthService {
   private readonly API = `${environment.apiUrl}/auth`;
   private currentUserSubject = new BehaviorSubject<User | null>(this.loadUser());
   currentUser$ = this.currentUserSubject.asObservable();
+  private refreshInFlight$: Observable<any> | null = null;
 
   constructor(
     private http: HttpClient,
@@ -44,8 +45,11 @@ export class AuthService {
   }
 
   refreshToken(): Observable<any> {
+    if (this.refreshInFlight$) {
+      return this.refreshInFlight$;
+    }
     const refresh = localStorage.getItem('refresh_token');
-    return this.http.post<any>(`${this.API}/refresh`, { refresh_token: refresh }).pipe(
+    this.refreshInFlight$ = this.http.post<any>(`${this.API}/refresh`, { refresh_token: refresh }).pipe(
       tap(res => {
         if (res?.data?.access_token) {
           localStorage.setItem('access_token', res.data.access_token);
@@ -54,8 +58,13 @@ export class AuthService {
           localStorage.setItem('refresh_token', res.data.refresh_token);
         }
         this.injector.get(SocketService).reconnectWithFreshToken();
-      })
+      }),
+      finalize(() => {
+        this.refreshInFlight$ = null;
+      }),
+      shareReplay(1)
     );
+    return this.refreshInFlight$;
   }
 
   logout(): void {

@@ -5,6 +5,7 @@ import {
   Component,
   ElementRef,
   Input,
+  NgZone,
   OnChanges,
   OnDestroy,
   SimpleChanges,
@@ -22,14 +23,17 @@ import {
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
+  createSmartChart,
   createVerticalAreaGradient,
   createVerticalBarGradient,
+  destroySmartChart,
   hexToRgba,
   registerSmartCharts,
   SMART_CHART_PALETTE,
   SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
-  smartLinePointStyle
+  smartLinePointStyle,
+  syncSmartChart
 } from '../../../../shared/utils/chart-theme';
 
 registerSmartCharts();
@@ -83,7 +87,10 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
   private taskChart: Chart | null = null;
   private shiftChart: Chart | null = null;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
+  ) {}
 
   ngAfterViewInit(): void {
     this.viewReady = true;
@@ -97,12 +104,16 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
     if (changes['stockFlow']) this.renderStock();
     if (changes['taskCadence']) this.renderTasks();
     if (changes['shiftCoverage']) this.renderShifts();
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy(): void {
-    this.stockChart?.destroy();
-    this.taskChart?.destroy();
-    this.shiftChart?.destroy();
+    destroySmartChart(this.stockChart);
+    destroySmartChart(this.taskChart);
+    destroySmartChart(this.shiftChart);
+    this.stockChart = null;
+    this.taskChart = null;
+    this.shiftChart = null;
   }
 
   toggleStockSeries(key: 'in' | 'out'): void {
@@ -112,7 +123,7 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
     if (this.stockChart && this.stockChart.data.datasets.length === 2) {
       this.stockChart.setDatasetVisibility(0, this.visibleStock.in);
       this.stockChart.setDatasetVisibility(1, this.visibleStock.out);
-      this.stockChart.update();
+      syncSmartChart(this.stockChart, this.zone);
     } else {
       this.renderStock();
     }
@@ -125,7 +136,7 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
     if (this.taskChart && this.taskChart.data.datasets.length === 2) {
       this.taskChart.setDatasetVisibility(0, this.visibleTasks.completed);
       this.taskChart.setDatasetVisibility(1, this.visibleTasks.pending);
-      this.taskChart.update();
+      syncSmartChart(this.taskChart, this.zone);
     } else {
       this.renderTasks();
     }
@@ -146,7 +157,7 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
       const idx = this.shiftChart.data.datasets.findIndex(d => d.label === targetLabel);
       if (idx >= 0) {
         this.shiftChart.setDatasetVisibility(idx, !isCurrentlyVisible);
-        this.shiftChart.update();
+        syncSmartChart(this.shiftChart, this.zone);
         return;
       }
     }
@@ -237,9 +248,8 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
   }
 
   private initCharts(): void {
-    const stCtx = this.stockCanvas?.nativeElement?.getContext('2d');
-    if (stCtx) {
-      this.stockChart = new Chart(stCtx, {
+    if (!this.stockChart && this.stockCanvas?.nativeElement) {
+      this.stockChart = createSmartChart(this.stockCanvas.nativeElement, {
         type: 'line',
         data: { labels: [], datasets: [] },
         plugins: [smartCrosshairPlugin],
@@ -257,12 +267,11 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
           },
           elements: { line: { tension: 0.4, borderWidth: 2.5 } }
         }
-      });
+      }, this.zone);
     }
 
-    const tkCtx = this.taskCanvas?.nativeElement?.getContext('2d');
-    if (tkCtx) {
-      this.taskChart = new Chart(tkCtx, {
+    if (!this.taskChart && this.taskCanvas?.nativeElement) {
+      this.taskChart = createSmartChart(this.taskCanvas.nativeElement, {
         type: 'bar',
         data: { labels: [], datasets: [] },
         options: {
@@ -285,12 +294,11 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
             y: buildValueYAxis({ precision: 0 })
           }
         }
-      });
+      }, this.zone);
     }
 
-    const shCtx = this.shiftCanvas?.nativeElement?.getContext('2d');
-    if (shCtx) {
-      this.shiftChart = new Chart(shCtx, {
+    if (!this.shiftChart && this.shiftCanvas?.nativeElement) {
+      this.shiftChart = createSmartChart(this.shiftCanvas.nativeElement, {
         type: 'bar',
         data: { labels: [], datasets: [] },
         plugins: [smartCrosshairPlugin],
@@ -307,7 +315,7 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
             y: buildValueYAxis({ stacked: true, precision: 0 })
           }
         }
-      });
+      }, this.zone);
     }
   }
 
@@ -318,6 +326,9 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
   }
 
   private renderStock(): void {
+    if (!this.stockChart && this.viewReady && this.stockCanvas?.nativeElement) {
+      this.initCharts();
+    }
     if (!this.stockChart) return;
     const sf = this.stockFlow;
     const dates = sf?.dates || [];
@@ -346,10 +357,13 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
         ...(singlePoint ? { pointRadius: 4 } : {})
       }
     ];
-    this.stockChart.update();
+    syncSmartChart(this.stockChart, this.zone);
   }
 
   private renderTasks(): void {
+    if (!this.taskChart && this.viewReady && this.taskCanvas?.nativeElement) {
+      this.initCharts();
+    }
     if (!this.taskChart) return;
     const rows = this.taskCadence || [];
     this.taskChart.data.labels = rows.map(r => r.label);
@@ -379,10 +393,13 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
         hidden: !this.visibleTasks.pending
       }
     ];
-    this.taskChart.update();
+    syncSmartChart(this.taskChart, this.zone);
   }
 
   private renderShifts(): void {
+    if (!this.shiftChart && this.viewReady && this.shiftCanvas?.nativeElement) {
+      this.initCharts();
+    }
     if (!this.shiftChart) return;
     const sc = this.shiftCoverage;
     const dates = sc?.dates || [];
@@ -424,6 +441,6 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
 
     this.shiftChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
     this.shiftChart.data.datasets = datasets;
-    this.shiftChart.update();
+    syncSmartChart(this.shiftChart, this.zone);
   }
 }

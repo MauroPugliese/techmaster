@@ -33,6 +33,7 @@ import { DashboardUrgentCenterComponent } from './urgent-center/dashboard-urgent
 import { DashboardTodayRadarComponent } from './today-radar/dashboard-today-radar.component';
 import { DashboardActivityPanelComponent } from './activity-panel/dashboard-activity-panel.component';
 import { currencyChanges$ } from '../../shared/utils/currency.util';
+import { retryTransientHttp } from '../../shared/utils/http-retry.util';
 import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
@@ -137,7 +138,8 @@ export class DashboardComponent implements OnInit, OnDestroy {
           return this.api
             .get<any>('/dashboard/overview', queryParams, this.dateFilter.currentRange)
             .pipe(
-              timeout(12000),
+              timeout(25000),
+              retryTransientHttp(2, 600),
               catchError(() => of(null))
             );
         }),
@@ -167,7 +169,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     this.socketService.domainUpdates$
       .pipe(debounceTime(450), takeUntil(this.destroy$))
       .subscribe(() => {
-        if (this.autoRefreshEnabled && typeof document !== 'undefined' && !document.hidden) {
+        if (this.autoRefreshEnabled && typeof document !== 'undefined' && !document.hidden && !(this.loading && !this.overview)) {
           this.triggerLoad(true);
         }
       });
@@ -176,7 +178,7 @@ export class DashboardComponent implements OnInit, OnDestroy {
     interval(30000)
       .pipe(takeUntil(this.destroy$))
       .subscribe(() => {
-        if (this.autoRefreshEnabled && typeof document !== 'undefined' && !document.hidden) {
+        if (this.autoRefreshEnabled && typeof document !== 'undefined' && !document.hidden && !(this.loading && !this.overview)) {
           this.triggerLoad(true);
         }
       });

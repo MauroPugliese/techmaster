@@ -6,6 +6,7 @@ import {
   ElementRef,
   EventEmitter,
   Input,
+  NgZone,
   OnChanges,
   OnDestroy,
   Output,
@@ -21,7 +22,9 @@ import {
   buildCategoryXAxis,
   buildSmartTooltip,
   buildValueYAxis,
+  createSmartChart,
   createVerticalAreaGradient,
+  destroySmartChart,
   highlightDoughnutSlice,
   registerSmartCharts,
   SMART_CHART_PALETTE,
@@ -29,7 +32,8 @@ import {
   smartCrosshairPlugin,
   smartLinePointStyle,
   smartReferenceLinePlugin,
-  spotlightChartDataset
+  spotlightChartDataset,
+  syncSmartChart
 } from '../../../shared/utils/chart-theme';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 
@@ -76,7 +80,10 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
   private velocityChart: Chart | null = null;
   private breakdownChart: Chart | null = null;
 
-  constructor(private cdr: ChangeDetectorRef) {}
+  constructor(
+    private cdr: ChangeDetectorRef,
+    private zone: NgZone
+  ) {}
 
   ngAfterViewInit(): void {
     this.viewReady = true;
@@ -95,11 +102,14 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     if (changes['breakdowns']) {
       this.renderBreakdownChart();
     }
+    this.cdr.markForCheck();
   }
 
   ngOnDestroy(): void {
-    this.velocityChart?.destroy();
-    this.breakdownChart?.destroy();
+    destroySmartChart(this.velocityChart);
+    destroySmartChart(this.breakdownChart);
+    this.velocityChart = null;
+    this.breakdownChart = null;
   }
 
   selectWindow(days: 7 | 30 | 90): void {
@@ -117,7 +127,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     if (this.velocityChart && this.velocityChart.data.datasets.length === 2) {
       this.velocityChart.setDatasetVisibility(0, this.visibleSeries.maintenance);
       this.velocityChart.setDatasetVisibility(1, this.visibleSeries.tasks);
-      this.velocityChart.update();
+      syncSmartChart(this.velocityChart, this.zone);
     } else {
       this.renderVelocityChart();
     }
@@ -168,10 +178,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
   }
 
   private initVelocityChart(): void {
-    const ctx = this.velocityCanvas?.nativeElement?.getContext('2d');
-    if (!ctx) return;
-
-    this.velocityChart = new Chart(ctx, {
+    this.velocityChart = createSmartChart(this.velocityCanvas?.nativeElement, {
       type: 'line',
       data: { labels: [], datasets: [] },
       plugins: [smartCrosshairPlugin, smartReferenceLinePlugin],
@@ -191,14 +198,11 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
           line: { tension: 0.35, borderWidth: 2 }
         }
       }
-    });
+    }, this.zone);
   }
 
   private initBreakdownChart(): void {
-    const ctx = this.breakdownCanvas?.nativeElement?.getContext('2d');
-    if (!ctx) return;
-
-    this.breakdownChart = new Chart(ctx, {
+    this.breakdownChart = createSmartChart(this.breakdownCanvas?.nativeElement, {
       type: 'doughnut',
       data: {
         labels: [],
@@ -236,7 +240,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
           })
         }
       }
-    });
+    }, this.zone);
   }
 
   private formatShortDateLabel(isoDate: string): string {
@@ -246,6 +250,9 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
   }
 
   private renderVelocityChart(): void {
+    if (!this.velocityChart && this.viewReady && this.velocityCanvas?.nativeElement) {
+      this.initVelocityChart();
+    }
     if (!this.velocityChart) return;
     const dates = this.trends?.dates || [];
     const labels = dates.map(d => this.formatShortDateLabel(d));
@@ -290,10 +297,13 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
       ...smartLinePointStyle(s.color, showDots)
     }));
 
-    this.velocityChart.update();
+    syncSmartChart(this.velocityChart, this.zone);
   }
 
   private renderBreakdownChart(): void {
+    if (!this.breakdownChart && this.viewReady && this.breakdownCanvas?.nativeElement) {
+      this.initBreakdownChart();
+    }
     if (!this.breakdownChart) return;
 
     let rawItems: Array<{ label: string; count: number; color: string }> = [];
@@ -364,7 +374,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     ds.borderRadius = hasValues ? 4 : 0;
 
     highlightDoughnutSlice(this.breakdownChart, null);
-    this.breakdownChart.update();
+    syncSmartChart(this.breakdownChart, this.zone);
     this.cdr.markForCheck();
   }
 }
