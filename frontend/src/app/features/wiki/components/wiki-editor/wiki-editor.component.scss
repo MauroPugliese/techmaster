@@ -4,9 +4,10 @@
 // =============================================================================
 
 .editor-overlay {
-  position: fixed; inset: 0; z-index: 1200;
-  background: var(--background);
+  position: fixed; inset: 0; z-index: 2000;
+  background: var(--bg-canvas, #F3F6FB);
   display: flex; flex-direction: column;
+  animation: smartBackdropIn 180ms var(--ease-ui) backwards;
 }
 
 .editor-topbar {
@@ -293,7 +294,7 @@
     display: block;
     position: fixed;
     inset: 0;
-    z-index: 1290;
+    z-index: 2090;
     background: rgba(8, 15, 32, 0.42);
   }
   .tpl-close-btn { display: inline-flex; }
@@ -307,7 +308,7 @@
     max-width: 560px;
     margin: 0 auto;
     max-height: 65dvh;
-    z-index: 1300;
+    z-index: 2100;
   }
 }
 

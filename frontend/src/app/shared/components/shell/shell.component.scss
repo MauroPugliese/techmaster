@@ -167,9 +167,11 @@
 /* ── Floating G-Chord Navigation HUD ─────────────────────────────────────── */
 .chord-hud {
   position: fixed;
-  left: 50%;
+  left: 0;
+  right: 0;
+  margin-inline: auto;
+  width: fit-content;
   bottom: 24px;
-  transform: translateX(-50%);
   z-index: 960;
   display: inline-flex;
   align-items: center;
@@ -967,7 +969,7 @@ main.page-content:focus {
   position: fixed;
   left: calc(var(--sidebar-collapsed) + var(--sidebar-gap) + 12px);
   transform: translateY(-50%);
-  z-index: 1400;
+  z-index: 1010;
   pointer-events: none;
   padding: 7px 12px;
   border-radius: 10px;

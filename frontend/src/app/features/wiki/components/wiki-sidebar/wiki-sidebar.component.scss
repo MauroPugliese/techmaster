@@ -241,7 +241,7 @@
   .wiki-mdrawer-backdrop {
     position: fixed;
     inset: 0;
-    z-index: 1055;
+    z-index: 2000;
     background: rgba(8, 15, 32, 0.48);
     backdrop-filter: blur(3px);
     display: flex;
@@ -251,7 +251,7 @@
 
   .wiki-mobile-drawer {
     position: relative;
-    z-index: 1060;
+    z-index: 2010;
     width: 100%;
     max-width: 640px;
     background: var(--surface);

@@ -139,6 +139,7 @@ html {
   font-size: 15px;
   scroll-behavior: smooth;
   overflow-x: clip;
+  background: var(--bg-canvas);
   font-optical-sizing: auto;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
@@ -246,7 +247,9 @@ pre     { padding: 16px; overflow-x: auto; }
 }
 
 .page-content > .route-stage {
-  view-transition-name: smart-route-stage;
+  /* Deliberately NO view-transition-name here: it would establish a stacking context
+     that traps position: fixed routed modals, drawers, and the Wiki Editor behind chrome. */
+  min-width: 0;
 }
 
 @media (min-width: 1025px) {
@@ -1236,7 +1239,7 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     height: 100%;
     border-radius: var(--radius-pill);
     background: var(--primary);
-    transition: transform 260ms var(--ease-ui);
+    transition: width 280ms var(--ease-ui), transform 280ms var(--ease-out-quart);
     transform-origin: left center;
   }
 }
@@ -1404,11 +1407,11 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 
 @keyframes smartContentReveal {
   from { opacity: 0; transform: translateY(4px); }
-  to   { opacity: 1; transform: translateY(0); }
+  to   { opacity: 1; transform: none; }
 }
 
 .content-reveal {
-  animation: smartContentReveal 180ms var(--ease-ui) both;
+  animation: smartContentReveal 180ms var(--ease-ui) backwards;
 }
 
 .sk-line    { height: 12px; width: 100%; }
@@ -1681,7 +1684,10 @@ a,
     border-bottom: none;
     border-radius: 24px 24px 0 0;
     margin: 0;
-    animation: smartSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+
+    &:not(.ng-trigger) {
+      animation: smartSheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1) both;
+    }
   }
   .modal-header {
     flex-shrink: 0;
@@ -2353,11 +2359,13 @@ a,
 /* ── Floating Dark-Navy Pill Bulk / Dirty Dock ──────────────────────────── */
 .smart-floating-dock {
   position: fixed !important;
-  left: 50% !important;
+  left: 0 !important;
+  right: 0 !important;
+  margin-inline: auto !important;
+  width: fit-content;
   bottom: 24px !important;
   top: auto !important;
-  transform: translateX(-50%) !important;
-  z-index: 860 !important;
+  z-index: 920 !important;
   display: inline-flex;
   align-items: center;
   flex-wrap: wrap;
@@ -2371,7 +2379,7 @@ a,
   border: 1px solid rgba(255, 255, 255, 0.14);
   box-shadow: var(--shadow-xl);
   color: #FFFFFF;
-  animation: smartDockUp 260ms var(--ease-spring-soft) both;
+  animation: smartDockUp 260ms var(--ease-spring-soft) backwards;
 
   strong, .bulk-count, .mat-i {
     color: #FFFFFF !important;
@@ -2387,8 +2395,8 @@ a,
 }
 
 @keyframes smartDockUp {
-  from { opacity: 0; transform: translate(-50%, 16px) scale(0.96); }
-  to   { opacity: 1; transform: translate(-50%, 0) scale(1); }
+  from { opacity: 0; transform: translate3d(0, 16px, 0) scale(0.96); }
+  to   { opacity: 1; transform: none; }
 }
 
 @media (max-width: 768px) {
@@ -2591,7 +2599,7 @@ a,
   height: 100%;
   border-radius: var(--radius-pill);
   background: var(--primary);
-  transition: transform 260ms var(--ease-ui);
+  transition: width 280ms var(--ease-ui), transform 280ms var(--ease-out-quart);
   transform-origin: left center;
 }
 
@@ -2819,20 +2827,20 @@ body.density-compact {
   to   { opacity: 1; transform: translate3d(0, 0, 0); }
 }
 
-::view-transition-old(smart-route-stage) {
-  animation: vtFadeOutFwd 150ms var(--ease-in) both;
+::view-transition-old(root) {
+  animation: vtFadeOutFwd 140ms var(--ease-in) both;
 }
 
-::view-transition-new(smart-route-stage) {
-  animation: vtFadeInFwd 240ms var(--ease-ui) both;
+::view-transition-new(root) {
+  animation: vtFadeInFwd 220ms var(--ease-ui) both;
 }
 
-:root[data-vt-dir="back"]::view-transition-old(smart-route-stage) {
-  animation: vtFadeOutBack 150ms var(--ease-in) both;
+:root[data-vt-dir="back"]::view-transition-old(root) {
+  animation: vtFadeOutBack 140ms var(--ease-in) both;
 }
 
-:root[data-vt-dir="back"]::view-transition-new(smart-route-stage) {
-  animation: vtFadeInBack 240ms var(--ease-ui) both;
+:root[data-vt-dir="back"]::view-transition-new(root) {
+  animation: vtFadeInBack 220ms var(--ease-ui) both;
 }
 
 ::view-transition-old(smart-crumb-title) {
@@ -2843,10 +2851,11 @@ body.density-compact {
   animation: vtCrumbIn 200ms var(--ease-ui) both;
 }
 
-/* Keep dock chrome rock-steady across route navigations */
+/* Keep dock chrome rock-steady above sliding root snapshot across route navigations */
 ::view-transition-group(smart-sidebar),
 ::view-transition-group(smart-header),
 ::view-transition-group(smart-mobile-dock) {
+  z-index: 10;
   animation: none;
 }
 
@@ -2876,7 +2885,7 @@ body.density-compact {
 
 .sr-item.is-revealed {
   opacity: 1;
-  transform: translate3d(0, 0, 0) scale(1);
+  transform: none;
 }
 
 /* ── Horizontal Scroll Subtle Edge Masks (GPU-composited) ───────────────── */
@@ -2907,7 +2916,6 @@ body.density-compact {
     100% { mask-image: linear-gradient(to right, transparent 0%, #000 4%, #000 100%); }
   }
 
-  .table-container,
   .dash-radar-scroll,
   .an-table-wrap,
   .an-sim-table-wrap {

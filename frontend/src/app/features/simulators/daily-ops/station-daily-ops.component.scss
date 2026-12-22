@@ -1555,7 +1555,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
     top: auto;
     bottom: calc(82px + env(safe-area-inset-bottom, 0px));
     width: auto;
-    z-index: 950;
+    z-index: 1020;
   }
 
   .date-nav-arrow {

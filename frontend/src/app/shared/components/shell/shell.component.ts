@@ -33,7 +33,7 @@ import { ToastComponent } from '../toast/toast.component';
 import { ConfirmComponent } from '../confirm/confirm.component';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
-import { hasBlockingTopOverlay } from '../../utils/overlay-stack.util';
+import { hasBlockingTopOverlay, hasOpenDialogOrOverlay } from '../../utils/overlay-stack.util';
 import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 import {
   routeTransitionAnimation,
@@ -339,7 +339,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
         this.cdr.markForCheck();
         return;
       }
-      if (!hasBlockingTopOverlay()) {
+      if (!hasOpenDialogOrOverlay()) {
         event.preventDefault();
         this.modalReturnFocus = captureFocus();
         this.showNotifications = false;
@@ -352,7 +352,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
     }
 
     // Two-key G navigation chords (G D, G O, G T, G S, G W, G A, G M)
-    if (!event.ctrlKey && !event.metaKey && !event.altKey && !this.isEditableTarget(event.target) && !hasBlockingTopOverlay()) {
+    if (!event.ctrlKey && !event.metaKey && !event.altKey && !this.isEditableTarget(event.target) && !hasOpenDialogOrOverlay()) {
       const k = event.key.toLowerCase();
       if (this.gChordPending) {
         this.clearGChord();
