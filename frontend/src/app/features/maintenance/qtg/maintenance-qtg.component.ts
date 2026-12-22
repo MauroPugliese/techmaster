@@ -22,11 +22,16 @@ import {
 } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { QTG_STATUS_META } from '../../simulators/simulator-helpers';
+import {
+  MotionCountUpDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective
+} from '../../../shared/animations';
 
 @Component({
   selector: 'app-maintenance-qtg',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
   templateUrl: './maintenance-qtg.component.html',
   styleUrls: ['./maintenance-qtg.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

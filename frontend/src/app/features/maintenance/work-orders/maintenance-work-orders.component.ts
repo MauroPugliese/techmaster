@@ -32,6 +32,12 @@ import {
 } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
+import {
+  MotionCountUpDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective,
+  islandPop
+} from '../../../shared/animations';
 import { DeviceClassFilter, SUBSYSTEM_META, sortByDeviceClass } from '../../simulators/simulator-helpers';
 import { CurrencyCode, currencyChanges$ } from '../../../shared/utils/currency.util';
 import {
@@ -47,9 +53,10 @@ import {
 @Component({
   selector: 'app-maintenance-work-orders',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective],
+  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
   templateUrl: './maintenance-work-orders.component.html',
   styleUrls: ['./maintenance-work-orders.component.scss'],
+  animations: [islandPop],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDestroy {

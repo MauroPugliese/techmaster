@@ -122,7 +122,7 @@
 </div>
 
 <!-- ── Contextual Bulk Action Bar ──────────────────────────────────────── -->
-<div class="wh-bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedIds.size > 0">
+<div class="wh-bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedIds.size > 0" [@islandPop]>
   <div class="wh-head-actions">
     <span class="mat-i">checklist</span>
     <strong>{{selectedIds.size}} item{{selectedIds.size > 1 ? 's' : ''}} selected</strong>

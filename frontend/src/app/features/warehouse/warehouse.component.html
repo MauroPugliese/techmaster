@@ -18,9 +18,11 @@
   </div>
 
   <!-- ── Compact Global KPI Strip (Clickable Quick Filters) ──────────────── -->
-  <div class="wh-kpi-grid">
+  <div class="wh-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'all'"
             style="--kpi-color: var(--primary)"
             (click)="filterByKpi('all')">
@@ -33,17 +35,21 @@
 
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             style="--kpi-color: var(--info)"
             (click)="selectTab('inventory')">
       <div class="kpi-icon-wrap">account_balance_wallet</div>
       <div class="wh-kpi-body">
-        <div class="wh-kpi-value">{{money(summary?.total_value ?? 0)}}</div>
+        <div class="wh-kpi-value" [appMotionCountUp]="summary?.total_value ?? 0" motionPrefix="€">{{money(summary?.total_value ?? 0)}}</div>
         <div class="kpi-label">Valuation · Restock {{money(summary?.estimated_restock_cost ?? 0)}}</div>
       </div>
     </button>
 
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'healthy'"
             style="--kpi-color: var(--success)"
             (click)="filterByKpi('healthy')">
@@ -56,6 +62,8 @@
 
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'low'"
             style="--kpi-color: var(--warning)"
             (click)="filterByKpi('low')">
@@ -68,6 +76,8 @@
 
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'out'"
             style="--kpi-color: var(--danger)"
             (click)="filterByKpi('out')">

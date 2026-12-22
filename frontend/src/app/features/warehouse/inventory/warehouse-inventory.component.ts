@@ -41,6 +41,7 @@ import {
   getStockStatusLabel,
   printBinLabel
 } from '../warehouse-helpers';
+import { islandPop } from '../../../shared/animations';
 
 @Component({
   selector: 'app-warehouse-inventory',
@@ -48,6 +49,7 @@ import {
   imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent],
   templateUrl: './warehouse-inventory.component.html',
   styleUrls: ['./warehouse-inventory.component.scss'],
+  animations: [islandPop],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy {

@@ -37,12 +37,20 @@ import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.di
 import { CountUpDirective } from '../../../shared/directives/count-up.directive';
 import { UiRadialGaugeComponent } from '../../../shared/ui/ui-radial-gauge.component';
 import { formatRecurrenceText } from '../maintenance-helpers';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import {
+  MotionSpotlightDirective,
+  MotionStaggerDirective,
+  modalPanel,
+  overlayBackdrop
+} from '../../../shared/animations';
 
 @Component({
   selector: 'app-planned-maintenance-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DateTimePickerComponent, ExportMenuComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, CountUpDirective, UiRadialGaugeComponent],
+  imports: [CommonModule, FormsModule, DateTimePickerComponent, ExportMenuComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, CountUpDirective, UiRadialGaugeComponent, MotionStaggerDirective, MotionSpotlightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [overlayBackdrop, modalPanel],
   templateUrl: './planned-maintenance-dashboard.component.html',
   styleUrls: ['./planned-maintenance-dashboard.component.scss']
 })
@@ -170,6 +178,7 @@ export class PlannedMaintenanceDashboardComponent implements OnInit, OnChanges, 
   @HostListener('document:keydown', ['$event'])
   onKeydown(e: KeyboardEvent): void {
     if (e.key === 'Escape') {
+      if (hasBlockingTopOverlay()) return;
       if (this.showModal) {
         this.showModal = false;
         this.cdr.markForCheck();

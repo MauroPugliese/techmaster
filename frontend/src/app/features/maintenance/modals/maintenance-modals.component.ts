@@ -19,6 +19,7 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { ToastService } from '../../../core/services/toast.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../../core/services/ui-customization.service';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 import {
   Asset,
   AssetCategory,
@@ -59,6 +60,7 @@ import {
   imports: [CommonModule, FormsModule, DatePipe, RouterLink, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
   templateUrl: './maintenance-modals.component.html',
   styleUrls: ['./maintenance-modals.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceModalsComponent implements OnDestroy {

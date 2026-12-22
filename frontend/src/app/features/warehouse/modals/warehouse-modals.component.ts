@@ -31,6 +31,7 @@ import { DropdownComponent, DropdownOptionComponent } from '../../../shared/comp
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd } from '../../../shared/components/datetime-picker/datetime-picker.utils';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 import { CurrencyCode, normalizeCurrency } from '../../../shared/utils/currency.util';
 import { SUBSYSTEM_OPTIONS } from '../../simulators/simulator-helpers';
 import {
@@ -64,6 +65,7 @@ export interface MovementPreset {
   imports: [CommonModule, FormsModule, DecimalPipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
   templateUrl: './warehouse-modals.component.html',
   styleUrls: ['./warehouse-modals.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseModalsComponent implements OnDestroy {

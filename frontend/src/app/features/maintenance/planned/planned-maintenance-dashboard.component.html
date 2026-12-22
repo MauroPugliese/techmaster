@@ -18,7 +18,7 @@
   </div>
 
   <!-- ── Compact Monthly KPI Strip ───────────────────────────────────────── -->
-  <div class="mnt-kpi-grid mnt-kpi-4">
+  <div class="mnt-kpi-grid mnt-kpi-4" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button" class="kpi-card mnt-kpi-card mnt-kpi-clickable" [class.active]="activeView === 'agenda'" style="--kpi-color:#0288D1" (click)="activeView = 'agenda'">
       <div class="kpi-icon-wrap">today</div>
       <div class="mnt-kpi-body">
@@ -475,8 +475,8 @@
 </div>
 
 <!-- ── Create / Edit Planned Task Modal ────────────────────────────────────── -->
-<div class="modal-overlay" *ngIf="showModal" (click)="closeModal($event)">
-  <div class="modal mnt-modal-wide" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showModal" [@overlayBackdrop] (click)="closeModal($event)">
+  <div class="modal mnt-modal-wide" [@modalPanel] (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>{{editing ? (editingScope === 'occurrence' ? 'Edit Occurrence' : 'Edit Planned Task') : 'New Planned Task'}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showModal = false">
@@ -600,8 +600,8 @@
 </div>
 
 <!-- ── Planned Maintenance Detail Info Modal ──────────────────────────────── -->
-<div class="modal-overlay" *ngIf="detailTask" (click)="closeDetailModal($event)">
-  <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="planned-detail-title" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="detailTask" [@overlayBackdrop] (click)="closeDetailModal($event)">
+  <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="planned-detail-title" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="detail-header-title">
         <div class="detail-head-meta">

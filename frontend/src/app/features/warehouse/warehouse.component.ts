@@ -24,6 +24,11 @@ import {
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
+import {
+  MotionCountUpDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective
+} from '../../shared/animations';
 import { WarehouseInventoryComponent } from './inventory/warehouse-inventory.component';
 import { WarehouseMovementsComponent } from './movements/warehouse-movements.component';
 import { WarehouseReorderComponent } from './reorder/warehouse-reorder.component';
@@ -45,7 +50,10 @@ export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
     WarehouseReorderComponent,
     WarehouseModalsComponent,
     SlidingTabsDirective,
-    CountUpDirective
+    CountUpDirective,
+    MotionStaggerDirective,
+    MotionSpotlightDirective,
+    MotionCountUpDirective
   ],
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.scss'],

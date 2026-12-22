@@ -1,8 +1,8 @@
 <!-- ==========================================================================
      CREATE / EDIT ITEM MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="showItemModal" (click)="closeItemModal($event)">
-  <div class="modal wh-modal-wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showItemModal" [@overlayBackdrop] (click)="closeItemModal($event)">
+  <div class="modal wh-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>{{editingItem ? 'Edit Item' : 'Add New Item'}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showItemModal = false">
@@ -295,8 +295,8 @@
 <!-- ==========================================================================
      STOCK MOVEMENT MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="showMovementModal && movementItem" (click)="closeMovementModal($event)">
-  <div class="modal wh-modal-md" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showMovementModal && movementItem" [@overlayBackdrop] (click)="closeMovementModal($event)">
+  <div class="modal wh-modal-md" [@modalPanel] (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div>
         <h3>Stock Movement</h3>
@@ -482,8 +482,8 @@
 <!-- ==========================================================================
      ITEM DETAIL MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="detailItem" (click)="closeDetailModal($event)">
-  <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="wh-detail-title" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="detailItem" [@overlayBackdrop] (click)="closeDetailModal($event)">
+  <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="wh-detail-title" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="detail-header-title">
         <div class="detail-head-meta">
@@ -694,8 +694,8 @@
 <!-- ==========================================================================
      ITEM HISTORY MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="showHistoryModal && historyItem" (click)="closeHistoryModal($event)">
-  <div class="modal wh-modal-xl" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showHistoryModal && historyItem" [@overlayBackdrop] (click)="closeHistoryModal($event)">
+  <div class="modal wh-modal-xl" [@modalPanel] (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div>
         <h3>Item History — {{historyItem.name}}</h3>

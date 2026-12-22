@@ -1,51 +1,59 @@
 <div class="qtg-wrap">
 
   <!-- KPI Strip (Matches SMaRT Horizontal KPI Cards) -->
-  <div class="qtg-kpi-grid">
+  <div class="qtg-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button"
             class="kpi-card qtg-kpi-card"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="statusFilter === 'ALL'"
             style="--kpi-color:#2563EB"
             (click)="statusFilter = 'ALL'; applyFilters()">
       <div class="kpi-icon-wrap">fact_check</div>
       <div class="qtg-kpi-body">
-        <div class="qtg-kpi-val qtg-num">{{ kpis.total }}</div>
+        <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.total">{{ kpis.total }}</div>
         <div class="kpi-label">Scheduled QTG Runs</div>
       </div>
     </button>
 
     <button type="button"
             class="kpi-card qtg-kpi-card"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="statusFilter === 'PASSED'"
             style="--kpi-color:#16A34A"
             (click)="statusFilter = statusFilter === 'PASSED' ? 'ALL' : 'PASSED'; applyFilters()">
       <div class="kpi-icon-wrap">check_circle</div>
       <div class="qtg-kpi-body">
-        <div class="qtg-kpi-val qtg-num">{{ kpis.passed }}</div>
+        <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.passed">{{ kpis.passed }}</div>
         <div class="kpi-label">Passed</div>
       </div>
     </button>
 
     <button type="button"
             class="kpi-card qtg-kpi-card"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="statusFilter === 'PENDING'"
             style="--kpi-color:#5C6BC0"
             (click)="statusFilter = statusFilter === 'PENDING' ? 'ALL' : 'PENDING'; applyFilters()">
       <div class="kpi-icon-wrap">pending_actions</div>
       <div class="qtg-kpi-body">
-        <div class="qtg-kpi-val qtg-num">{{ kpis.pending }}</div>
+        <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.pending">{{ kpis.pending }}</div>
         <div class="kpi-label">Pending Verification</div>
       </div>
     </button>
 
     <button type="button"
             class="kpi-card qtg-kpi-card"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="statusFilter === 'FAILED' || statusFilter === 'TOLERANCE_WARN'"
             style="--kpi-color:#D97706"
             (click)="statusFilter = statusFilter === 'FAILED' ? 'TOLERANCE_WARN' : (statusFilter === 'TOLERANCE_WARN' ? 'ALL' : 'FAILED'); applyFilters()">
       <div class="kpi-icon-wrap">warning_amber</div>
       <div class="qtg-kpi-body">
-        <div class="qtg-kpi-val qtg-num">{{ kpis.issues }}</div>
+        <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.issues">{{ kpis.issues }}</div>
         <div class="kpi-label">Tolerance Warn / Failed</div>
       </div>
     </button>

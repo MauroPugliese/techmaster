@@ -1,57 +1,65 @@
 <!-- ── Compact DB KPI Strip (Clickable Quick Filters) ──────────────────── -->
-<div class="mnt-kpi-grid">
+<div class="mnt-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
   <button type="button"
           class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+          appMotionSpotlight="light"
+          [motionBorderGlow]="true"
           [class.active]="statusFilter === 'SCHEDULED'"
           style="--kpi-color:#2563EB"
           (click)="filterByKpi('SCHEDULED')">
     <div class="kpi-icon-wrap">event</div>
     <div class="mnt-kpi-body">
-      <div class="mnt-kpi-value">{{summary?.scheduled_count ?? 0}}</div>
+      <div class="mnt-kpi-value" [appMotionCountUp]="summary?.scheduled_count ?? 0">{{summary?.scheduled_count ?? 0}}</div>
       <div class="kpi-label">Scheduled</div>
     </div>
   </button>
 
   <button type="button"
           class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+          appMotionSpotlight="light"
+          [motionBorderGlow]="true"
           [class.active]="statusFilter === 'IN_PROGRESS'"
           style="--kpi-color:#0288D1"
           (click)="filterByKpi('IN_PROGRESS')">
     <div class="kpi-icon-wrap">pending_actions</div>
     <div class="mnt-kpi-body">
-      <div class="mnt-kpi-value">{{summary?.in_progress_count ?? 0}}</div>
+      <div class="mnt-kpi-value" [appMotionCountUp]="summary?.in_progress_count ?? 0">{{summary?.in_progress_count ?? 0}}</div>
       <div class="kpi-label">In Progress</div>
     </div>
   </button>
 
   <button type="button"
           class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+          appMotionSpotlight="light"
+          [motionBorderGlow]="true"
           [class.active]="statusFilter === 'OVERDUE'"
           style="--kpi-color:#DC2626"
           (click)="filterByKpi('OVERDUE')">
     <div class="kpi-icon-wrap">error_outline</div>
     <div class="mnt-kpi-body">
-      <div class="mnt-kpi-value">{{summary?.overdue_count ?? 0}}</div>
+      <div class="mnt-kpi-value" [appMotionCountUp]="summary?.overdue_count ?? 0">{{summary?.overdue_count ?? 0}}</div>
       <div class="kpi-label">Overdue</div>
     </div>
   </button>
 
   <button type="button"
           class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+          appMotionSpotlight="light"
+          [motionBorderGlow]="true"
           [class.active]="statusFilter === 'COMPLETED'"
           style="--kpi-color:#16A34A"
           (click)="filterByKpi('COMPLETED')">
     <div class="kpi-icon-wrap">check_circle</div>
     <div class="mnt-kpi-body">
-      <div class="mnt-kpi-value">{{summary?.completed_count ?? 0}}</div>
+      <div class="mnt-kpi-value" [appMotionCountUp]="summary?.completed_count ?? 0">{{summary?.completed_count ?? 0}}</div>
       <div class="kpi-label">Completed</div>
     </div>
   </button>
 
-  <div class="kpi-card mnt-kpi-card" style="--kpi-color: var(--primary)">
+  <div class="kpi-card mnt-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
     <div class="kpi-icon-wrap">payments</div>
     <div class="mnt-kpi-body">
-      <div class="mnt-kpi-value">{{money(summary?.total_cost ?? 0)}}</div>
+      <div class="mnt-kpi-value" [appMotionCountUp]="summary?.total_cost ?? 0" motionPrefix="€">{{money(summary?.total_cost ?? 0)}}</div>
       <div class="kpi-label mnt-num">Downtime: {{downtime(summary?.total_downtime_hours ?? 0)}}</div>
     </div>
   </div>
@@ -229,7 +237,7 @@
 </div>
 
 <!-- ── Contextual Bulk Action Bar ──────────────────────────────────────── -->
-<div class="mnt-bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedIds.size > 0">
+<div class="mnt-bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedIds.size > 0" [@islandPop]>
   <div class="mnt-head-actions">
     <span class="mat-i">checklist</span>
     <strong>{{selectedIds.size}} record{{selectedIds.size > 1 ? 's' : ''}} selected</strong>

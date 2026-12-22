@@ -1,8 +1,8 @@
 <!-- ==========================================================================
      WORK ORDER CREATE / EDIT MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="showRecordModal" (click)="closeRecordModal($event)">
-  <div class="modal mnt-modal-wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showRecordModal" [@overlayBackdrop] (click)="closeRecordModal($event)">
+  <div class="modal mnt-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>{{editingRecord ? 'Edit Work Order' : 'Log Work Order'}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showRecordModal = false">
@@ -408,8 +408,8 @@
 <!-- ==========================================================================
      WORK ORDER DETAIL INFO MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="detailRecord" (click)="closeDetailModal($event)">
-  <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="maint-detail-title" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="detailRecord" [@overlayBackdrop] (click)="closeDetailModal($event)">
+  <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="maint-detail-title" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="detail-header-title">
         <div class="detail-head-meta">
@@ -574,8 +574,8 @@
 <!-- ==========================================================================
      ASSET CREATE / EDIT MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="showAssetModal" (click)="closeAssetModal($event)">
-  <div class="modal mnt-modal-wide" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showAssetModal" [@overlayBackdrop] (click)="closeAssetModal($event)">
+  <div class="modal mnt-modal-wide" [@modalPanel] (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>{{editingAsset ? 'Edit Asset' : 'Add New Asset'}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showAssetModal = false">
