@@ -97,6 +97,12 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     this.computeStatusLegend();
     this.initCharts();
     this.renderAll();
+    requestAnimationFrame(() => {
+      if (!this.velocityChart || !this.opsTypeChart || !this.statusChart) {
+        this.initCharts();
+        this.renderAll();
+      }
+    });
     this.cdr.markForCheck();
   }
 
@@ -105,9 +111,10 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
       this.computeStatusLegend();
     }
     if (!this.viewReady) return;
-    if (changes['activityTrend'] || changes['testingHoursTrend']) this.renderVelocity();
-    if (changes['testingHoursByKind']) this.renderKindHours();
-    if (changes['shiftUsageBreakdown']) this.renderStatusDonut();
+    const finishedLoading = changes['loading'] && !this.loading;
+    if (finishedLoading || changes['activityTrend'] || changes['testingHoursTrend']) this.renderVelocity();
+    if (finishedLoading || changes['testingHoursByKind']) this.renderKindHours();
+    if (finishedLoading || changes['shiftUsageBreakdown']) this.renderStatusDonut();
     this.cdr.markForCheck();
   }
 

@@ -223,7 +223,11 @@
     *ngIf="activeTab === 'operations'"
     [period]="period"
     [stationKind]="stationKind"
-    [embedded]="true">
+    [embedded]="true"
+    [initialPayload]="activeCachedOpsPayload"
+    [initialGranularity]="opsGranularity"
+    (payloadLoaded)="onOpsPayloadLoaded($event)"
+    (granularityChange)="onOpsGranularityChange($event)">
   </app-operations-deep-dive>
 
   <!-- ── Tab 3: Maintenance & Assets ─────────────────────────────────────── -->

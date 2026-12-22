@@ -69,7 +69,10 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   @Input() period: AnalyticsPeriod = 'all';
   @Input() stationKind: DeviceClassFilter = 'ALL';
   @Input() embedded = true;
+  @Input() initialPayload: OperationsMetricsPayload | null = null;
+  @Input() initialGranularity: AnalyticsGranularity | null = null;
   @Output() payloadLoaded = new EventEmitter<OperationsMetricsPayload | null>();
+  @Output() granularityChange = new EventEmitter<AnalyticsGranularity>();
 
   private destroy$ = new Subject<void>();
   private reload$ = new Subject<void>();
@@ -115,12 +118,23 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   ) {}
 
   ngOnInit(): void {
+    if (this.initialGranularity) {
+      this.granularity = this.initialGranularity;
+    }
+    if (this.initialPayload) {
+      this.payload = this.initialPayload;
+      this.loading = false;
+      this.computeStatusLegend();
+    }
+
     this.reload$
       .pipe(
-        debounceTime(40),
+        debounceTime(35),
         switchMap(() => {
-          this.loading = true;
-          this.cdr.markForCheck();
+          if (!this.payload) {
+            this.loading = true;
+            this.cdr.markForCheck();
+          }
           const apiPeriod = this.period === 'custom' ? 'all' : this.period;
           const queryParams: Record<string, string> = {
             period: apiPeriod,
@@ -148,18 +162,18 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
           this.loadError = false;
           this.computeStatusLegend();
           this.payloadLoaded.emit(this.payload);
-          if (this.viewReady) {
-            this.renderAllCharts();
-          }
         } else {
           this.loadError = true;
         }
         this.loading = false;
         this.cdr.markForCheck();
+        if (res?.data && this.viewReady) {
+          this.renderAllCharts();
+        }
       });
 
     this.dateFilter.range$
-      .pipe(debounceTime(80), takeUntil(this.destroy$))
+      .pipe(takeUntil(this.destroy$))
       .subscribe(() => this.reload$.next());
 
     this.initialized = true;
@@ -171,6 +185,14 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     if (this.payload) {
       this.renderAllCharts();
     }
+    requestAnimationFrame(() => {
+      if (!this.trendChart || (!this.embedded && (!this.timeChart || !this.statusChart))) {
+        this.initCharts();
+      }
+      if (this.payload) {
+        this.renderAllCharts();
+      }
+    });
     this.cdr.markForCheck();
   }
 
@@ -203,6 +225,7 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
   setGranularity(g: AnalyticsGranularity): void {
     if (this.granularity === g) return;
     this.granularity = g;
+    this.granularityChange.emit(g);
     this.reload$.next();
   }
 

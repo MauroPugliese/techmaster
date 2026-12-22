@@ -88,6 +88,12 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     this.viewReady = true;
     this.initCharts();
     this.renderCharts();
+    requestAnimationFrame(() => {
+      if (!this.costChart || !this.assetsChart) {
+        this.initCharts();
+        this.renderCharts();
+      }
+    });
     this.cdr.markForCheck();
 
     currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
@@ -98,7 +104,8 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.viewReady) return;
-    if (changes['maintSummary'] || changes['topAssets']) {
+    const finishedLoading = changes['loading'] && !this.loading;
+    if (finishedLoading || changes['maintSummary'] || changes['topAssets']) {
       this.renderCharts();
     }
     this.cdr.markForCheck();

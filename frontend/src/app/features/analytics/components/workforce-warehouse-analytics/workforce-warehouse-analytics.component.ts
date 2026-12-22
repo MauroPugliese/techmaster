@@ -96,14 +96,21 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
     this.viewReady = true;
     this.initCharts();
     this.renderAll();
+    requestAnimationFrame(() => {
+      if (!this.stockChart || !this.taskChart || !this.shiftChart) {
+        this.initCharts();
+        this.renderAll();
+      }
+    });
     this.cdr.markForCheck();
   }
 
   ngOnChanges(changes: SimpleChanges): void {
     if (!this.viewReady) return;
-    if (changes['stockFlow']) this.renderStock();
-    if (changes['taskCadence']) this.renderTasks();
-    if (changes['shiftCoverage']) this.renderShifts();
+    const finishedLoading = changes['loading'] && !this.loading;
+    if (finishedLoading || changes['stockFlow']) this.renderStock();
+    if (finishedLoading || changes['taskCadence']) this.renderTasks();
+    if (finishedLoading || changes['shiftCoverage']) this.renderShifts();
     this.cdr.markForCheck();
   }
 

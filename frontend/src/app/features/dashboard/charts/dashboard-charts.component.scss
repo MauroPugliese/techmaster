@@ -1,5 +1,10 @@
 @import '../dashboard-shared';
 
+:host {
+  display: block;
+  width: 100%;
+}
+
 .dash-charts-grid {
   display: grid;
   grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
@@ -115,6 +120,12 @@
   position: relative;
   height: 225px;
   width: 100%;
+
+  > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
 }
 
 .dash-breakdown-body {

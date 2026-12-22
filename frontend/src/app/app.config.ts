@@ -137,6 +137,18 @@ function extractSnapshotSegment(snap: ActivatedRouteSnapshot | null | undefined)
   return 'dashboard';
 }
 
+function extractSnapshotPath(snap: ActivatedRouteSnapshot | null | undefined): string {
+  const segments: string[] = [];
+  let node: ActivatedRouteSnapshot | null | undefined = snap;
+  while (node) {
+    for (const seg of node.url || []) {
+      if (seg.path) segments.push(seg.path);
+    }
+    node = node.firstChild;
+  }
+  return segments.join('/');
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(
@@ -145,7 +157,7 @@ export const appConfig: ApplicationConfig = {
       withViewTransitions({
         skipInitialTransition: true,
         onViewTransitionCreated: ({ transition, from, to }) => {
-          if (reducedMotionEnabled()) {
+          if (reducedMotionEnabled() || extractSnapshotPath(from) === extractSnapshotPath(to)) {
             transition.skipTransition();
             return;
           }

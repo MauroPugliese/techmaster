@@ -25,9 +25,11 @@ import { MaintenanceAnalyticsComponent } from './components/maintenance-analytic
 import { WorkforceWarehouseAnalyticsComponent } from './components/workforce-warehouse-analytics/workforce-warehouse-analytics.component';
 import { ReportsCenterComponent } from './components/reports-center/reports-center.component';
 import {
+  AnalyticsGranularity,
   AnalyticsOverview,
   AnalyticsPeriod,
   AnalyticsTab,
+  OperationsMetricsPayload,
   formatCurrency,
   formatDelta,
   formatDowntimeHours
@@ -64,6 +66,9 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   dateLabel = 'All time';
   uiPrefs: UiSectionPreferences | null = null;
   overview: AnalyticsOverview | null = null;
+  cachedOpsPayload: OperationsMetricsPayload | null = null;
+  private cachedOpsKey = '';
+  opsGranularity: AnalyticsGranularity = 'day';
   readonly emptyArr: any[] = [];
   exportMenuParams: Record<string, string | number | boolean | null | undefined> = {};
 
@@ -183,6 +188,25 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
     this.stationKind = kind;
     this.reload$.next();
     this.cdr.markForCheck();
+  }
+
+  get opsCacheKey(): string {
+    const r = this.dateFilter.currentRange;
+    return `${this.period}|${this.stationKind}|${this.opsGranularity}|${r?.from?.toISOString() ?? ''}|${r?.to?.toISOString() ?? ''}`;
+  }
+
+  get activeCachedOpsPayload(): OperationsMetricsPayload | null {
+    return this.cachedOpsKey === this.opsCacheKey ? this.cachedOpsPayload : null;
+  }
+
+  onOpsPayloadLoaded(payload: OperationsMetricsPayload | null): void {
+    if (!payload) return;
+    this.cachedOpsPayload = payload;
+    this.cachedOpsKey = this.opsCacheKey;
+  }
+
+  onOpsGranularityChange(g: AnalyticsGranularity): void {
+    this.opsGranularity = g;
   }
 
   retryLoad(): void {

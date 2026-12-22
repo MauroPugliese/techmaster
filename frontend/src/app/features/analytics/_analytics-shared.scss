@@ -573,6 +573,12 @@
   height: 268px;
   width: 100%;
 
+  > canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
   &.tall {
     height: 300px;
   }

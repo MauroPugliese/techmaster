@@ -299,14 +299,14 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
             this.showBackToTop = false;
             requestAnimationFrame(() => this.smoothScroll?.publishScrollVars());
           }
+          if (this.currentUser) {
+            this.loadNavBadges();
+          }
         }
         this.mobileSidebarOpen = false;
         this.mobileLauncherOpen = false;
         this.showNotifications = false;
         this.hoveredNavTooltip = null;
-        if (this.currentUser) {
-          this.loadNavBadges();
-        }
         this.cdr.markForCheck();
       }
     });

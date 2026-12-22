@@ -53,7 +53,7 @@
         <span class="an-badge-pill an-num">{{topAssets.length}} Assets</span>
       </div>
 
-      <div class="an-canvas-wrap" [style.min-height.px]="topAssetsCanvasMinHeight">
+      <div class="an-canvas-wrap" [style.height.px]="topAssetsCanvasMinHeight">
         <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
         <canvas #topAssetsCanvas role="img" [attr.aria-label]="'Top costly equipment and assets horizontal bar chart, ' + topAssets.length + ' assets'"></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasAssetsData">

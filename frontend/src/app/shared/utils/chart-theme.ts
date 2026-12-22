@@ -199,7 +199,8 @@ let chartsRegistered = false;
 
 interface SmartChartLifecycle {
   observer?: ResizeObserver;
-  rafId?: number;
+  resizeRafId?: number;
+  syncRafId?: number;
   settleTimer?: ReturnType<typeof setTimeout>;
   lastW?: number;
   lastH?: number;
@@ -209,6 +210,19 @@ const smartChartLifecycles = new WeakMap<Chart, SmartChartLifecycle>();
 
 function runOutsideZone<T>(zone: NgZone | undefined, fn: () => T): T {
   return zone ? zone.runOutsideAngular(fn) : fn();
+}
+
+function forceResizeAndRedraw(chart: Chart): void {
+  const canvas = chart.canvas;
+  const parent = canvas?.parentElement;
+  if (!canvas || !canvas.isConnected || !parent) return;
+
+  const rect = parent.getBoundingClientRect();
+  if (rect.width <= 0 || rect.height <= 0) return;
+
+  chart.stop();
+  chart.resize(Math.round(rect.width), Math.round(rect.height));
+  chart.update('none');
 }
 
 function maybeResizeChartToParent(chart: Chart): void {
@@ -222,11 +236,11 @@ function maybeResizeChartToParent(chart: Chart): void {
   const area = chart.chartArea;
   const invalidArea = !area || (area.right - area.left) <= 0 || (area.bottom - area.top) <= 0;
   const invalidSize = chart.width <= 0 || chart.height <= 0;
+  const invalidBacking = canvas.width <= 0 || canvas.height <= 0;
   const drifted = Math.abs(chart.width - rect.width) > 2 || Math.abs(chart.height - rect.height) > 2;
 
-  if (invalidArea || invalidSize || drifted) {
-    chart.resize();
-    chart.update('none');
+  if (invalidArea || invalidSize || invalidBacking || drifted) {
+    forceResizeAndRedraw(chart);
   }
 }
 
@@ -270,14 +284,13 @@ export function createSmartChart(
         lifecycle.lastW = width;
         lifecycle.lastH = height;
 
-        if (lifecycle.rafId !== undefined) {
-          cancelAnimationFrame(lifecycle.rafId);
+        if (lifecycle.resizeRafId !== undefined) {
+          cancelAnimationFrame(lifecycle.resizeRafId);
         }
-        lifecycle.rafId = requestAnimationFrame(() => {
-          lifecycle.rafId = undefined;
+        lifecycle.resizeRafId = requestAnimationFrame(() => {
+          lifecycle.resizeRafId = undefined;
           if (!chart.canvas || !chart.canvas.isConnected) return;
-          chart.resize();
-          chart.update('none');
+          forceResizeAndRedraw(chart);
         });
       });
       observer.observe(parent);
@@ -297,22 +310,33 @@ export function syncSmartChart(chart: Chart | null, zone?: NgZone, mode?: Update
   if (!chart || !chart.canvas || !chart.canvas.isConnected) return;
 
   runOutsideZone(zone, () => {
-    chart.update(mode);
+    const canvas = chart.canvas;
+    const parent = canvas.parentElement;
+    if (parent) {
+      const rect = parent.getBoundingClientRect();
+      if (rect.width > 0 && rect.height > 0) {
+        if (chart.width <= 0 || chart.height <= 0 || canvas.width <= 0 || canvas.height <= 0) {
+          chart.stop();
+          chart.resize(Math.round(rect.width), Math.round(rect.height));
+        }
+        chart.update(mode);
+      }
+    }
 
     const lifecycle = smartChartLifecycles.get(chart) ?? {};
     smartChartLifecycles.set(chart, lifecycle);
 
-    if (lifecycle.rafId !== undefined) {
-      cancelAnimationFrame(lifecycle.rafId);
-      lifecycle.rafId = undefined;
+    if (lifecycle.syncRafId !== undefined) {
+      cancelAnimationFrame(lifecycle.syncRafId);
+      lifecycle.syncRafId = undefined;
     }
     if (lifecycle.settleTimer !== undefined) {
       clearTimeout(lifecycle.settleTimer);
       lifecycle.settleTimer = undefined;
     }
 
-    lifecycle.rafId = requestAnimationFrame(() => {
-      lifecycle.rafId = undefined;
+    lifecycle.syncRafId = requestAnimationFrame(() => {
+      lifecycle.syncRafId = undefined;
       maybeResizeChartToParent(chart);
     });
 
@@ -331,8 +355,11 @@ export function destroySmartChart(chart: Chart | null): void {
   const lifecycle = smartChartLifecycles.get(chart);
   if (lifecycle) {
     lifecycle.observer?.disconnect();
-    if (lifecycle.rafId !== undefined) {
-      cancelAnimationFrame(lifecycle.rafId);
+    if (lifecycle.resizeRafId !== undefined) {
+      cancelAnimationFrame(lifecycle.resizeRafId);
+    }
+    if (lifecycle.syncRafId !== undefined) {
+      cancelAnimationFrame(lifecycle.syncRafId);
     }
     if (lifecycle.settleTimer !== undefined) {
       clearTimeout(lifecycle.settleTimer);
@@ -418,7 +445,9 @@ export function createVerticalAreaGradient(
   const safeTop = Math.min(topAlpha, 0.16);
   return (context: ScriptableContext<'line'>) => {
     const { ctx, chartArea } = context.chart;
-    if (!chartArea) return hexToRgba(hex, safeTop * 0.5);
+    if (!chartArea || !Number.isFinite(chartArea.top) || !Number.isFinite(chartArea.bottom) || chartArea.bottom <= chartArea.top) {
+      return hexToRgba(hex, safeTop * 0.5);
+    }
     const gradient = ctx.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
     gradient.addColorStop(0, hexToRgba(hex, safeTop));
     gradient.addColorStop(1, hexToRgba(hex, bottomAlpha));
