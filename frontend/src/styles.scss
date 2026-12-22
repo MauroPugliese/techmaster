@@ -117,6 +117,23 @@
   --dur-base:         280ms;
   --dur-slow:         420ms;
   --transition:       color var(--dur-micro) var(--ease-ui), background-color var(--dur-micro) var(--ease-ui), border-color var(--dur-micro) var(--ease-ui), opacity var(--dur-micro) var(--ease-ui), transform var(--dur-micro) var(--ease-ui);
+  --transition-colors: color var(--dur-micro) var(--ease-ui), background-color var(--dur-micro) var(--ease-ui), border-color var(--dur-micro) var(--ease-ui), box-shadow var(--dur-micro) var(--ease-ui);
+
+  /* ── MC2 UI Complementary Motion Accent & Effect Tokens (Color-Preserving) ── */
+  --motion-glow:           rgba(37, 99, 235, 0.14);
+  --motion-glow-strong:    rgba(37, 99, 235, 0.24);
+  --motion-glow-dark:      rgba(56, 189, 248, 0.18);
+  --motion-sheen:          linear-gradient(115deg, transparent 22%, rgba(255, 255, 255, 0.28) 48%, transparent 74%);
+  --motion-accent-1:       color-mix(in srgb, var(--primary) 82%, var(--accent) 18%);
+  --motion-accent-2:       color-mix(in srgb, var(--accent) 72%, var(--primary) 28%);
+  --motion-border-sheen:   rgba(37, 99, 235, 0.34);
+  --motion-border-dark:    rgba(96, 165, 250, 0.42);
+  --motion-success-glow:   rgba(21, 128, 61, 0.22);
+  --motion-warning-glow:   rgba(180, 83, 9, 0.22);
+  --motion-danger-glow:    rgba(185, 28, 28, 0.22);
+  --motion-info-glow:      rgba(3, 105, 161, 0.22);
+  --motion-ring-soft:      0 0 0 4px rgba(37, 99, 235, 0.14);
+  --motion-ring-success:   0 0 0 3px rgba(21, 128, 61, 0.20);
 
   /* ── Floating Dock Shell Layout Dimensions ────────────────────────────── */
   --sidebar-width:     256px;
@@ -1347,44 +1364,16 @@ textarea.form-control { resize: vertical; min-height: 100px; }
 :where(.tab-panel-enter) { display: block; }
 .tab-panel-enter { animation: smartTabIn 220ms var(--ease-ui); }
 
-.kpi-grid > .kpi-card,
-.an-kpi-grid > .kpi-card,
-.dash-kpi-grid > .kpi-card,
-.admin-kpi-grid > .kpi-card,
-.ops-kpi-grid > .kpi-card {
+:is(.kpi-grid, .an-kpi-grid, .dash-kpi-grid, .admin-kpi-grid, .ops-kpi-grid):not([data-motion-managed]) > .kpi-card {
   animation: smartCardRise 0.38s var(--ease-out-expo) backwards;
 }
 
-.kpi-grid > .kpi-card:nth-child(1),
-.an-kpi-grid > .kpi-card:nth-child(1),
-.dash-kpi-grid > .kpi-card:nth-child(1),
-.admin-kpi-grid > .kpi-card:nth-child(1),
-.ops-kpi-grid > .kpi-card:nth-child(1) { animation-delay: 0ms; }
-.kpi-grid > .kpi-card:nth-child(2),
-.an-kpi-grid > .kpi-card:nth-child(2),
-.dash-kpi-grid > .kpi-card:nth-child(2),
-.admin-kpi-grid > .kpi-card:nth-child(2),
-.ops-kpi-grid > .kpi-card:nth-child(2) { animation-delay: 38ms; }
-.kpi-grid > .kpi-card:nth-child(3),
-.an-kpi-grid > .kpi-card:nth-child(3),
-.dash-kpi-grid > .kpi-card:nth-child(3),
-.admin-kpi-grid > .kpi-card:nth-child(3),
-.ops-kpi-grid > .kpi-card:nth-child(3) { animation-delay: 76ms; }
-.kpi-grid > .kpi-card:nth-child(4),
-.an-kpi-grid > .kpi-card:nth-child(4),
-.dash-kpi-grid > .kpi-card:nth-child(4),
-.admin-kpi-grid > .kpi-card:nth-child(4),
-.ops-kpi-grid > .kpi-card:nth-child(4) { animation-delay: 114ms; }
-.kpi-grid > .kpi-card:nth-child(5),
-.an-kpi-grid > .kpi-card:nth-child(5),
-.dash-kpi-grid > .kpi-card:nth-child(5),
-.admin-kpi-grid > .kpi-card:nth-child(5),
-.ops-kpi-grid > .kpi-card:nth-child(5) { animation-delay: 152ms; }
-.kpi-grid > .kpi-card:nth-child(6),
-.an-kpi-grid > .kpi-card:nth-child(6),
-.dash-kpi-grid > .kpi-card:nth-child(6),
-.admin-kpi-grid > .kpi-card:nth-child(6),
-.ops-kpi-grid > .kpi-card:nth-child(6) { animation-delay: 190ms; }
+:is(.kpi-grid, .an-kpi-grid, .dash-kpi-grid, .admin-kpi-grid, .ops-kpi-grid):not([data-motion-managed]) > .kpi-card:nth-child(1) { animation-delay: 0ms; }
+:is(.kpi-grid, .an-kpi-grid, .dash-kpi-grid, .admin-kpi-grid, .ops-kpi-grid):not([data-motion-managed]) > .kpi-card:nth-child(2) { animation-delay: 38ms; }
+:is(.kpi-grid, .an-kpi-grid, .dash-kpi-grid, .admin-kpi-grid, .ops-kpi-grid):not([data-motion-managed]) > .kpi-card:nth-child(3) { animation-delay: 76ms; }
+:is(.kpi-grid, .an-kpi-grid, .dash-kpi-grid, .admin-kpi-grid, .ops-kpi-grid):not([data-motion-managed]) > .kpi-card:nth-child(4) { animation-delay: 114ms; }
+:is(.kpi-grid, .an-kpi-grid, .dash-kpi-grid, .admin-kpi-grid, .ops-kpi-grid):not([data-motion-managed]) > .kpi-card:nth-child(5) { animation-delay: 152ms; }
+:is(.kpi-grid, .an-kpi-grid, .dash-kpi-grid, .admin-kpi-grid, .ops-kpi-grid):not([data-motion-managed]) > .kpi-card:nth-child(6) { animation-delay: 190ms; }
 
 .chip:active { transform: scale(0.97); }
 
@@ -2922,7 +2911,6 @@ body.density-compact {
     100% { mask-image: linear-gradient(to right, transparent 0%, #000 4%, #000 100%); }
   }
 
-  .dash-radar-scroll,
   .an-table-wrap,
   .an-sim-table-wrap {
     animation: scrollEdgeMask linear both;
@@ -2963,6 +2951,12 @@ body.density-compact {
     animation: none !important;
     transform: scaleX(1) !important;
     opacity: 0.45 !important;
+  }
+
+  .motion-spotlight-host::before,
+  .motion-spotlight-dark::before,
+  .btn-primary::after {
+    display: none !important;
   }
 }
 
@@ -3139,4 +3133,234 @@ body.density-compact {
   transform: scaleX(var(--bar-scale, 0));
   transition: transform 420ms var(--ease-out-quart);
   will-change: transform;
+}
+
+/* =============================================================================
+   SMaRT 2027 — MC2 UI Motion System Utilities (Color-Preserving & 60fps Safe)
+   ============================================================================= */
+
+/* ── Pointer-Tracking Radial Spotlight (Light & Dark Navy Variants) ───────── */
+.motion-spotlight-host,
+.motion-spotlight-dark {
+  position: relative;
+  overflow: hidden;
+  --spot-x: 50%;
+  --spot-y: 50%;
+
+  &::before {
+    content: '';
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity 220ms var(--ease-ui);
+    z-index: 0;
+  }
+
+  &.is-spotlight-active::before {
+    opacity: 1;
+  }
+
+  > * {
+    position: relative;
+    z-index: 1;
+  }
+}
+
+.motion-spotlight-host::before {
+  background: radial-gradient(
+    360px circle at var(--spot-x) var(--spot-y),
+    var(--motion-glow) 0%,
+    rgba(56, 189, 248, 0.05) 38%,
+    transparent 72%
+  );
+}
+
+.motion-spotlight-dark::before {
+  background: radial-gradient(
+    340px circle at var(--spot-x) var(--spot-y),
+    var(--motion-glow-dark) 0%,
+    rgba(37, 99, 235, 0.08) 42%,
+    transparent 72%
+  );
+}
+
+.motion-border-glow {
+  transition: border-color 200ms var(--ease-ui), box-shadow 220ms var(--ease-ui);
+
+  &.is-spotlight-active {
+    border-color: var(--motion-border-sheen);
+    box-shadow: var(--shadow-md), 0 0 0 1px rgba(37, 99, 235, 0.08);
+  }
+}
+
+.motion-spotlight-dark.motion-border-glow.is-spotlight-active {
+  border-color: var(--motion-border-dark);
+  box-shadow: var(--shadow-lg), 0 0 22px -6px rgba(56, 189, 248, 0.25);
+}
+
+/* ── MC2 Tactile Button Sheen, Icon Nudge & Spring Press Recoil ───────────── */
+.btn-primary {
+  position: relative;
+  overflow: hidden;
+  transition: background-color 150ms var(--ease-ui), box-shadow 200ms var(--ease-ui), transform 180ms var(--ease-spring-soft);
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    background: var(--motion-sheen);
+    transform: translate3d(-120%, 0, 0);
+    pointer-events: none;
+  }
+
+  &:hover:not(:disabled) {
+    box-shadow: 0 6px 18px -4px var(--motion-glow-strong), inset 0 1px 0 rgba(255, 255, 255, 0.18);
+
+    &::after {
+      transform: translate3d(120%, 0, 0);
+      transition: transform 620ms var(--ease-out-quart);
+    }
+  }
+
+  &:active:not(:disabled) {
+    transform: scale(0.955);
+  }
+}
+
+.btn-secondary,
+.btn-ghost,
+.btn-danger {
+  transition: background-color 150ms var(--ease-ui), border-color 150ms var(--ease-ui), color 150ms var(--ease-ui), box-shadow 180ms var(--ease-ui), transform 180ms var(--ease-spring-soft);
+
+  &:active:not(:disabled) {
+    transform: scale(0.955);
+  }
+}
+
+.btn {
+  .btn-icon,
+  .mat-i {
+    transition: transform 200ms var(--ease-spring-soft);
+  }
+
+  &:hover:not(:disabled) {
+    .btn-icon,
+    .mat-i {
+      transform: scale(1.1);
+    }
+  }
+}
+
+.btn-icon-only:hover:not(:disabled) {
+  .btn-icon,
+  .mat-i {
+    transform: scale(1.14);
+  }
+}
+
+/* ── Copy-to-Clipboard Confirmation Glow ──────────────────────────────────── */
+.is-copied {
+  color: var(--success) !important;
+  border-color: var(--success-border) !important;
+  background: var(--success-bg) !important;
+  box-shadow: var(--motion-ring-success) !important;
+}
+
+/* ── Form Control Focus Glow & Bouncy Native Checkboxes/Radios ────────────── */
+.form-control {
+  transition: border-color 160ms var(--ease-ui), background-color 160ms var(--ease-ui), box-shadow 200ms var(--ease-ui);
+
+  &:focus {
+    box-shadow: var(--motion-ring-soft);
+  }
+}
+
+input[type="checkbox"],
+input[type="radio"] {
+  accent-color: var(--primary);
+  transition: transform 160ms var(--ease-spring-soft);
+
+  &:active:not(:disabled) {
+    transform: scale(0.86);
+  }
+
+  &:checked {
+    animation: mc2CheckPop 220ms var(--ease-spring-soft);
+  }
+}
+
+@keyframes mc2CheckPop {
+  0%   { transform: scale(0.82); }
+  55%  { transform: scale(1.12); }
+  100% { transform: scale(1); }
+}
+
+/* ── Motion One Gliding Active Pill Indicator ─────────────────────────────── */
+.has-motion-indicator > *:not(.motion-active-pill) {
+  position: relative;
+  z-index: 1;
+}
+
+.motion-active-pill {
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  box-shadow: var(--shadow-xs);
+  will-change: transform, width;
+}
+
+/* ── Ambient Bell Wiggle (Unread Notifications) ───────────────────────────── */
+@keyframes mc2BellWiggle {
+  0%, 84%, 100% { transform: rotate(0deg); }
+  88%           { transform: rotate(-12deg); }
+  92%           { transform: rotate(10deg); }
+  96%           { transform: rotate(-6deg); }
+}
+
+.mc2-bell-unread {
+  display: inline-block;
+  transform-origin: 50% 18%;
+  animation: mc2BellWiggle 4.2s ease-in-out infinite;
+}
+
+/* ── Semantic Status Badge Glow Utility ───────────────────────────────────── */
+.badge-glow-danger  { box-shadow: 0 0 0 0 var(--motion-danger-glow); animation: mc2BadgePulseDanger 2.6s ease-out infinite; }
+.badge-glow-success { box-shadow: 0 0 0 0 var(--motion-success-glow); }
+
+@keyframes mc2BadgePulseDanger {
+  0%   { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0.24); }
+  70%  { box-shadow: 0 0 0 6px rgba(185, 28, 28, 0); }
+  100% { box-shadow: 0 0 0 0 rgba(185, 28, 28, 0); }
+}
+
+/* ── Section Header Subtle Line-Draw ──────────────────────────────────────── */
+@keyframes mc2LineDraw {
+  from { transform: scaleX(0); opacity: 0; }
+  to   { transform: scaleX(1); opacity: 1; }
+}
+
+.motion-divider-draw {
+  transform-origin: left center;
+  animation: mc2LineDraw 420ms var(--ease-out-quart) both;
+}
+
+/* ── Drop-zone Drag Active Pulse ──────────────────────────────────────────── */
+.cdk-drop-list-dragging .cdk-drag:not(.cdk-drag-placeholder) {
+  transition: transform 220ms var(--ease-spring-soft);
+}
+
+.cdk-drag-preview {
+  box-shadow: var(--shadow-xl), 0 0 0 1px var(--primary-border) !important;
+  transform: rotate(1.5deg) scale(1.02) !important;
+}
+
+.cdk-drop-list-receiving {
+  box-shadow: inset 0 0 0 2px var(--primary-border), 0 0 18px -4px var(--motion-glow) !important;
+  transition: box-shadow 180ms var(--ease-ui);
+}
+
+/* ── Scroll-Triggered Motion One Row Hover Reveal ─────────────────────────── */
+.motion-row-hover {
+  transition: background-color 140ms var(--ease-ui);
 }

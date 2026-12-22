@@ -1,7 +1,7 @@
 import { ApplicationConfig } from '@angular/core';
 import { ActivatedRouteSnapshot, provideRouter, withInMemoryScrolling, withViewTransitions, Routes } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
-import { provideAnimations } from '@angular/platform-browser/animations';
+import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { authGuard } from './core/guards/auth.guard';
 import { sectionAccessGuard } from './core/guards/section-access.guard';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -181,6 +181,6 @@ export const appConfig: ApplicationConfig = {
       })
     ),
     provideHttpClient(withInterceptors([authInterceptor])),
-    provideAnimations(),
+    provideAnimationsAsync(),
   ]
 };
