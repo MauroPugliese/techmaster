@@ -57,8 +57,8 @@
   display: inline-flex;
   align-items: center;
   gap: 7px;
-  padding: 6px 12px;
-  border-radius: var(--radius-sm);
+  padding: 6px 14px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--success-border);
   background: var(--success-bg);
   color: var(--success);
@@ -95,8 +95,8 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 7px 12px;
-  border-radius: var(--radius-sm);
+  padding: 7px 14px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
@@ -143,57 +143,73 @@
 }
 
 .dash-kpi-card {
-  padding: 18px 20px;
+  padding: 20px 22px;
   flex-direction: column;
   align-items: stretch;
   justify-content: space-between;
   gap: 12px;
-  min-height: 128px;
+  min-height: 138px;
   text-align: left;
   text-decoration: none;
   font-family: var(--font-sans);
-  border-radius: var(--radius-md);
-  box-shadow: none;
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
   cursor: pointer;
   min-width: 0;
 
   &:hover {
     border-color: var(--border-strong);
-    box-shadow: var(--shadow-xs);
+    box-shadow: var(--shadow-md);
   }
 
   &.dash-kpi-anchor {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    border-top: 2px solid var(--primary);
-    box-shadow: none;
+    background: linear-gradient(145deg, #0E1F3A 0%, #0B172A 100%);
+    border-color: rgba(255, 255, 255, 0.08);
+    border-top: none;
+    box-shadow: var(--shadow-dock);
+
+    .kpi-icon-wrap {
+      background: rgba(255, 255, 255, 0.12);
+      color: #FFFFFF;
+    }
+
+    .bento-arrow-btn {
+      background: rgba(255, 255, 255, 0.1);
+      border-color: rgba(255, 255, 255, 0.14);
+      color: #FFFFFF;
+    }
 
     .dash-kpi-value {
-      font-size: 2.25rem;
-      color: var(--text-primary);
+      font-size: 2.35rem;
+      color: #FFFFFF;
     }
 
     .dash-kpi-title {
-      color: var(--text-secondary);
+      color: rgba(241, 245, 249, 0.92);
     }
 
     .dash-kpi-sub {
-      color: var(--text-muted);
+      color: rgba(203, 213, 225, 0.78);
 
-      &.ok { color: var(--success); }
-      &.warn { color: var(--danger); }
+      &.ok { color: #6EE7B7; }
+      &.warn { color: #FCA5A5; }
+    }
+
+    .dash-anchor-progress {
+      height: 6px;
+      background: rgba(255, 255, 255, 0.14);
     }
 
     &:hover {
-      border-color: var(--primary-border);
-      box-shadow: var(--shadow-xs);
+      border-color: rgba(96, 165, 250, 0.35);
+      box-shadow: 0 12px 30px -6px rgba(11, 23, 42, 0.34);
     }
   }
 }
 
 .dash-anchor-progress {
   width: 100%;
-  height: 4px;
+  height: 6px;
   border-radius: var(--radius-pill);
   background: var(--surface-alt);
   overflow: hidden;
@@ -318,9 +334,9 @@
 }
 
 .dash-head-icon {
-  width: 32px;
-  height: 32px;
-  border-radius: var(--radius-sm);
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -347,8 +363,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-sm);
+  padding: 4px;
+  border-radius: var(--radius-pill);
   background: var(--surface-alt);
   border: 1px solid var(--border);
   flex-wrap: wrap;
@@ -358,8 +374,8 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: var(--radius-xs);
-  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.75rem;
@@ -388,8 +404,8 @@
   font-variant-numeric: tabular-nums;
   font-size: 0.69rem;
   font-weight: 600;
-  padding: 1px 5px;
-  border-radius: var(--radius-xs);
+  padding: 1px 6px;
+  border-radius: var(--radius-pill);
   background: var(--surface-alt);
   color: var(--text-secondary);
 
@@ -403,8 +419,8 @@
 .dash-sku-pill {
   display: inline-flex;
   align-items: center;
-  padding: 2px 7px;
-  border-radius: var(--radius-xs);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border);
   background: var(--surface-subtle);
   font-family: var(--font-sans);
@@ -426,10 +442,10 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px;
-  padding: 11px 13px;
-  border-radius: var(--radius-md);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
+  padding: 12px 15px;
+  border-radius: 16px;
+  background: var(--surface);
+  border: 1px solid rgba(15, 23, 42, 0.07);
   transition: var(--transition);
   min-width: 0;
 

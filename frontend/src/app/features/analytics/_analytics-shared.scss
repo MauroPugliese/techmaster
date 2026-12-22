@@ -52,8 +52,8 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
-  border-radius: var(--radius-sm);
+  padding: 4px;
+  border-radius: var(--radius-pill);
   background: var(--surface-alt);
   border: 1px solid var(--border);
   flex-wrap: wrap;
@@ -63,8 +63,8 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: var(--radius-xs);
-  padding: 5px 10px;
+  border-radius: var(--radius-pill);
+  padding: 5px 12px;
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.77rem;
@@ -92,10 +92,10 @@
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  padding: 3px;
+  padding: 4px;
   background: var(--surface-alt);
   border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   overflow-x: auto;
   width: fit-content;
   max-width: 100%;
@@ -105,8 +105,8 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: var(--radius-xs);
-  padding: 6px 12px;
+  border-radius: var(--radius-pill);
+  padding: 6px 14px;
   font-family: var(--font-sans);
   font-size: 0.82rem;
   font-weight: 600;

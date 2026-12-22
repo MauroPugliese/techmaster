@@ -81,7 +81,7 @@
 .expand-toggle {
   border: 0; background: transparent; color: var(--text-muted); padding: 1px;
   font-family: var(--font-sans);
-  border-radius: 4px; cursor: pointer; display: inline-flex; align-items: center;
+  border-radius: 10px; cursor: pointer; display: inline-flex; align-items: center;
   .mat-i { font-size: 17px; }
   &:hover { background: var(--primary-soft); color: var(--primary); }
 }
@@ -98,7 +98,7 @@
 .tool-btn {
   border: 0; background: transparent; color: var(--text-muted); padding: 2px;
   font-family: var(--font-sans);
-  border-radius: 4px; cursor: pointer; display: inline-flex;
+  border-radius: 10px; cursor: pointer; display: inline-flex;
   .mat-i { font-size: 15px; }
   &:hover { background: var(--primary-soft); color: var(--primary); }
   &.danger:hover { background: #fee2e2; color: #dc2626; }

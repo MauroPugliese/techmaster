@@ -273,8 +273,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 2px 6px;
-  border-radius: 5px;
+  padding: 2px 8px;
+  border-radius: var(--radius-pill);
   border: 1px solid var(--border-strong);
   background: var(--surface);
   font-family: var(--font-mono);
@@ -348,7 +348,7 @@
   .cp-dialog {
     max-width: 100%;
     max-height: calc(92dvh - env(safe-area-inset-top, 0px));
-    border-radius: 0 0 22px 22px;
+    border-radius: 0 0 24px 24px;
   }
 
   .cp-clear-btn {

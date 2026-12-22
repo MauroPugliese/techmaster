@@ -43,8 +43,8 @@
     display: inline-flex; align-items: center; gap: 6px;
     border: 0; background: transparent; color: var(--text-muted);
     font-family: var(--font-sans);
-    font-weight: 600; font-size: 0.8rem; padding: 6px 12px;
-    border-radius: var(--radius-xs); cursor: pointer;
+    font-weight: 600; font-size: 0.8rem; padding: 6px 14px;
+    border-radius: var(--radius-pill); cursor: pointer;
     transition: background-color .16s var(--ease-ui), color .16s var(--ease-ui);
 
     .mat-i { font-size: 16px; }
@@ -57,7 +57,7 @@
 
 .view-switcher {
   display: inline-flex; background: var(--surface-alt); border: 1px solid var(--border);
-  border-radius: var(--radius-sm); padding: 3px; gap: 2px;
+  border-radius: var(--radius-pill); padding: 4px; gap: 2px;
   margin-left: auto; flex-shrink: 0;
   max-width: 100%;
   overflow-x: auto;
@@ -69,7 +69,7 @@
     display: inline-flex; align-items: center; gap: 5px;
     border: 0; background: transparent; color: var(--text-muted);
     font-family: var(--font-sans);
-    padding: 5px 11px; border-radius: var(--radius-xs); font-size: 0.78rem; font-weight: 600;
+    padding: 5px 13px; border-radius: var(--radius-pill); font-size: 0.78rem; font-weight: 600;
     cursor: pointer; transition: background-color .15s var(--ease-ui), color .15s var(--ease-ui);
     white-space: nowrap; flex-shrink: 0;
 
@@ -82,8 +82,9 @@
 // ── Secondary Filters Strip ────────────────────────────────────────────────
 .filters-strip {
   display: flex; flex-direction: column; align-items: stretch; gap: 10px;
-  padding: 12px 14px; background: var(--surface);
-  border: 1px solid var(--border); border-radius: var(--radius-md);
+  padding: 14px 16px; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-sm);
 }
 
 .filters-primary-row {
@@ -104,7 +105,7 @@
   .form-control { width: 100%; padding-left: 34px; padding-right: 30px; }
   .clear {
     position: absolute; right: 6px; border: 0; background: transparent;
-    color: #9ca3af; cursor: pointer; padding: 2px; border-radius: 4px;
+    color: #9ca3af; cursor: pointer; padding: 2px; border-radius: 10px;
     .mat-i { position: static; font-size: 16px; }
     &:hover { color: var(--primary); background: var(--primary-soft); }
   }
@@ -128,7 +129,7 @@
 
 .pill-toggle {
   display: inline-flex; align-items: center; gap: 5px;
-  padding: 5px 10px; border: 1px solid var(--border); border-radius: var(--radius-xs);
+  padding: 5px 12px; border: 1px solid var(--border); border-radius: var(--radius-pill);
   background: var(--surface); color: var(--text-secondary); font-family: var(--font-sans);
   font-size: 0.78rem; font-weight: 600;
   cursor: pointer; transition: background-color .15s var(--ease-ui), border-color .15s var(--ease-ui), color .15s var(--ease-ui);
@@ -140,7 +141,7 @@
 
 .sort-group, .density-toggle {
   display: inline-flex; border: 1px solid var(--border);
-  border-radius: var(--radius-sm); overflow: hidden; background: var(--surface);
+  border-radius: var(--radius-pill); overflow: hidden; background: var(--surface);
 }
 
 .sort-btn, .d-btn {
@@ -212,7 +213,7 @@
 
 .kanban-col {
   background: var(--surface-alt); border: 1px solid var(--border);
-  border-radius: var(--radius-md); padding: 12px;
+  border-radius: 22px; padding: 12px;
   display: flex; flex-direction: column; min-height: 0; transition: box-shadow .2s var(--ease-ui);
 }
 
@@ -234,9 +235,9 @@
     font-size: 0.7rem; font-weight: 600; color: var(--text-muted);
     background: rgba(255, 255, 255, 0.75); padding: 2px 7px; border-radius: 999px;
   }
-  .col-count { background: rgba(15, 23, 42, 0.08); border-radius: 10px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; }
+  .col-count { background: rgba(15, 23, 42, 0.08); border-radius: 14px; padding: 2px 8px; font-size: 0.72rem; font-weight: 700; }
   .col-add {
-    border: 0; background: transparent; color: var(--text-muted); padding: 2px; border-radius: 6px; cursor: pointer;
+    border: 0; background: transparent; color: var(--text-muted); padding: 2px; border-radius: 12px; cursor: pointer;
     display: inline-flex; align-items: center; justify-content: center; transition: background .15s, color .15s;
     .mat-i { font-size: 18px; }
     &:hover { background: var(--primary-soft); color: var(--primary); }
@@ -251,7 +252,7 @@
 // ── Task Card ──────────────────────────────────────────────────────────────
 .task-card {
   position: relative; background: var(--surface); border: 1px solid var(--border);
-  border-radius: var(--radius-md); padding: 13px 14px 12px; cursor: pointer;
+  border-radius: 18px; padding: 13px 14px 12px; cursor: pointer;
   transition: border-color .16s var(--ease-ui), box-shadow .16s var(--ease-ui);
   overflow: hidden; flex-shrink: 0;
 
@@ -297,8 +298,8 @@
     span { display: inline-flex; align-items: center; gap: 4px; }
     .mat-i { font-size: 13px; }
   }
-  .progress-bar { height: 5px; background: #f0f4fa; border-radius: 6px; overflow: hidden; }
-  .progress-fill { width: 100%; height: 100%; background: var(--primary); border-radius: 6px; transform-origin: left center; transition: transform 280ms var(--ease-ui); }
+  .progress-bar { height: 5px; background: #f0f4fa; border-radius: 12px; overflow: hidden; }
+  .progress-fill { width: 100%; height: 100%; background: var(--primary); border-radius: 12px; transform-origin: left center; transition: transform 280ms var(--ease-ui); }
 }
 
 .card-footer { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
@@ -331,7 +332,7 @@
   opacity: 0; pointer-events: none; transition: opacity .15s;
 
   .ta-btn {
-    border: 0; background: var(--surface); box-shadow: var(--shadow-sm); padding: 5px; border-radius: 6px;
+    border: 0; background: var(--surface); box-shadow: var(--shadow-sm); padding: 5px; border-radius: 12px;
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center; color: var(--primary);
     .mat-i { font-size: 16px; }
     &:hover { background: var(--primary-soft); }
@@ -358,7 +359,7 @@
   .btn-xs { padding: 4px 10px; font-size: 0.76rem; }
   .expand-btn {
     margin-left: auto; border: 0; background: transparent; color: var(--text-muted);
-    padding: 4px; border-radius: 6px; cursor: pointer; display: inline-flex;
+    padding: 4px; border-radius: 12px; cursor: pointer; display: inline-flex;
     .mat-i { font-size: 17px; }
     &:hover { background: var(--primary-soft); color: var(--primary); }
   }

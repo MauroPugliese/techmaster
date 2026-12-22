@@ -369,7 +369,7 @@ app-dropdown.sim-ws-dropdown {
     font-style: normal;
     font-size: 20px;
     padding: 7px;
-    border-radius: 8px;
+    border-radius: 14px;
     background: var(--primary-soft);
     color: var(--primary);
     flex-shrink: 0;
@@ -857,7 +857,7 @@ app-dropdown.sim-ws-dropdown {
   max-height: 220px;
   overflow: auto;
   border: 1px solid var(--border);
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--surface);
 }
 
@@ -943,7 +943,7 @@ app-dropdown.sim-ws-dropdown {
   border: 1px solid var(--primary);
   background: var(--primary);
   color: #FFFFFF;
-  border-radius: 6px;
+  border-radius: 12px;
   padding: 2px 8px;
   font-family: var(--font-sans);
   font-size: 0.7rem;
@@ -1052,7 +1052,7 @@ app-dropdown.sim-ws-dropdown {
 
 .ws-day-chip {
   padding: 4px 8px;
-  border-radius: 6px;
+  border-radius: 12px;
   border: 1px solid var(--border);
   background: var(--surface);
   color: var(--text-muted);
@@ -1166,7 +1166,7 @@ app-dropdown.sim-ws-dropdown {
   gap: 12px;
   flex-wrap: wrap;
   padding: 9px 12px;
-  border-radius: 8px;
+  border-radius: 14px;
   background: var(--surface);
   border: 1px solid var(--border);
 

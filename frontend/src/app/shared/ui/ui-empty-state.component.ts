@@ -48,9 +48,9 @@ import { HairlineFigureComponent, HairlineVariant } from '../components/hairline
     }
 
     .ui-empty-icon {
-      width: 48px;
-      height: 48px;
-      border-radius: var(--radius-md);
+      width: 52px;
+      height: 52px;
+      border-radius: 50%;
       border: 1px solid var(--border);
       background: var(--surface-recessed);
       color: var(--text-muted);

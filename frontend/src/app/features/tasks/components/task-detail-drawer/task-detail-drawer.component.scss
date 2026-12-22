@@ -320,7 +320,7 @@
   align-items: center;
   justify-content: center;
   padding: 2px;
-  border-radius: 4px;
+  border-radius: 10px;
 }
 
 .sub-check-btn {
@@ -433,7 +433,7 @@
   color: var(--text-subtle);
   cursor: pointer;
   padding: 2px;
-  border-radius: 4px;
+  border-radius: 10px;
   display: inline-flex;
   .mat-i { font-size: 15px; }
   &:hover { color: #ef4444; background: #fee2e2; }
@@ -453,7 +453,7 @@
   color: var(--primary);
   font-weight: 700;
   padding: 0 5px;
-  border-radius: 4px;
+  border-radius: 10px;
 }
 
 .composer {
@@ -558,7 +558,7 @@
 
 .private-toggle-card {
   padding: 10px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: #f5f3ff;
   border: 1px solid #ddd6fe;
   display: flex;
@@ -682,7 +682,7 @@
 
 .recurrence-card {
   padding: 11px 12px;
-  border-radius: 10px;
+  border-radius: 14px;
   background: var(--surface-subtle);
   border: 1px solid var(--border);
   display: flex;

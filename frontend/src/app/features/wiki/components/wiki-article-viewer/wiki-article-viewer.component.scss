@@ -63,7 +63,7 @@
 
   .crumb-link {
     border: 0; background: transparent; color: var(--primary); font-weight: 600;
-    cursor: pointer; padding: 2px 4px; border-radius: 4px; font-family: var(--font-sans);
+    cursor: pointer; padding: 2px 4px; border-radius: 10px; font-family: var(--font-sans);
     &:hover { background: var(--primary-soft); text-decoration: underline; }
   }
   .crumb-sep { color: var(--text-subtle); }
@@ -202,7 +202,7 @@
 
 .toc-item {
   font-size: 0.8rem; color: var(--text-muted); text-decoration: none;
-  padding: 4px 6px; border-radius: 4px; line-height: 1.35;
+  padding: 4px 6px; border-radius: 10px; line-height: 1.35;
   &.lvl-2 { padding-left: 12px; font-size: 0.78rem; }
   &.lvl-3 { padding-left: 20px; font-size: 0.75rem; }
   &:hover { color: var(--primary); background: var(--primary-soft); }

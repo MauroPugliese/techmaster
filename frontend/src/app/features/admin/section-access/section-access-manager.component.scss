@@ -582,7 +582,7 @@
             background: var(--surface-subtle);
             border: 1px solid var(--border);
             color: var(--text-secondary);
-            border-radius: 4px;
+            border-radius: 10px;
             font-weight: 600;
             white-space: nowrap;
           }
@@ -601,7 +601,7 @@
             font-size: 0.74rem;
             background: var(--surface-subtle);
             padding: 2px 6px;
-            border-radius: 4px;
+            border-radius: 10px;
             color: var(--text-secondary);
             border: 1px solid var(--border);
           }
@@ -609,7 +609,7 @@
           .source-badge {
             font-size: 0.68rem;
             padding: 2px 8px;
-            border-radius: 10px;
+            border-radius: 14px;
             font-weight: 700;
             white-space: nowrap;
 

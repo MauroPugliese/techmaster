@@ -117,8 +117,8 @@ interface DisplayToast {
       display: inline-flex;
       align-items: center;
       gap: 6px;
-      padding: 4px 12px;
-      border-radius: var(--radius-sm);
+      padding: 5px 14px;
+      border-radius: var(--radius-pill);
       border: 1px solid var(--border-strong);
       background: var(--surface);
       color: var(--text-primary);
@@ -155,8 +155,8 @@ interface DisplayToast {
       box-sizing: border-box;
       background: var(--surface);
       border: 1px solid var(--border-strong);
-      border-radius: var(--radius-md);
-      padding: 12px 12px 16px 12px;
+      border-radius: 20px;
+      padding: 12px 14px 16px 14px;
       display: flex;
       align-items: center;
       gap: 10px;
@@ -194,9 +194,9 @@ interface DisplayToast {
     }
 
     .toast-orb {
-      width: 32px;
-      height: 32px;
-      border-radius: var(--radius-sm);
+      width: 34px;
+      height: 34px;
+      border-radius: 50%;
       display: inline-flex;
       align-items: center;
       justify-content: center;
@@ -255,8 +255,8 @@ interface DisplayToast {
     .toast-action-btn {
       flex-shrink: 0;
       height: 28px;
-      padding: 0 10px;
-      border-radius: var(--radius-xs);
+      padding: 0 12px;
+      border-radius: var(--radius-pill);
       border: 1px solid var(--border-strong);
       background: var(--surface-subtle);
       color: var(--primary);
@@ -277,7 +277,7 @@ interface DisplayToast {
       width: 28px;
       height: 28px;
       border: none;
-      border-radius: var(--radius-xs);
+      border-radius: 50%;
       background: transparent;
       cursor: pointer;
       padding: 0;

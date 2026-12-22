@@ -182,7 +182,7 @@
     background: transparent;
     color: var(--text-subtle);
     padding: 2px;
-    border-radius: 4px;
+    border-radius: 10px;
     cursor: pointer;
     display: inline-flex;
     .mat-i { font-size: 16px; }
@@ -390,7 +390,7 @@
 .cat-badge {
   display: inline-flex; align-items: center; gap: 5px;
   font-size: 0.73rem; font-weight: 700; color: var(--primary);
-  background: var(--primary-soft); padding: 3px 9px; border-radius: 6px;
+  background: var(--primary-soft); padding: 3px 9px; border-radius: 12px;
   .mat-i { font-size: 14px; }
   &.muted { background: #f1f5f9; color: #64748b; }
 }
@@ -473,7 +473,7 @@
 .act-btn {
   border: 0; background: var(--surface-subtle); color: var(--text-secondary); padding: 4px;
   font-family: var(--font-sans);
-  border-radius: 6px; cursor: pointer; display: inline-flex;
+  border-radius: 12px; cursor: pointer; display: inline-flex;
   .mat-i { font-size: 16px; }
   &:hover { background: var(--primary-soft); color: var(--primary); }
   &.pin:hover { color: #d97706; background: #fef3c7; }

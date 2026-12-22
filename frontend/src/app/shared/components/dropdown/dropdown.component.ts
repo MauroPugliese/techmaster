@@ -386,7 +386,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       max-height: min(360px, calc(100vh - 32px));
       background: var(--surface, #ffffff);
       border: 1px solid rgba(15, 23, 42, 0.08);
-      border-radius: 18px;
+      border-radius: 20px;
       box-shadow: var(--shadow-lg), 0 0 0 1px rgba(15, 23, 42, 0.04);
       overflow: hidden;
       font-family: var(--font-sans);
@@ -469,7 +469,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       min-width: 100%;
       border: 0;
       background: transparent;
-      border-radius: 10px;
+      border-radius: 12px;
       color: var(--text-secondary, #334155);
       cursor: pointer;
       display: flex;
@@ -532,7 +532,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     .dropdown-create-quick-btn {
       width: 100%;
       border: 1px dashed var(--primary-border, #bfdbfe);
-      border-radius: 10px;
+      border-radius: 12px;
       background: var(--primary-soft, #eff6ff);
       color: var(--primary, #2563eb);
       font-family: var(--font-sans);
