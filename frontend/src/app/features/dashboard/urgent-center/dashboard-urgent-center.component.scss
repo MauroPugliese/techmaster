@@ -9,6 +9,38 @@
   border-radius: var(--radius-md);
 }
 
+.dash-urgent-medallion {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+
+  .mat-i {
+    font-size: 18px;
+  }
+
+  &.is-maint {
+    background: var(--warning-bg);
+    color: var(--warning);
+    border: 1px solid var(--warning-border);
+  }
+
+  &.is-tasks {
+    background: var(--primary-soft);
+    color: var(--primary);
+    border: 1px solid var(--primary-border);
+  }
+
+  &.is-stock {
+    background: var(--danger-bg);
+    color: var(--danger);
+    border: 1px solid var(--danger-border);
+  }
+}
+
 .dash-urgent-title-line {
   display: flex;
   align-items: center;

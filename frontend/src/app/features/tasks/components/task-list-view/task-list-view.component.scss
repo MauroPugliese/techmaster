@@ -151,6 +151,17 @@
     &.row-overdue {
       background: rgba(239, 68, 68, 0.045);
       &:hover { background: rgba(239, 68, 68, 0.08); }
+
+      .title-text::before {
+        content: '';
+        display: inline-block;
+        width: 7px;
+        height: 7px;
+        border-radius: 50%;
+        background: var(--danger);
+        margin-right: 7px;
+        vertical-align: middle;
+      }
     }
     &.row-done .title-text { text-decoration: line-through; color: var(--text-muted); }
   }

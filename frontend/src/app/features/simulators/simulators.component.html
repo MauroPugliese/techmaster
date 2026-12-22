@@ -114,8 +114,8 @@
             [value]="fleetReadinessPct"
             [size]="52"
             [strokeWidth]="5"
-            tone="light"
-            color="var(--success)"
+            tone="dark"
+            color="#34D399"
             label="Fleet Readiness">
           </app-radial-gauge>
           <div class="td-kpi-body">
@@ -421,6 +421,9 @@
         <article
           class="sim-card"
           *ngFor="let sim of filtered; trackBy: trackBySimId"
+          [class.kind-tp]="(sim.station_kind || 'TEST_PLACE') === 'TEST_PLACE'"
+          [class.kind-ios]="sim.station_kind === 'IOS_CONSOLE'"
+          [class.kind-pd]="sim.station_kind === 'PROC_DEVICE'"
           [class.is-aog]="sim.status === 'AOG' || sim.status === 'MAINTENANCE'"
           [class.is-degraded]="sim.status === 'DEGRADED'"
           (click)="openWorkspace(sim.id)">

@@ -29,6 +29,13 @@
   <div class="dash-list dash-urgent-scroll" *ngIf="visibleRows.length > 0">
     <div *ngFor="let row of visibleRows"
          class="dash-row-item dash-urgent-row">
+      <span class="dash-urgent-medallion"
+            [class.is-maint]="row.domain === 'MAINT'"
+            [class.is-tasks]="row.domain === 'TASKS'"
+            [class.is-stock]="row.domain === 'STOCK'"
+            aria-hidden="true">
+        <span class="mat-i">{{row.domain === 'MAINT' ? 'build_circle' : (row.domain === 'TASKS' ? 'task_alt' : 'inventory_2')}}</span>
+      </span>
       <div class="dash-row-main">
         <div class="dash-urgent-title-line">
           <span class="dash-row-title">{{row.title}}</span>

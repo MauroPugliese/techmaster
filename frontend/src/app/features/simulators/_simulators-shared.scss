@@ -58,27 +58,39 @@
 
 .td-kpi-hero {
   cursor: pointer;
-  background: var(--surface);
-  border-color: var(--border-strong);
-  box-shadow: none;
+  background: var(--hero-dark-bg);
+  border-color: var(--hero-dark-border);
+  box-shadow: var(--shadow-dock);
 
   &:hover {
-    border-color: var(--primary-border);
-    box-shadow: var(--shadow-xs);
+    border-color: var(--hero-dark-hover-border);
+    box-shadow: 0 12px 30px -6px rgba(11, 23, 42, 0.34);
   }
 
   &.active {
-    border-color: var(--primary);
-    box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+    border-color: #60A5FA;
+    box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.38), var(--shadow-dock);
   }
 
   .td-kpi-value {
-    color: var(--text-primary);
+    color: #FFFFFF;
     font-size: 1.75rem;
   }
 
   .td-kpi-title {
-    color: var(--text-secondary);
+    color: rgba(241, 245, 249, 0.9);
+  }
+
+  .td-hero-ready-pill {
+    background: rgba(16, 185, 129, 0.18);
+    border-color: rgba(110, 231, 183, 0.32);
+    color: #6EE7B7;
+  }
+
+  .td-hero-alert-pill {
+    background: rgba(239, 68, 68, 0.22);
+    border-color: rgba(252, 165, 165, 0.35);
+    color: #FCA5A5;
   }
 }
 
@@ -588,8 +600,8 @@ app-dropdown.sim-filter-select {
 }
 
 .sim-card {
-  background: var(--surface);
-  border: 1px solid rgba(15, 23, 42, 0.06);
+  background: radial-gradient(240px 140px at 100% 0%, rgba(37, 99, 235, 0.055), transparent 72%), var(--surface);
+  border: 1px solid rgba(15, 23, 42, 0.07);
   box-shadow: var(--shadow-sm);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
@@ -613,15 +625,27 @@ app-dropdown.sim-filter-select {
     }
   }
 
+  &.kind-ios {
+    background: radial-gradient(240px 140px at 100% 0%, rgba(2, 132, 199, 0.07), transparent 72%), var(--surface);
+  }
+
+  &.kind-pd {
+    background: radial-gradient(240px 140px at 100% 0%, rgba(79, 70, 229, 0.06), transparent 72%), var(--surface);
+  }
+
   &.is-aog {
     border-color: var(--danger-border);
-    background: color-mix(in srgb, var(--danger-bg) 38%, var(--surface));
+    background:
+      radial-gradient(260px 160px at 100% 0%, rgba(220, 38, 38, 0.10), transparent 75%),
+      color-mix(in srgb, var(--danger-bg) 26%, var(--surface));
     box-shadow: var(--shadow-sm);
   }
 
   &.is-degraded {
     border-color: var(--warning-border);
-    background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface));
+    background:
+      radial-gradient(260px 160px at 100% 0%, rgba(217, 119, 6, 0.10), transparent 75%),
+      color-mix(in srgb, var(--warning-bg) 26%, var(--surface));
     box-shadow: var(--shadow-sm);
   }
 }

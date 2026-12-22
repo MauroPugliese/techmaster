@@ -64,18 +64,24 @@
   min-width: 0;
 
   &:first-child {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    box-shadow: none;
+    background: var(--hero-dark-bg);
+    border-color: var(--hero-dark-border);
+    box-shadow: var(--shadow-dock);
 
-    .sh-kpi-value { color: var(--text-primary); font-size: 1.75rem; }
-    .sh-kpi-title { color: var(--text-secondary); }
-    .sh-kpi-sub   { color: var(--text-muted); }
+    .kpi-icon-wrap { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+    .sh-kpi-value { color: #FFFFFF; font-size: 1.75rem; }
+    .sh-kpi-title { color: rgba(241, 245, 249, 0.9); }
+    .sh-kpi-sub   { color: rgba(203, 213, 225, 0.78); }
+
+    &:hover {
+      border-color: var(--hero-dark-hover-border);
+      box-shadow: 0 12px 30px -6px rgba(11, 23, 42, 0.34);
+    }
 
     &.active {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary) 18%, transparent);
-      background: var(--surface-subtle);
+      border-color: #60A5FA;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.38), var(--shadow-dock);
+      background: var(--hero-dark-bg);
     }
   }
 

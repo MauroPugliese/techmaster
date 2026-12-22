@@ -94,13 +94,14 @@
   min-width: 0;
 
   &:first-child {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    box-shadow: none;
+    background: var(--hero-dark-bg);
+    border-color: var(--hero-dark-border);
+    box-shadow: var(--shadow-dock);
 
-    .ops-kpi-value { color: var(--text-primary); font-size: 1.75rem; }
-    .ops-kpi-title { color: var(--text-secondary); }
-    .ops-kpi-sub   { color: var(--text-muted); }
+    .kpi-icon-wrap { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+    .ops-kpi-value { color: #FFFFFF; font-size: 1.75rem; }
+    .ops-kpi-title { color: rgba(241, 245, 249, 0.9); }
+    .ops-kpi-sub   { color: rgba(203, 213, 225, 0.78); }
   }
 
   &.ops-kpi-clickable {
@@ -971,12 +972,16 @@
 
   &.deck-aog {
     border-color: var(--danger-border);
-    background: color-mix(in srgb, var(--danger-bg) 42%, var(--surface));
+    background:
+      radial-gradient(200px 100px at 100% 0%, rgba(220, 38, 38, 0.10), transparent 74%),
+      color-mix(in srgb, var(--danger-bg) 32%, var(--surface));
   }
 
   &.deck-degraded {
     border-color: var(--warning-border);
-    background: color-mix(in srgb, var(--warning-bg) 42%, var(--surface));
+    background:
+      radial-gradient(200px 100px at 100% 0%, rgba(217, 119, 6, 0.10), transparent 74%),
+      color-mix(in srgb, var(--warning-bg) 32%, var(--surface));
   }
 }
 

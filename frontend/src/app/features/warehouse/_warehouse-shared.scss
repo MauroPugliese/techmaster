@@ -81,17 +81,23 @@
   border-radius: var(--radius-lg);
 
   &:first-child {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    box-shadow: none;
+    background: var(--hero-dark-bg);
+    border-color: var(--hero-dark-border);
+    box-shadow: var(--shadow-dock);
 
-    .wh-kpi-value { color: var(--text-primary); font-size: 1.7rem; }
-    .kpi-label { color: var(--text-secondary); }
+    .kpi-icon-wrap { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+    .wh-kpi-value { color: #FFFFFF; font-size: 1.7rem; }
+    .kpi-label { color: rgba(241, 245, 249, 0.88); }
+
+    &:hover {
+      border-color: var(--hero-dark-hover-border);
+      box-shadow: 0 12px 30px -6px rgba(11, 23, 42, 0.34);
+    }
 
     &.active {
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
-      background: var(--surface-subtle);
+      border-color: #60A5FA;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.38), var(--shadow-dock);
+      background: var(--hero-dark-bg);
     }
   }
 

@@ -471,26 +471,30 @@
   padding: 14px 16px;
   border-radius: var(--radius-md);
   border: 1px solid var(--border);
-  background: var(--surface-subtle);
+  background: radial-gradient(200px 110px at 100% 0%, rgba(37, 99, 235, 0.045), transparent 72%), var(--surface-subtle);
   text-decoration: none;
   color: inherit;
   overflow: hidden;
   transition: border-color 180ms var(--ease-ui), background-color 180ms var(--ease-ui), transform 220ms var(--ease-spring-soft);
 
   &:hover {
-    background: var(--surface);
+    background: radial-gradient(200px 110px at 100% 0%, rgba(37, 99, 235, 0.065), transparent 72%), var(--surface);
     border-color: var(--primary-border);
     transform: translate3d(0, -2px, 0);
   }
 
   &.sim-aog {
     border-color: var(--danger-border);
-    background: color-mix(in srgb, var(--danger-bg) 38%, var(--surface));
+    background:
+      radial-gradient(220px 120px at 100% 0%, rgba(220, 38, 38, 0.10), transparent 74%),
+      color-mix(in srgb, var(--danger-bg) 32%, var(--surface));
   }
 
   &.sim-degraded {
     border-color: var(--warning-border);
-    background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface));
+    background:
+      radial-gradient(220px 120px at 100% 0%, rgba(217, 119, 6, 0.10), transparent 74%),
+      color-mix(in srgb, var(--warning-bg) 32%, var(--surface));
   }
 }
 

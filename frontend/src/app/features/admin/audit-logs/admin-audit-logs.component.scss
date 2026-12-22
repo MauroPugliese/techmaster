@@ -7,12 +7,13 @@
   margin-bottom: 18px;
 
   .kpi-card:first-child {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    box-shadow: none;
+    background: var(--hero-dark-bg);
+    border-color: var(--hero-dark-border);
+    box-shadow: var(--shadow-dock);
 
-    .kpi-value { color: var(--text-primary); }
-    .kpi-label { color: var(--text-secondary); }
+    .kpi-icon-wrap { background: rgba(255, 255, 255, 0.12); color: #FFFFFF; }
+    .kpi-value { color: #FFFFFF; }
+    .kpi-label { color: rgba(241, 245, 249, 0.88); }
   }
 }
 

@@ -175,18 +175,24 @@
   transition: border-color .16s var(--ease-ui), background-color .16s var(--ease-ui);
 
   &:first-child {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    box-shadow: none;
+    background: var(--hero-dark-bg);
+    border-color: var(--hero-dark-border);
+    box-shadow: var(--shadow-dock);
 
-    .stat-count { color: var(--text-primary); font-size: 1.7rem; }
-    .stat-label { color: var(--text-secondary); }
-    .stat-sub   { color: var(--text-muted); }
+    .stat-icon { background: rgba(255, 255, 255, 0.12) !important; color: #FFFFFF !important; }
+    .stat-count { color: #FFFFFF; font-size: 1.7rem; }
+    .stat-label { color: rgba(241, 245, 249, 0.9); }
+    .stat-sub   { color: rgba(203, 213, 225, 0.76); }
+
+    &:hover {
+      border-color: var(--hero-dark-hover-border);
+      box-shadow: 0 12px 30px -6px rgba(11, 23, 42, 0.34);
+    }
 
     &.selected {
-      background: var(--surface-subtle);
-      border-color: var(--primary);
-      box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16);
+      background: var(--hero-dark-bg);
+      border-color: #60A5FA;
+      box-shadow: 0 0 0 2px rgba(96, 165, 250, 0.38), var(--shadow-dock);
     }
   }
 
@@ -194,7 +200,15 @@
   &.selected { border-color: var(--primary); background: var(--primary-soft); box-shadow: 0 0 0 2px rgba(37, 99, 235, 0.16); }
 
   .stat-icon {
-    display: none;
+    display: inline-flex;
+    width: 38px;
+    height: 38px;
+    border-radius: 50%;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+
+    .mat-i { font-size: 19px; }
   }
   .stat-body  { min-width: 0; }
   .stat-count { font-size: 1.55rem; font-weight: 600; font-variant-numeric: tabular-nums; letter-spacing: -0.025em; line-height: 1.1; color: var(--text-primary); }
@@ -277,7 +291,10 @@
   &:active {
     transform: translate3d(0, 0, 0) scale(0.99);
   }
-  &.overdue { border-color: rgba(239, 68, 68, 0.5); }
+  &.overdue {
+    border-color: var(--danger-border);
+    background: radial-gradient(220px 120px at 100% 0%, rgba(220, 38, 38, 0.09), transparent 75%), var(--surface);
+  }
   &.done .card-title { text-decoration: line-through; color: var(--text-muted); }
   &.cdk-drag-preview { box-shadow: var(--shadow-xl); transform: scale(1.02) rotate(1.5deg); opacity: 0.96; }
   &.cdk-drag-placeholder { opacity: 0.2; }

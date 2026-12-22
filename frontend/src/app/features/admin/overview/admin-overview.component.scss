@@ -15,16 +15,16 @@
   border-radius: var(--radius-md);
 
   &:first-child {
-    background: var(--surface);
-    border-color: var(--border-strong);
-    box-shadow: none;
+    background: var(--hero-dark-bg);
+    border-color: var(--hero-dark-border);
+    box-shadow: var(--shadow-dock);
 
     .health-label,
-    .health-sub { color: var(--text-muted); }
-    .health-value { color: var(--text-primary); }
-    .health-icon { color: var(--primary); }
-    .health-chip { background: var(--primary-soft); color: var(--primary); }
-    .health-bar-track { background: var(--surface-alt); }
+    .health-sub { color: rgba(203, 213, 225, 0.82); }
+    .health-value { color: #FFFFFF; }
+    .health-icon { color: #93C5FD; }
+    .health-chip { background: rgba(255, 255, 255, 0.12); color: #E2E8F0; }
+    .health-bar-track { background: rgba(255, 255, 255, 0.16); }
   }
 }
 
