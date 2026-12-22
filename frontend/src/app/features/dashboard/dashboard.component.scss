@@ -475,11 +475,13 @@
   background: var(--surface-subtle);
   text-decoration: none;
   color: inherit;
-  transition: border-color 0.16s var(--ease-ui), background-color 0.16s var(--ease-ui);
+  overflow: hidden;
+  transition: border-color 180ms var(--ease-ui), background-color 180ms var(--ease-ui), transform 220ms var(--ease-spring-soft);
 
   &:hover {
     background: var(--surface);
     border-color: var(--primary-border);
+    transform: translate3d(0, -2px, 0);
   }
 
   &.sim-aog {

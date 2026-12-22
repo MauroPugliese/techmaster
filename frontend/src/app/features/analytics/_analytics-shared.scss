@@ -168,7 +168,7 @@
   gap: 12px;
   text-align: left;
   font-family: var(--font-sans);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   min-width: 0;
 
   &:first-child {
@@ -285,6 +285,7 @@
   flex-direction: column;
   gap: 3px;
   min-width: 0;
+  overflow: hidden;
 
   &.tone-ok { border-left-color: #10B981; }
   &.tone-warn { border-left-color: #D97706; }

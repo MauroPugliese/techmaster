@@ -108,7 +108,7 @@ export class DashboardUrgentCenterComponent {
           subtitle: `Task · ${assigneeName} · Due ${dueTxt}`,
           badgeText: isOverdue ? 'OVERDUE' : (t.priority || 'CRITICAL'),
           badgeClass: isOverdue ? 'badge-cancelled' : getPriorityBadge(t.priority),
-          accentColor: '#7C3AED',
+          accentColor: '#2563EB',
           ctaLabel: 'Inspect',
           routerLink: ['/tasks'],
           queryParams: { id: t.id }

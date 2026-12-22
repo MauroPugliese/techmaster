@@ -269,7 +269,7 @@
       </div>
     </div>
 
-    <div class="dash-sim-grid" *ngIf="wallSimulators.length > 0; else emptySimWallTpl">
+    <div class="dash-sim-grid tab-panel-enter" *ngIf="wallSimulators.length > 0; else emptySimWallTpl">
       <a
         class="dash-sim-card"
         *ngFor="let sim of wallSimulators; trackBy: trackById"
@@ -400,6 +400,7 @@
 
     <!-- Tab 1: Trends & Velocity Charts -->
     <app-dashboard-charts
+      class="tab-panel-enter"
       *ngIf="activeInsightsTab === 'trends'"
       [trends]="overview?.trends ?? null"
       [breakdowns]="overview?.breakdowns ?? null"

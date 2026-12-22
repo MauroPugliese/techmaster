@@ -2889,6 +2889,16 @@ body.density-compact {
   -webkit-overflow-scrolling: touch;
 }
 
+/* ── Rounded Table Corner Clipping (all browsers, even overflow:visible) ── */
+.table-container,
+.ops-table-wrap,
+.mnt-table-wrap,
+.wh-table-wrap,
+.daily-matrix-card {
+  thead tr:first-child th:first-child { border-top-left-radius: var(--radius-lg); }
+  thead tr:first-child th:last-child  { border-top-right-radius: var(--radius-lg); }
+}
+
 @supports (animation-timeline: scroll(self inline)) {
   @keyframes scrollEdgeMask {
     0%   { mask-image: linear-gradient(to right, #000 0%, #000 96%, transparent 100%); }

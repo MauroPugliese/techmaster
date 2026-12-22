@@ -553,8 +553,8 @@
 .private-toggle-card {
   padding: 10px 12px;
   border-radius: 14px;
-  background: #f5f3ff;
-  border: 1px solid #ddd6fe;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
   display: flex;
   flex-direction: column;
   gap: 10px;
@@ -567,7 +567,7 @@
   flex-direction: column;
   gap: 10px;
   padding-top: 8px;
-  border-top: 1px dashed #c4b5fd;
+  border-top: 1px dashed var(--primary-border);
 }
 
 .audience-pills {
@@ -655,7 +655,7 @@
   }
   span {
     font-size: 0.72rem;
-    color: #6b21a8;
+    color: var(--primary);
   }
 }
 
@@ -666,9 +666,9 @@
   min-height: 40px;
   padding: 0 12px;
   border-radius: var(--radius-md);
-  background: #f5f3ff;
-  border: 1px solid #d8b4fe;
-  color: #5b21b6;
+  background: var(--primary-soft);
+  border: 1px solid var(--primary-border);
+  color: var(--primary);
   font-size: 0.82rem;
   font-weight: 700;
   .mat-i { font-size: 16px; }

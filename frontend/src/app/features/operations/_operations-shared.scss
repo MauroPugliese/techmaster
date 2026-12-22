@@ -212,7 +212,7 @@
   align-items: center;
   gap: 2px;
   padding: 3px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-pill);
   background: var(--surface-alt);
   border: 1px solid var(--border);
 }
@@ -221,7 +221,7 @@
   border: none;
   background: transparent;
   color: var(--text-muted);
-  border-radius: var(--radius-xs);
+  border-radius: var(--radius-pill);
   padding: 5px 11px;
   font-family: var(--font-sans);
   font-size: 0.78rem;

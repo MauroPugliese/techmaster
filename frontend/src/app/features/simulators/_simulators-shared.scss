@@ -592,13 +592,14 @@ app-dropdown.sim-filter-select {
   background: var(--surface);
   border: 1px solid rgba(15, 23, 42, 0.06);
   box-shadow: var(--shadow-sm), inset 4px 0 0 var(--primary);
-  border-radius: 22px;
+  border-radius: var(--radius-lg);
   padding: 16px 18px;
   display: flex;
   flex-direction: column;
   gap: 11px;
   cursor: pointer;
-  transition: var(--transition);
+  overflow: hidden;
+  transition: border-color 180ms var(--ease-ui), transform 220ms var(--ease-spring-soft), background-color 160ms var(--ease-ui);
 
   &:hover {
     border-color: var(--primary-border);
@@ -698,7 +699,7 @@ app-dropdown.sim-filter-select {
 
   &.kind-tp  { background: #EFF6FF; border-color: #BFDBFE; color: #1D4ED8; }
   &.kind-ios { background: #ECFEFF; border-color: #A5F3FC; color: #0E7490; }
-  &.kind-pd  { background: #F5F3FF; border-color: #DDD6FE; color: #6D28D9; }
+  &.kind-pd  { background: var(--primary-soft); border-color: var(--primary-border); color: var(--primary); }
 }
 
 .sched-chip {

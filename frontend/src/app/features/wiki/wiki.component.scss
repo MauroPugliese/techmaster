@@ -378,7 +378,8 @@
   background: var(--surface); border: 1px solid rgba(15, 23, 42, 0.06);
   border-radius: var(--radius-lg); padding: 20px 22px;
   cursor: pointer; display: flex; flex-direction: column; gap: 11px;
-  box-shadow: var(--shadow-sm); transition: transform .18s, box-shadow .18s, border-color .18s;
+  overflow: hidden;
+  box-shadow: var(--shadow-sm); transition: transform 220ms var(--ease-spring-soft), border-color 180ms var(--ease-ui), background-color 160ms var(--ease-ui);
 
   &.is-pinned { box-shadow: var(--shadow-sm), inset 4px 0 0 var(--primary); }
 

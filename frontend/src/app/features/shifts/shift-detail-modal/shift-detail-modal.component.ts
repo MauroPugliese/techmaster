@@ -30,8 +30,8 @@ import {
       font-variant-numeric: tabular-nums;
     }
     .sh-badge-custom {
-      background: #EDE9FE;
-      color: #5B21B6;
+      background: var(--primary-soft);
+      color: var(--primary);
     }
     .sh-badge-leave {
       background: #CCFBF1;
@@ -42,8 +42,8 @@ import {
       color: var(--text-secondary);
     }
     .sh-badge-ot {
-      background: #EDE9FE;
-      color: #6D28D9;
+      background: var(--primary-soft);
+      color: var(--primary);
     }
     .sh-icon-in { color: #0284C7; }
     .sh-icon-out { color: #15803D; }

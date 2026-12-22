@@ -128,9 +128,9 @@
   color: var(--text-secondary);
 
   &.positive {
-    background: #EDE9FE;
-    border-color: #C4B5FD;
-    color: #5B21B6;
+    background: var(--primary-soft);
+    border-color: var(--primary-border);
+    color: var(--primary);
   }
 
   &.negative {

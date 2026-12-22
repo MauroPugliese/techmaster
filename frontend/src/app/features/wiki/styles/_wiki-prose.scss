@@ -159,7 +159,7 @@
 
     &.callout-note      { background: var(--primary-soft); border-color: var(--primary-border); border-left-color: #2563eb; .wiki-callout-title { color: var(--primary-hover); } }
     &.callout-tip       { background: #ecfdf5; border-color: #a7f3d0; border-left-color: #10b981; .wiki-callout-title { color: #047857; } }
-    &.callout-important { background: #f5f3ff; border-color: #ddd6fe; border-left-color: #7c3aed; .wiki-callout-title { color: #6d28d9; } }
+    &.callout-important { background: var(--primary-soft); border-color: var(--primary-border); border-left-color: var(--primary); .wiki-callout-title { color: var(--primary); } }
     &.callout-warning   { background: #fffbeb; border-color: #fde68a; border-left-color: #f59e0b; .wiki-callout-title { color: #b45309; } }
     &.callout-caution   { background: #fef2f2; border-color: #fecaca; border-left-color: #ef4444; .wiki-callout-title { color: #b91c1c; } }
   }

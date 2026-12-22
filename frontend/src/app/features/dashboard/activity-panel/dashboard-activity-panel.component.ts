@@ -98,7 +98,7 @@ export class DashboardActivityPanelComponent {
           title: t.title,
           subtitle: `${assigneeName} · ${formatEnumLabel(t.interval_type)}`,
           icon: 'task_alt',
-          color: '#7C3AED',
+          color: '#2563EB',
           timestamp: t.created_at,
           relativeTime: formatRelativeTime(t.created_at, now),
           statusText: formatEnumLabel(t.status),

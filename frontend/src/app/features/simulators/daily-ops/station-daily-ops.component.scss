@@ -488,14 +488,14 @@ app-time-picker.row-time-picker {
 }
 
 .add-custom-shift-pill {
-  border-color: #c4b5fd;
-  color: #6d28d9;
+  border-color: var(--primary-border);
+  color: var(--primary);
 
   &:hover:not(:disabled),
   &.active {
-    background: #f5f3ff;
-    border-color: #8b5cf6;
-    color: #5b21b6;
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
   }
 }
 
@@ -549,9 +549,9 @@ app-time-picker.row-time-picker {
 
   &:hover,
   &.selected {
-    background: #ede9fe;
-    border-color: #8b5cf6;
-    color: #5b21b6;
+    background: var(--primary-soft);
+    border-color: var(--primary);
+    color: var(--primary);
   }
 }
 
