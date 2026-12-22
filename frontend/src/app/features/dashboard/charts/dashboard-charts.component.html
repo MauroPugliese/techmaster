@@ -11,7 +11,7 @@
       </div>
 
       <div class="dash-chart-controls">
-        <div class="dash-seg-group" *ngIf="!hasGlobalDateFilter" role="group" aria-label="Trend time range">
+        <div class="dash-seg-group" appSlidingTabs *ngIf="!hasGlobalDateFilter" role="group" aria-label="Trend time range">
           <button *ngFor="let d of windowOptions"
                   type="button"
                   class="dash-seg-btn"
@@ -51,6 +51,10 @@
               class="dash-series-pill"
               [class.muted]="!visibleSeries.maintenance"
               [attr.aria-pressed]="visibleSeries.maintenance"
+              (mouseenter)="onSeriesHover(0)"
+              (mouseleave)="onSeriesHover(null)"
+              (focus)="onSeriesHover(0)"
+              (blur)="onSeriesHover(null)"
               (click)="toggleSeries('maintenance')">
         <span class="dash-series-dot" [style.background]="domainColors.maintenance"></span>
         <span>Maintenance</span>
@@ -62,6 +66,10 @@
               class="dash-series-pill"
               [class.muted]="!visibleSeries.tasks"
               [attr.aria-pressed]="visibleSeries.tasks"
+              (mouseenter)="onSeriesHover(1)"
+              (mouseleave)="onSeriesHover(null)"
+              (focus)="onSeriesHover(1)"
+              (blur)="onSeriesHover(null)"
               (click)="toggleSeries('tasks')">
         <span class="dash-series-dot" [style.background]="domainColors.tasks"></span>
         <span>Tasks</span>
@@ -83,7 +91,7 @@
         <p>{{breakdownMode === 'tasks' ? 'Tasks grouped by recurrence interval' : 'Maintenance work order execution status'}}</p>
       </div>
 
-      <div class="dash-seg-group" role="group" aria-label="Breakdown mode">
+      <div class="dash-seg-group" appSlidingTabs role="group" aria-label="Breakdown mode">
         <button type="button"
                 class="dash-seg-btn"
                 [class.active]="breakdownMode === 'tasks'"
@@ -104,8 +112,8 @@
         <div class="dash-doughnut-wrap">
           <canvas #breakdownCanvas role="img" [attr.aria-label]="'Workload breakdown doughnut chart with ' + breakdownTotal + ' total ' + (breakdownMode === 'tasks' ? 'tasks' : 'maintenance records')"></canvas>
           <div class="dash-doughnut-center">
-            <div class="dash-doughnut-num dash-num">{{breakdownTotal}}</div>
-            <div class="dash-doughnut-lbl">{{breakdownMode === 'tasks' ? 'Tasks' : 'Records'}}</div>
+            <div class="dash-doughnut-num dash-num">{{activeCenterItem ? activeCenterItem.count : breakdownTotal}}</div>
+            <div class="dash-doughnut-lbl">{{activeCenterItem ? (activeCenterItem.pct + '% · ' + activeCenterItem.label) : (breakdownMode === 'tasks' ? 'Tasks' : 'Records')}}</div>
           </div>
         </div>
       </div>
@@ -132,7 +140,7 @@
           </div>
           <div class="dash-legend-bar-track">
             <div class="dash-legend-bar-fill"
-                 [style.width.%]="item.pct"
+                 [style.--bar-scale]="item.pct / 100"
                  [style.background]="item.color"></div>
           </div>
         </div>

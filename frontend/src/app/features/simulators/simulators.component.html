@@ -110,7 +110,14 @@
           class="kpi-card td-kpi-card td-kpi-hero"
           [class.active]="statusFilter === 'READY_GROUP'"
           (click)="applyKpiFilter('READY_GROUP')">
-          <div class="kpi-icon-wrap" aria-hidden="true">devices</div>
+          <app-radial-gauge
+            [value]="fleetReadinessPct"
+            [size]="52"
+            [strokeWidth]="5"
+            tone="light"
+            color="var(--success)"
+            label="Fleet Readiness">
+          </app-radial-gauge>
           <div class="td-kpi-body">
             <div class="td-kpi-value sim-num">{{ deviceStats.ready }} / {{ deviceStats.total }}</div>
             <div class="td-kpi-title">Operational Readiness</div>
@@ -129,23 +136,23 @@
           </div>
         </button>
 
-        <div class="kpi-card td-kpi-card" style="--kpi-color:#0288D1">
+        <div class="kpi-card td-kpi-card" style="--kpi-color: var(--info)">
           <div class="kpi-icon-wrap" aria-hidden="true">bolt</div>
           <div class="td-kpi-body">
-            <div class="td-kpi-value sim-num">{{ deviceStats.powerOnHours | number:'1.0-1' }}h</div>
+            <div class="td-kpi-value sim-num" [appCountUp]="deviceStats.powerOnHours" [countUpDecimals]="1" countUpSuffix="h">{{ deviceStats.powerOnHours | number:'1.0-1' }}h</div>
             <div class="td-kpi-title">Power-On Hours (24/5)</div>
             <div class="td-kpi-sub sim-num">Across {{ deviceStats.total }} active devices</div>
           </div>
         </div>
 
-        <div class="kpi-card td-kpi-card" style="--kpi-color:#2563EB">
+        <div class="kpi-card td-kpi-card" style="--kpi-color: var(--primary)">
           <div class="kpi-icon-wrap" aria-hidden="true">play_circle</div>
           <div class="td-kpi-body">
-            <div class="td-kpi-value sim-num">{{ deviceStats.testingHours | number:'1.0-1' }}h</div>
+            <div class="td-kpi-value sim-num" [appCountUp]="deviceStats.testingHours" [countUpDecimals]="1" countUpSuffix="h">{{ deviceStats.testingHours | number:'1.0-1' }}h</div>
             <div class="td-kpi-title">Actual Testing Hours</div>
             <div class="td-kpi-sub sim-num">{{ fleetTestingPct }}% of power-on</div>
             <div class="td-kpi-bar" aria-hidden="true">
-              <div class="td-kpi-bar-fill" [style.width.%]="fleetTestingPct"></div>
+              <div class="td-kpi-bar-fill" [style.--bar-scale]="fleetTestingPct / 100"></div>
             </div>
           </div>
         </div>
@@ -153,12 +160,12 @@
         <button
           type="button"
           class="kpi-card td-kpi-card td-kpi-clickable"
-          style="--kpi-color:#0F766E"
+          style="--kpi-color: var(--success)"
           [class.active]="showReplacementTracker"
           (click)="showReplacementTracker = !showReplacementTracker">
           <div class="kpi-icon-wrap" aria-hidden="true">swap_horiz</div>
           <div class="td-kpi-body">
-            <div class="td-kpi-value sim-num">{{ deviceStats.replacedParts }}</div>
+            <div class="td-kpi-value sim-num" [appCountUp]="deviceStats.replacedParts">{{ deviceStats.replacedParts }}</div>
             <div class="td-kpi-title">Replaced Components</div>
             <div class="td-kpi-sub sim-num" [class.text-danger]="deviceStats.offlineHours > 0">
               {{ deviceStats.offlineHours > 0 ? (deviceStats.offlineHours | number:'1.0-1') + 'h offline (NA)' : 'Component replacement tracker' }}

@@ -561,8 +561,8 @@
     font-variant-numeric: tabular-nums;
   }
   &.active .view-badge {
-    background: rgba(255, 255, 255, 0.24);
-    color: #fff;
+    background: var(--primary-soft);
+    color: var(--primary);
   }
 }
 

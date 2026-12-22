@@ -26,6 +26,7 @@ import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { preferredScrollBehavior, overlayBackdropAnimation, modalPanelAnimation } from '../../shared/animations/smart-animations';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import {
   Shift,
   ShiftEmployee,
@@ -75,6 +76,7 @@ export type ShiftViewMode = 'grid' | 'month';
     DatePipe,
     DateTimePickerComponent,
     SlidingTabsDirective,
+    CountUpDirective,
     ExportMenuComponent,
     DropdownComponent,
     DropdownOptionComponent,

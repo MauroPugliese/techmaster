@@ -97,21 +97,33 @@
         <div class="kpi-icon-wrap">{{totalTestDevices > 0 ? 'devices' : 'precision_manufacturing'}}</div>
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
       </div>
-      <div class="dash-kpi-body">
-        <div class="dash-kpi-value" [appCountUp]="overview ? simulatorReadinessPct : null" countUpSuffix="%">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>
-        <div class="dash-kpi-title">{{totalTestDevices > 0 ? 'Test Devices Readiness' : 'Facility Readiness'}}</div>
-        <div class="dash-kpi-sub" [class.ok]="simulatorReadinessStatus === 'OPTIMAL'" [class.warn]="simulatorReadinessStatus === 'CRITICAL'">
-          <ng-container *ngIf="totalTestDevices > 0; else facilityReadinessSub">
-            {{operationalTestDevices}} / {{totalTestDevices}} operational · TP {{simKindCounts.TEST_PLACE}} · IOS {{simKindCounts.IOS_CONSOLE}} · PD {{simKindCounts.PROC_DEVICE}}
-          </ng-container>
-          <ng-template #facilityReadinessSub>
-            {{kpis?.activeAssets ?? 0}} / {{kpis?.totalAssets ?? 0}} assets active
-          </ng-template>
+      <div class="dash-kpi-body dash-anchor-body">
+        <div class="dash-anchor-copy">
+          <div class="dash-kpi-value" [appCountUp]="overview ? simulatorReadinessPct : null" countUpSuffix="%">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>
+          <div class="dash-kpi-title">{{totalTestDevices > 0 ? 'Test Devices Readiness' : 'Facility Readiness'}}</div>
+          <div class="dash-kpi-sub" [class.ok]="simulatorReadinessStatus === 'OPTIMAL'" [class.warn]="simulatorReadinessStatus === 'CRITICAL'">
+            <ng-container *ngIf="totalTestDevices > 0; else facilityReadinessSub">
+              {{operationalTestDevices}} / {{totalTestDevices}} operational · TP {{simKindCounts.TEST_PLACE}} · IOS {{simKindCounts.IOS_CONSOLE}} · PD {{simKindCounts.PROC_DEVICE}}
+            </ng-container>
+            <ng-template #facilityReadinessSub>
+              {{kpis?.activeAssets ?? 0}} / {{kpis?.totalAssets ?? 0}} assets active
+            </ng-template>
+          </div>
         </div>
+        <app-radial-gauge
+          class="dash-anchor-gauge"
+          [value]="overview ? simulatorReadinessPct : 0"
+          [size]="64"
+          [strokeWidth]="6"
+          tone="dark"
+          [showValue]="false"
+          [color]="simulatorReadinessStatus === 'CRITICAL' ? '#EF4444' : (simulatorReadinessStatus === 'ATTENTION' ? '#F59E0B' : '#10B981')"
+          label="Readiness">
+        </app-radial-gauge>
       </div>
       <div class="dash-anchor-progress" aria-hidden="true">
-        <div class="dash-anchor-progress-fill"
-             [style.width.%]="overview ? simulatorReadinessPct : 0"
+        <div class="dash-anchor-progress-fill bar-scale-fill"
+             [style.--bar-scale]="overview ? (simulatorReadinessPct / 100) : 0"
              [style.background]="simulatorReadinessStatus === 'CRITICAL' ? '#EF4444' : (simulatorReadinessStatus === 'ATTENTION' ? '#F59E0B' : '#10B981')"></div>
       </div>
     </a>
@@ -143,7 +155,7 @@
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
       </div>
       <div class="dash-kpi-body">
-        <div class="dash-kpi-value">{{kpis?.pendingMaint ?? '—'}}</div>
+        <div class="dash-kpi-value dash-num" [appCountUp]="kpis ? kpis.pendingMaint : null">{{kpis?.pendingMaint ?? '—'}}</div>
         <div class="dash-kpi-title">Open Maintenance</div>
         <div class="dash-kpi-sub" [class.warn]="(kpis?.overdueMaint ?? 0) > 0 || (kpis?.criticalMaint ?? 0) > 0">
           <ng-container *ngIf="(kpis?.overdueMaint ?? 0) > 0; else maintSubFallback">
@@ -166,7 +178,7 @@
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
       </div>
       <div class="dash-kpi-body">
-        <div class="dash-kpi-value">{{kpis?.lowStockCount ?? '—'}}</div>
+        <div class="dash-kpi-value dash-num" [appCountUp]="kpis ? kpis.lowStockCount : null">{{kpis?.lowStockCount ?? '—'}}</div>
         <div class="dash-kpi-title">Below Reorder</div>
         <div class="dash-kpi-sub" [class.warn]="(kpis?.outOfStockCount ?? 0) > 0" [class.ok]="(kpis?.lowStockCount ?? 0) === 0">
           {{(kpis?.outOfStockCount ?? 0) > 0 ? ((kpis?.outOfStockCount ?? 0) + ' depleted · ' + money(kpis?.inventoryValue)) : (money(kpis?.inventoryValue) + ' inventory')}}
@@ -291,7 +303,7 @@
 
         <div class="dash-sim-bar-track" aria-hidden="true">
           <div class="dash-sim-bar-fill"
-               [style.width.%]="(sim.telemetry?.todayScheduledHours ?? 0) > 0 ? ((sim.telemetry?.todayActualHours ?? 0) / (sim.telemetry?.todayScheduledHours ?? 1) * 100) : 0"></div>
+               [style.--bar-scale]="(sim.telemetry?.todayScheduledHours ?? 0) > 0 ? Math.min(1, (sim.telemetry?.todayActualHours ?? 0) / (sim.telemetry?.todayScheduledHours ?? 1)) : 0"></div>
         </div>
 
         <div class="dash-sim-foot dash-num">

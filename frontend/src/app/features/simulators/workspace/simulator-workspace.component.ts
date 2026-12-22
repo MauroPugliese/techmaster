@@ -32,6 +32,8 @@ import { DropdownComponent, DropdownOptionComponent } from '../../../shared/comp
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
 import { HairlineFigureComponent } from '../../../shared/components/hairline-figure/hairline-figure.component';
+import { UiRadialGaugeComponent } from '../../../shared/ui/ui-radial-gauge.component';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 import {
   DEVICE_SUBSYSTEM_OPTIONS,
   SIM_STATUS_META,
@@ -55,7 +57,9 @@ export type SimulatorWorkspaceTab = 'overview' | 'subsystems';
     DropdownOptionComponent,
     DateTimePickerComponent,
     ExportMenuComponent,
-    HairlineFigureComponent
+    HairlineFigureComponent,
+    UiRadialGaugeComponent,
+    SlidingTabsDirective
   ],
   templateUrl: './simulator-workspace.component.html',
   styleUrls: ['./simulator-workspace.component.scss'],

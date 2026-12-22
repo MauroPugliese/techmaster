@@ -141,6 +141,15 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
       ...this.hiddenShiftKeys,
       [key]: isCurrentlyVisible
     };
+    if (this.shiftChart && this.shiftChart.data.datasets.length) {
+      const targetLabel = key === 'absences' ? 'Absences' : `${key.slice(6)} Staff`;
+      const idx = this.shiftChart.data.datasets.findIndex(d => d.label === targetLabel);
+      if (idx >= 0) {
+        this.shiftChart.setDatasetVisibility(idx, !isCurrentlyVisible);
+        this.shiftChart.update();
+        return;
+      }
+    }
     this.renderShifts();
   }
 
@@ -358,9 +367,9 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
         data: rows.map(r => r.pending),
         backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.pending, SMART_CHART_PALETTE.amberLight),
         borderWidth: 0,
-        borderRadius: 10,
-        borderSkipped: false,
-        maxBarThickness: 26,
+        borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
+        borderSkipped: 'bottom',
+        maxBarThickness: 22,
         categoryPercentage: 0.62,
         barPercentage: 0.76,
         hidden: !this.visibleTasks.pending
@@ -378,7 +387,6 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
 
     for (const s of sc?.series || []) {
       const key = `shift:${s.name}`;
-      if (this.hiddenShiftKeys[key]) continue;
       const baseColor = s.color || SMART_CHART_PALETTE.blue;
       datasets.push({
         type: 'bar' as const,
@@ -388,26 +396,26 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
         hoverBackgroundColor: baseColor,
         borderWidth: 0,
         borderRadius: 6,
-        maxBarThickness: 26,
+        maxBarThickness: 22,
         stack: 'staff',
-        order: 1
+        order: 1,
+        hidden: !!this.hiddenShiftKeys[key]
       });
     }
 
-    if (!this.hiddenShiftKeys['absences']) {
-      datasets.push({
-        type: 'line' as const,
-        label: 'Absences',
-        data: sc?.absences || [],
-        borderColor: SMART_CHART_PALETTE.rose,
-        backgroundColor: SMART_CHART_PALETTE.rose,
-        borderWidth: 2.5,
-        fill: false,
-        tension: 0.32,
-        ...smartLinePointStyle(SMART_CHART_PALETTE.rose, showDots),
-        order: 0
-      });
-    }
+    datasets.push({
+      type: 'line' as const,
+      label: 'Absences',
+      data: sc?.absences || [],
+      borderColor: SMART_CHART_PALETTE.rose,
+      backgroundColor: SMART_CHART_PALETTE.rose,
+      borderWidth: 2.5,
+      fill: false,
+      tension: 0.32,
+      ...smartLinePointStyle(SMART_CHART_PALETTE.rose, showDots),
+      order: 0,
+      hidden: !!this.hiddenShiftKeys['absences']
+    });
 
     this.shiftChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
     this.shiftChart.data.datasets = datasets;

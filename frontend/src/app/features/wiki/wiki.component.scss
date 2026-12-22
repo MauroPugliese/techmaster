@@ -48,13 +48,18 @@
   display: inline-flex; border: none; padding: 3px; gap: 2px;
   border-radius: var(--radius-pill); overflow: hidden; background: #E4E9F2;
 
+  &.has-sliding-pill::before {
+    background: var(--sidebar-bg);
+    box-shadow: 0 2px 6px rgba(11, 23, 42, 0.18);
+  }
+
   .vt-btn {
     border: 0; background: transparent; color: var(--text-muted); padding: 6px 11px;
     border-radius: var(--radius-pill);
     font-family: var(--font-sans);
     cursor: pointer; display: inline-flex; align-items: center; justify-content: center;
     .mat-i { font-size: 18px; }
-    &:hover { background: rgba(255, 255, 255, 0.6); color: var(--text-primary); }
+    &:hover:not(.active) { background: rgba(255, 255, 255, 0.6); color: var(--text-primary); }
     &.active { background: var(--sidebar-bg); color: #fff; box-shadow: 0 2px 6px rgba(11, 23, 42, 0.18); }
   }
 }

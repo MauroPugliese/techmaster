@@ -202,7 +202,7 @@
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 1.38rem;
-  font-weight: 800;
+  font-weight: 600;
   letter-spacing: -0.02em;
   color: var(--text-primary);
   line-height: 1.1;
@@ -304,7 +304,7 @@
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
   font-size: 0.96rem;
-  font-weight: 800;
+  font-weight: 600;
   color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
@@ -350,7 +350,7 @@
     margin: 0 0 2px;
     font-family: var(--font-sans);
     font-size: 0.98rem;
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
     letter-spacing: -0.01em;
   }
@@ -410,7 +410,7 @@
   transition: var(--transition);
 
   strong {
-    font-weight: 800;
+    font-weight: 600;
     color: var(--text-primary);
   }
 

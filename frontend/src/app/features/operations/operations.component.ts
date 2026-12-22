@@ -43,6 +43,7 @@ import {
 } from '../../core/models/interfaces';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { OperationModalsComponent } from './modals/operation-modals.component';
 import { SortieBayTimelineComponent } from './bay-timeline/sortie-bay-timeline.component';
@@ -78,6 +79,7 @@ import {
     FormsModule,
     DatePipe,
     SlidingTabsDirective,
+    CountUpDirective,
     RouterLink,
     ExportMenuComponent,
     DropdownComponent,

@@ -24,7 +24,12 @@ import { reducedMotionEnabled } from '../animations/smart-animations';
 export const SMART_CHART_FONT_FAMILY = "'Plus Jakarta Sans', system-ui, -apple-system, sans-serif";
 export const SMART_CHART_MONO_FAMILY = "'JetBrains Mono', ui-monospace, monospace";
 export const SMART_CHART_TEXT_COLOR = '#6B7280';
-export const SMART_CHART_GRID_COLOR = 'rgba(15, 23, 42, 0.08)';
+export const SMART_CHART_GRID_COLOR = 'rgba(15, 23, 42, 0.055)';
+export const SMART_BAR_RADIUS = { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 } as const;
+export const SMART_CHART_TRANSITIONS = {
+  active: { animation: { duration: 180 } },
+  resize: { animation: { duration: 0 } }
+} as const;
 
 export const SMART_CHART_PALETTE = {
   blue: '#2563EB',
@@ -66,13 +71,15 @@ export const SMART_DOMAIN_COLORS = {
 } as const;
 
 const BASE_TOOLTIP_CONFIG = {
-  backgroundColor: '#111827',
-  borderColor: 'rgba(255, 255, 255, 0.1)',
+  enabled: false,
+  external: createGlassTooltipHandler,
+  backgroundColor: 'rgba(11, 23, 42, 0.88)',
+  borderColor: 'rgba(255, 255, 255, 0.14)',
   borderWidth: 1,
-  titleColor: '#F9FAFB',
-  bodyColor: '#E5E7EB',
-  cornerRadius: 8,
-  padding: 10,
+  titleColor: '#F8FAFC',
+  bodyColor: '#E2E8F0',
+  cornerRadius: 14,
+  padding: 12,
   displayColors: true,
   usePointStyle: true,
   boxWidth: 8,
@@ -81,8 +88,85 @@ const BASE_TOOLTIP_CONFIG = {
   titleMarginBottom: 6,
   bodySpacing: 4,
   titleFont: { family: SMART_CHART_FONT_FAMILY, weight: 600, size: 12 },
-  bodyFont: { family: SMART_CHART_MONO_FAMILY, weight: 500, size: 12 }
+  bodyFont: { family: SMART_CHART_FONT_FAMILY, weight: 500, size: 12 }
 };
+
+function getOrCreateTooltipEl(chart: Chart): HTMLDivElement | null {
+  const parent = chart.canvas?.parentElement;
+  if (!parent) return null;
+  const computedPos = getComputedStyle(parent).position;
+  if (computedPos === 'static') {
+    parent.style.position = 'relative';
+  }
+  let el = parent.querySelector<HTMLDivElement>(':scope > .smart-chart-tooltip');
+  if (!el) {
+    el = document.createElement('div');
+    el.className = 'smart-chart-tooltip';
+    el.setAttribute('aria-hidden', 'true');
+    parent.appendChild(el);
+  }
+  return el;
+}
+
+/**
+ * Frosted glassmorphic external HTML tooltip with smooth GPU transform gliding,
+ * crisp Plus Jakarta Sans tabular-nums columns, and automatic viewport clamping.
+ */
+export function createGlassTooltipHandler(context: { chart: Chart; tooltip: any }): void {
+  const { chart, tooltip } = context;
+  const el = getOrCreateTooltipEl(chart);
+  if (!el) return;
+
+  if (!tooltip || tooltip.opacity === 0) {
+    el.classList.remove('is-visible');
+    return;
+  }
+
+  const titleLines: string[] = tooltip.title || [];
+  const bodyItems: any[] = tooltip.body || [];
+  const labelColors: any[] = tooltip.labelColors || [];
+
+  const titleHtml = titleLines.length
+    ? `<div class="sct-title">${escapeHtml(titleLines.join(' '))}</div>`
+    : '';
+
+  const rowsHtml = bodyItems.map((bodyItem, i) => {
+    const rawLine = (bodyItem?.lines || []).join(' ');
+    const colonIdx = rawLine.indexOf(':');
+    const namePart = colonIdx > -1 ? rawLine.slice(0, colonIdx).trim() : '';
+    const valPart = colonIdx > -1 ? rawLine.slice(colonIdx + 1).trim() : rawLine;
+    const color = labelColors[i]?.backgroundColor || labelColors[i]?.borderColor || '#60A5FA';
+    const dotColor = typeof color === 'string' ? color : '#60A5FA';
+    return `<div class="sct-row">
+      <span class="sct-dot" style="background:${escapeHtml(dotColor)}"></span>
+      ${namePart ? `<span class="sct-label">${escapeHtml(namePart)}</span>` : ''}
+      <span class="sct-val">${escapeHtml(valPart)}</span>
+    </div>`;
+  }).join('');
+
+  el.innerHTML = `${titleHtml}<div class="sct-body">${rowsHtml}</div>`;
+  el.classList.add('is-visible');
+
+  const parent = chart.canvas.parentElement!;
+  const maxX = Math.max(8, parent.clientWidth - el.offsetWidth - 8);
+  const maxY = Math.max(8, parent.clientHeight - el.offsetHeight - 8);
+  const rawX = (tooltip.caretX ?? 0) + 12;
+  const flipLeft = rawX > parent.clientWidth - el.offsetWidth - 8;
+  const targetX = flipLeft
+    ? Math.max(8, (tooltip.caretX ?? 0) - el.offsetWidth - 12)
+    : Math.min(maxX, Math.max(8, rawX));
+  const targetY = Math.min(maxY, Math.max(8, (tooltip.caretY ?? 0) - el.offsetHeight / 2));
+
+  el.style.transform = `translate3d(${Math.round(targetX)}px, ${Math.round(targetY)}px, 0)`;
+}
+
+function escapeHtml(input: string): string {
+  return String(input)
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
 
 let chartsRegistered = false;
 
@@ -115,13 +199,13 @@ export function registerSmartCharts(): void {
  * aware easing to a registered Chart class so charts across every module match.
  */
 export function applySmartChartDefaults(chartClass: typeof Chart): void {
-  chartClass.defaults.font.family = SMART_CHART_MONO_FAMILY;
-  chartClass.defaults.font.size = 12;
+  chartClass.defaults.font.family = SMART_CHART_FONT_FAMILY;
+  chartClass.defaults.font.size = 11.5;
   chartClass.defaults.color = SMART_CHART_TEXT_COLOR;
 
   const animDefaults = chartClass.defaults.animation;
   if (animDefaults && typeof animDefaults === 'object') {
-    animDefaults.duration = reducedMotionEnabled() ? 0 : 340;
+    animDefaults.duration = reducedMotionEnabled() ? 0 : 420;
     animDefaults.easing = 'easeOutQuart';
   }
 
@@ -227,7 +311,7 @@ export function buildCategoryXAxis(maxTicksLimit = 10, stacked = false): Record<
       maxTicksLimit,
       padding: 8,
       color: SMART_CHART_TEXT_COLOR,
-      font: { family: SMART_CHART_MONO_FAMILY, size: 12, weight: 400 }
+      font: { family: SMART_CHART_FONT_FAMILY, size: 11.5, weight: 500 }
     }
   };
 }
@@ -244,7 +328,7 @@ export function buildValueYAxis(options?: {
     beginAtZero: true,
     position: options?.position ?? 'left',
     stacked: options?.stacked ?? false,
-    border: { display: false, dash: [4, 4] },
+    border: { display: false },
     grid: {
       display: drawGrid,
       drawOnChartArea: drawGrid,
@@ -253,9 +337,10 @@ export function buildValueYAxis(options?: {
     },
     ticks: {
       ...(options?.precision !== undefined ? { precision: options.precision } : {}),
+      maxTicksLimit: 5,
       padding: 8,
       color: SMART_CHART_TEXT_COLOR,
-      font: { family: SMART_CHART_MONO_FAMILY, size: 12, weight: 400 },
+      font: { family: SMART_CHART_FONT_FAMILY, size: 11.5, weight: 500 },
       ...(options?.tickCallback ? { callback: options.tickCallback } : {})
     }
   };
@@ -266,15 +351,16 @@ export function buildHorizontalXAxis(
 ): Record<string, any> {
   return {
     beginAtZero: true,
-    border: { display: false, dash: [4, 4] },
+    border: { display: false },
     grid: {
       color: SMART_CHART_GRID_COLOR,
       tickLength: 0
     },
     ticks: {
+      maxTicksLimit: 5,
       padding: 8,
       color: SMART_CHART_TEXT_COLOR,
-      font: { family: SMART_CHART_MONO_FAMILY, size: 12, weight: 400 },
+      font: { family: SMART_CHART_FONT_FAMILY, size: 11.5, weight: 500 },
       ...(tickCallback ? { callback: tickCallback } : {})
     }
   };
@@ -307,25 +393,59 @@ export function smartLinePointStyle(color: string, showRestDots = false): Record
 }
 
 /**
- * Draws a subtle dashed vertical crosshair line aligned to the active hovered data point.
+ * Draws a crisp vertical hairline crosshair (and subtle column highlight on bar
+ * charts) aligned to the active hovered data point.
  */
 export const smartCrosshairPlugin: Plugin = {
   id: 'smartCrosshair',
+  beforeDatasetsDraw(chart) {
+    const active = chart.tooltip?.getActiveElements?.() || [];
+    const { ctx, chartArea } = chart;
+    if (!active.length || !chartArea) return;
+    if ((chart.config as any)?.type !== 'bar') return;
+    const x = active[0]?.element?.x;
+    if (typeof x !== 'number' || Number.isNaN(x)) return;
+    const labelsLen = Math.max(1, chart.data?.labels?.length || 1);
+    const colW = Math.min(64, Math.max(24, (chartArea.right - chartArea.left) / labelsLen));
+    ctx.save();
+    ctx.fillStyle = 'rgba(37, 99, 235, 0.045)';
+    ctx.beginPath();
+    if (typeof ctx.roundRect === 'function') {
+      ctx.roundRect(x - colW / 2, chartArea.top, colW, chartArea.bottom - chartArea.top, 8);
+    } else {
+      ctx.rect(x - colW / 2, chartArea.top, colW, chartArea.bottom - chartArea.top);
+    }
+    ctx.fill();
+    ctx.restore();
+  },
   afterDatasetsDraw(chart) {
     const active = chart.tooltip?.getActiveElements?.() || [];
     const { ctx, chartArea } = chart;
     if (!active.length || !chartArea) return;
-    const x = active[0]?.element?.x;
+    const el = active[0]?.element as any;
+    const x = el?.x;
     if (typeof x !== 'number' || Number.isNaN(x)) return;
 
     ctx.save();
     ctx.beginPath();
-    ctx.setLineDash([4, 4]);
-    ctx.lineWidth = 1.25;
-    ctx.strokeStyle = 'rgba(15, 23, 42, 0.16)';
+    ctx.lineWidth = 1;
+    ctx.strokeStyle = 'rgba(37, 99, 235, 0.24)';
     ctx.moveTo(x, chartArea.top);
     ctx.lineTo(x, chartArea.bottom);
     ctx.stroke();
+
+    // Soft outer halo ring on hovered line points
+    if ((chart.config as any)?.type === 'line' && typeof el?.y === 'number') {
+      for (const act of active) {
+        const pt = act?.element as any;
+        if (typeof pt?.x === 'number' && typeof pt?.y === 'number') {
+          ctx.beginPath();
+          ctx.arc(pt.x, pt.y, 10, 0, Math.PI * 2);
+          ctx.fillStyle = 'rgba(37, 99, 235, 0.14)';
+          ctx.fill();
+        }
+      }
+    }
     ctx.restore();
   }
 };
@@ -492,7 +612,7 @@ export function highlightDoughnutSlice(chart: Chart | null, index: number | null
   if (chart.chartArea) {
     chart.tooltip?.setActiveElements([{ datasetIndex: 0, index }], pos);
   }
-  chart.update('none');
+  chart.update(reducedMotionEnabled() ? 'none' : 'active');
 }
 
 /**
@@ -531,5 +651,5 @@ export function spotlightChartDataset(
       ds.backgroundColor = dimmed ? hexToRgba(base, 0.25) : base;
     }
   });
-  chart.update('none');
+  chart.update(reducedMotionEnabled() ? 'none' : 'active');
 }

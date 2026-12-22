@@ -161,7 +161,7 @@
       </div>
 
       <div class="an-canvas-wrap">
-        <canvas #timeDistCanvas></canvas>
+        <canvas #timeDistCanvas role="img" aria-label="Device class scheduled versus actual testing hours bar chart"></canvas>
         <div class="an-empty-overlay" *ngIf="!loading && !hasTimeDistData">
           <span class="mat-i">bar_chart</span>
           <span>No device class hours recorded</span>
@@ -181,7 +181,7 @@
       <div class="an-ops-donut-layout">
         <div class="an-donut-stage-dark">
           <div class="an-ops-donut-box">
-            <canvas #statusCanvas></canvas>
+            <canvas #statusCanvas role="img" aria-label="Shift usage status distribution doughnut chart"></canvas>
             <div class="an-donut-center-dark">
               <div class="an-donut-total-dark an-num">{{statusTotal}}</div>
               <div class="an-donut-sub-dark">Entries</div>

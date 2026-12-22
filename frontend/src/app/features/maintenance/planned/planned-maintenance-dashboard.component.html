@@ -22,31 +22,39 @@
     <button type="button" class="kpi-card mnt-kpi-card mnt-kpi-clickable" [class.active]="activeView === 'agenda'" style="--kpi-color:#0288D1" (click)="activeView = 'agenda'">
       <div class="kpi-icon-wrap">today</div>
       <div class="mnt-kpi-body">
-        <div class="mnt-kpi-value">{{summary?.due_today_count ?? 0}}</div>
-        <div class="kpi-label mnt-num">Due Today · {{summary?.due_today_todo ?? 0}} open</div>
+        <div class="mnt-kpi-value" [appCountUp]="summary?.due_today_count ?? 0">{{summary?.due_today_count ?? 0}}</div>
+        <div class="kpi-label mnt-num">Due Today ({{summary?.due_today_todo ?? 0}} open)</div>
       </div>
     </button>
 
-    <div class="kpi-card mnt-kpi-card" style="--kpi-color:#16A34A">
-      <div class="kpi-icon-wrap">task_alt</div>
+    <div class="kpi-card mnt-kpi-card" style="--kpi-color: var(--success)">
+      <app-radial-gauge
+        [value]="summary?.month_completion_pct ?? 0"
+        [size]="44"
+        [strokeWidth]="5"
+        tone="light"
+        color="var(--success)"
+        [showValue]="false"
+        label="Monthly Completion">
+      </app-radial-gauge>
       <div class="mnt-kpi-body">
-        <div class="mnt-kpi-value">{{summary?.month_completion_pct ?? 0}}%</div>
+        <div class="mnt-kpi-value" [appCountUp]="summary?.month_completion_pct ?? 0" countUpSuffix="%">{{summary?.month_completion_pct ?? 0}}%</div>
         <div class="kpi-label mnt-num">{{summary?.month_done_occurrences ?? 0}} / {{summary?.month_total_occurrences ?? 0}} in month</div>
       </div>
     </div>
 
-    <button type="button" class="kpi-card mnt-kpi-card mnt-kpi-clickable" [class.active]="activeView === 'series'" style="--kpi-color:#2563EB" (click)="activeView = 'series'">
+    <button type="button" class="kpi-card mnt-kpi-card mnt-kpi-clickable" [class.active]="activeView === 'series'" style="--kpi-color: var(--primary)" (click)="activeView = 'series'">
       <div class="kpi-icon-wrap">event_repeat</div>
       <div class="mnt-kpi-body">
-        <div class="mnt-kpi-value">{{summary?.active_series ?? 0}}</div>
-        <div class="kpi-label mnt-num">Active Series · {{summary?.total_series ?? 0}} total</div>
+        <div class="mnt-kpi-value" [appCountUp]="summary?.active_series ?? 0">{{summary?.active_series ?? 0}}</div>
+        <div class="kpi-label mnt-num">Active Series ({{summary?.total_series ?? 0}} total)</div>
       </div>
     </button>
 
-    <div class="kpi-card mnt-kpi-card" style="--kpi-color:#D97706">
+    <div class="kpi-card mnt-kpi-card" style="--kpi-color: var(--warning)">
       <div class="kpi-icon-wrap">tune</div>
       <div class="mnt-kpi-body">
-        <div class="mnt-kpi-value">{{summary?.optional_series ?? 0}}</div>
+        <div class="mnt-kpi-value" [appCountUp]="summary?.optional_series ?? 0">{{summary?.optional_series ?? 0}}</div>
         <div class="kpi-label">Optional Series</div>
       </div>
     </div>

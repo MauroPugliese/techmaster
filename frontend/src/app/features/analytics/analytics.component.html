@@ -111,7 +111,7 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: #D97706">
+      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--warning)">
         <div class="kpi-icon-wrap">build_circle</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -127,7 +127,7 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: #10B981">
+      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--success)">
         <div class="kpi-icon-wrap">precision_manufacturing</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -138,12 +138,11 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: #0288D1">
+      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--info)">
         <div class="kpi-icon-wrap">inventory_2</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
-            <span class="an-kpi-value"
-                  [style.color]="(kpis?.netStockFlow ?? 0) >= 0 ? '#059669' : '#DC2626'">
+            <span class="an-kpi-value an-num" [appCountUp]="kpis ? kpis.netStockFlow : null" [countUpSigned]="true">
               {{kpis ? (((kpis.netStockFlow >= 0) ? '+' : '') + kpis.netStockFlow) : '—'}}
             </span>
           </div>
@@ -152,7 +151,7 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: #7C3AED">
+      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--primary)">
         <div class="kpi-icon-wrap">task_alt</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
@@ -168,11 +167,11 @@
         </div>
       </div>
 
-      <div class="kpi-card an-kpi-card" style="--kpi-color: #0F766E">
+      <div class="kpi-card an-kpi-card" style="--kpi-color: var(--success)">
         <div class="kpi-icon-wrap">groups</div>
         <div class="an-kpi-body">
           <div class="an-kpi-top">
-            <span class="an-kpi-value">{{kpis ? (kpis.shiftAttendanceRate + '%') : '—'}}</span>
+            <span class="an-kpi-value an-num" [appCountUp]="kpis ? kpis.shiftAttendanceRate : null" countUpSuffix="%">{{kpis ? (kpis.shiftAttendanceRate + '%') : '—'}}</span>
             <span *ngIf="overview?.hasComparison && deltas?.shiftAttendanceRate !== null"
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.shiftAttendanceRate)">

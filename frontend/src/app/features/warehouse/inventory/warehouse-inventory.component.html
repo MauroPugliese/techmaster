@@ -275,8 +275,8 @@
               {{item.quantity}} {{item.unit || 'pcs'}}
             </span>
             <div class="progress-bar wh-progress">
-              <div class="progress-fill"
-                   [style.width.%]="stockProgress(item)"
+              <div class="progress-fill bar-scale-fill"
+                   [style.--bar-scale]="stockProgress(item) / 100"
                    [style.background]="stockColor(item)">
               </div>
             </div>

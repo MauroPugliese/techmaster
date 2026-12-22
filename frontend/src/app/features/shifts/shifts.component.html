@@ -61,11 +61,11 @@
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
             [class.active]="!selectedEntryKind && !selectedStatus && selectedShiftTypeId === null"
-            style="--kpi-color:#2563EB"
+            style="--kpi-color: var(--primary)"
             (click)="filterByKpi('ALL')">
       <div class="kpi-icon-wrap">event_note</div>
       <div class="sh-kpi-body">
-        <div class="sh-kpi-value">{{kpis.workShiftsCount}}</div>
+        <div class="sh-kpi-value" [appCountUp]="kpis.workShiftsCount">{{kpis.workShiftsCount}}</div>
         <div class="sh-kpi-title">Shifts Planned</div>
         <div class="sh-kpi-sub">{{formatHours(kpis.totalPlannedHours)}} scheduled</div>
       </div>
@@ -74,11 +74,11 @@
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
             [class.active]="selectedStatus === 'IN_PROGRESS'"
-            style="--kpi-color:#10B981"
+            style="--kpi-color: var(--success)"
             (click)="filterByKpi('ACTIVE')">
       <div class="kpi-icon-wrap">check_circle</div>
       <div class="sh-kpi-body">
-        <div class="sh-kpi-value">{{kpis.inProgressCount + kpis.confirmedOrDoneCount}}</div>
+        <div class="sh-kpi-value" [appCountUp]="kpis.inProgressCount + kpis.confirmedOrDoneCount">{{kpis.inProgressCount + kpis.confirmedOrDoneCount}}</div>
         <div class="sh-kpi-title">Active / Verified</div>
         <div class="sh-kpi-sub">{{kpis.inProgressCount}} live · {{kpis.confirmedOrDoneCount}} verified</div>
       </div>
@@ -87,11 +87,11 @@
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
             [class.active]="selectedEntryKind === 'LEAVE'"
-            style="--kpi-color:#F59E0B"
+            style="--kpi-color: var(--warning)"
             (click)="filterByKpi('LEAVE')">
       <div class="kpi-icon-wrap">beach_access</div>
       <div class="sh-kpi-body">
-        <div class="sh-kpi-value">{{kpis.leaveAndAbsentCount}}</div>
+        <div class="sh-kpi-value" [appCountUp]="kpis.leaveAndAbsentCount">{{kpis.leaveAndAbsentCount}}</div>
         <div class="sh-kpi-title">Leave &amp; Absences</div>
         <div class="sh-kpi-sub">{{kpis.vacationCount}} vac · {{kpis.sickCount}} sick · {{kpis.absentCount}} abs</div>
       </div>
@@ -100,7 +100,7 @@
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
             [class.active]="selectedEntryKind === 'CUSTOM'"
-            style="--kpi-color:#475569"
+            style="--kpi-color: var(--text-secondary)"
             (click)="filterByKpi('CUSTOM')">
       <div class="kpi-icon-wrap">more_time</div>
       <div class="sh-kpi-body">

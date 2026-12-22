@@ -42,6 +42,7 @@ import { DateTimePickerComponent } from '../../../shared/components/datetime-pic
 import { preferredScrollBehavior } from '../../../shared/animations/smart-animations';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { HairlineFigureComponent } from '../../../shared/components/hairline-figure/hairline-figure.component';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 
 interface PositionedSortie {
   op: Operation;
@@ -166,7 +167,7 @@ const LANE_GROUP_META: Record<SimulatorStationKind, { label: string; icon: strin
 @Component({
   selector: 'app-sortie-bay-timeline',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, HairlineFigureComponent],
+  imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, HairlineFigureComponent, SlidingTabsDirective],
   templateUrl: './sortie-bay-timeline.component.html',
   styleUrls: ['./sortie-bay-timeline.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

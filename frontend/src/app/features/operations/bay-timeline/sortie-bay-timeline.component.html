@@ -32,7 +32,7 @@
 
     <div class="tl-controls">
       <!-- Scale Window Toggle (Full 24h vs Prime 06–22) + Jump to NOW -->
-      <div class="tl-scale-group" role="group" aria-label="Time scale">
+      <div class="tl-scale-group" appSlidingTabs role="group" aria-label="Time scale">
         <button type="button" class="tl-scale-btn" [class.active]="viewWindow === '24h'" (click)="setViewWindow('24h')" title="Full 24-hour window (shortcut: W)">
           24h
         </button>

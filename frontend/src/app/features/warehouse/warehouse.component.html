@@ -22,18 +22,18 @@
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'all'"
-            style="--kpi-color:#2563EB"
+            style="--kpi-color: var(--primary)"
             (click)="filterByKpi('all')">
       <div class="kpi-icon-wrap">inventory_2</div>
       <div class="wh-kpi-body">
-        <div class="wh-kpi-value">{{summary?.total_skus ?? 0}}</div>
+        <div class="wh-kpi-value" [appCountUp]="summary?.total_skus ?? 0">{{summary?.total_skus ?? 0}}</div>
         <div class="kpi-label">Active SKUs · {{summary?.total_units ?? 0}} units</div>
       </div>
     </button>
 
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
-            style="--kpi-color:#0288D1"
+            style="--kpi-color: var(--info)"
             (click)="selectTab('inventory')">
       <div class="kpi-icon-wrap">account_balance_wallet</div>
       <div class="wh-kpi-body">
@@ -45,11 +45,11 @@
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'healthy'"
-            style="--kpi-color:#16A34A"
+            style="--kpi-color: var(--success)"
             (click)="filterByKpi('healthy')">
       <div class="kpi-icon-wrap">check_circle</div>
       <div class="wh-kpi-body">
-        <div class="wh-kpi-value">{{summary?.healthy_count ?? 0}}</div>
+        <div class="wh-kpi-value" [appCountUp]="summary?.healthy_count ?? 0">{{summary?.healthy_count ?? 0}}</div>
         <div class="kpi-label">Healthy Stock</div>
       </div>
     </button>
@@ -57,11 +57,11 @@
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'low'"
-            style="--kpi-color:#D97706"
+            style="--kpi-color: var(--warning)"
             (click)="filterByKpi('low')">
       <div class="kpi-icon-wrap">warning</div>
       <div class="wh-kpi-body">
-        <div class="wh-kpi-value">{{summary?.low_count ?? 0}}</div>
+        <div class="wh-kpi-value" [appCountUp]="summary?.low_count ?? 0">{{summary?.low_count ?? 0}}</div>
         <div class="kpi-label">Low Stock</div>
       </div>
     </button>
@@ -69,11 +69,11 @@
     <button type="button"
             class="kpi-card wh-kpi-card wh-kpi-clickable"
             [class.active]="activeTab === 'inventory' && externalStatusFilter === 'out'"
-            style="--kpi-color:#DC2626"
+            style="--kpi-color: var(--danger)"
             (click)="filterByKpi('out')">
       <div class="kpi-icon-wrap">remove_shopping_cart</div>
       <div class="wh-kpi-body">
-        <div class="wh-kpi-value">{{summary?.out_of_stock_count ?? 0}}</div>
+        <div class="wh-kpi-value" [appCountUp]="summary?.out_of_stock_count ?? 0">{{summary?.out_of_stock_count ?? 0}}</div>
         <div class="kpi-label">Out of Stock</div>
       </div>
     </button>

@@ -34,12 +34,14 @@ import { formatLocalYmd, parseIncomingDate } from '../../../shared/components/da
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
+import { CountUpDirective } from '../../../shared/directives/count-up.directive';
+import { UiRadialGaugeComponent } from '../../../shared/ui/ui-radial-gauge.component';
 import { formatRecurrenceText } from '../maintenance-helpers';
 
 @Component({
   selector: 'app-planned-maintenance-dashboard',
   standalone: true,
-  imports: [CommonModule, FormsModule, DateTimePickerComponent, ExportMenuComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective],
+  imports: [CommonModule, FormsModule, DateTimePickerComponent, ExportMenuComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, CountUpDirective, UiRadialGaugeComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './planned-maintenance-dashboard.component.html',
   styleUrls: ['./planned-maintenance-dashboard.component.scss']

@@ -125,7 +125,7 @@
     </div>
 
     <!-- 2 Focused Tabs: Overview & Config | Subsystems (Replaced Components) -->
-    <div class="sim-subtabs" role="tablist">
+    <div class="sim-subtabs" appSlidingTabs role="tablist">
       <button type="button" class="sim-subtab" [class.active]="activeTab === 'overview'" (click)="selectTab('overview')">
         <span class="mat-i">dashboard</span>
         <span>Overview &amp; Config</span>
@@ -155,7 +155,18 @@
               <span><i class="dot is-testing"></i> Testing {{ d.hours_summary.testing_hours }}h</span>
               <span><i class="dot is-standby"></i> Standby On {{ d.hours_summary.standby_hours }}h</span>
               <span><i class="dot is-offline"></i> Offline NA {{ d.hours_summary.offline_hours }}h</span>
-              <span style="margin-left:auto">Uptime <strong>{{ d.hours_summary.uptime_pct }}%</strong></span>
+              <span style="margin-left:auto;display:inline-flex;align-items:center;gap:8px">
+                <app-radial-gauge
+                  [value]="d.hours_summary.uptime_pct"
+                  [size]="28"
+                  [strokeWidth]="3.5"
+                  tone="light"
+                  color="var(--success)"
+                  [showValue]="false"
+                  label="Uptime">
+                </app-radial-gauge>
+                <span>Uptime <strong>{{ d.hours_summary.uptime_pct }}%</strong></span>
+              </span>
             </div>
           </div>
 

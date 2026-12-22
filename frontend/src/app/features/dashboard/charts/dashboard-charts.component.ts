@@ -28,8 +28,10 @@ import {
   SMART_DOMAIN_COLORS,
   smartCrosshairPlugin,
   smartLinePointStyle,
-  smartReferenceLinePlugin
+  smartReferenceLinePlugin,
+  spotlightChartDataset
 } from '../../../shared/utils/chart-theme';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 
 registerSmartCharts();
 
@@ -43,7 +45,7 @@ export interface BreakdownLegendItem {
 @Component({
   selector: 'app-dashboard-charts',
   standalone: true,
-  imports: [CommonModule, RouterLink],
+  imports: [CommonModule, RouterLink, SlidingTabsDirective],
   templateUrl: './dashboard-charts.component.html',
   styleUrls: ['./dashboard-charts.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -131,6 +133,18 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
   onLegendHover(index: number | null): void {
     this.hoveredLegendIndex = index;
     highlightDoughnutSlice(this.breakdownChart, this.breakdownTotal > 0 ? index : null);
+  }
+
+  onSeriesHover(index: number | null): void {
+    spotlightChartDataset(this.velocityChart, index, [
+      this.domainColors.maintenance,
+      this.domainColors.tasks
+    ]);
+  }
+
+  get activeCenterItem(): BreakdownLegendItem | null {
+    if (this.hoveredLegendIndex === null || !this.breakdownTotal) return null;
+    return this.legendItems[this.hoveredLegendIndex] || null;
   }
 
   get hasGlobalDateFilter(): boolean {

@@ -19,10 +19,10 @@
 
   <!-- ── Testing Hours & Device Readiness KPI Strip ────────────────────────── -->
   <div class="ops-kpi-grid">
-    <div class="kpi-card ops-kpi-card" style="--kpi-color:#5C6BC0">
+    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--primary)">
       <div class="kpi-icon-wrap">event_available</div>
       <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{hoursSummary?.scheduledHours ?? 0}}h</div>
+        <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.scheduledHours ?? 0" [countUpDecimals]="1" countUpSuffix="h">{{hoursSummary?.scheduledHours ?? 0}}h</div>
         <div class="ops-kpi-title">Scheduled Testing Hours</div>
         <div class="ops-kpi-sub ops-num" *ngIf="(hoursSummary?.plannedSubjectsFlgDst ?? 0) > 0 || (hoursSummary?.plannedSubjectsJtac ?? 0) > 0; else schedDevicesSub">
           Plan: {{hoursSummary?.plannedSubjectsFlgDst ?? 0}} FlgDst · {{hoursSummary?.plannedSubjectsJtac ?? 0}} JTAC
@@ -33,19 +33,19 @@
       </div>
     </div>
 
-    <div class="kpi-card ops-kpi-card" style="--kpi-color:#0288D1">
+    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--info)">
       <div class="kpi-icon-wrap">schedule</div>
       <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{hoursSummary?.actualHours ?? 0}}h</div>
+        <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.actualHours ?? 0" [countUpDecimals]="1" countUpSuffix="h">{{hoursSummary?.actualHours ?? 0}}h</div>
         <div class="ops-kpi-title">Actual Testing Hours</div>
         <div class="ops-kpi-sub ops-num">{{hoursSummary?.utilizationPct ?? 0}}% of scheduled</div>
       </div>
     </div>
 
-    <div class="kpi-card ops-kpi-card" style="--kpi-color:#0f766e">
+    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--success)">
       <div class="kpi-icon-wrap">play_circle</div>
       <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{hoursSummary?.activeSessionsCount ?? 0}}</div>
+        <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.activeSessionsCount ?? 0">{{hoursSummary?.activeSessionsCount ?? 0}}</div>
         <div class="ops-kpi-title">Active Testing Sessions</div>
         <div class="ops-kpi-sub ops-num">{{hoursSummary?.readySlotsCount ?? 0}} ready shift slots</div>
       </div>
@@ -60,10 +60,10 @@
       </div>
     </div>
 
-    <div class="kpi-card ops-kpi-card" style="--kpi-color:#D97706">
+    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--warning)">
       <div class="kpi-icon-wrap">build_circle</div>
       <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{timelineMaintenanceBlocks.length}}</div>
+        <div class="ops-kpi-value ops-num" [appCountUp]="timelineMaintenanceBlocks.length">{{timelineMaintenanceBlocks.length}}</div>
         <div class="ops-kpi-title">Maintenance Windows</div>
         <div class="ops-kpi-sub ops-num">{{timelineDate}}</div>
       </div>

@@ -227,7 +227,7 @@
 
   strong {
     color: var(--text-primary);
-    font-weight: 800;
+    font-weight: 600;
   }
 }
 
@@ -241,8 +241,11 @@
 
 .dash-legend-bar-fill {
   height: 100%;
+  width: 100%;
   border-radius: var(--radius-pill);
-  transition: width 0.28s var(--ease-ui);
+  transform-origin: left center;
+  transform: scaleX(var(--bar-scale, 0));
+  transition: transform 380ms var(--ease-out-quart);
 }
 
 .dash-card-foot {

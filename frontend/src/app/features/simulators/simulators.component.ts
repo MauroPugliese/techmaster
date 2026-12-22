@@ -21,6 +21,8 @@ import {
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import { CountUpDirective } from '../../shared/directives/count-up.directive';
+import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
 import { SimulatorFormModalComponent } from './modals/simulator-form-modal.component';
 import { StationMntRecordsModalComponent } from './modals/station-mnt-records-modal.component';
 import { StationDailyOpsComponent } from './daily-ops/station-daily-ops.component';
@@ -65,7 +67,9 @@ const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'pro
     StationMntRecordsModalComponent,
     StationDailyOpsComponent,
     SimulatorWorkspaceComponent,
-    SlidingTabsDirective
+    SlidingTabsDirective,
+    CountUpDirective,
+    UiRadialGaugeComponent
   ],
   templateUrl: './simulators.component.html',
   styleUrls: ['./simulators.component.scss'],

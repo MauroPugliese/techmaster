@@ -127,9 +127,12 @@
 
 .td-kpi-bar-fill {
   height: 100%;
+  width: 100%;
   border-radius: 999px;
   background: var(--primary);
-  transition: transform 0.28s var(--ease-ui);
+  transform-origin: left center;
+  transform: scaleX(var(--bar-scale, 0));
+  transition: transform 420ms var(--ease-out-quart);
 }
 
 .td-hero-pills {
@@ -141,8 +144,8 @@
 }
 
 .td-hero-ready-pill {
-  padding: 2px 7px;
-  border-radius: var(--radius-xs);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
   background: var(--success-bg);
   border: 1px solid var(--success-border);
   color: var(--success);
@@ -151,8 +154,8 @@
 }
 
 .td-hero-alert-pill {
-  padding: 2px 7px;
-  border-radius: var(--radius-xs);
+  padding: 2px 9px;
+  border-radius: var(--radius-pill);
   background: var(--danger-bg);
   border: 1px solid var(--danger-border);
   color: var(--danger);

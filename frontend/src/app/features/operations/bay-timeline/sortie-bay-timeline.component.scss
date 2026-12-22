@@ -376,8 +376,6 @@
   display: inline-flex;
   align-items: center;
   gap: 3px;
-  padding: 3px;
-  border-radius: var(--radius-sm);
   padding: 4px;
   border-radius: var(--radius-pill);
   background: var(--surface-alt);
@@ -1227,18 +1225,20 @@ app-datetime-picker.tl-date-picker {
   background: #fafafa;
 }
 
-/* ── Floating Rich Hover Popover ─────────────────────────────────────────── */
+/* ── Floating Glassmorphic Hover Popover ─────────────────────────────────── */
 .tl-hover-popover {
   position: fixed;
   z-index: 950;
   width: 324px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
-  background: #0B172A;
+  padding: 13px 15px;
+  border-radius: 18px;
+  background: rgba(11, 23, 42, 0.88);
+  backdrop-filter: blur(14px) saturate(160%);
+  -webkit-backdrop-filter: blur(14px) saturate(160%);
   color: #f8fafc;
-  border: 1px solid rgba(148, 163, 184, 0.2);
+  border: 1px solid rgba(255, 255, 255, 0.14);
   border-top: 2px solid var(--primary);
-  box-shadow: var(--shadow-lg);
+  box-shadow: var(--shadow-xl);
   pointer-events: none;
   font-family: var(--font-sans);
   animation: smartPopoverIn 0.14s var(--ease-ui);
