@@ -57,6 +57,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   @ViewChild('statusCanvas') statusCanvas?: ElementRef<HTMLCanvasElement>;
 
   @Input() activityTrend: { dates: string[]; operations: number[]; testSessions?: number[]; testingHours?: number[]; maintenance: number[]; tasks: number[] } | null = null;
+  @Input() testingHoursTrend: { dates: string[]; scheduledHours: number[]; actualHours: number[]; sessions: number[] } | null = null;
   @Input() testingHoursByKind: TestingHoursKindRow[] = [];
   @Input() shiftUsageBreakdown: AnalyticsStatusBucket[] = [];
   @Input() loading = false;
@@ -97,7 +98,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
       this.computeStatusLegend();
     }
     if (!this.viewReady) return;
-    if (changes['activityTrend']) this.renderVelocity();
+    if (changes['activityTrend'] || changes['testingHoursTrend']) this.renderVelocity();
     if (changes['testingHoursByKind']) this.renderKindHours();
     if (changes['shiftUsageBreakdown']) this.renderStatusDonut();
   }
@@ -159,9 +160,21 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     highlightDoughnutSlice(this.statusChart, this.statusTotal > 0 ? index : null);
   }
 
+  private getAlignedSessions(): number[] {
+    const dates = this.activityTrend?.dates || [];
+    const raw = this.activityTrend?.testSessions ?? this.activityTrend?.operations ?? [];
+    if (dates.length > 0 && raw.length !== dates.length && this.testingHoursTrend?.dates?.length) {
+      const byDate = new Map<string, number>();
+      this.testingHoursTrend.dates.forEach((d, i) => {
+        byDate.set(d, Number(this.testingHoursTrend!.sessions?.[i]) || 0);
+      });
+      return dates.map(d => byDate.get(d) ?? 0);
+    }
+    return raw;
+  }
+
   get sessionsTotal(): number {
-    const arr = this.activityTrend?.testSessions ?? this.activityTrend?.operations ?? [];
-    return arr.reduce((s, v) => s + (Number(v) || 0), 0);
+    return this.getAlignedSessions().reduce((s, v) => s + (Number(v) || 0), 0);
   }
 
   get maintTotal(): number {
@@ -207,7 +220,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
   get hasVelocityData(): boolean {
     const t = this.activityTrend;
     if (!t?.dates?.length) return false;
-    const sess = t.testSessions || t.operations || [];
+    const sess = this.getAlignedSessions();
     return [...sess, ...t.maintenance, ...t.tasks].some(v => v > 0);
   }
 
@@ -328,7 +341,8 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
     const t = this.activityTrend;
     const dates = t?.dates || [];
     const showDots = dates.length <= 14;
-    const sessions = t?.testSessions ?? t?.operations ?? [];
+    const singlePoint = dates.length === 1;
+    const sessions = this.getAlignedSessions();
 
     const defs: Array<{
       key: 'sessions' | 'maintenance' | 'tasks';
@@ -355,7 +369,8 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
       backgroundColor: createVerticalAreaGradient(s.color, 0.14, 0.0),
       fill: true,
       hidden: !this.visibleVelocity[s.key],
-      ...smartLinePointStyle(s.color, showDots)
+      ...smartLinePointStyle(s.color, showDots),
+      ...(singlePoint ? { pointRadius: 4 } : {})
     }));
     this.velocityChart.update();
   }

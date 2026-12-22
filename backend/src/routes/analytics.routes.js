@@ -5,6 +5,7 @@ const { requireSectionAccess } = require('../middleware/section-access.middlewar
 const {
   parseGranularity,
   resolveAnalyticsWindow,
+  resolveEffectiveSeriesRange,
   computePeriodDelta,
   aggregateMaintenanceSummary,
   aggregateTaskCadence,
@@ -38,9 +39,17 @@ function parseScheduleConfig(raw) {
   try { return JSON.parse(raw); } catch { return null; }
 }
 
-function bucketKeyForDateStr(dateStr, granularity = 'day') {
+function bucketKeyForDateStr(dateStr, granularity = 'day', startTime = null) {
   if (!dateStr) return null;
-  const iso = String(dateStr).slice(0, 10);
+  const iso = toDateKey(dateStr);
+  if (!iso) return null;
+  if (granularity === 'hour') {
+    const match = String(startTime || '').match(/^(\d{1,2}):/);
+    const rawHour = match ? Number(match[1]) : 0;
+    const clampedHour = Number.isFinite(rawHour) ? Math.min(23, Math.max(0, Math.floor(rawHour))) : 0;
+    const hh = String(clampedHour).padStart(2, '0');
+    return `${iso} ${hh}:00:00`;
+  }
   if (granularity === 'month') return `${iso.slice(0, 7)}-01`;
   if (granularity === 'week') {
     const d = new Date(`${iso}T00:00:00Z`);
@@ -53,7 +62,7 @@ function bucketKeyForDateStr(dateStr, granularity = 'day') {
   return iso;
 }
 
-function summarizeTestShiftEntries(entries = [], { granularity = 'day', seriesStartStr = null, seriesEndStr = null, period = 'all' } = {}) {
+function summarizeTestShiftEntries(entries = [], { granularity = 'day', seriesStartStr = null, seriesEndStr = null, period = 'all', fillContinuous = undefined } = {}) {
   let totalActualMin = 0;
   let totalScheduledHours = 0;
   let activeSessions = 0;
@@ -106,7 +115,7 @@ function summarizeTestShiftEntries(entries = [], { granularity = 'day', seriesSt
       if (usageSt === 'IN_USE') kb.sessions += 1;
     }
 
-    const dateKey = bucketKeyForDateStr(row.log_date, granularity);
+    const dateKey = bucketKeyForDateStr(row.log_date, granularity, row.sim_testing_start);
     if (dateKey) {
       const prevB = byBucket.get(dateKey) || { date: dateKey, scheduledHours: 0, actualHours: 0, sessions: 0 };
       prevB.actualHours += actualH;
@@ -131,7 +140,8 @@ function summarizeTestShiftEntries(entries = [], { granularity = 'day', seriesSt
       sessions: b.sessions
     }));
 
-  if (granularity === 'day' && period !== 'all' && seriesStartStr && seriesEndStr) {
+  const shouldFill = fillContinuous !== undefined ? fillContinuous : (granularity === 'day' && period !== 'all');
+  if (shouldFill && granularity === 'day' && seriesStartStr && seriesEndStr) {
     const bucketRows = [...byBucket.values()];
     const schedFill = fillContinuousBuckets(seriesStartStr, seriesEndStr, bucketRows, (r) => r.scheduledHours);
     const actFill = fillContinuousBuckets(seriesStartStr, seriesEndStr, bucketRows, (r) => r.actualHours);
@@ -365,8 +375,16 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const topAssetWhereSql = buildSqlDateRange('mr.scheduled_date', window.from, window.to, 'taWin', replacements);
     const stockWhereSql = buildSqlDateRange('movement_date', window.from, window.to, 'stWin', replacements);
     const taskWhereSql = buildSqlDateRange('created_at', window.from, window.to, 'tkWin', replacements);
+    const isAllTime = window.period === 'all';
     const ovMaintKindJoin = stationKind ? 'JOIN simulators s ON mr.simulator_id = s.id' : '';
     const ovMaintKindCond = stationKind ? 'AND s.station_kind = :ovStationKind' : '';
+    const ovTshRangeSql = buildSqlDateRange(
+      'dl.log_date',
+      window.from ? toDateKey(window.from) : null,
+      window.to ? toDateKey(window.to) : null,
+      'ovTsh',
+      replacements
+    );
 
     const [
       kpis,
@@ -429,20 +447,23 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       ),
       sequelize.query(
         `SELECT
-           a.id,
-           a.name,
-           a.serial_number,
-           ac.name AS category_name,
+           COALESCE(a.id, sim.id) AS id,
+           COALESCE(a.name, CONCAT(sim.bay_code, ' · ', sim.name)) AS name,
+           COALESCE(a.serial_number, sim.code) AS serial_number,
+           COALESCE(ac.name, sim.station_kind) AS category_name,
            COUNT(mr.id) AS records_count,
            COALESCE(SUM(mr.cost), 0) AS total_cost,
            COALESCE(SUM(mr.downtime_hours), 0) AS total_downtime
          FROM maintenance_records mr
-         JOIN assets a ON mr.asset_id = a.id
+         LEFT JOIN assets a ON mr.asset_id = a.id
          LEFT JOIN asset_categories ac ON a.category_id = ac.id
-         ${stationKind ? 'JOIN simulators s ON mr.simulator_id = s.id' : ''}
-         WHERE mr.deleted_at IS NULL ${topAssetWhereSql} ${ovMaintKindCond}
-         GROUP BY a.id, a.name, a.serial_number, ac.name
-         ORDER BY total_cost DESC, total_downtime DESC
+         LEFT JOIN simulators sim ON mr.simulator_id = sim.id
+         WHERE mr.deleted_at IS NULL
+           AND (mr.asset_id IS NOT NULL OR mr.simulator_id IS NOT NULL)
+           ${topAssetWhereSql}
+           ${stationKind ? 'AND sim.station_kind = :ovStationKind' : ''}
+         GROUP BY a.id, sim.id, a.name, a.serial_number, ac.name, sim.bay_code, sim.name, sim.code, sim.station_kind
+         ORDER BY total_cost DESC, total_downtime DESC, records_count DESC
          LIMIT 6`,
         { replacements }
       ),
@@ -450,7 +471,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       sequelize.query(
         `SELECT DATE(start_date) AS date, COUNT(*) AS count
          FROM operations
-         WHERE start_date BETWEEN :seriesStart AND :seriesEnd
+         WHERE ${isAllTime ? '1=1' : 'start_date BETWEEN :seriesStart AND :seriesEnd'}
          GROUP BY DATE(start_date)
          ORDER BY date ASC`,
         { replacements }
@@ -458,7 +479,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       sequelize.query(
         `SELECT DATE(mr.scheduled_date) AS date, COUNT(*) AS count
          FROM maintenance_records mr ${ovMaintKindJoin}
-         WHERE mr.deleted_at IS NULL ${ovMaintKindCond} AND mr.scheduled_date BETWEEN :seriesStart AND :seriesEnd
+         WHERE mr.deleted_at IS NULL ${ovMaintKindCond} ${isAllTime ? '' : 'AND mr.scheduled_date BETWEEN :seriesStart AND :seriesEnd'}
          GROUP BY DATE(mr.scheduled_date)
          ORDER BY date ASC`,
         { replacements }
@@ -466,7 +487,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       sequelize.query(
         `SELECT DATE(created_at) AS date, COUNT(*) AS count
          FROM tasks
-         WHERE is_private = 0 AND created_at BETWEEN :seriesStart AND :seriesEnd
+         WHERE is_private = 0 ${isAllTime ? '' : 'AND created_at BETWEEN :seriesStart AND :seriesEnd'}
          GROUP BY DATE(created_at)
          ORDER BY date ASC`,
         { replacements }
@@ -475,7 +496,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       sequelize.query(
         `SELECT DATE(movement_date) AS date, type, COALESCE(SUM(quantity), 0) AS total_qty, COUNT(*) AS count
          FROM stock_movements
-         WHERE movement_date BETWEEN :seriesStart AND :seriesEnd
+         WHERE ${isAllTime ? '1=1' : 'movement_date BETWEEN :seriesStart AND :seriesEnd'}
          GROUP BY DATE(movement_date), type
          ORDER BY date ASC`,
         { replacements }
@@ -513,7 +534,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
          WHERE s.deleted_at IS NULL
            AND s.status != 'ON_LEAVE'
            AND COALESCE(st.category, 'WORK') = 'WORK'
-           AND s.date BETWEEN :seriesStartStr AND :seriesEndStr
+           ${isAllTime ? '' : 'AND s.date BETWEEN :seriesStartStr AND :seriesEndStr'}
          GROUP BY s.date, st.id, st.name, st.color
          ORDER BY s.date ASC`,
         { replacements }
@@ -537,7 +558,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
          JOIN simulator_daily_logs dl ON ds.daily_log_id = dl.id
          JOIN simulators s ON e.simulator_id = s.id
          WHERE ${stationKind ? 's.station_kind = :ovStationKind' : "s.station_kind != 'FFS_BAY'"}
-           AND dl.log_date BETWEEN :seriesStartStr AND :seriesEndStr`,
+           ${ovTshRangeSql}`,
         { replacements }
       ).catch(() => [[]])
     ]);
@@ -555,26 +576,31 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       shiftAttendanceRate: kpis.shiftAttendanceRate - prevKpis.shiftAttendanceRate
     } : null;
 
+    const activityRange = resolveEffectiveSeriesRange(window, [opsSeriesRows, maintSeriesRows, taskSeriesRows, testShiftEntryRows]);
+    const stockRange = resolveEffectiveSeriesRange(window, [stockDailyRows]);
+    const shiftRange = resolveEffectiveSeriesRange(window, [shiftCoverageRows]);
+
     const overviewTesting = summarizeTestShiftEntries(testShiftEntryRows, {
       granularity: 'day',
-      seriesStartStr: window.seriesStartStr,
-      seriesEndStr: window.seriesEndStr,
-      period: window.period
+      seriesStartStr: activityRange.seriesStartStr,
+      seriesEndStr: activityRange.seriesEndStr,
+      period: window.period,
+      fillContinuous: true
     });
 
-    const opsBuckets = fillContinuousBuckets(window.seriesStartStr, window.seriesEndStr, opsSeriesRows);
-    const maintBuckets = fillContinuousBuckets(window.seriesStartStr, window.seriesEndStr, maintSeriesRows);
-    const taskBuckets = fillContinuousBuckets(window.seriesStartStr, window.seriesEndStr, taskSeriesRows);
+    const opsBuckets = fillContinuousBuckets(activityRange.seriesStartStr, activityRange.seriesEndStr, opsSeriesRows);
+    const maintBuckets = fillContinuousBuckets(activityRange.seriesStartStr, activityRange.seriesEndStr, maintSeriesRows);
+    const taskBuckets = fillContinuousBuckets(activityRange.seriesStartStr, activityRange.seriesEndStr, taskSeriesRows);
 
     const stockInFilled = fillContinuousBuckets(
-      window.seriesStartStr,
-      window.seriesEndStr,
+      stockRange.seriesStartStr,
+      stockRange.seriesEndStr,
       stockDailyRows.filter((r) => r.type === 'IN' || r.type === 'RETURN'),
       (r) => Number(r.total_qty) || 0
     );
     const stockOutFilled = fillContinuousBuckets(
-      window.seriesStartStr,
-      window.seriesEndStr,
+      stockRange.seriesStartStr,
+      stockRange.seriesEndStr,
       stockDailyRows.filter((r) => r.type === 'OUT'),
       (r) => Number(r.total_qty) || 0
     );
@@ -587,16 +613,16 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     }
     const shiftSeries = Array.from(shiftTypeMeta.entries()).map(([name, color]) => {
       const filled = fillContinuousBuckets(
-        window.seriesStartStr,
-        window.seriesEndStr,
+        shiftRange.seriesStartStr,
+        shiftRange.seriesEndStr,
         shiftCoverageRows.filter((r) => r.shift_name === name),
         (r) => Number(r.employees) || 0
       );
       return { name, color, data: filled.values };
     });
     const shiftAbsenceFilled = fillContinuousBuckets(
-      window.seriesStartStr,
-      window.seriesEndStr,
+      shiftRange.seriesStartStr,
+      shiftRange.seriesEndStr,
       shiftCoverageRows,
       (r) => Number(r.absences) || 0
     );
@@ -622,7 +648,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     };
 
     const insights = buildExecutiveInsights({
-      testingHoursByKind: overviewTesting.byKind,
+      testingHoursByKind: overviewTesting.testingHoursByKind,
       opsByType,
       maintSummary,
       topAssets,
@@ -735,10 +761,10 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
       groupExpr = "DATE_FORMAT(o.start_date, '%Y-%m-%d %H:00:00')";
     } else if (granularity === 'week') {
       selectExpr = "DATE_FORMAT(DATE_SUB(o.start_date, INTERVAL WEEKDAY(o.start_date) DAY), '%Y-%m-%d')";
-      groupExpr = 'YEARWEEK(o.start_date, 1)';
+      groupExpr = selectExpr;
     } else if (granularity === 'month') {
       selectExpr = "DATE_FORMAT(o.start_date, '%Y-%m-01')";
-      groupExpr = "DATE_FORMAT(o.start_date, '%Y-%m')";
+      groupExpr = selectExpr;
     }
 
     const trendQuery = `

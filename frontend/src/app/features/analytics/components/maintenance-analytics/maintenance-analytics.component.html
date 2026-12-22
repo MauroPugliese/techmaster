@@ -46,7 +46,9 @@
       <div class="an-card-head">
         <div>
           <h3>Top Costly Equipment &amp; Assets</h3>
-          <p>Assets generating the highest cumulative maintenance spend</p>
+          <p *ngIf="topAssetsMetric === 'cost'">Assets &amp; devices generating the highest cumulative maintenance spend</p>
+          <p *ngIf="topAssetsMetric === 'downtime'">Assets &amp; devices with the highest cumulative maintenance downtime</p>
+          <p *ngIf="topAssetsMetric === 'records'">Assets &amp; devices with the highest maintenance work order volume</p>
         </div>
         <span class="an-badge-pill an-num">{{topAssets.length}} Assets</span>
       </div>

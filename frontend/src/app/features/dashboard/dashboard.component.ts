@@ -37,7 +37,6 @@ import { preferredScrollBehavior } from '../../shared/animations/smart-animation
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
-import { UiSectionNavComponent, SectionNavItem } from '../../shared/ui/ui-section-nav.component';
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import {
@@ -62,7 +61,6 @@ import {
     SlidingTabsDirective,
     CountUpDirective,
     ScrollRevealDirective,
-    UiSectionNavComponent,
     UiRadialGaugeComponent,
     HairlineFigureComponent
   ],
@@ -86,12 +84,6 @@ export class DashboardComponent implements OnInit, OnDestroy {
   dateFilterLabel = 'All time';
   uiPrefs: UiSectionPreferences | null = null;
   readonly emptyArr: any[] = [];
-  readonly dashboardSections: SectionNavItem[] = [
-    { id: 'dash-kpis', label: 'Overview', icon: 'speed' },
-    { id: 'urgent-center', label: 'Triage & Radar', icon: 'radar' },
-    { id: 'dash-devices', label: 'Live Devices', icon: 'devices' },
-    { id: 'dash-insights', label: 'Insights', icon: 'insights' }
-  ];
   wallSimulators: Simulator[] = [];
   deviceKindFilter: DeviceClassFilter = 'ALL';
   exportMenuParams: Record<string, string | number | boolean | null | undefined> = {};

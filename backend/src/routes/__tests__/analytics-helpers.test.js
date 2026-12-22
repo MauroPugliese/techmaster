@@ -5,6 +5,7 @@ const {
   parseGranularity,
   parsePeriod,
   resolveAnalyticsWindow,
+  resolveEffectiveSeriesRange,
   computePeriodDelta,
   aggregateMaintenanceSummary,
   aggregateTaskCadence,
@@ -135,4 +136,43 @@ test('buildExecutiveInsights generates four coherent insight cards', () => {
   assert.match(insights[1].detail, /€3,200/);
   assert.equal(insights[1].tone, 'warn');
   assert.equal(insights[3].value, 'Tuesday 00:00');
+});
+
+test('resolveEffectiveSeriesRange keeps bounded windows and expands all-time windows within MAX_SERIES_DAYS', () => {
+  const now = new Date('2026-11-24T12:00:00Z');
+
+  // Bounded period stays unchanged even if rows lie outside
+  const w7 = resolveAnalyticsWindow(null, '7d', now);
+  assert.deepEqual(
+    resolveEffectiveSeriesRange(w7, [[{ date: '2026-01-05' }]]),
+    { seriesStartStr: '2026-11-18', seriesEndStr: '2026-11-24' }
+  );
+
+  // All-time with no rows or recent rows keeps default 30d window
+  const wAll = resolveAnalyticsWindow(null, 'all', now);
+  assert.deepEqual(
+    resolveEffectiveSeriesRange(wAll, [[]]),
+    { seriesStartStr: '2026-10-26', seriesEndStr: '2026-11-24' }
+  );
+  assert.deepEqual(
+    resolveEffectiveSeriesRange(wAll, [[{ date: '2026-11-01' }, { log_date: '2026-11-20' }]]),
+    { seriesStartStr: '2026-10-26', seriesEndStr: '2026-11-24' }
+  );
+
+  // All-time with older rows expands to fit them
+  assert.deepEqual(
+    resolveEffectiveSeriesRange(wAll, [[{ date: '2026-09-10' }], [{ log_date: '2026-11-15' }]]),
+    { seriesStartStr: '2026-09-10', seriesEndStr: '2026-11-15' }
+  );
+
+  // All-time with future rows expands end date to include them
+  assert.deepEqual(
+    resolveEffectiveSeriesRange(wAll, [[{ date: '2026-11-01' }, { date: '2026-12-10' }]]),
+    { seriesStartStr: '2026-11-01', seriesEndStr: '2026-12-10' }
+  );
+
+  // All-time spanning > 180 days clamps start date to endDay - 179 days
+  const clamped = resolveEffectiveSeriesRange(wAll, [[{ date: '2025-01-01' }, { date: '2026-11-24' }]]);
+  assert.equal(clamped.seriesEndStr, '2026-11-24');
+  assert.equal(clamped.seriesStartStr, '2026-05-29');
 });

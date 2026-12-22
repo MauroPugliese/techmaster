@@ -130,6 +130,12 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     return (this.maintSummary || []).length > 0;
   }
 
+  get topAssetsMetric(): 'cost' | 'downtime' | 'records' {
+    if ((this.topAssets || []).some(a => Number(a.total_cost) > 0)) return 'cost';
+    if ((this.topAssets || []).some(a => Number(a.total_downtime) > 0)) return 'downtime';
+    return 'records';
+  }
+
   get hasAssetsData(): boolean {
     return (this.topAssets || []).some(a => Number(a.total_cost) > 0 || Number(a.total_downtime) > 0 || Number(a.records_count) > 0);
   }
@@ -326,10 +332,35 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
 
     if (this.assetsChart) {
       const assets = this.topAssets || [];
+      const metric = this.topAssetsMetric;
+      const metricLabel = metric === 'cost'
+        ? 'Maintenance Spend'
+        : (metric === 'downtime' ? 'Maintenance Downtime' : 'Work Orders');
+      const metricData = assets.map(a =>
+        metric === 'cost'
+          ? (Number(a.total_cost) || 0)
+          : (metric === 'downtime' ? (Number(a.total_downtime) || 0) : (Number(a.records_count) || 0))
+      );
+      const tickCallback = metric === 'cost'
+        ? (v: string | number) => `${currencySymbol()}${v}`
+        : (metric === 'downtime' ? (v: string | number) => `${v}h` : (v: string | number) => `${v}`);
+      const endLabelFormatter = metric === 'cost'
+        ? (val: number) => formatCurrency(val)
+        : (metric === 'downtime' ? (val: number) => formatDowntimeHours(val) : (val: number) => `${val} WO`);
+
+      const pluginsCfg = this.assetsChart.options.plugins as any;
+      if (pluginsCfg?.smartBarEndLabel) {
+        pluginsCfg.smartBarEndLabel.formatter = endLabelFormatter;
+      }
+      const xTicks = (this.assetsChart.options.scales as any)?.x?.ticks;
+      if (xTicks) {
+        xTicks.callback = tickCallback;
+      }
+
       this.assetsChart.data.labels = assets.map(a => a.name);
       this.assetsChart.data.datasets = [{
-        label: 'Maintenance Spend',
-        data: assets.map(a => Number(a.total_cost) || 0),
+        label: metricLabel,
+        data: metricData,
         backgroundColor: createSpotlightHorizontalGradient(
           '#DC2626',
           '#FB7185',

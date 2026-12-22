@@ -44,13 +44,14 @@ import {
   smartLinePointStyle,
   smartReferenceLinePlugin
 } from '../../../../shared/utils/chart-theme';
+import { SlidingTabsDirective } from '../../../../shared/directives/sliding-tabs.directive';
 
 registerSmartCharts();
 
 @Component({
   selector: 'app-operations-deep-dive',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, SlidingTabsDirective],
   templateUrl: './operations-deep-dive.component.html',
   styleUrls: ['./operations-deep-dive.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -463,10 +464,18 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
 
   private renderTrendChart(): void {
     const tCharts = this.testingCharts;
-    if (!this.trendChart || !tCharts) return;
+    if (!this.trendChart) return;
+    if (!tCharts) {
+      this.trendChart.data.labels = [];
+      this.trendChart.data.datasets = [];
+      (this.trendChart.options.plugins as any).smartReferenceLine = undefined;
+      this.trendChart.update();
+      return;
+    }
 
     const trend = tCharts.trend || [];
     const showDots = trend.length <= 14;
+    const singlePoint = trend.length === 1;
     const avgActual = trend.length > 0 ? this.trendActualTotal / trend.length : 0;
     (this.trendChart.options.plugins as any).smartReferenceLine = avgActual >= 0.5
       ? { value: avgActual, label: `AVG ${avgActual.toFixed(1)}h`, color: SMART_CHART_PALETTE.slate }
@@ -482,7 +491,8 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
         borderWidth: 2,
         fill: false,
         hidden: !this.visibleTrend.scheduled,
-        ...smartLinePointStyle(SMART_CHART_PALETTE.indigo, false)
+        ...smartLinePointStyle(SMART_CHART_PALETTE.indigo, showDots),
+        pointRadius: singlePoint ? 5 : (showDots ? 3 : 0)
       },
       {
         label: 'Actual Testing Hours',
@@ -492,7 +502,8 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
         borderWidth: 2.5,
         fill: true,
         hidden: !this.visibleTrend.actual,
-        ...smartLinePointStyle(SMART_DOMAIN_COLORS.testing, showDots)
+        ...smartLinePointStyle(SMART_DOMAIN_COLORS.testing, showDots),
+        pointRadius: singlePoint ? 5 : (showDots ? 3 : 0)
       }
     ];
     this.trendChart.update();
@@ -500,7 +511,13 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
 
   private renderTimeDistChart(): void {
     const tCharts = this.testingCharts;
-    if (!this.timeChart || !tCharts) return;
+    if (!this.timeChart) return;
+    if (!tCharts) {
+      this.timeChart.data.labels = [];
+      this.timeChart.data.datasets = [];
+      this.timeChart.update();
+      return;
+    }
 
     const dist = tCharts.byKind || [];
     this.timeChart.data.labels = dist.map(d => d.label);

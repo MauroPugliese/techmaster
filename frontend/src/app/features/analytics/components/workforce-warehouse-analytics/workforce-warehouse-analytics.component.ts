@@ -227,8 +227,9 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
 
   get hasShiftData(): boolean {
     const sc = this.shiftCoverage;
-    if (!sc?.dates?.length || !sc?.series?.length) return false;
-    return sc.series.some(s => s.data.some(v => v > 0)) || sc.absences.some(v => v > 0);
+    if (!sc?.dates?.length) return false;
+    return (sc.series || []).some(s => (s.data || []).some(v => v > 0))
+      || (sc.absences || []).some(v => v > 0);
   }
 
   label(val?: string | null): string {
@@ -321,6 +322,7 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
     const sf = this.stockFlow;
     const dates = sf?.dates || [];
     const showDots = dates.length <= 14;
+    const singlePoint = dates.length === 1;
     this.stockChart.data.labels = dates.map(d => formatShortDateLabel(d, 'day'));
     this.stockChart.data.datasets = [
       {
@@ -330,7 +332,8 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
         backgroundColor: createVerticalAreaGradient(SMART_DOMAIN_COLORS.stockIn, 0.14, 0.0),
         fill: true,
         hidden: !this.visibleStock.in,
-        ...smartLinePointStyle(SMART_DOMAIN_COLORS.stockIn, showDots)
+        ...smartLinePointStyle(SMART_DOMAIN_COLORS.stockIn, showDots),
+        ...(singlePoint ? { pointRadius: 4 } : {})
       },
       {
         label: 'Stock OUT (Units)',
@@ -339,7 +342,8 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
         backgroundColor: createVerticalAreaGradient(SMART_DOMAIN_COLORS.stockOut, 0.14, 0.0),
         fill: true,
         hidden: !this.visibleStock.out,
-        ...smartLinePointStyle(SMART_DOMAIN_COLORS.stockOut, showDots)
+        ...smartLinePointStyle(SMART_DOMAIN_COLORS.stockOut, showDots),
+        ...(singlePoint ? { pointRadius: 4 } : {})
       }
     ];
     this.stockChart.update();
@@ -367,9 +371,9 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
         data: rows.map(r => r.pending),
         backgroundColor: createVerticalBarGradient(SMART_DOMAIN_COLORS.pending, SMART_CHART_PALETTE.amberLight),
         borderWidth: 0,
-        borderRadius: { topLeft: 6, topRight: 6, bottomLeft: 0, bottomRight: 0 },
-        borderSkipped: 'bottom',
-        maxBarThickness: 22,
+        borderRadius: 10,
+        borderSkipped: false,
+        maxBarThickness: 26,
         categoryPercentage: 0.62,
         barPercentage: 0.76,
         hidden: !this.visibleTasks.pending
@@ -412,6 +416,7 @@ export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnCh
       borderWidth: 2.5,
       fill: false,
       tension: 0.32,
+      stack: 'absences',
       ...smartLinePointStyle(SMART_CHART_PALETTE.rose, showDots),
       order: 0,
       hidden: !!this.hiddenShiftKeys['absences']

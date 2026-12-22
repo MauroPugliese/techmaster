@@ -380,6 +380,53 @@ function buildExecutiveInsights({
   return insights;
 }
 
+function resolveEffectiveSeriesRange(window, rowLists = []) {
+  if (!window || window.period !== 'all') {
+    return {
+      seriesStartStr: window?.seriesStartStr,
+      seriesEndStr: window?.seriesEndStr
+    };
+  }
+
+  let minKey = null;
+  let maxKey = null;
+  for (const list of rowLists || []) {
+    if (!Array.isArray(list)) continue;
+    for (const r of list) {
+      const key = toDateKey(r?.date ?? r?.log_date ?? r);
+      if (!key) continue;
+      if (minKey === null || key < minKey) minKey = key;
+      if (maxKey === null || key > maxKey) maxKey = key;
+    }
+  }
+
+  if (minKey === null || maxKey === null) {
+    return {
+      seriesStartStr: window.seriesStartStr,
+      seriesEndStr: window.seriesEndStr
+    };
+  }
+
+  if (minKey >= window.seriesStartStr && maxKey <= window.seriesEndStr) {
+    return {
+      seriesStartStr: window.seriesStartStr,
+      seriesEndStr: window.seriesEndStr
+    };
+  }
+
+  const endDay = new Date(`${maxKey}T00:00:00.000Z`);
+  let startDay = new Date(`${minKey}T00:00:00.000Z`);
+  const spanDays = Math.round((endDay.getTime() - startDay.getTime()) / DAY_MS) + 1;
+  if (spanDays > MAX_SERIES_DAYS) {
+    startDay = new Date(endDay.getTime() - (MAX_SERIES_DAYS - 1) * DAY_MS);
+  }
+
+  return {
+    seriesStartStr: startDay.toISOString().slice(0, 10),
+    seriesEndStr: endDay.toISOString().slice(0, 10)
+  };
+}
+
 module.exports = {
   DAY_MS,
   MAX_SERIES_DAYS,
@@ -388,6 +435,7 @@ module.exports = {
   parsePeriod,
   toDateKey,
   resolveAnalyticsWindow,
+  resolveEffectiveSeriesRange,
   computePeriodDelta,
   aggregateMaintenanceSummary,
   aggregateTaskCadence,

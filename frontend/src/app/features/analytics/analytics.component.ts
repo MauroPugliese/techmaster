@@ -160,6 +160,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   selectTab(tab: AnalyticsTab): void {
     if (this.activeTab === tab) return;
     this.activeTab = tab;
+    this.cdr.markForCheck();
     this.router.navigate([], {
       relativeTo: this.route,
       queryParams: { tab },
@@ -192,7 +193,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
       '30d': 'Last 30 days',
       '90d': 'Last 90 days',
       ytd: 'Year to date',
-      all: 'All time (last 30d series)',
+      all: 'All time',
       custom: global
     };
     return labels[this.period];
