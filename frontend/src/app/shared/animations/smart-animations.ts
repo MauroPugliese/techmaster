@@ -5,6 +5,7 @@ import {
   animate,
   group,
   query,
+  stagger,
   style,
   transition,
   trigger
@@ -12,6 +13,7 @@ import {
 
 const EASE_OUT = 'cubic-bezier(0.22, 1, 0.36, 1)';
 const EASE_IN = 'cubic-bezier(0.4, 0, 1, 1)';
+const EASE_SPRING = 'cubic-bezier(0.34, 1.28, 0.64, 1)';
 
 /**
  * Fallback route transition when native View Transitions API is unavailable.
@@ -71,11 +73,42 @@ export const overlayBackdropAnimation = trigger('overlayBackdrop', [
 
 export const modalPanelAnimation = trigger('modalPanel', [
   transition(':enter', [
-    style({ opacity: 0, transform: 'translateY(10px) scale(0.975)' }),
-    animate(`220ms ${EASE_OUT}`, style({ opacity: 1, transform: 'translateY(0) scale(1)' }))
+    style({ opacity: 0, transform: 'translate3d(0, 14px, 0) scale(0.96)' }),
+    animate(`240ms ${EASE_SPRING}`, style({ opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }))
   ]),
   transition(':leave', [
-    animate(`140ms ${EASE_IN}`, style({ opacity: 0, transform: 'translateY(6px) scale(0.985)' }))
+    animate(`150ms ${EASE_IN}`, style({ opacity: 0, transform: 'translate3d(0, 8px, 0) scale(0.975)' }))
+  ])
+]);
+
+export const collapseExpandAnimation = trigger('collapseExpand', [
+  transition(':enter', [
+    style({ opacity: 0, transform: 'translate3d(0, -6px, 0) scaleY(0.98)', transformOrigin: 'top center' }),
+    animate(`220ms ${EASE_OUT}`, style({ opacity: 1, transform: 'translate3d(0, 0, 0) scaleY(1)' }))
+  ]),
+  transition(':leave', [
+    animate(`140ms ${EASE_IN}`, style({ opacity: 0, transform: 'translate3d(0, -4px, 0) scaleY(0.98)', transformOrigin: 'top center' }))
+  ])
+]);
+
+export const chipPopAnimation = trigger('chipPop', [
+  transition(':enter', [
+    style({ opacity: 0, transform: 'scale(0.88)' }),
+    animate(`180ms ${EASE_SPRING}`, style({ opacity: 1, transform: 'scale(1)' }))
+  ]),
+  transition(':leave', [
+    animate(`120ms ${EASE_IN}`, style({ opacity: 0, transform: 'scale(0.9)' }))
+  ])
+]);
+
+export const staggerFadeUpAnimation = trigger('staggerFadeUp', [
+  transition('* => *', [
+    query(':enter', [
+      style({ opacity: 0, transform: 'translate3d(0, 10px, 0)' }),
+      stagger(35, [
+        animate(`240ms ${EASE_OUT}`, style({ opacity: 1, transform: 'translate3d(0, 0, 0)' }))
+      ])
+    ], { optional: true })
   ])
 ]);
 

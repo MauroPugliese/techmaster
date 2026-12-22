@@ -82,8 +82,11 @@
     </div>
   </div>
 
+  <!-- ── Floating Pill Section Navigator ─────────────────────────────────── -->
+  <app-ui-section-nav [sections]="dashboardSections"></app-ui-section-nav>
+
   <!-- ── BAND 1: Asymmetric Outcrowd Bento KPI Grid ──────────────────────── -->
-  <div class="dash-kpi-grid">
+  <div id="dash-kpis" class="dash-kpi-grid section-anchor">
 
     <a class="kpi-card dash-kpi-card dash-kpi-anchor bento-tile"
        [routerLink]="totalTestDevices > 0 ? '/test-devices' : '/maintenance'"
@@ -197,7 +200,7 @@
     </div>
   </div>
 
-  <div class="dash-grid-2">
+  <div class="dash-grid-2" appScrollReveal>
     <app-dashboard-urgent-center
       id="urgent-center"
       [class.m-panel-hidden]="mobileBand2Tab !== 'urgent'"
@@ -214,7 +217,7 @@
   </div>
 
   <!-- ── BAND 3: Live Test Devices Readiness Wall ─────────────────────────── -->
-  <div class="card dash-card dash-sim-wall" *ngIf="simulators.length > 0">
+  <div id="dash-devices" class="card dash-card dash-sim-wall section-anchor" *ngIf="simulators.length > 0" appScrollReveal [srDelay]="40">
     <div class="dash-card-head dash-sim-head">
       <div>
         <h3>Live Test Devices Readiness</h3>
@@ -330,7 +333,7 @@
   </div>
 
   <!-- ── BAND 4: Unified Tabbed Insights Hub (Progressive Disclosure) ─────── -->
-  <section class="dash-insights-hub" aria-label="Operational insights and rosters">
+  <section id="dash-insights" class="dash-insights-hub section-anchor" aria-label="Operational insights and rosters" appScrollReveal [srDelay]="60">
     <div class="dash-insights-head">
       <div class="dash-insights-title">
         <h3>Operational Insights</h3>

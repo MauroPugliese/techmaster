@@ -14,12 +14,12 @@
 
 .reading-track {
   position: sticky;
-  top: 0;
+  top: calc(var(--header-height) + var(--sidebar-gap) + 2px);
   z-index: 20;
   height: 3px;
   width: 100%;
   background: var(--primary-soft);
-  border-radius: 3px;
+  border-radius: 999px;
   overflow: hidden;
 
   .reading-fill {
@@ -81,7 +81,7 @@
 .doc-surface {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-radius: var(--radius-md);
+  border-radius: var(--radius-lg);
   padding: 28px 32px;
   min-width: 0;
 }
@@ -175,7 +175,7 @@
 // ── Sticky Right TOC & Details ─────────────────────────────────────────────
 .doc-aside {
   position: sticky;
-  top: 16px;
+  top: var(--sticky-top);
   display: flex;
   flex-direction: column;
   gap: 14px;

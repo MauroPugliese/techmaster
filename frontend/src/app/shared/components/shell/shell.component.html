@@ -190,6 +190,7 @@
 
     <header class="app-header" [class.sidebar-collapsed]="sidebarCollapsed" [class.is-scrolled]="isPageScrolled">
       <div class="route-progress-bar" *ngIf="routeLoading" aria-hidden="true"></div>
+      <div class="scroll-progress-line" aria-hidden="true"></div>
 
       <button type="button" class="btn btn-ghost btn-icon-only sidebar-toggle-btn" (click)="toggleSidebar()" aria-label="Toggle sidebar">
         <span class="btn-icon" aria-hidden="true">menu</span>
@@ -330,8 +331,27 @@
             (click)="scrollToTop()"
             aria-label="Scroll to top"
             title="Back to top">
+      <svg class="btt-ring" viewBox="0 0 42 42" aria-hidden="true">
+        <circle class="btt-ring-track" cx="21" cy="21" r="19" pathLength="100"></circle>
+        <circle class="btt-ring-fill" cx="21" cy="21" r="19" pathLength="100"></circle>
+      </svg>
       <span class="btn-icon" aria-hidden="true">arrow_upward</span>
     </button>
+
+    <!-- Two-key G Navigation Chord HUD -->
+    <div class="chord-hud" *ngIf="gChordPending" [@popover] role="status" aria-live="polite">
+      <span class="chord-lead">G</span>
+      <span class="chord-hints">
+        <span><kbd>D</kbd> Dash</span>
+        <span><kbd>O</kbd> Ops</span>
+        <span><kbd>T</kbd> Tasks</span>
+        <span><kbd>S</kbd> Devices</span>
+        <span><kbd>M</kbd> Maint</span>
+        <span><kbd>W</kbd> Wiki</span>
+        <span><kbd>A</kbd> Analytics</span>
+      </span>
+      <span class="chord-decay" aria-hidden="true"></span>
+    </div>
 
   </div>
 

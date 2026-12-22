@@ -578,11 +578,11 @@
   }
 }
 
-@media (max-width: 768px) {
-  #urgent-center {
-    scroll-margin-top: calc(var(--header-height) + 64px);
-  }
+#urgent-center {
+  scroll-margin-top: calc(var(--sticky-top) + 46px);
+}
 
+@media (max-width: 768px) {
   .dash-seg-group {
     max-width: 100%;
     flex-wrap: nowrap;

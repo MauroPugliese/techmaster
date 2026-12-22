@@ -112,6 +112,27 @@ const appRoutes: Routes = [
   { path: '**', redirectTo: '/dashboard' }
 ];
 
+const NAV_VT_ORDER = [
+  'dashboard',
+  'simulators',
+  'operations',
+  'shifts',
+  'test-devices',
+  'maintenance',
+  'warehouse',
+  'tasks',
+  'analytics',
+  'wiki',
+  'admin',
+  'profile'
+];
+
+function extractVtSegment(url: string): string {
+  const clean = (url || '').split('?')[0].split('#')[0];
+  const parts = clean.split('/').filter(Boolean);
+  return parts[0] || 'dashboard';
+}
+
 export const appConfig: ApplicationConfig = {
   providers: [
     provideRouter(
@@ -119,10 +140,27 @@ export const appConfig: ApplicationConfig = {
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
       withViewTransitions({
         skipInitialTransition: true,
-        onViewTransitionCreated: ({ transition }) => {
+        onViewTransitionCreated: ({ transition, from, to }) => {
           if (reducedMotionEnabled()) {
             transition.skipTransition();
+            return;
           }
+          const fromIdx = NAV_VT_ORDER.indexOf(extractVtSegment(from?.toString() || ''));
+          const toIdx = NAV_VT_ORDER.indexOf(extractVtSegment(to?.toString() || ''));
+          const dir = (fromIdx !== -1 && toIdx !== -1 && toIdx < fromIdx) ? 'back' : 'forward';
+          const root = document.documentElement;
+          root.dataset['vtDir'] = dir;
+
+          const pageContent = document.querySelector<HTMLElement>('.page-content');
+          if (pageContent && pageContent.scrollTop > 0) {
+            pageContent.scrollTop = 0;
+          }
+
+          transition.finished.finally(() => {
+            if (root.dataset['vtDir'] === dir) {
+              delete root.dataset['vtDir'];
+            }
+          }).catch(() => {});
         }
       })
     ),

@@ -36,8 +36,8 @@
 .admin-sidebar {
   padding: 14px;
   position: sticky;
-  top: 12px;
-  max-height: calc(100vh - 96px);
+  top: var(--sticky-top);
+  max-height: calc(100dvh - var(--sticky-top) - 16px);
   overflow-y: auto;
   display: flex;
   flex-direction: column;
@@ -140,7 +140,9 @@
   }
 
   .admin-sidebar {
-    position: static;
+    position: sticky;
+    top: var(--sticky-top);
+    z-index: 40;
     max-height: none;
     min-width: 0;
     max-width: 100%;
@@ -149,6 +151,9 @@
     scroll-snap-type: x proximity;
     scrollbar-width: none;
     -webkit-overflow-scrolling: touch;
+    background: rgba(255, 255, 255, 0.9);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
     gap: 14px;
     padding: 10px;
     &::-webkit-scrollbar { display: none; }

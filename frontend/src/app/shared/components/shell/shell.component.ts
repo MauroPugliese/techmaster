@@ -290,7 +290,12 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
         const nextKey = this.cleanRouteKey(rawUrl);
         if (nextKey !== this.routeAnimKey) {
           this.routeAnimKey = nextKey;
-          this.scrollPageToTop();
+          if (!this.useViewTransitions) {
+            this.scrollPageToTop();
+          } else {
+            this.isPageScrolled = false;
+            this.showBackToTop = false;
+          }
         }
         this.mobileSidebarOpen = false;
         this.mobileLauncherOpen = false;
@@ -366,7 +371,11 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
         }
       } else if (k === 'g') {
         this.gChordPending = true;
-        this.gChordTimer = setTimeout(() => this.clearGChord(), 900);
+        this.gChordTimer = setTimeout(() => {
+          this.clearGChord();
+          this.cdr.markForCheck();
+        }, 900);
+        this.cdr.markForCheck();
         return;
       }
     }
@@ -499,6 +508,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
       clearTimeout(this.gChordTimer);
       this.gChordTimer = null;
     }
+    this.cdr.markForCheck();
   }
 
   toggleDensity(): void {
