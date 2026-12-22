@@ -13,6 +13,7 @@ import { SimulatorDailyShift, SimulatorShiftEntry } from '../../../core/models/i
 import { SHIFT_USAGE_STATUS_META } from '../simulator-helpers';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 export type BulkTimeMode = 'start' | 'end' | 'both';
 
@@ -21,9 +22,10 @@ export type BulkTimeMode = 'start' | 'end' | 'both';
   standalone: true,
   imports: [CommonModule, FormsModule, TimePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [overlayBackdrop, modalPanel],
   template: `
-    <div class="modal-overlay" *ngIf="visible && shift" (click)="onBackdropClick($event)">
-      <div class="modal bulk-time-modal" role="dialog" aria-modal="true" aria-label="One-Click Bulk Entry" (click)="$event.stopPropagation()">
+    <div class="modal-overlay" *ngIf="visible && shift" [@overlayBackdrop] (click)="onBackdropClick($event)">
+      <div class="modal bulk-time-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="One-Click Bulk Entry" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
             <h3>Bulk Entry · {{ modeLabel }}</h3>

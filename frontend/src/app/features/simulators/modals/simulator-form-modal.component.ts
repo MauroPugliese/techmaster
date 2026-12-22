@@ -19,6 +19,7 @@ import {
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 import { buildDefaultScheduleConfig } from '../simulator-helpers';
 
 @Component({
@@ -27,6 +28,7 @@ import { buildDefaultScheduleConfig } from '../simulator-helpers';
   imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
   templateUrl: './simulator-form-modal.component.html',
   styleUrls: ['./simulator-form-modal.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorFormModalComponent {

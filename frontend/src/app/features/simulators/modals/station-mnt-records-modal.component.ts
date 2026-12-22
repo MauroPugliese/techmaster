@@ -19,15 +19,17 @@ import { DropdownComponent, DropdownOptionComponent } from '../../../shared/comp
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
   selector: 'app-station-mnt-records-modal',
   standalone: true,
   imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent, ExportMenuComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [overlayBackdrop, modalPanel],
   template: `
-    <div class="modal-overlay" *ngIf="visible" (click)="onBackdropClick($event)">
-      <div class="modal mnt-records-modal" role="dialog" aria-modal="true" aria-label="Station MNT Records" (click)="$event.stopPropagation()">
+    <div class="modal-overlay" *ngIf="visible" [@overlayBackdrop] (click)="onBackdropClick($event)">
+      <div class="modal mnt-records-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Station MNT Records" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
             <h3>{{ stationTitle }} · Maintenance records</h3>

@@ -44,6 +44,12 @@ import {
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
+import {
+  MotionCountUpDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective,
+  expandCollapse
+} from '../../shared/animations';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { OperationModalsComponent } from './modals/operation-modals.component';
 import { SortieBayTimelineComponent } from './bay-timeline/sortie-bay-timeline.component';
@@ -80,6 +86,9 @@ import {
     DatePipe,
     SlidingTabsDirective,
     CountUpDirective,
+    MotionStaggerDirective,
+    MotionSpotlightDirective,
+    MotionCountUpDirective,
     RouterLink,
     ExportMenuComponent,
     DropdownComponent,
@@ -90,6 +99,7 @@ import {
   ],
   templateUrl: './operations.component.html',
   styleUrls: ['./operations.component.scss'],
+  animations: [expandCollapse],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationsComponent implements OnInit, OnDestroy {

@@ -23,6 +23,12 @@ import { ExportMenuComponent } from '../../shared/components/export-menu/export-
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
+import {
+  MotionSpotlightDirective,
+  MotionStaggerDirective,
+  MotionTiltDirective,
+  expandCollapse
+} from '../../shared/animations';
 import { SimulatorFormModalComponent } from './modals/simulator-form-modal.component';
 import { StationMntRecordsModalComponent } from './modals/station-mnt-records-modal.component';
 import { StationDailyOpsComponent } from './daily-ops/station-daily-ops.component';
@@ -69,10 +75,14 @@ const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'pro
     SimulatorWorkspaceComponent,
     SlidingTabsDirective,
     CountUpDirective,
-    UiRadialGaugeComponent
+    UiRadialGaugeComponent,
+    MotionStaggerDirective,
+    MotionSpotlightDirective,
+    MotionTiltDirective
   ],
   templateUrl: './simulators.component.html',
   styleUrls: ['./simulators.component.scss'],
+  animations: [expandCollapse],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorsComponent implements OnInit, OnDestroy {

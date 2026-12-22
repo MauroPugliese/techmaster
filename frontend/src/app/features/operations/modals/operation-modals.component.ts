@@ -34,6 +34,7 @@ import {
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { modalPanel, overlayBackdrop, reducedMotionEnabled } from '../../../shared/animations';
 import {
   CREW_ROLE_SUGGESTIONS,
   DURATION_PRESETS,
@@ -67,6 +68,7 @@ interface DraftMember {
   imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, TimePickerComponent, DropdownComponent, DropdownOptionComponent],
   templateUrl: './operation-modals.component.html',
   styleUrls: ['./operation-modals.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationModalsComponent implements OnDestroy {

@@ -1,5 +1,5 @@
-<div class="modal-overlay" *ngIf="open" (click)="onBackdropClick($event)">
-  <div class="modal tp-import-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="tp-import-title">
+<div class="modal-overlay" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)">
+  <div class="modal tp-import-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="tp-import-title">
     <div class="modal-header">
       <div class="tp-modal-head-info">
         <h3 id="tp-import-title">Test Place Schedule (Excel / CSV)</h3>
@@ -80,17 +80,17 @@
 
           <div class="tp-kpi-grid">
             <div class="tp-kpi">
-              <span class="tp-kpi-val sim-num">{{previewData.summary.active_days}}</span>
+              <span class="tp-kpi-val sim-num" [appMotionCountUp]="previewData.summary.active_days">{{previewData.summary.active_days}}</span>
               <span class="tp-kpi-lbl">Active Test Days</span>
               <span class="tp-kpi-sub">{{previewData.summary.total_days}} total days parsed</span>
             </div>
             <div class="tp-kpi is-full">
-              <span class="tp-kpi-val sim-num">{{previewData.summary.total_full_test_subjects}}</span>
+              <span class="tp-kpi-val sim-num" [appMotionCountUp]="previewData.summary.total_full_test_subjects">{{previewData.summary.total_full_test_subjects}}</span>
               <span class="tp-kpi-lbl">Full Test Subjects</span>
               <span class="tp-kpi-sub">{{previewData.summary.scheduled_full_days}} day(s) · Peak {{previewData.summary.max_full_per_day}}/day</span>
             </div>
             <div class="tp-kpi is-jtac">
-              <span class="tp-kpi-val sim-num">{{previewData.summary.total_jtac_subjects}}</span>
+              <span class="tp-kpi-val sim-num" [appMotionCountUp]="previewData.summary.total_jtac_subjects">{{previewData.summary.total_jtac_subjects}}</span>
               <span class="tp-kpi-lbl">JTAC (2 Tests)</span>
               <span class="tp-kpi-sub">{{previewData.summary.scheduled_jtac_days}} day(s) · Peak {{previewData.summary.max_jtac_per_day}}/day</span>
             </div>

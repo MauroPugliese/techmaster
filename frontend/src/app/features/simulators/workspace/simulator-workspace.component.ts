@@ -35,6 +35,11 @@ import { HairlineFigureComponent } from '../../../shared/components/hairline-fig
 import { UiRadialGaugeComponent } from '../../../shared/ui/ui-radial-gauge.component';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 import {
+  MotionCountUpDirective,
+  MotionSpotlightDirective,
+  expandCollapse
+} from '../../../shared/animations';
+import {
   DEVICE_SUBSYSTEM_OPTIONS,
   SIM_STATUS_META,
   STATION_KIND_LABELS,
@@ -59,10 +64,13 @@ export type SimulatorWorkspaceTab = 'overview' | 'subsystems';
     ExportMenuComponent,
     HairlineFigureComponent,
     UiRadialGaugeComponent,
-    SlidingTabsDirective
+    SlidingTabsDirective,
+    MotionSpotlightDirective,
+    MotionCountUpDirective
   ],
   templateUrl: './simulator-workspace.component.html',
   styleUrls: ['./simulator-workspace.component.scss'],
+  animations: [expandCollapse],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {

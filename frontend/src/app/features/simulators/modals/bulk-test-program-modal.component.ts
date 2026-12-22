@@ -12,15 +12,17 @@ import { ApiService, ToastService } from '../../../core/services/services';
 import { SimulatorDailyShift, SimulatorShiftEntry } from '../../../core/models/interfaces';
 import { DEFAULT_TEST_PROGRAMS, SHIFT_USAGE_STATUS_META } from '../simulator-helpers';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
   selector: 'app-bulk-test-program-modal',
   standalone: true,
   imports: [CommonModule, FormsModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [overlayBackdrop, modalPanel],
   template: `
-    <div class="modal-overlay" *ngIf="visible && shift" (click)="onBackdropClick($event)">
-      <div class="modal bulk-prog-modal" role="dialog" aria-modal="true" aria-label="Bulk Test Program Assignment" (click)="$event.stopPropagation()">
+    <div class="modal-overlay" *ngIf="visible && shift" [@overlayBackdrop] (click)="onBackdropClick($event)">
+      <div class="modal bulk-prog-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Bulk Test Program Assignment" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
             <h3>Bulk Test Program · {{ shift.shift_name }}</h3>

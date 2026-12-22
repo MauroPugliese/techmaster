@@ -1,8 +1,8 @@
 <!-- ==========================================================================
      CREATE / EDIT TEST SESSION MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="showFormModal" (click)="closeFormModal($event)">
-  <div class="modal ops-modal-wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showFormModal" [@overlayBackdrop] (click)="closeFormModal($event)">
+  <div class="modal ops-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>{{editingOp ? 'Edit Test Session' : 'Schedule Test Session'}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showFormModal = false">
@@ -310,8 +310,8 @@
 <!-- ==========================================================================
      SESSION DETAIL MODAL
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="detailOp" (click)="closeDetailModal($event)">
-  <div class="modal detail-modal ops-detail-modal" role="dialog" aria-modal="true" aria-labelledby="op-detail-title" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="detailOp" [@overlayBackdrop] (click)="closeDetailModal($event)">
+  <div class="modal detail-modal ops-detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="op-detail-title" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="detail-header-title">
         <div class="detail-head-meta">
@@ -664,8 +664,8 @@
 <!-- ==========================================================================
      QUICK SHIFT SESSION MODAL (Test Devices right from 24h Schedule)
      ========================================================================== -->
-<div class="modal-overlay" *ngIf="showQuickShiftModal && quickShiftSim" (click)="closeQuickShiftModal($event)">
-  <div class="modal ops-modal-wide qs-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showQuickShiftModal && quickShiftSim" [@overlayBackdrop] (click)="closeQuickShiftModal($event)">
+  <div class="modal ops-modal-wide qs-modal" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header qs-header">
       <div class="qs-head-content">
         <div class="qs-head-pills">

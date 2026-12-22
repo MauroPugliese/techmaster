@@ -18,8 +18,8 @@
   </div>
 
   <!-- ── Testing Hours & Device Readiness KPI Strip ────────────────────────── -->
-  <div class="ops-kpi-grid">
-    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--primary)">
+  <div class="ops-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
+    <div class="kpi-card ops-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
       <div class="kpi-icon-wrap">event_available</div>
       <div class="ops-kpi-body">
         <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.scheduledHours ?? 0" [countUpDecimals]="1" countUpSuffix="h">{{hoursSummary?.scheduledHours ?? 0}}h</div>
@@ -33,7 +33,7 @@
       </div>
     </div>
 
-    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--info)">
+    <div class="kpi-card ops-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--info)">
       <div class="kpi-icon-wrap">schedule</div>
       <div class="ops-kpi-body">
         <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.actualHours ?? 0" [countUpDecimals]="1" countUpSuffix="h">{{hoursSummary?.actualHours ?? 0}}h</div>
@@ -42,7 +42,7 @@
       </div>
     </div>
 
-    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--success)">
+    <div class="kpi-card ops-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--success)">
       <div class="kpi-icon-wrap">play_circle</div>
       <div class="ops-kpi-body">
         <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.activeSessionsCount ?? 0">{{hoursSummary?.activeSessionsCount ?? 0}}</div>
@@ -51,16 +51,16 @@
       </div>
     </div>
 
-    <div class="kpi-card ops-kpi-card" style="--kpi-color:#16A34A">
+    <div class="kpi-card ops-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color:#16A34A">
       <div class="kpi-icon-wrap">devices</div>
       <div class="ops-kpi-body">
-        <div class="ops-kpi-value ops-num">{{hoursSummary?.operationalDevicesCount ?? 0}} / {{hoursSummary?.totalDevicesCount ?? simulators.length}}</div>
+        <div class="ops-kpi-value ops-num"><span [appMotionCountUp]="hoursSummary?.operationalDevicesCount ?? 0">{{hoursSummary?.operationalDevicesCount ?? 0}}</span> / {{hoursSummary?.totalDevicesCount ?? simulators.length}}</div>
         <div class="ops-kpi-title">Devices Operational</div>
         <div class="ops-kpi-sub ops-num">{{hoursSummary?.naCount ?? 0}} NA / offline</div>
       </div>
     </div>
 
-    <div class="kpi-card ops-kpi-card" style="--kpi-color: var(--warning)">
+    <div class="kpi-card ops-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--warning)">
       <div class="kpi-icon-wrap">build_circle</div>
       <div class="ops-kpi-body">
         <div class="ops-kpi-value ops-num" [appCountUp]="timelineMaintenanceBlocks.length">{{timelineMaintenanceBlocks.length}}</div>
@@ -120,7 +120,7 @@
       </div>
     </div>
 
-    <div class="ops-fleet-strip" *ngIf="showFleetDeck">
+    <div class="ops-fleet-strip" *ngIf="showFleetDeck" [@expandCollapse]>
       <div
         class="ops-deck-card"
         *ngFor="let sim of deckSimulators; trackBy: trackBySimId"
@@ -250,7 +250,7 @@
           <th>Actions</th>
         </tr>
       </thead>
-      <tbody>
+      <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="timelineDate + ':' + filteredShiftLogBlocks.length">
         <tr *ngFor="let block of filteredShiftLogBlocks; trackBy: trackByBlockId"
             class="ops-row-clickable"
             (click)="openShiftBlockInSimulators(block)">

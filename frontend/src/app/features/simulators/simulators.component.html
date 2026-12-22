@@ -104,10 +104,13 @@
     <ng-container *ngIf="pageMode === 'devices'">
 
       <!-- Asymmetric 4-Card Outcrowd Bento KPI Strip -->
-      <div class="td-kpi-grid">
+      <div class="td-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="42" [motionStaggerDistance]="12">
         <button
           type="button"
           class="kpi-card td-kpi-card td-kpi-hero"
+          appMotionSpotlight="dark"
+          [motionBorderGlow]="true"
+          [appMotionTilt]="2.2"
           [class.active]="statusFilter === 'READY_GROUP'"
           (click)="applyKpiFilter('READY_GROUP')">
           <app-radial-gauge
@@ -136,7 +139,7 @@
           </div>
         </button>
 
-        <div class="kpi-card td-kpi-card" style="--kpi-color: var(--info)">
+        <div class="kpi-card td-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" [appMotionTilt]="2.2" style="--kpi-color: var(--info)">
           <div class="kpi-icon-wrap" aria-hidden="true">bolt</div>
           <div class="td-kpi-body">
             <div class="td-kpi-value sim-num" [appCountUp]="deviceStats.powerOnHours" [countUpDecimals]="1" countUpSuffix="h">{{ deviceStats.powerOnHours | number:'1.0-1' }}h</div>
@@ -145,7 +148,7 @@
           </div>
         </div>
 
-        <div class="kpi-card td-kpi-card" style="--kpi-color: var(--primary)">
+        <div class="kpi-card td-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" [appMotionTilt]="2.2" style="--kpi-color: var(--primary)">
           <div class="kpi-icon-wrap" aria-hidden="true">play_circle</div>
           <div class="td-kpi-body">
             <div class="td-kpi-value sim-num" [appCountUp]="deviceStats.testingHours" [countUpDecimals]="1" countUpSuffix="h">{{ deviceStats.testingHours | number:'1.0-1' }}h</div>
@@ -160,6 +163,9 @@
         <button
           type="button"
           class="kpi-card td-kpi-card td-kpi-clickable"
+          appMotionSpotlight="light"
+          [motionBorderGlow]="true"
+          [appMotionTilt]="2.2"
           style="--kpi-color: var(--success)"
           [class.active]="showReplacementTracker"
           (click)="showReplacementTracker = !showReplacementTracker">
@@ -299,7 +305,7 @@
         </div>
 
         <!-- Collapsible Fleet Replaced Components Tracker -->
-        <div class="rep-tracker-drawer" *ngIf="showReplacementTracker">
+        <div class="rep-tracker-drawer" *ngIf="showReplacementTracker" [@expandCollapse]>
           <div class="rep-tracker-head">
             <div>
               <strong>Fleet Replaced Components Tracker</strong>
@@ -338,7 +344,7 @@
                   </div>
                 </div>
 
-                <div class="rep-comp-detail" *ngIf="expandedComponentName === item.component_name">
+                <div class="rep-comp-detail" *ngIf="expandedComponentName === item.component_name" [@expandCollapse]>
                   <div class="rep-chips-group">
                     <span class="rep-group-lbl">Replaced On ({{ item.stations_replaced.length }}) — click to open Subsystems:</span>
                     <div class="rep-station-chips">
@@ -417,7 +423,7 @@
       </div>
 
       <!-- Lean High-Signal Device Cards Grid -->
-      <div class="sim-cards-grid" *ngIf="!loading && filtered.length > 0 && viewMode === 'cards'">
+      <div class="sim-cards-grid" *ngIf="!loading && filtered.length > 0 && viewMode === 'cards'" appMotionStagger=".sim-card" [motionStaggerStep]="28" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="stationKindFilter + ':' + statusFilter + ':' + filtered.length">
         <article
           class="sim-card"
           *ngFor="let sim of filtered; trackBy: trackBySimId"

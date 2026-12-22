@@ -22,6 +22,8 @@ import {
 } from '../../../core/models/interfaces';
 import { ApiService, AuthService, ConfirmService, ToastService } from '../../../core/services/services';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { MotionCountUpDirective, modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 const DAY_STATUS_META: Record<TestPlaceDayStatus, { label: string; bg: string; color: string; border: string }> = {
   SCHEDULED:  { label: 'Scheduled',      bg: '#DCFCE7', color: '#15803D', border: '#86EFAC' },
@@ -34,9 +36,10 @@ const DAY_STATUS_META: Record<TestPlaceDayStatus, { label: string; bg: string; c
 @Component({
   selector: 'app-test-place-import-modal',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, MotionCountUpDirective],
   templateUrl: './test-place-import-modal.component.html',
   styleUrls: ['./test-place-import-modal.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TestPlaceImportModalComponent implements OnChanges, OnDestroy {
@@ -105,7 +108,7 @@ export class TestPlaceImportModalComponent implements OnChanges, OnDestroy {
 
   @HostListener('document:keydown.escape', ['$event'])
   onEscape(ev: KeyboardEvent): void {
-    if (!this.open) return;
+    if (!this.open || hasBlockingTopOverlay()) return;
     ev.stopPropagation();
     this.close.emit();
   }

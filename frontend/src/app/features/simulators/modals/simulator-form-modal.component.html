@@ -1,5 +1,5 @@
-<div class="modal-overlay" *ngIf="visible" (click)="onOverlayClick($event)">
-  <div class="modal sim-modal-wide" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="visible" [@overlayBackdrop] (click)="onOverlayClick($event)">
+  <div class="modal sim-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div>
         <h3>{{ modalTitle }}</h3>

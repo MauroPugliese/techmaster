@@ -75,7 +75,7 @@
   <ng-container *ngIf="!loading && dossier as d">
 
     <!-- Hero Header Card (Test Device Hours + Replaced Components) -->
-    <div class="card sim-ws-hero">
+    <div class="card sim-ws-hero" appMotionSpotlight="light">
       <div class="sim-ws-hero-main">
         <div class="sim-ws-badges">
           <span class="sim-bay-badge sim-num">{{ d.bay_code }}</span>
@@ -104,21 +104,21 @@
       <!-- 4 Core KPIs -->
       <div class="sim-ws-hero-kpis sim-num">
         <div class="hero-stat">
-          <div class="hs-val">{{ d.hours_summary?.effective_power_on_hours ?? 0 | number:'1.0-1' }} h</div>
+          <div class="hs-val" [appMotionCountUp]="d.hours_summary?.effective_power_on_hours ?? 0" [motionDecimals]="1" motionSuffix=" h">{{ d.hours_summary?.effective_power_on_hours ?? 0 | number:'1.0-1' }} h</div>
           <div class="hs-lbl">Powered-On ({{ powerScheduleShortLabel }})</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val hs-accent-blue">{{ d.hours_summary?.testing_hours ?? 0 | number:'1.0-1' }} h</div>
+          <div class="hs-val hs-accent-blue" [appMotionCountUp]="d.hours_summary?.testing_hours ?? 0" [motionDecimals]="1" motionSuffix=" h">{{ d.hours_summary?.testing_hours ?? 0 | number:'1.0-1' }} h</div>
           <div class="hs-lbl">Actual Testing ({{ d.hours_summary?.testing_utilization_pct ?? 0 }}%)</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val" [ngClass]="(d.hours_summary?.offline_hours ?? 0) > 0 ? 'hs-accent-danger' : 'hs-accent-ok'">
+          <div class="hs-val" [ngClass]="(d.hours_summary?.offline_hours ?? 0) > 0 ? 'hs-accent-danger' : 'hs-accent-ok'" [appMotionCountUp]="d.hours_summary?.offline_hours ?? 0" [motionDecimals]="1" motionSuffix=" h">
             {{ d.hours_summary?.offline_hours ?? 0 | number:'1.0-1' }} h
           </div>
           <div class="hs-lbl">Offline / NA ({{ d.hours_summary?.na_shifts_count ?? 0 }} shifts)</div>
         </div>
         <div class="hero-stat">
-          <div class="hs-val">{{ replacedSubsystems.length }}</div>
+          <div class="hs-val" [appMotionCountUp]="replacedSubsystems.length">{{ replacedSubsystems.length }}</div>
           <div class="hs-lbl">Replaced Components</div>
         </div>
       </div>
@@ -331,7 +331,7 @@
           </div>
         </div>
 
-        <div class="bench-table-wrap" *ngIf="showFleetBenchmarks">
+        <div class="bench-table-wrap" *ngIf="showFleetBenchmarks" [@expandCollapse]>
           <table class="bench-table sim-num">
             <thead>
               <tr>
@@ -387,7 +387,7 @@
       </div>
 
       <!-- Elevated Polished Replacement Card Form -->
-      <div class="sim-inline-form" *ngIf="auth.canWrite && showSubForm">
+      <div class="sim-inline-form" *ngIf="auth.canWrite && showSubForm" [@expandCollapse]>
         <div class="sim-repl-card">
           <div class="repl-card-head">
             <div class="repl-card-title-wrap">
@@ -636,7 +636,7 @@
               <!-- Expandable Per-Component Replacement History Row -->
               <tr class="sub-history-row" *ngIf="isSubHistoryExpanded(sub.id)">
                 <td colspan="6">
-                  <div class="sub-history-panel">
+                  <div class="sub-history-panel" [@expandCollapse]>
                     <div class="sub-history-head">
                       <span class="mat-i">timeline</span>
                       <strong>{{ sub.name }} · Replacement History ({{ subHistoryEntries(sub).length }})</strong>
