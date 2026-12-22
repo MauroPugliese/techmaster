@@ -2294,11 +2294,16 @@ a,
   overflow: hidden;
   transition: transform 240ms var(--ease-spring-soft),
               border-color 180ms var(--ease-ui),
-              background-color 180ms var(--ease-ui);
+              background-color 180ms var(--ease-ui),
+              box-shadow 220ms var(--ease-ui);
+
+  &[data-motion-transform] {
+    transition: border-color 180ms var(--ease-ui),
+                background-color 180ms var(--ease-ui),
+                box-shadow 220ms var(--ease-ui);
+  }
 
   &:hover {
-    transform: translate3d(0, -3px, 0);
-
     .bento-arrow-btn {
       transform: translate3d(2px, -2px, 0) scale(1.06);
       background: var(--primary);
@@ -2311,7 +2316,11 @@ a,
     }
   }
 
-  &:active {
+  &:not([data-motion-transform]):hover {
+    transform: translate3d(0, -3px, 0);
+  }
+
+  &:not([data-motion-transform]):active {
     transform: translate3d(0, 0, 0) scale(0.988);
   }
 
@@ -3258,6 +3267,10 @@ body.density-compact {
   .mat-i {
     transform: scale(1.14);
   }
+}
+
+.btn[data-motion-transform] {
+  transition: var(--transition-colors);
 }
 
 /* ── Copy-to-Clipboard Confirmation Glow ──────────────────────────────────── */

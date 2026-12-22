@@ -39,6 +39,7 @@ export class MotionMagneticDirective {
   private bind(): void {
     const host = this.el.nativeElement;
     if (reducedMotionEnabled() || isCoarsePointer()) return;
+    host.setAttribute('data-motion-transform', 'true');
 
     const factor = Math.min(0.4, Math.max(0.05, Number(this.strength) || 0.2));
     const maxPx = Math.max(2, this.motionMagneticMax);

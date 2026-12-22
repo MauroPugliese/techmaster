@@ -49,8 +49,6 @@ import { SmoothScrollDirective } from '../../directives/smooth-scroll.directive'
 import { SwipeDismissDirective } from '../../directives/swipe-dismiss.directive';
 import { SlidingTabsDirective } from '../../directives/sliding-tabs.directive';
 import {
-  MotionHoverDirective,
-  MotionMagneticDirective,
   MotionStaggerDirective
 } from '../../animations';
 
@@ -97,9 +95,7 @@ const PAGE_MAP: Record<string, NavPage> = {
     SmoothScrollDirective,
     SwipeDismissDirective,
     SlidingTabsDirective,
-    MotionStaggerDirective,
-    MotionHoverDirective,
-    MotionMagneticDirective
+    MotionStaggerDirective
   ],
   templateUrl: './shell.component.html',
   styleUrls: ['./shell.component.scss'],

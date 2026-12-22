@@ -42,6 +42,7 @@ export class MotionHoverDirective {
   private bind(): void {
     const host = this.el.nativeElement;
     if (reducedMotionEnabled()) return;
+    host.setAttribute('data-motion-transform', 'true');
 
     const coarse = isCoarsePointer();
 

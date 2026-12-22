@@ -39,6 +39,7 @@ export class MotionTiltDirective {
   private bind(): void {
     const host = this.el.nativeElement;
     if (reducedMotionEnabled() || isCoarsePointer()) return;
+    host.setAttribute('data-motion-transform', 'true');
 
     const max = Math.min(5, Math.max(1, Number(this.maxDeg) || 3));
     let lastX = 0;
