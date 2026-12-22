@@ -314,8 +314,8 @@
 </div>
 
 <!-- User Detail Modal -->
-<div class="modal-overlay" *ngIf="detailSummary" (click)="closeDetail()">
-  <div class="modal detail-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="detailSummary" [@overlayBackdrop] (click)="closeDetail()">
+  <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="detail-header-title">
         <h2>{{detailSummary.user.first_name}} {{detailSummary.user.last_name}}</h2>
@@ -413,8 +413,8 @@
 </div>
 
 <!-- Create / Edit User Modal -->
-<div class="modal-overlay" *ngIf="showUserModal" (click)="showUserModal = false">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:580px" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showUserModal" [@overlayBackdrop] (click)="showUserModal = false">
+  <div class="modal" [@modalPanel] role="dialog" aria-modal="true" style="max-width:580px" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>{{editingUser ? 'Edit User' : 'New User'}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showUserModal = false">
@@ -547,8 +547,8 @@
 </div>
 
 <!-- Reset Password Modal -->
-<div class="modal-overlay" *ngIf="showResetModal" (click)="showResetModal = false">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:440px" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showResetModal" [@overlayBackdrop] (click)="showResetModal = false">
+  <div class="modal" [@modalPanel] role="dialog" aria-modal="true" style="max-width:440px" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>Reset Password — {{resetTargetUser?.username}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showResetModal = false">

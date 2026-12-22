@@ -14,11 +14,16 @@ import {
   getMethodBadgeStyle,
   getRoleColor,
 } from '../admin-helpers';
+import {
+  MotionCountUpDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective
+} from '../../../shared/animations';
 
 @Component({
   selector: 'app-admin-overview',
   standalone: true,
-  imports: [CommonModule, DatePipe, DecimalPipe, TitleCasePipe, ExportMenuComponent],
+  imports: [CommonModule, DatePipe, DecimalPipe, TitleCasePipe, ExportMenuComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
   templateUrl: './admin-overview.component.html',
   styleUrls: ['./admin-overview.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -36,6 +41,14 @@ export class AdminOverviewComponent {
   getRoleColor = getRoleColor;
   getMethodBadgeStyle = getMethodBadgeStyle;
   getHttpStatusBadgeStyle = getHttpStatusBadgeStyle;
+
+  trackByCard(_: number, c: { label: string }): string {
+    return c.label;
+  }
+
+  trackByRole(_: number, r: { role: string }): string {
+    return r.role;
+  }
 
   get uptimeLabel(): string {
     return formatUptimeDetailed(this.systemInfo?.uptime || 0);

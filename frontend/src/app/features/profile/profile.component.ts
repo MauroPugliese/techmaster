@@ -16,6 +16,7 @@ import {
   ConfirmService
 } from '../../core/services/services';
 import { User } from '../../core/models/interfaces';
+import { MotionSpotlightDirective, MotionStaggerDirective } from '../../shared/animations';
 
 interface SessionRow {
   id: number;
@@ -26,7 +27,7 @@ interface SessionRow {
 @Component({
   selector: 'app-profile',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionSpotlightDirective],
   templateUrl: './profile.component.html',
   styleUrls: ['./profile.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush

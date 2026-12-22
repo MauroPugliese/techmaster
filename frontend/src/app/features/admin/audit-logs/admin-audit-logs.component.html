@@ -12,39 +12,39 @@
 </div>
 
 <!-- Telemetry KPIs -->
-<div class="audit-kpi-grid">
-  <div class="kpi-card" style="--kpi-color:#2563EB">
+<div class="audit-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="32" [motionStaggerDistance]="10">
+  <div class="kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color:#2563EB">
     <div class="kpi-icon-wrap">receipt_long</div>
     <div>
-      <div class="kpi-value">{{summary.total | number}}</div>
+      <div class="kpi-value" [appMotionCountUp]="summary.total">{{summary.total | number}}</div>
       <div class="kpi-label">Filtered Events</div>
     </div>
   </div>
-  <div class="kpi-card" style="--kpi-color:#10B981">
+  <div class="kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color:#10B981">
     <div class="kpi-icon-wrap">check_circle</div>
     <div>
-      <div class="kpi-value">{{summary.ok_count | number}}</div>
+      <div class="kpi-value" [appMotionCountUp]="summary.ok_count">{{summary.ok_count | number}}</div>
       <div class="kpi-label">2xx Success</div>
     </div>
   </div>
-  <div class="kpi-card" style="--kpi-color:#F59E0B">
+  <div class="kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color:#F59E0B">
     <div class="kpi-icon-wrap">warning</div>
     <div>
-      <div class="kpi-value">{{summary.warn_4xx | number}}</div>
+      <div class="kpi-value" [appMotionCountUp]="summary.warn_4xx">{{summary.warn_4xx | number}}</div>
       <div class="kpi-label">4xx Client Warnings</div>
     </div>
   </div>
-  <div class="kpi-card" style="--kpi-color:#EF4444">
+  <div class="kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color:#EF4444">
     <div class="kpi-icon-wrap">error</div>
     <div>
-      <div class="kpi-value">{{summary.err_5xx | number}}</div>
+      <div class="kpi-value" [appMotionCountUp]="summary.err_5xx">{{summary.err_5xx | number}}</div>
       <div class="kpi-label">5xx Server Faults</div>
     </div>
   </div>
-  <div class="kpi-card" style="--kpi-color:#9D174D">
+  <div class="kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color:#9D174D">
     <div class="kpi-icon-wrap">gpp_maybe</div>
     <div>
-      <div class="kpi-value">{{summary.auth_failures | number}}</div>
+      <div class="kpi-value" [appMotionCountUp]="summary.auth_failures">{{summary.auth_failures | number}}</div>
       <div class="kpi-label">Auth Denials (401/403)</div>
     </div>
   </div>
@@ -252,8 +252,8 @@
 </div>
 
 <!-- Audit Event Detail Modal -->
-<div class="modal-overlay" *ngIf="selectedLog" (click)="selectedLog = null">
-  <div class="modal detail-modal" role="dialog" aria-modal="true" aria-label="Audit Event Inspection" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="selectedLog" [@overlayBackdrop] (click)="selectedLog = null">
+  <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Audit Event Inspection" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <div class="detail-header-title">
         <h2>Audit Event Inspection</h2>
@@ -306,7 +306,7 @@
       <div class="detail-section">
         <div class="json-head-row">
           <span class="detail-section-title">Sanitized Request Payload &amp; Metadata</span>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="copyDetailsJson(selectedLog)">
+          <button type="button" class="btn btn-secondary btn-sm" [appMotionCopyMorph]="formatDetailsJson(selectedLog)" (click)="copyDetailsJson(selectedLog)">
             <span class="btn-icon">content_copy</span> Copy JSON
           </button>
         </div>

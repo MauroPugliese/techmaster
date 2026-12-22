@@ -13,6 +13,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
   selector: 'app-admin-customization',
@@ -20,6 +21,7 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
   imports: [CommonModule, FormsModule, TitleCasePipe, DropdownComponent, DropdownOptionComponent],
   templateUrl: './admin-customization.component.html',
   styleUrls: ['./admin-customization.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCustomizationComponent implements OnInit, OnDestroy {

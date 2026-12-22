@@ -15,6 +15,7 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 import {
   evaluatePasswordStrength,
   generateStrongPassword,
@@ -32,6 +33,7 @@ import {
   ],
   templateUrl: './admin-users.component.html',
   styleUrls: ['./admin-users.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {

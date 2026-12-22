@@ -22,6 +22,7 @@ import TaskItem from '@tiptap/extension-task-item';
 import { Markdown } from 'tiptap-markdown';
 
 import { ApiService, ConfirmService, ToastService, UiCustomizationService, UiSectionPreferences } from '../../../../core/services/services';
+import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
 import { ArticleStatus, WikiArticle, WikiCategory } from '../../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { RenderedMarkdown, WikiMarkdownService } from '../../wiki-markdown.service';
@@ -676,6 +677,7 @@ export class WikiEditorComponent implements OnChanges, OnDestroy {
       return;
     }
     if (event.key === 'Escape') {
+      if (hasBlockingTopOverlay()) return;
       if (this.slashItems.length) { this.closeSlashMenu(); return; }
       if (this.showTemplatesMenu) { this.showTemplatesMenu = false; return; }
       if (this.showLinkBox || this.showImgBox) { this.showLinkBox = false; this.showImgBox = false; return; }

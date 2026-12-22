@@ -20,6 +20,7 @@ import { ShiftType, ShiftTypeCategory } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { calculateShiftHours, formatHours, formatTimeShort } from '../shift-helpers';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 const PRESET_COLORS = [
   '#1565C0',
@@ -39,6 +40,7 @@ const PRESET_COLORS = [
   standalone: true,
   imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [overlayBackdrop, modalPanel],
   styles: [`
     .st-modal {
       max-width: 720px;
@@ -178,8 +180,8 @@ const PRESET_COLORS = [
     }
   `],
   template: `
-    <div class="modal-overlay" *ngIf="open" (click)="onBackdropClick($event)">
-      <div class="modal st-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="shift-types-modal-title">
+    <div class="modal-overlay" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)">
+      <div class="modal st-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="shift-types-modal-title">
         <div class="modal-header">
           <div>
             <h3 id="shift-types-modal-title">Manage Shift &amp; Leave Types</h3>

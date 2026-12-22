@@ -21,6 +21,7 @@ import { ShiftHandover } from '../../../core/models/interfaces';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { formatLocalYmd } from '../../../shared/components/datetime-picker/datetime-picker.utils';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 const SHIFT_CODE_LABELS: Record<string, string> = {
   SHIFT_1:   'Shift 1',
@@ -37,9 +38,10 @@ const SHIFT_CODE_LABELS: Record<string, string> = {
   standalone: true,
   imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [overlayBackdrop, modalPanel],
   template: `
-    <div class="modal-overlay" *ngIf="visible" (click)="onBackdropClick($event)">
-      <div class="modal handover-modal" role="dialog" aria-modal="true" aria-label="Shift Handover Log" (click)="$event.stopPropagation()">
+    <div class="modal-overlay" *ngIf="visible" [@overlayBackdrop] (click)="onBackdropClick($event)">
+      <div class="modal handover-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Shift Handover Log" (click)="$event.stopPropagation()">
         <div class="modal-header">
           <div>
             <h3>Shift Handover Log</h3>

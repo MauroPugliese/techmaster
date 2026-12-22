@@ -7,15 +7,17 @@ import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { AuthService, SectionAccessService, ToastService } from '../../core/services/services';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
+import { MotionEnterDirective, shakeError } from '../../shared/animations';
 
 @Component({
   selector: 'app-login',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent],
+  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective],
+  animations: [shakeError],
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
-  <div class="auth-shell slide-up">
+  <div class="auth-shell slide-up" [@shakeError]="shakeCount">
     <aside class="auth-showcase" aria-hidden="true">
       <div class="auth-showcase-copy">
         <h2>Flight-sim lab<br>operations, unified</h2>
@@ -40,7 +42,7 @@ import { HairlineFigureComponent } from '../../shared/components/hairline-figure
       </div>
     </aside>
 
-    <div class="auth-card">
+    <div class="auth-card" appMotionEnter="up" [motionDistance]="12" motionSpring="smooth">
       <div class="auth-header">
         <div class="auth-brand-icon">
           <span>dns</span>
@@ -131,6 +133,7 @@ export class LoginComponent {
   showPwd = false;
   showForgotHelp = false;
   pendingNotice = false;
+  shakeCount = 0;
 
   constructor(
     private auth: AuthService,
@@ -149,6 +152,7 @@ export class LoginComponent {
     this.submitted = true;
     if (!this.email || !this.password) {
       this.error = 'Please fill in all fields';
+      this.shakeCount++;
       return;
     }
     this.loading = true;
@@ -179,6 +183,7 @@ export class LoginComponent {
           ? String(err.error.errors[0].message || '')
           : '';
         this.error = validationMessage || err?.error?.message || 'Invalid email or password';
+        this.shakeCount++;
       }
     });
   }
@@ -190,11 +195,12 @@ export class LoginComponent {
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent],
+  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective],
+  animations: [shakeError],
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
-  <div class="auth-shell auth-shell-wide slide-up">
+  <div class="auth-shell auth-shell-wide slide-up" [@shakeError]="shakeCount">
     <aside class="auth-showcase" aria-hidden="true">
       <div class="auth-showcase-copy">
         <h2>Built for flight-sim<br>engineering</h2>
@@ -219,7 +225,7 @@ export class LoginComponent {
       </div>
     </aside>
 
-    <div class="auth-card auth-card-wide">
+    <div class="auth-card auth-card-wide" appMotionEnter="up" [motionDistance]="12" motionSpring="smooth">
       <div class="auth-header">
         <div class="auth-brand-icon">
           <span>dns</span>
@@ -332,6 +338,7 @@ export class RegisterComponent {
   loading = false;
   submitted = false;
   showPwd = false;
+  shakeCount = 0;
 
   constructor(
     private auth: AuthService,
@@ -379,10 +386,12 @@ export class RegisterComponent {
     }
     if (password.length < 8) {
       this.error = 'Password must be at least 8 characters';
+      this.shakeCount++;
       return;
     }
     if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
       this.error = 'Password must include uppercase, lowercase, and a number';
+      this.shakeCount++;
       return;
     }
 
@@ -419,6 +428,7 @@ export class RegisterComponent {
           ? String(err.error.errors[0].message || '')
           : '';
         this.error = validationMessage || err?.error?.message || 'Registration failed';
+        this.shakeCount++;
       }
     });
   }

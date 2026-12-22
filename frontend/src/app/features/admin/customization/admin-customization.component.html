@@ -287,8 +287,8 @@
 </ng-template>
 
 <!-- Add / Edit DB Column Modal -->
-<div class="modal-overlay" *ngIf="showColumnModal" (click)="showColumnModal = false">
-  <div class="modal" role="dialog" aria-modal="true" style="max-width:520px" (click)="$event.stopPropagation()">
+<div class="modal-overlay" *ngIf="showColumnModal" [@overlayBackdrop] (click)="showColumnModal = false">
+  <div class="modal" [@modalPanel] role="dialog" aria-modal="true" style="max-width:520px" (click)="$event.stopPropagation()">
     <div class="modal-header">
       <h3>{{editingColumn ? 'Edit Column' : 'Add Column'}} — {{selectedTable}}</h3>
       <button type="button" class="btn btn-ghost btn-icon-only" (click)="showColumnModal = false">

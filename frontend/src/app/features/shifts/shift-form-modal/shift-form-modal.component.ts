@@ -45,6 +45,7 @@ import {
   splitHoursToHm,
   toHms,
 } from '../shift-helpers';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 export type ShiftFormMode = 'WORK' | 'CUSTOM' | 'LEAVE';
 export type DateSelectionMode = 'single' | 'weekdays' | 'range';
@@ -63,6 +64,7 @@ export type DateSelectionMode = 'single' | 'weekdays' | 'range';
   ],
   templateUrl: './shift-form-modal.component.html',
   styleUrl: './shift-form-modal.component.scss',
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShiftFormModalComponent implements OnChanges, OnDestroy {

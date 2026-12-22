@@ -14,12 +14,14 @@ import {
   ShiftEffectiveInfo,
   ShiftStatusMeta,
 } from '../shift-helpers';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
   selector: 'app-shift-detail-modal',
   standalone: true,
   imports: [CommonModule, DatePipe],
   changeDetection: ChangeDetectionStrategy.OnPush,
+  animations: [overlayBackdrop, modalPanel],
   styles: [`
     .detail-id-pill,
     .detail-value,
@@ -49,8 +51,8 @@ import {
     .sh-icon-out { color: #15803D; }
   `],
   template: `
-    <div class="modal-overlay" *ngIf="shift" (click)="onBackdrop($event)">
-      <div class="modal detail-modal" role="dialog" aria-modal="true" aria-labelledby="shift-detail-title" (click)="$event.stopPropagation()">
+    <div class="modal-overlay" *ngIf="shift" [@overlayBackdrop] (click)="onBackdrop($event)">
+      <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="shift-detail-title" (click)="$event.stopPropagation()">
         <ng-container *ngIf="getInfo(shift) as info">
           <div class="modal-header">
             <div class="detail-header-title">

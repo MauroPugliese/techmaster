@@ -60,10 +60,12 @@
   </div>
 
   <!-- Interactive Platform KPI Cards -->
-  <div class="admin-kpi-grid">
+  <div class="admin-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="30" [motionStaggerDistance]="10">
     <button type="button"
-            *ngFor="let c of countCards"
+            *ngFor="let c of countCards; trackBy: trackByCard"
             class="kpi-card admin-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [style]="'--kpi-color:' + c.color"
             (click)="onCardClick(c)">
       <div class="kpi-head-row">
@@ -71,7 +73,7 @@
         <span class="mat-i kpi-go">arrow_forward</span>
       </div>
       <div>
-        <div class="kpi-value">{{c.val | number}}</div>
+        <div class="kpi-value" [appMotionCountUp]="c.val">{{c.val | number}}</div>
         <div class="kpi-label">{{c.label}}</div>
       </div>
     </button>
@@ -93,7 +95,7 @@
         </div>
         <div class="role-chip-list">
           <button type="button"
-                  *ngFor="let r of systemInfo.role_breakdown"
+                  *ngFor="let r of systemInfo.role_breakdown; trackBy: trackByRole"
                   class="role-stat-btn"
                   (click)="openRoleUsers.emit(r.role)">
             <span class="role-dot" [style.background]="getRoleColor(r.role)"></span>

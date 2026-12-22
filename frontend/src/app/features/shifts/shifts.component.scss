@@ -1030,7 +1030,7 @@ thead th.sh-month-summary-th {
   font-size: 0.85rem;
   font-weight: 700;
   cursor: pointer;
-  transition: var(--transition);
+  transition: background-color 140ms var(--ease-ui), border-color 140ms var(--ease-ui);
 
   .sh-month-cell:hover & {
     border-color: var(--border);

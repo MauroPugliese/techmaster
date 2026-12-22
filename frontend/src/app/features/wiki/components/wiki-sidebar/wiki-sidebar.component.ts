@@ -11,6 +11,7 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 
 import { ApiService, ConfirmService, ToastService } from '../../../../core/services/services';
+import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
 import { WikiArticle, WikiCategory } from '../../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { WIKI_ICON_CHOICES } from '../../wiki-templates';
@@ -99,6 +100,11 @@ export class WikiSidebarComponent implements OnChanges, OnDestroy {
 
   @HostListener('document:keydown.escape')
   onEsc(): void {
+    if (hasBlockingTopOverlay()) return;
+    if (this.showCatModal) {
+      this.closeCatModal();
+      return;
+    }
     if (this.mobileDrawerOpen) this.closeMobileDrawer();
   }
 

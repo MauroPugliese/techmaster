@@ -15,6 +15,7 @@ import { ConfirmService } from '../../../core/services/confirm.service';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 import {
   AdminTab,
   COLOR_SWATCHES,
@@ -35,6 +36,7 @@ export type CatalogTab =
   imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
   templateUrl: './admin-catalogs.component.html',
   styleUrls: ['./admin-catalogs.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminCatalogsComponent implements OnChanges, OnDestroy {

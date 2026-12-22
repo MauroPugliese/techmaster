@@ -1,5 +1,5 @@
-<div class="modal-overlay" *ngIf="open" (click)="onBackdropClick($event)">
-  <div class="modal shifts-form-modal" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="shift-form-title">
+<div class="modal-overlay" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)">
+  <div class="modal shifts-form-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="shift-form-title">
     <div class="modal-header">
       <h3 id="shift-form-title">
         {{editingShift ? 'Edit Schedule Entry' : (formMode === 'LEAVE' ? 'Schedule Leave / Time Off' : 'Schedule Shift')}}

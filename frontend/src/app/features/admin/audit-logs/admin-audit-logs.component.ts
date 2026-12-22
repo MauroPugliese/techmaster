@@ -2,7 +2,7 @@
 // features/admin/audit-logs/admin-audit-logs.component.ts
 // =============================================================================
 import {
-  Component, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef
+  Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
@@ -14,16 +14,27 @@ import { ExportMenuComponent } from '../../../shared/components/export-menu/expo
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { getHttpStatusBadgeStyle, getMethodBadgeStyle } from '../admin-helpers';
+import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
+import {
+  MotionCopyMorphDirective,
+  MotionCountUpDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective,
+  modalPanel,
+  overlayBackdrop
+} from '../../../shared/animations';
 
 @Component({
   selector: 'app-admin-audit-logs',
   standalone: true,
   imports: [
     CommonModule, FormsModule, DatePipe, DecimalPipe,
-    ExportMenuComponent, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent
+    ExportMenuComponent, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent,
+    MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective, MotionCopyMorphDirective
   ],
   templateUrl: './admin-audit-logs.component.html',
   styleUrls: ['./admin-audit-logs.component.scss'],
+  animations: [overlayBackdrop, modalPanel],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class AdminAuditLogsComponent implements OnInit, OnDestroy {
@@ -66,6 +77,13 @@ export class AdminAuditLogsComponent implements OnInit, OnDestroy {
 
   getMethodBadgeStyle = getMethodBadgeStyle;
   getHttpStatusBadgeStyle = getHttpStatusBadgeStyle;
+
+  @HostListener('document:keydown.escape')
+  onEscapeKey(): void {
+    if (!this.selectedLog || hasBlockingTopOverlay()) return;
+    this.selectedLog = null;
+    this.cdr.markForCheck();
+  }
 
   ngOnInit(): void {
     this.searchTrigger$
