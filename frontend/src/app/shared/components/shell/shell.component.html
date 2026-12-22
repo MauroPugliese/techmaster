@@ -22,7 +22,7 @@
       </button>
     </div>
 
-    <nav class="sidebar-nav" appSlidingTabs slidingSelector=".nav-item.active" slidingRadius="14px">
+    <nav class="sidebar-nav" appSlidingTabs slidingSelector=".nav-item.active" slidingRadius="14px" appMotionStagger=".nav-item" [motionStaggerStep]="24" [motionStaggerMax]="14" [motionStaggerDistance]="8">
 
       <div class="nav-section-label" *ngIf="showNavSection('dashboard')">Overview</div>
 
@@ -188,7 +188,7 @@
   <!-- ── Main Area ────────────────────────────────────────────────────────── -->
   <div class="main-area" [class.sidebar-collapsed]="sidebarCollapsed">
 
-    <header class="app-header" [class.sidebar-collapsed]="sidebarCollapsed" [class.is-scrolled]="isPageScrolled">
+    <header class="app-header" [class.sidebar-collapsed]="sidebarCollapsed" [class.is-scrolled]="isPageScrolled" [class.notif-open]="showNotifications">
       <div class="route-progress-bar" *ngIf="routeLoading" aria-hidden="true"></div>
       <div class="scroll-progress-line" aria-hidden="true"></div>
 
@@ -263,11 +263,11 @@
                 title="Notifications"
                 aria-label="Notifications"
                 [attr.aria-expanded]="showNotifications">
-          <span class="btn-icon" aria-hidden="true">notifications</span>
+          <span class="btn-icon" [class.mc2-bell-unread]="unreadNotifications > 0" aria-hidden="true">notifications</span>
           <span class="notif-dot" *ngIf="unreadNotifications > 0"></span>
         </button>
 
-        <div class="notif-popover" *ngIf="showNotifications" [@popover] (click)="$event.stopPropagation()">
+        <div class="notif-popover" *ngIf="showNotifications" [@popover] [@.disabled]="reduceMotion" (click)="$event.stopPropagation()">
           <div class="notif-pop-header">
             <div class="notif-title-group">
               <strong>Notifications</strong>
@@ -328,6 +328,7 @@
     <button type="button"
             class="back-to-top-pill"
             [class.visible]="showBackToTop"
+            [appMotionMagnetic]="0.22"
             (click)="scrollToTop()"
             aria-label="Scroll to top"
             title="Back to top">
@@ -339,7 +340,7 @@
     </button>
 
     <!-- Two-key G Navigation Chord HUD -->
-    <div class="chord-hud" *ngIf="gChordPending" [@popover] role="status" aria-live="polite">
+    <div class="chord-hud" *ngIf="gChordPending" [@popover] [@.disabled]="reduceMotion" role="status" aria-live="polite">
       <span class="chord-lead">G</span>
       <span class="chord-hints">
         <span><kbd>D</kbd> Dash</span>
@@ -404,7 +405,7 @@
   </nav>
 
   <!-- Native Mobile App Launcher Sheet (<= 768px) -->
-  <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" [@overlayBackdrop] (click)="closeMobileLauncher()">
+  <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeMobileLauncher()">
     <div class="mobile-launcher-sheet" [@sheetSlide] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" appSwipeDismiss (dismissed)="closeMobileLauncher()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
       <div class="launcher-sheet-head">
         <div class="launcher-handle" aria-hidden="true"></div>
@@ -447,7 +448,7 @@
 
         <div class="launcher-section" *ngIf="showAnyNavSection(['dashboard','simulators','operations','shifts'])">
           <div class="launcher-sec-label">Operations &amp; Lab</div>
-          <div class="launcher-grid">
+          <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
             <a *ngIf="showNavSection('dashboard')" routerLink="/dashboard" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
               <span class="tile-ico is-blue">dashboard</span>
               <span class="tile-lbl">Dashboard</span>
@@ -473,7 +474,7 @@
 
         <div class="launcher-section" *ngIf="showAnyNavSection(['simulators','maintenance','warehouse','tasks'])">
           <div class="launcher-sec-label">Maintenance &amp; Stock</div>
-          <div class="launcher-grid">
+          <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
             <a *ngIf="showNavSection('simulators')" routerLink="/test-devices" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
               <span class="tile-ico is-sky">devices</span>
               <span class="tile-lbl">Test Devices</span>
@@ -504,7 +505,7 @@
 
         <div class="launcher-section" *ngIf="showAnyNavSection(['analytics','wiki','admin'])">
           <div class="launcher-sec-label">Workspace</div>
-          <div class="launcher-grid">
+          <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
             <a *ngIf="showNavSection('analytics')" routerLink="/analytics" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
               <span class="tile-ico is-violet">insights</span>
               <span class="tile-lbl">Analytics</span>
@@ -536,7 +537,7 @@
 </div>
 
 <!-- Date Picker Modal -->
-<div class="modal-overlay" *ngIf="showDatePicker" [@overlayBackdrop] (click)="closeDatePicker($event)">
+<div class="modal-overlay" *ngIf="showDatePicker" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeDatePicker($event)">
   <div class="modal date-picker-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Select Time Period">
     <div class="modal-header">
       <h3>Filter by Time Period</h3>
@@ -590,7 +591,7 @@
 </div>
 
 <!-- Keyboard Shortcuts Modal -->
-<div class="modal-overlay" *ngIf="showShortcutsModal" [@overlayBackdrop] (click)="closeShortcutsModal($event)">
+<div class="modal-overlay" *ngIf="showShortcutsModal" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeShortcutsModal($event)">
   <div class="modal shortcuts-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
     <div class="modal-header">
       <h3>Keyboard Shortcuts</h3>

@@ -8,12 +8,13 @@ import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { ConfirmService, ConfirmRequest } from '../../../core/services/confirm.service';
 import { modalPanelAnimation, overlayBackdropAnimation, reducedMotionEnabled } from '../../animations/smart-animations';
+import { MotionEnterDirective } from '../../animations';
 import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 
 @Component({
   selector: 'app-confirm',
   standalone: true,
-  imports: [CommonModule, A11yModule],
+  imports: [CommonModule, A11yModule, MotionEnterDirective],
   animations: [overlayBackdropAnimation, modalPanelAnimation],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
@@ -22,7 +23,7 @@ import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 
     <div class="modal-header">
       <div class="confirm-head-left">
-        <span class="confirm-icon-wrap" [class.is-danger]="current.danger" aria-hidden="true">
+        <span class="confirm-icon-wrap" [class.is-danger]="current.danger" appMotionEnter="pop" motionSpring="bouncy" [motionScale]="0.8" aria-hidden="true">
           {{current.danger ? 'warning' : 'help_outline'}}
         </span>
         <h3 id="confirm-dialog-title" class="confirm-title">{{current.title}}</h3>

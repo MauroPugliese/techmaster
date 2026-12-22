@@ -1,18 +1,21 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, EventEmitter, Input, Output } from '@angular/core';
+import { MotionSpotlightDirective } from '../animations';
 
 export type UiKpiTone = 'default' | 'ok' | 'warn' | 'danger';
 
 @Component({
   selector: 'app-ui-kpi-card',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MotionSpotlightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <button
       *ngIf="clickable; else staticCard"
       type="button"
       class="ui-kpi-card is-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
       [class.is-featured]="featured"
       [class.is-active]="active"
       [attr.aria-pressed]="active"
@@ -24,6 +27,8 @@ export type UiKpiTone = 'default' | 'ok' | 'warn' | 'danger';
     <ng-template #staticCard>
       <div
         class="ui-kpi-card"
+        appMotionSpotlight="light"
+        [motionBorderGlow]="true"
         [class.is-featured]="featured"
         [ngClass]="'tone-' + tone">
         <ng-container *ngTemplateOutlet="cardBody"></ng-container>
@@ -56,7 +61,7 @@ export type UiKpiTone = 'default' | 'ok' | 'warn' | 'danger';
       color: var(--text-primary);
       font-family: var(--font-sans);
       text-align: left;
-      transition: background-color 150ms var(--ease-ui), border-color 150ms var(--ease-ui), transform 120ms var(--ease-ui);
+      transition: var(--transition-colors);
     }
 
     .ui-kpi-card.is-featured {

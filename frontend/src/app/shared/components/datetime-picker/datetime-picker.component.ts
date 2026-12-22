@@ -22,6 +22,7 @@ import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/f
 import { ConnectedPosition, Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
+import { MotionEnterDirective } from '../../animations';
 
 import {
   buildCalendarGrid,
@@ -51,7 +52,7 @@ const OVERLAY_POSITIONS: ConnectedPosition[] = [
 @Component({
   selector: 'app-datetime-picker',
   standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule],
+  imports: [CommonModule, FormsModule, OverlayModule, MotionEnterDirective],
   templateUrl: './datetime-picker.component.html',
   styleUrls: ['./datetime-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

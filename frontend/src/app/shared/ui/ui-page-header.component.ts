@@ -1,18 +1,19 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { MotionEnterDirective, MotionStaggerDirective } from '../animations';
 
 @Component({
   selector: 'app-ui-page-header',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MotionEnterDirective, MotionStaggerDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <header class="ui-page-head">
-      <div class="ui-page-head-copy">
+      <div class="ui-page-head-copy" appMotionEnter="up" [motionDistance]="10" motionSpring="smooth">
         <h1 class="ui-page-title">{{ title }}</h1>
         <p class="ui-page-subtitle" *ngIf="subtitle">{{ subtitle }}</p>
       </div>
-      <div class="ui-page-actions">
+      <div class="ui-page-actions" appMotionStagger [motionStaggerStep]="35" [motionStaggerDistance]="8">
         <ng-content select="[actions]"></ng-content>
       </div>
     </header>

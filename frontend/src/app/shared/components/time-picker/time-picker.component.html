@@ -21,7 +21,13 @@
 </div>
 
 <ng-template #popoverTpl>
-  <div class="tp-popover" role="dialog" [attr.aria-label]="ariaLabel">
+  <div class="tp-popover"
+       appMotionEnter="down"
+       [motionDistance]="6"
+       [motionScale]="0.97"
+       motionSpring="snappy"
+       role="dialog"
+       [attr.aria-label]="ariaLabel">
     <div class="tp-head">
       <input type="text"
              class="tp-num-input"

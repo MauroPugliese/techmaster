@@ -176,21 +176,25 @@ interface DisplayToast {
     .toast-card.toast-success {
       --t-accent: var(--success);
       --t-tint: var(--success-bg);
+      box-shadow: 0 10px 26px -6px var(--motion-success-glow), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
     .toast-card.toast-error {
       --t-accent: var(--danger);
       --t-tint: var(--danger-bg);
+      box-shadow: 0 10px 26px -6px var(--motion-danger-glow), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
     .toast-card.toast-warning {
       --t-accent: var(--warning);
       --t-tint: var(--warning-bg);
+      box-shadow: 0 10px 26px -6px var(--motion-warning-glow), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
     .toast-card.toast-info {
       --t-accent: var(--primary);
       --t-tint: var(--primary-soft);
+      box-shadow: 0 10px 26px -6px var(--motion-glow-strong), 0 2px 6px rgba(15, 23, 42, 0.06);
     }
 
     .toast-orb {
@@ -206,6 +210,13 @@ interface DisplayToast {
       flex-shrink: 0;
       background: var(--t-tint);
       color: var(--t-accent);
+      animation: mc2ToastOrbPop 340ms var(--ease-spring-soft) both;
+    }
+
+    @keyframes mc2ToastOrbPop {
+      0%   { transform: scale(0.72); opacity: 0.4; }
+      65%  { transform: scale(1.1); opacity: 1; }
+      100% { transform: scale(1); opacity: 1; }
     }
 
     .toast-body {

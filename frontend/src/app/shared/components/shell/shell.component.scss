@@ -80,6 +80,26 @@
   box-shadow: var(--shadow-sm);
 }
 
+.app-header.notif-open {
+  z-index: 1060;
+}
+
+.sidebar .nav-item .nav-icon {
+  transition: transform 220ms var(--ease-spring-soft), color 150ms var(--ease-ui);
+}
+
+.sidebar .nav-item:hover .nav-icon {
+  transform: scale(1.14) rotate(-4deg);
+}
+
+.sidebar .sidebar-logo:hover .logo-glyph {
+  transform: scale(1.08) rotate(6deg);
+}
+
+.sidebar .logo-glyph {
+  transition: transform 240ms var(--ease-spring-soft);
+}
+
 .scroll-progress-line {
   position: absolute;
   left: 18px;

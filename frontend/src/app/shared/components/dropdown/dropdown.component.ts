@@ -21,6 +21,7 @@ import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/f
 import { ConnectedPosition, Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
+import { MotionEnterDirective } from '../../animations';
 
 interface CustomDropdownEntry {
   value: string;
@@ -119,7 +120,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
 @Component({
   selector: 'app-dropdown',
   standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule],
+  imports: [CommonModule, FormsModule, OverlayModule, MotionEnterDirective],
   providers: [
     {
       provide: NG_VALUE_ACCESSOR,
@@ -150,6 +151,10 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
     <ng-template #panelTpl>
       <div
         class="dropdown-overlay-panel"
+        appMotionEnter="down"
+        [motionDistance]="6"
+        [motionScale]="0.97"
+        motionSpring="snappy"
         [style.minWidth.px]="panelMinWidth"
         (click)="$event.stopPropagation()"
         (keydown)="handlePanelKeydown($event)">
@@ -390,7 +395,6 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       box-shadow: var(--shadow-lg), 0 0 0 1px rgba(15, 23, 42, 0.04);
       overflow: hidden;
       font-family: var(--font-sans);
-      animation: smartPopoverIn 0.18s var(--ease-out-expo, cubic-bezier(0.16, 1, 0.3, 1));
       transform-origin: top left;
     }
 

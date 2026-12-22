@@ -1,22 +1,23 @@
 import { CommonModule } from '@angular/common';
 import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
 import { HairlineFigureComponent, HairlineVariant } from '../components/hairline-figure/hairline-figure.component';
+import { MotionEnterDirective } from '../animations';
 
 @Component({
   selector: 'app-ui-empty-state',
   standalone: true,
-  imports: [CommonModule, HairlineFigureComponent],
+  imports: [CommonModule, HairlineFigureComponent, MotionEnterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div class="ui-empty-state" [class.is-ok]="tone === 'ok'">
-      <div class="ui-empty-visual">
+      <div class="ui-empty-visual" appMotionEnter="pop" motionSpring="bouncy" [motionScale]="0.88">
         <ng-content select="[visual]"></ng-content>
         <app-hairline-figure *ngIf="figure" [variant]="figure" tone="light" [size]="116"></app-hairline-figure>
         <span class="ui-empty-icon" *ngIf="!figure && icon" aria-hidden="true">{{ icon }}</span>
       </div>
-      <h3 class="ui-empty-title">{{ title }}</h3>
-      <p class="ui-empty-desc" *ngIf="description">{{ description }}</p>
-      <div class="ui-empty-actions">
+      <h3 class="ui-empty-title" appMotionEnter="up" [motionDelay]="60" [motionDistance]="8">{{ title }}</h3>
+      <p class="ui-empty-desc" *ngIf="description" appMotionEnter="up" [motionDelay]="110" [motionDistance]="8">{{ description }}</p>
+      <div class="ui-empty-actions" appMotionEnter="up" [motionDelay]="150" [motionDistance]="8">
         <ng-content></ng-content>
       </div>
     </div>

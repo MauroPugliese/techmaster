@@ -21,7 +21,8 @@ import { Subject, of } from 'rxjs';
 import { debounceTime, distinctUntilChanged, switchMap, catchError, takeUntil } from 'rxjs/operators';
 import { ApiService, DateFilterService, SectionAccessService, NavSectionAccess } from '../../../core/services/services';
 import { AuthService } from '../../../core/services/auth.service';
-import { modalPanelAnimation, overlayBackdropAnimation } from '../../animations/smart-animations';
+import { modalPanelAnimation, overlayBackdropAnimation, reducedMotionEnabled } from '../../animations/smart-animations';
+import { MotionStaggerDirective } from '../../animations';
 import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 import { HairlineFigureComponent } from '../hairline-figure/hairline-figure.component';
 
@@ -110,7 +111,7 @@ function fuzzyScore(text: string, query: string): number {
 @Component({
   selector: 'app-command-palette',
   standalone: true,
-  imports: [CommonModule, FormsModule, A11yModule, HairlineFigureComponent],
+  imports: [CommonModule, FormsModule, A11yModule, HairlineFigureComponent, MotionStaggerDirective],
   templateUrl: './command-palette.component.html',
   styleUrls: ['./command-palette.component.scss'],
   animations: [overlayBackdropAnimation, modalPanelAnimation],
@@ -127,6 +128,7 @@ export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {
   loading = false;
   activeIndex = 0;
   readonly skeletonRows = [1, 2, 3];
+  reduceMotion = reducedMotionEnabled();
 
   private destroy$ = new Subject<void>();
   private searchTerms$ = new Subject<string>();

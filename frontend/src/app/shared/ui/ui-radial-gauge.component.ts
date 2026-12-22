@@ -5,15 +5,19 @@
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, NgZone, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { reducedMotionEnabled } from '../animations/smart-animations';
+import { MotionEnterDirective } from '../animations';
 
 @Component({
   selector: 'app-radial-gauge',
   standalone: true,
-  imports: [CommonModule],
+  imports: [CommonModule, MotionEnterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <div
       class="rg-wrap"
+      appMotionEnter="pop"
+      motionSpring="smooth"
+      [motionScale]="0.9"
       [class.rg-dark]="tone === 'dark'"
       [style.width.px]="size"
       [style.height.px]="size"

@@ -22,6 +22,7 @@ import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/f
 import { ConnectedPosition, Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
 import { Subscription } from 'rxjs';
+import { MotionEnterDirective } from '../../animations';
 import {
   buildMinuteOptions,
   clampInt,
@@ -49,7 +50,7 @@ function parseHhMm(raw: unknown): { h: number; m: number } {
 @Component({
   selector: 'app-time-picker',
   standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule],
+  imports: [CommonModule, FormsModule, OverlayModule, MotionEnterDirective],
   templateUrl: './time-picker.component.html',
   styleUrls: ['./time-picker.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,

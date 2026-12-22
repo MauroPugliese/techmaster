@@ -1,4 +1,4 @@
-<div class="cp-overlay" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)" (keydown)="onKeyDown($event)">
+<div class="cp-overlay" *ngIf="open" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="onBackdropClick($event)" (keydown)="onKeyDown($event)">
   <div class="cp-dialog" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Command palette">
 
     <div class="cp-search-bar">
@@ -22,7 +22,7 @@
       </button>
     </div>
 
-    <div class="cp-body">
+    <div class="cp-body" appMotionStagger=".cp-item" [motionStaggerStep]="20" [motionStaggerMax]="12" [motionStaggerDistance]="6" [motionStaggerKey]="query + ':' + flatItems.length">
       <div class="cp-skeleton-list" *ngIf="loading" aria-busy="true" aria-label="Searching">
         <div class="cp-skeleton-row" *ngFor="let _ of skeletonRows">
           <span class="sk-bone cp-sk-ico"></span>

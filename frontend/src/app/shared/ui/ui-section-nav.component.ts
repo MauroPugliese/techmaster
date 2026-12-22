@@ -18,6 +18,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { SlidingTabsDirective } from '../directives/sliding-tabs.directive';
 import { reducedMotionEnabled } from '../animations/smart-animations';
+import { MotionEnterDirective } from '../animations';
 
 export interface SectionNavItem {
   id: string;
@@ -28,11 +29,11 @@ export interface SectionNavItem {
 @Component({
   selector: 'app-ui-section-nav',
   standalone: true,
-  imports: [CommonModule, SlidingTabsDirective],
+  imports: [CommonModule, SlidingTabsDirective, MotionEnterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <nav class="ui-sec-nav" *ngIf="sections.length > 1" aria-label="Jump to section">
-      <div class="ui-sec-pill" appSlidingTabs role="tablist">
+      <div class="ui-sec-pill" appSlidingTabs appMotionEnter="down" [motionDistance]="8" motionSpring="snappy" role="tablist">
         <button
           *ngFor="let sec of sections; trackBy: trackById"
           type="button"

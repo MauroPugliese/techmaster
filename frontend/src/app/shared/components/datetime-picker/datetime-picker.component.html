@@ -32,6 +32,10 @@
 
 <ng-template #popoverTpl>
   <div class="dtp-popover"
+       appMotionEnter="down"
+       [motionDistance]="6"
+       [motionScale]="0.97"
+       motionSpring="snappy"
        [class.has-time]="mode === 'datetime'"
        role="dialog"
        [attr.aria-label]="ariaLabel || effectivePlaceholder">
