@@ -514,9 +514,9 @@
     }
 
     &.is-hidden {
-      background: #FAFAFA;
+      border-color: var(--danger-border);
+      background: color-mix(in srgb, var(--danger-bg) 36%, var(--surface));
       opacity: 0.75;
-      border-left: 4px solid #EF4444;
 
       &:hover {
         opacity: 1;
@@ -524,7 +524,8 @@
     }
 
     &.is-overridden:not(.is-hidden) {
-      border-left: 4px solid #F59E0B;
+      border-color: var(--warning-border);
+      background: color-mix(in srgb, var(--warning-bg) 36%, var(--surface));
     }
 
     .card-left {

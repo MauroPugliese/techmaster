@@ -9,7 +9,6 @@
   .kpi-card:first-child {
     background: var(--surface);
     border-color: var(--border-strong);
-    border-top: 2px solid var(--primary);
     box-shadow: none;
 
     .kpi-value { color: var(--text-primary); }

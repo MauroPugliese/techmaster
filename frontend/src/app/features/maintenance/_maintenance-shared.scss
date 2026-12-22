@@ -83,7 +83,6 @@
   &:first-child {
     background: var(--surface);
     border-color: var(--border-strong);
-    border-top: 2px solid var(--primary);
     box-shadow: none;
 
     .mnt-kpi-value { color: var(--text-primary); font-size: 1.7rem; }
@@ -446,7 +445,6 @@
 .mnt-warn-banner {
   background: #FFFBEB;
   border: 1px solid #FDE68A;
-  border-left: 4px solid #D97706;
   border-radius: var(--radius-md);
   padding: 11px 14px;
   display: flex;

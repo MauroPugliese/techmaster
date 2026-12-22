@@ -28,8 +28,7 @@
 
   <div class="dash-list dash-urgent-scroll" *ngIf="visibleRows.length > 0">
     <div *ngFor="let row of visibleRows"
-         class="dash-row-item dash-urgent-row"
-         [style.border-left-color]="row.accentColor">
+         class="dash-row-item dash-urgent-row">
       <div class="dash-row-main">
         <div class="dash-urgent-title-line">
           <span class="dash-row-title">{{row.title}}</span>

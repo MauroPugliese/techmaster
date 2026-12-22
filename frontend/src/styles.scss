@@ -1059,7 +1059,6 @@ textarea.form-control { resize: vertical; min-height: 100px; }
     &:hover { background: var(--surface-hover); }
     &.row-selected {
       background: var(--primary-soft);
-      box-shadow: inset 3px 0 0 var(--primary);
     }
     &:focus-visible {
       outline: 2px solid var(--primary);
@@ -1802,19 +1801,6 @@ a,
     &.is-clickable {
       cursor: pointer;
       &:active { transform: scale(0.99); }
-    }
-
-    &.has-accent {
-      padding-left: 18px;
-      &::before {
-        content: '';
-        position: absolute;
-        left: 0;
-        top: 0;
-        bottom: 0;
-        width: 4px;
-        background: var(--m-accent, var(--primary));
-      }
     }
   }
 

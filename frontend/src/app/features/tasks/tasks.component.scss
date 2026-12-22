@@ -177,7 +177,6 @@
   &:first-child {
     background: var(--surface);
     border-color: var(--border-strong);
-    border-top: 2px solid var(--primary);
     box-shadow: none;
 
     .stat-count { color: var(--text-primary); font-size: 1.7rem; }
@@ -283,8 +282,6 @@
   &.cdk-drag-preview { box-shadow: var(--shadow-xl); transform: scale(1.02) rotate(1.5deg); opacity: 0.96; }
   &.cdk-drag-placeholder { opacity: 0.2; }
 }
-
-.priority-stripe { position: absolute; top: 0; left: 0; right: 0; height: 3px; }
 
 .card-tags {
   display: flex; flex-wrap: wrap; gap: 4px; margin: 4px 0 8px;

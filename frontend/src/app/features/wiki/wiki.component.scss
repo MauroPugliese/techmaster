@@ -381,7 +381,11 @@
   overflow: hidden;
   box-shadow: var(--shadow-sm); transition: transform 220ms var(--ease-spring-soft), border-color 180ms var(--ease-ui), background-color 160ms var(--ease-ui);
 
-  &.is-pinned { box-shadow: var(--shadow-sm), inset 4px 0 0 var(--primary); }
+  &.is-pinned {
+    border-color: var(--primary-border);
+    background: color-mix(in srgb, var(--primary-soft) 36%, var(--surface));
+    box-shadow: var(--shadow-sm);
+  }
 
   &:hover {
     transform: translateY(-2px); box-shadow: var(--shadow-md); border-color: var(--primary-border);

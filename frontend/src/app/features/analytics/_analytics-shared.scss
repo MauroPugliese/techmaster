@@ -174,7 +174,6 @@
   &:first-child {
     background: var(--surface);
     border-color: var(--border-strong);
-    border-top: 2px solid var(--primary);
     box-shadow: none;
 
     .an-kpi-value { color: var(--text-primary); }
@@ -277,7 +276,6 @@
 .an-insight-card {
   background: var(--surface);
   border: 1px solid var(--border);
-  border-left: 3px solid var(--primary);
   border-radius: var(--radius-md);
   padding: 11px 13px;
   box-shadow: var(--shadow-sm);
@@ -287,10 +285,10 @@
   min-width: 0;
   overflow: hidden;
 
-  &.tone-ok { border-left-color: #10B981; }
-  &.tone-warn { border-left-color: #D97706; }
-  &.tone-danger { border-left-color: #DC2626; }
-  &.tone-neutral { border-left-color: var(--border-strong); }
+  &.tone-ok { border-color: var(--success-border); background: color-mix(in srgb, var(--success-bg) 36%, var(--surface)); }
+  &.tone-warn { border-color: var(--warning-border); background: color-mix(in srgb, var(--warning-bg) 42%, var(--surface)); }
+  &.tone-danger { border-color: var(--danger-border); background: color-mix(in srgb, var(--danger-bg) 38%, var(--surface)); }
+  &.tone-neutral { border-color: var(--border); }
 }
 
 .an-insight-domain {

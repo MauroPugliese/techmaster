@@ -148,7 +148,10 @@
     &:last-child { border-bottom: 0; }
     &:hover { background: var(--primary-soft); }
     &.row-selected { background: var(--primary-soft); }
-    &.row-overdue td:first-child { box-shadow: inset 3px 0 0 #ef4444; }
+    &.row-overdue {
+      background: rgba(239, 68, 68, 0.045);
+      &:hover { background: rgba(239, 68, 68, 0.08); }
+    }
     &.row-done .title-text { text-decoration: line-through; color: var(--text-muted); }
   }
 

@@ -394,7 +394,6 @@
 }
 
 .dash-roster-row {
-  border-left-width: 3px;
   border-radius: var(--radius-md);
 }
 
@@ -486,12 +485,12 @@
 
   &.sim-aog {
     border-color: var(--danger-border);
-    box-shadow: inset 3px 0 0 var(--danger);
+    background: color-mix(in srgb, var(--danger-bg) 38%, var(--surface));
   }
 
   &.sim-degraded {
     border-color: var(--warning-border);
-    box-shadow: inset 3px 0 0 var(--warning);
+    background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface));
   }
 }
 

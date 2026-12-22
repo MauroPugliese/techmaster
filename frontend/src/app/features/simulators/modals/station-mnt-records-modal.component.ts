@@ -481,7 +481,6 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       padding: 12px 14px;
       border-radius: var(--radius-md);
       border: 1px solid var(--border);
-      border-left-width: 4px;
       display: flex;
       flex-direction: column;
       gap: 4px;
@@ -489,12 +488,10 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
       &.is-preventive {
         background: #F8FAFC;
         border-color: #E2E8F0;
-        border-left-color: #64748B;
       }
       &.is-corrective {
         background: #FEF2F2;
         border-color: #FECACA;
-        border-left-color: #DC2626;
       }
     }
     .mr-row-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; flex-wrap: wrap; }

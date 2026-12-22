@@ -659,10 +659,6 @@ app-time-picker.row-time-picker {
   &.row-na {
     background: rgba(254, 242, 242, 0.42);
 
-    td:first-child {
-      box-shadow: inset 3px 0 0 #DC2626;
-    }
-
     &:hover {
       background: rgba(254, 242, 242, 0.72);
     }
@@ -1238,7 +1234,7 @@ app-dropdown.leader-inline-dd.has-value ::ng-deep .dropdown-trigger {
 
     tbody tr.row-na td:first-child {
       background: #fef6f6;
-      box-shadow: inset 3px 0 0 #DC2626, 2px 0 8px -4px rgba(15, 23, 42, 0.14);
+      box-shadow: 2px 0 8px -4px rgba(15, 23, 42, 0.14);
     }
 
     thead th:first-child {

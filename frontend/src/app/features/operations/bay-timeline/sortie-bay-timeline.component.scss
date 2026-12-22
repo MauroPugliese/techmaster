@@ -641,7 +641,7 @@ app-datetime-picker.tl-date-picker {
 
   &:hover {
     background: var(--surface-subtle);
-    box-shadow: inset 3px 0 0 var(--primary), 6px 0 14px -10px rgba(15, 23, 42, 0.22);
+    box-shadow: 6px 0 14px -10px rgba(15, 23, 42, 0.22);
 
     .bay-open-ico {
       opacity: 1;
@@ -889,7 +889,6 @@ app-datetime-picker.tl-date-picker {
 .tl-sortie-bar {
   z-index: 3;
   border: 1px solid #3b82f6;
-  border-left-width: 4px;
   box-shadow: 0 2px 5px rgba(15, 23, 42, 0.08);
 
   &:hover {
@@ -910,7 +909,6 @@ app-datetime-picker.tl-date-picker {
 .tl-shift-bar {
   z-index: 2;
   border: 1px solid #0288d1;
-  border-left: 4px solid var(--bar-accent, #0288d1);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.7), 0 2px 6px rgba(15, 23, 42, 0.06);
 
   &:hover {
@@ -932,7 +930,6 @@ app-datetime-picker.tl-date-picker {
     z-index: 3;
     background: #e0f2fe;
     border-color: #38bdf8;
-    border-left-color: var(--bar-accent, #0284c7);
     color: #0369a1;
     box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.72), 0 3px 8px rgba(2, 132, 199, 0.13);
   }
@@ -946,7 +943,6 @@ app-datetime-picker.tl-date-picker {
     padding: 5px 10px;
     background: rgba(236, 253, 245, 0.52);
     border: 1px dashed rgba(34, 197, 94, 0.45);
-    border-left: 3px solid #22c55e;
     color: #15803d;
     box-shadow: none;
 
@@ -967,7 +963,6 @@ app-datetime-picker.tl-date-picker {
       #fee2e2 16px
     );
     border-color: #fca5a5;
-    border-left-color: #dc2626;
     color: #991b1b;
   }
 
@@ -975,7 +970,6 @@ app-datetime-picker.tl-date-picker {
     padding: 2px;
     align-items: center;
     justify-content: center;
-    border-left-width: 3px;
   }
 
   &.tier-compact {
@@ -1089,7 +1083,6 @@ app-datetime-picker.tl-date-picker {
     padding: 2px;
     align-items: center;
     justify-content: center;
-    border-left-width: 3px;
   }
 
   &.tier-compact {
@@ -1146,7 +1139,6 @@ app-datetime-picker.tl-date-picker {
 .tl-maint-bar {
   z-index: 3;
   border: 1px solid #f59e0b;
-  border-left-width: 4px;
   color: #92400e;
   background: repeating-linear-gradient(
     -45deg,
@@ -1237,7 +1229,6 @@ app-datetime-picker.tl-date-picker {
   -webkit-backdrop-filter: blur(14px) saturate(160%);
   color: #f8fafc;
   border: 1px solid rgba(255, 255, 255, 0.14);
-  border-top: 2px solid var(--primary);
   box-shadow: var(--shadow-xl);
   pointer-events: none;
   font-family: var(--font-sans);
@@ -1817,15 +1808,14 @@ app-datetime-picker.tl-date-picker {
     min-height: 46px;
     border-radius: 12px;
     border: 1px solid var(--border);
-    border-left: 4px solid var(--primary);
     background: var(--surface-subtle);
     text-align: left;
     cursor: pointer;
     font-family: var(--font-sans);
 
-    &.tone-shift-na { border-left-color: #dc2626; background: #fef2f2; }
-    &.is-maint { border-left-color: #d97706; background: #fffbeb; }
-    &.is-maint.is-aog { border-left-color: #dc2626; background: #fef2f2; }
+    &.tone-shift-na { border-color: var(--danger-border); background: var(--danger-bg); }
+    &.is-maint { border-color: var(--warning-border); background: var(--warning-bg); }
+    &.is-maint.is-aog { border-color: var(--danger-border); background: var(--danger-bg); }
     &.is-dimmed { opacity: 0.35; }
     &.is-highlighted { box-shadow: 0 0 0 2px var(--primary); }
   }

@@ -429,7 +429,6 @@
                     type="button"
                     class="m-slot-pill"
                     [ngClass]="[sb.toneClass, isShiftBarDimmed(sb) ? 'is-dimmed' : '', isShiftBarHighlighted(sb) ? 'is-highlighted' : '']"
-                    [style.border-left-color]="sb.programStyle?.dot || null"
                     (click)="selectShiftBlock.emit(sb.block)">
               <div class="m-slot-row-top">
                 <span class="m-slot-time tl-num">
@@ -486,8 +485,7 @@
   *ngIf="hoverCard"
   [class.above]="hoverCard.placeAbove"
   [style.left.px]="hoverCard.x"
-  [style.top.px]="hoverCard.y"
-  [style.border-top-color]="hoverCard.programDot || null">
+  [style.top.px]="hoverCard.y">
   <div class="hp-head">
     <div class="hp-head-tags">
       <span class="hp-device-pill tl-num" *ngIf="hoverCard.deviceCode">{{ hoverCard.deviceCode }}</span>

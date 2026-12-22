@@ -61,7 +61,6 @@ export type UiKpiTone = 'default' | 'ok' | 'warn' | 'danger';
 
     .ui-kpi-card.is-featured {
       border-color: var(--border-strong);
-      border-top: 2px solid var(--primary);
     }
 
     .ui-kpi-card.is-clickable {

@@ -42,7 +42,6 @@
   .kpi-card:first-child {
     background: var(--surface);
     border-color: var(--border-strong);
-    border-top: 2px solid var(--primary);
     box-shadow: none;
 
     .kpi-value { color: var(--text-primary); }
@@ -167,7 +166,6 @@
   margin-bottom: 14px;
   background: var(--warning-bg);
   border: 1px solid var(--warning-border);
-  border-left: 4px solid #F59E0B;
   border-radius: var(--radius-md);
   color: var(--warning);
   font-size: 0.84rem;

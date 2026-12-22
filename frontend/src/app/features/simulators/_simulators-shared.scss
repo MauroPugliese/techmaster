@@ -60,7 +60,6 @@
   cursor: pointer;
   background: var(--surface);
   border-color: var(--border-strong);
-  border-top: 2px solid var(--primary);
   box-shadow: none;
 
   &:hover {
@@ -591,7 +590,7 @@ app-dropdown.sim-filter-select {
 .sim-card {
   background: var(--surface);
   border: 1px solid rgba(15, 23, 42, 0.06);
-  box-shadow: var(--shadow-sm), inset 4px 0 0 var(--primary);
+  box-shadow: var(--shadow-sm);
   border-radius: var(--radius-lg);
   padding: 16px 18px;
   display: flex;
@@ -603,7 +602,7 @@ app-dropdown.sim-filter-select {
 
   &:hover {
     border-color: var(--primary-border);
-    box-shadow: var(--shadow-md), inset 4px 0 0 var(--primary);
+    box-shadow: var(--shadow-md);
     transform: translateY(-2px);
 
     .td-card-arrow {
@@ -615,11 +614,15 @@ app-dropdown.sim-filter-select {
   }
 
   &.is-aog {
-    box-shadow: var(--shadow-sm), inset 4px 0 0 #DC2626;
+    border-color: var(--danger-border);
+    background: color-mix(in srgb, var(--danger-bg) 38%, var(--surface));
+    box-shadow: var(--shadow-sm);
   }
 
   &.is-degraded {
-    box-shadow: var(--shadow-sm), inset 4px 0 0 #D97706;
+    border-color: var(--warning-border);
+    background: color-mix(in srgb, var(--warning-bg) 38%, var(--surface));
+    box-shadow: var(--shadow-sm);
   }
 }
 

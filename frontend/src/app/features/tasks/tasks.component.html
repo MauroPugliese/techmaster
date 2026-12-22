@@ -516,7 +516,6 @@
        (click)="openDrawerForEdit(task)">
 
     <div class="task-placeholder" *cdkDragPlaceholder></div>
-    <div class="priority-stripe" [style.background]="priorityColor(task.priority)"></div>
 
     <div class="card-tags">
       <span class="tag private-tag" *ngIf="task.is_private" [title]="privateTooltip(task)">

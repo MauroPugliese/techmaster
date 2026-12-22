@@ -622,8 +622,7 @@
 
         <div class="dash-list dash-roster-scroll" *ngIf="overview?.todayShifts?.length">
           <div *ngFor="let shift of overview?.todayShifts"
-               class="dash-row-item dash-roster-row"
-               [style.border-left-color]="shift.shiftType?.color || '#2563EB'">
+               class="dash-row-item dash-roster-row">
             <div class="dash-roster-avatar" [style.background]="(shift.shiftType?.color || '#2563EB') + '18'"
                  [style.color]="shift.shiftType?.color || '#2563EB'">
               {{shiftInitials(shift)}}
