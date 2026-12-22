@@ -2,7 +2,7 @@
 
   <!-- ── Unified Header ──────────────────────────────────────────────────── -->
   <div class="mnt-page-head">
-    <div>
+    <div appMotionEnter="up" [motionDistance]="8" motionSpring="smooth">
       <h2>Maintenance &amp; Assets</h2>
       <p>Simulator work orders, snag discrepancy reports (DR), QTG compliance, and equipment registry.</p>
     </div>
@@ -12,7 +12,7 @@
                        filename="Maintenance_Records"
                        [params]="workOrdersExportParams"></app-export-menu>
 
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="triggerPrimaryAction()">
+      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="triggerPrimaryAction()">
         <span class="btn-icon">add</span> {{primaryActionLabel}}
       </button>
     </div>

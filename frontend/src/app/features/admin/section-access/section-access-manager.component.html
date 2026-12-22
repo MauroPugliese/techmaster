@@ -1,6 +1,6 @@
 <div class="section-access-manager">
   <!-- ── Top Header ───────────────────────────────────────────────────────── -->
-  <div class="header-card">
+  <div class="header-card" appMotionEnter="up" [motionDistance]="10" motionSpring="smooth">
     <div class="header-content">
       <div class="header-icon-wrap">
         <span class="material-icons-round">visibility</span>
@@ -32,7 +32,7 @@
 
   <!-- ── Target Mode Selection ─────────────────────────────────────────────── -->
   <div class="target-card">
-    <div class="target-tabs">
+    <div class="target-tabs" appSlidingTabs slidingSelector=".target-tab.active" slidingRadius="14px">
       <button class="target-tab"
               [class.active]="target === 'global'"
               (click)="setTarget('global')">
@@ -65,7 +65,7 @@
     </div>
 
     <!-- Sub-selector for Role -->
-    <div class="subtarget-area" *ngIf="target === 'role'">
+    <div class="subtarget-area" *ngIf="target === 'role'" [@expandCollapse]>
       <span class="subtarget-label">Select Role:</span>
       <div class="role-chips">
         <button *ngFor="let r of roles"
@@ -79,7 +79,7 @@
     </div>
 
     <!-- Sub-selector for User -->
-    <div class="subtarget-area user-selector-area" *ngIf="target === 'user'">
+    <div class="subtarget-area user-selector-area" *ngIf="target === 'user'" [@expandCollapse]>
       <div class="user-search-wrapper">
         <span class="material-icons-round search-icon">search</span>
         <input class="form-control user-search-input"

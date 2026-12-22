@@ -2,7 +2,7 @@
 
   <!-- ── Unified Page Header ─────────────────────────────────────────────── -->
   <div class="sh-page-head">
-    <div>
+    <div appMotionEnter="up" [motionDistance]="8" motionSpring="smooth">
       <h2>Shifts &amp; Engineering Roster</h2>
       <p>Technician coverage, shift rotations, rest compliance and handovers</p>
     </div>
@@ -31,7 +31,7 @@
           <span class="btn-icon">more_horiz</span> More
         </button>
 
-        <div class="ux-more-menu" *ngIf="showMoreMenu" (click)="$event.stopPropagation()">
+        <div class="ux-more-menu" *ngIf="showMoreMenu" [@popover] (click)="$event.stopPropagation()">
           <button *ngIf="auth.canManage" type="button" class="ux-more-item" (click)="showMoreMenu = false; openModal(undefined, undefined, 'LEAVE')">
             <span class="mat-i">beach_access</span>
             <span>Log Leave / Time Off</span>
@@ -50,16 +50,18 @@
         </div>
       </div>
 
-      <button *ngIf="auth.canManage" type="button" class="btn btn-primary" (click)="openModal()">
+      <button *ngIf="auth.canManage" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openModal()">
         <span class="btn-icon">add</span> Schedule Shift
       </button>
     </div>
   </div>
 
   <!-- ── Compact Horizontal KPI Strip (Clickable Quick Toggles) ──────────── -->
-  <div class="shifts-kpi-grid">
+  <div class="shifts-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="!selectedEntryKind && !selectedStatus && selectedShiftTypeId === null"
             style="--kpi-color: var(--primary)"
             (click)="filterByKpi('ALL')">
@@ -73,6 +75,8 @@
 
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="selectedStatus === 'IN_PROGRESS'"
             style="--kpi-color: var(--success)"
             (click)="filterByKpi('ACTIVE')">
@@ -86,6 +90,8 @@
 
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="selectedEntryKind === 'LEAVE'"
             style="--kpi-color: var(--warning)"
             (click)="filterByKpi('LEAVE')">
@@ -99,6 +105,8 @@
 
     <button type="button"
             class="kpi-card sh-kpi-card sh-kpi-clickable"
+            appMotionSpotlight="light"
+            [motionBorderGlow]="true"
             [class.active]="selectedEntryKind === 'CUSTOM'"
             style="--kpi-color: var(--text-secondary)"
             (click)="filterByKpi('CUSTOM')">

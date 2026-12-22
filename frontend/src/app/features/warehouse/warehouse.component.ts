@@ -26,6 +26,8 @@ import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.direc
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import {
   MotionCountUpDirective,
+  MotionEnterDirective,
+  MotionMagneticDirective,
   MotionSpotlightDirective,
   MotionStaggerDirective
 } from '../../shared/animations';
@@ -53,7 +55,9 @@ export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
     CountUpDirective,
     MotionStaggerDirective,
     MotionSpotlightDirective,
-    MotionCountUpDirective
+    MotionCountUpDirective,
+    MotionEnterDirective,
+    MotionMagneticDirective
   ],
   templateUrl: './warehouse.component.html',
   styleUrls: ['./warehouse.component.scss'],

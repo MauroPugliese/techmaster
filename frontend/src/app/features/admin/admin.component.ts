@@ -12,6 +12,11 @@ import { ApiService } from '../../core/services/services';
 import { ToastService } from '../../core/services/toast.service';
 import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
 import {
+  MotionActiveIndicatorDirective,
+  MotionEnterDirective,
+  MotionStaggerDirective
+} from '../../shared/animations';
+import {
   ADMIN_NAV_GROUPS,
   ALL_ADMIN_TABS,
   AdminTab,
@@ -44,6 +49,9 @@ const CATALOG_TABS = new Set<string>([
     SectionAccessManagerComponent,
     AdminCatalogsComponent,
     AdminCustomizationComponent,
+    MotionEnterDirective,
+    MotionStaggerDirective,
+    MotionActiveIndicatorDirective,
   ],
   templateUrl: './admin.component.html',
   styleUrls: ['./admin.component.scss'],

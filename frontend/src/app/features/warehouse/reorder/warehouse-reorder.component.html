@@ -1,25 +1,25 @@
 <!-- ── Reorder Planner Summary & Controls ──────────────────────────────── -->
 <div class="wh-toolbar-card">
-  <div class="wh-reorder-summary">
+  <div class="wh-reorder-summary" appMotionStagger=".wh-reorder-stat" [motionStaggerStep]="32" [motionStaggerDistance]="8">
     <div class="wh-reorder-stat">
       <span class="wh-reorder-label">Items Below Threshold</span>
-      <strong class="wh-num">{{totals.items_count}}</strong>
+      <strong class="wh-num" [appMotionCountUp]="totals.items_count">{{totals.items_count}}</strong>
     </div>
     <div class="wh-reorder-stat">
       <span class="wh-reorder-label">Critical (Out of Stock)</span>
-      <strong class="wh-num" style="color:#DC2626">{{totals.critical_count}}</strong>
+      <strong class="wh-num" style="color:#DC2626" [appMotionCountUp]="totals.critical_count">{{totals.critical_count}}</strong>
     </div>
     <div class="wh-reorder-stat">
       <span class="wh-reorder-label">Total Deficit Units</span>
-      <strong class="wh-num">{{totals.total_deficit_units}}</strong>
+      <strong class="wh-num" [appMotionCountUp]="totals.total_deficit_units">{{totals.total_deficit_units}}</strong>
     </div>
     <div class="wh-reorder-stat">
       <span class="wh-reorder-label">Est. Replenishment Cost</span>
-      <strong class="wh-num text-primary">{{money(totals.total_estimated_cost)}}</strong>
+      <strong class="wh-num text-primary" [appMotionCountUp]="totals.total_estimated_cost" motionPrefix="€">{{money(totals.total_estimated_cost)}}</strong>
     </div>
     <div class="wh-reorder-stat">
       <span class="wh-reorder-label">Suppliers</span>
-      <strong class="wh-num">{{totals.suppliers_count}}</strong>
+      <strong class="wh-num" [appMotionCountUp]="totals.suppliers_count">{{totals.suppliers_count}}</strong>
     </div>
   </div>
 
@@ -58,8 +58,8 @@
         <th *ngIf="auth.canWrite" class="wh-col-actions" style="width:170px">Actions</th>
       </tr>
     </thead>
-    <tbody>
-      <tr *ngFor="let item of filteredItems" class="row-clickable" (click)="detailRequested.emit(item)">
+    <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="viewMode + ':' + filteredItems.length">
+      <tr *ngFor="let item of filteredItems; trackBy: trackByItemId" class="row-clickable" (click)="detailRequested.emit(item)">
         <td>
           <span class="badge"
                 [style.background]="urgencyBg(item.reorder_metrics.urgency)"

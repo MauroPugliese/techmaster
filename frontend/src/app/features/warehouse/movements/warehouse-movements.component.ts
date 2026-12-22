@@ -29,11 +29,13 @@ import {
   getMovementTypeMeta,
   resolveMovementReferenceLink
 } from '../warehouse-helpers';
+import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
+import { MotionStaggerDirective } from '../../../shared/animations';
 
 @Component({
   selector: 'app-warehouse-movements',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective],
   templateUrl: './warehouse-movements.component.html',
   styleUrls: ['./warehouse-movements.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -41,6 +43,10 @@ import {
 export class WarehouseMovementsComponent implements OnInit, OnChanges, OnDestroy {
   @Input() refreshTick = 0;
   @Input() externalSearch = '';
+
+  trackByMovementId(_: number, m: StockMovement): number {
+    return m.id;
+  }
 
   private destroy$ = new Subject<void>();
   private searchInput$ = new Subject<string>();

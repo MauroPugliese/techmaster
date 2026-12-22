@@ -16,7 +16,7 @@
       </div>
     </div>
 
-    <div class="wh-chip-group">
+    <div class="wh-chip-group" appSlidingTabs slidingSelector=".wh-chip.active" slidingRadius="999px">
       <button type="button" class="wh-chip" [class.active]="typeFilter === 'ALL'" (click)="setTypeFilter('ALL')">
         <span>All</span>
         <span class="wh-chip-count">{{getTypeCount('ALL')}}</span>
@@ -48,8 +48,8 @@
         <th>Operator</th>
       </tr>
     </thead>
-    <tbody>
-      <tr *ngFor="let m of movements"
+    <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="typeFilter + ':' + movements.length">
+      <tr *ngFor="let m of movements; trackBy: trackByMovementId"
           [class.row-clickable]="!!movementLink(m)"
           [title]="movementLink(m)?.title || ''"
           (click)="onMovementRowClick(m)">

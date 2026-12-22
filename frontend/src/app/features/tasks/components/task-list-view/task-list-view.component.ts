@@ -28,6 +28,7 @@ import {
   getUserDisplayName,
   isTaskOverdue
 } from '../../task-helpers';
+import { MotionStaggerDirective, islandPop } from '../../../../shared/animations';
 
 export type BulkActionType = 'status' | 'priority' | 'assign' | 'archive' | 'unarchive' | 'delete';
 
@@ -40,9 +41,10 @@ export interface BulkTaskCommand {
 @Component({
   selector: 'app-task-list-view',
   standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
   templateUrl: './task-list-view.component.html',
   styleUrls: ['./task-list-view.component.scss'],
+  animations: [islandPop],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TaskListViewComponent implements OnChanges {

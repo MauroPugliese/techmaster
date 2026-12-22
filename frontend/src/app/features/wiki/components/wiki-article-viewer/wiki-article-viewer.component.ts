@@ -17,11 +17,12 @@ import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.ut
 import { RenderedMarkdown, TocHeading, WikiMarkdownService } from '../../wiki-markdown.service';
 import { getArticleStatusBadge, getArticleStatusLabel } from '../../wiki-templates';
 import { modalPanelAnimation, overlayBackdropAnimation, preferredScrollBehavior } from '../../../../shared/animations/smart-animations';
+import { MotionCopyMorphDirective, MotionEnterDirective } from '../../../../shared/animations';
 
 @Component({
   selector: 'app-wiki-article-viewer',
   standalone: true,
-  imports: [CommonModule, DatePipe, ExportMenuComponent],
+  imports: [CommonModule, DatePipe, ExportMenuComponent, MotionEnterDirective, MotionCopyMorphDirective],
   templateUrl: './wiki-article-viewer.component.html',
   styleUrls: ['./wiki-article-viewer.component.scss'],
   animations: [overlayBackdropAnimation, modalPanelAnimation],

@@ -52,8 +52,8 @@
         <th *ngIf="auth.canWrite" class="mnt-col-actions">Actions</th>
       </tr>
     </thead>
-    <tbody>
-      <tr *ngFor="let a of assets; let idx = index" [class.row-clickable]="auth.canWrite" (click)="auth.canWrite && editAssetRequested.emit(a)">
+    <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="categoryFilter + ':' + statusFilter + ':' + assets.length">
+      <tr *ngFor="let a of assets; let idx = index; trackBy: trackByAssetId" [class.row-clickable]="auth.canWrite" (click)="auth.canWrite && editAssetRequested.emit(a)">
         <td>
           <div class="mnt-title-main">{{a.name}}</div>
           <div class="mnt-subtext" *ngIf="assetSubline(a)">{{assetSubline(a)}}</div>

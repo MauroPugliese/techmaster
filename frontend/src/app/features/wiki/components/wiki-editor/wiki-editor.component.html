@@ -2,7 +2,7 @@
      wiki-editor.component.html — Full-Screen Dual-Mode Docs Workspace
      ========================================================================== -->
 
-<div class="editor-overlay" *ngIf="open" cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Wiki Document Editor">
+<div class="editor-overlay" *ngIf="open" [@overlayBackdrop] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Wiki Document Editor">
 
   <!-- ── Top Header Bar ─────────────────────────────────────────────────────── -->
   <header class="editor-topbar">
@@ -36,7 +36,7 @@
           <span class="btn-icon">description</span> Templates
         </button>
         <div class="tpl-backdrop" *ngIf="showTemplatesMenu" (click)="showTemplatesMenu = false"></div>
-        <div class="tpl-menu" *ngIf="showTemplatesMenu">
+        <div class="tpl-menu" *ngIf="showTemplatesMenu" [@popover]>
           <div class="tpl-head">
             <span>Choose Engineering Template</span>
             <button type="button" class="tpl-close-btn" (click)="showTemplatesMenu = false" aria-label="Close templates">

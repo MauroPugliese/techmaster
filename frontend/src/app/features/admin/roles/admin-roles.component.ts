@@ -10,6 +10,12 @@ import { takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/services';
 import { ToastService } from '../../../core/services/toast.service';
 import { getRoleColor } from '../admin-helpers';
+import {
+  MotionHoverDirective,
+  MotionInViewDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective
+} from '../../../shared/animations';
 
 interface RoleCapabilityRow {
   capability: string;
@@ -20,7 +26,7 @@ interface RoleCapabilityRow {
 @Component({
   selector: 'app-admin-roles',
   standalone: true,
-  imports: [CommonModule, TitleCasePipe],
+  imports: [CommonModule, TitleCasePipe, MotionStaggerDirective, MotionSpotlightDirective, MotionHoverDirective, MotionInViewDirective],
   templateUrl: './admin-roles.component.html',
   styleUrls: ['./admin-roles.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush,
@@ -33,6 +39,14 @@ export class AdminRolesComponent implements OnInit, OnDestroy {
   roles: any[] = [];
   loading = false;
   private parsedPermissionsCache = new Map<number, string[]>();
+
+  trackByRole(_: number, r: { id?: number; name: string }): number | string {
+    return r.id ?? r.name;
+  }
+
+  trackByCap(_: number, cap: RoleCapabilityRow): string {
+    return cap.capability;
+  }
 
   readonly capabilities: RoleCapabilityRow[] = [
     {

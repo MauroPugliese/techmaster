@@ -23,6 +23,7 @@ import { Markdown } from 'tiptap-markdown';
 
 import { ApiService, ConfirmService, ToastService, UiCustomizationService, UiSectionPreferences } from '../../../../core/services/services';
 import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
+import { overlayBackdrop, popover } from '../../../../shared/animations';
 import { ArticleStatus, WikiArticle, WikiCategory } from '../../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../../shared/components/dropdown/dropdown.component';
 import { RenderedMarkdown, WikiMarkdownService } from '../../wiki-markdown.service';
@@ -54,6 +55,7 @@ const MERMAID_STARTER = [
   imports: [CommonModule, FormsModule, A11yModule, DropdownComponent, DropdownOptionComponent],
   templateUrl: './wiki-editor.component.html',
   styleUrls: ['./wiki-editor.component.scss'],
+  animations: [overlayBackdrop, popover],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiEditorComponent implements OnChanges, OnDestroy {

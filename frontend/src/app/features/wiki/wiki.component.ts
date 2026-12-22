@@ -21,6 +21,13 @@ import { DropdownComponent, DropdownOptionComponent } from '../../shared/compone
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import {
+  MotionHoverDirective,
+  MotionMagneticDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective,
+  popover
+} from '../../shared/animations';
 import { WikiSidebarComponent } from './components/wiki-sidebar/wiki-sidebar.component';
 import { WikiArticleViewerComponent } from './components/wiki-article-viewer/wiki-article-viewer.component';
 import { WikiEditorComponent } from './components/wiki-editor/wiki-editor.component';
@@ -50,10 +57,15 @@ const LS_SIDEBAR   = 'wiki.sidebarCollapsed.v1';
     WikiArticleViewerComponent,
     WikiEditorComponent,
     HairlineFigureComponent,
-    SlidingTabsDirective
+    SlidingTabsDirective,
+    MotionMagneticDirective,
+    MotionStaggerDirective,
+    MotionSpotlightDirective,
+    MotionHoverDirective
   ],
   templateUrl: './wiki.component.html',
   styleUrls:   ['./wiki.component.scss'],
+  animations:  [popover],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiComponent implements OnInit, OnDestroy {

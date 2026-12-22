@@ -24,6 +24,13 @@ import { ToastService } from '../../core/services/toast.service';
 import { ConfirmService } from '../../core/services/confirm.service';
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { preferredScrollBehavior, overlayBackdropAnimation, modalPanelAnimation } from '../../shared/animations/smart-animations';
+import {
+  MotionEnterDirective,
+  MotionMagneticDirective,
+  MotionSpotlightDirective,
+  MotionStaggerDirective,
+  popover
+} from '../../shared/animations';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
@@ -85,10 +92,14 @@ export type ShiftViewMode = 'grid' | 'month';
     ShiftTypesModalComponent,
     ShiftHandoverModalComponent,
     HairlineFigureComponent,
+    MotionEnterDirective,
+    MotionMagneticDirective,
+    MotionSpotlightDirective,
+    MotionStaggerDirective,
   ],
   templateUrl: './shifts.component.html',
   styleUrl: './shifts.component.scss',
-  animations: [overlayBackdropAnimation, modalPanelAnimation],
+  animations: [overlayBackdropAnimation, modalPanelAnimation, popover],
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class ShiftsComponent implements OnInit, OnDestroy {

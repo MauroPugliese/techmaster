@@ -29,7 +29,7 @@
   <!-- Main Document + Sticky Right Rail -->
   <div class="reader-grid">
     <article class="doc-surface">
-      <header class="doc-header">
+      <header class="doc-header" appMotionEnter="up" [motionDistance]="10" motionSpring="smooth">
         <div class="doc-header-top">
           <div class="doc-chips">
             <button *ngIf="article.category"
@@ -46,7 +46,7 @@
             <button *ngIf="auth.canWrite" type="button" class="btn btn-primary btn-sm" (click)="edit.emit(article)">
               <span class="btn-icon">edit</span> Edit
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" (click)="copyShareLink()" title="Copy share link">
+            <button type="button" class="btn btn-secondary btn-sm" appMotionCopyMorph (click)="copyShareLink()" title="Copy share link">
               <span class="btn-icon">link</span> Share
             </button>
             <button *ngIf="auth.canManage"

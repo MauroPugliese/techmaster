@@ -1,4 +1,4 @@
-<header class="admin-page-head">
+<header class="admin-page-head" appMotionEnter="up" [motionDistance]="10" motionSpring="smooth">
   <div>
     <h1>Admin Settings</h1>
     <p class="admin-sub">System health, users, role permissions, catalogs, section access, and audit logs</p>
@@ -8,7 +8,13 @@
 <div class="admin-layout fade-in">
 
   <!-- ── Left Grouped Navigation Sidebar ─────────────────────────────────── -->
-  <aside class="card admin-sidebar">
+  <aside class="card admin-sidebar"
+         appMotionStagger=".admin-nav-btn"
+         [motionStaggerStep]="24"
+         [motionStaggerDistance]="6"
+         appMotionActiveIndicator=".admin-nav-btn.active"
+         indicatorClass="admin-active-glide"
+         indicatorRadius="999px">
     <div class="admin-nav-group" *ngFor="let group of navGroups">
       <div class="admin-nav-heading">{{group.title}}</div>
 

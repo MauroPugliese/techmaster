@@ -26,6 +26,12 @@ import {
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { ToastActionService } from '../../shared/services/toast-action.service';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import {
+  MotionEnterDirective,
+  MotionMagneticDirective,
+  chipPop,
+  expandCollapse
+} from '../../shared/animations';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import {
@@ -84,10 +90,13 @@ const LS_SWIMLANE = 'tasks.swimlaneBy.v1';
     DropdownComponent,
     DropdownOptionComponent,
     TaskListViewComponent,
-    TaskDetailDrawerComponent
+    TaskDetailDrawerComponent,
+    MotionEnterDirective,
+    MotionMagneticDirective
   ],
   templateUrl: './tasks.component.html',
   styleUrls:   ['./tasks.component.scss'],
+  animations:  [expandCollapse, chipPop],
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TasksComponent implements OnInit, OnDestroy {

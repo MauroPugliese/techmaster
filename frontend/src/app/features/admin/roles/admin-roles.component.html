@@ -12,8 +12,8 @@
 
 <ng-container *ngIf="!loading; else loadingTpl">
   <!-- Role Cards -->
-  <div class="roles-grid">
-    <div class="admin-card role-card" *ngFor="let r of roles">
+  <div class="roles-grid" appMotionStagger=".role-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
+    <div class="admin-card role-card" *ngFor="let r of roles; trackBy: trackByRole" appMotionSpotlight="light" [motionBorderGlow]="true" appMotionHover [motionHoverY]="-3" [motionHoverScale]="1.01">
       <div class="role-card-top">
         <div class="role-badge-wrap">
           <span class="role-dot" [style.background]="getRoleColor(r.name)"></span>
@@ -48,12 +48,12 @@
   </div>
 
   <!-- Capability Matrix -->
-  <div class="table-container" *ngIf="roles.length">
+  <div class="table-container" *ngIf="roles.length" appMotionInView [motionInViewDistance]="14">
     <table class="data-table">
       <thead>
         <tr>
           <th>Capability</th>
-          <th *ngFor="let r of roles" style="text-align:center">
+          <th *ngFor="let r of roles; trackBy: trackByRole" style="text-align:center">
             <span class="matrix-role-head" [style.color]="getRoleColor(r.name)">
               {{r.name | titlecase}}
             </span>
@@ -61,12 +61,12 @@
         </tr>
       </thead>
       <tbody>
-        <tr *ngFor="let cap of capabilities">
+        <tr *ngFor="let cap of capabilities; trackBy: trackByCap">
           <td>
             <div class="font-bold text-sm">{{cap.capability}}</div>
             <div class="text-sm text-muted">{{cap.description}}</div>
           </td>
-          <td *ngFor="let r of roles" style="text-align:center">
+          <td *ngFor="let r of roles; trackBy: trackByRole" style="text-align:center">
             <span class="mat-i cap-icon"
                   [class.granted]="hasCapability(r, cap)">
               {{hasCapability(r, cap) ? 'check_circle' : 'remove_circle_outline'}}

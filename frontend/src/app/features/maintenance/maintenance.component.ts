@@ -22,6 +22,7 @@ import {
 } from '../../core/models/interfaces';
 import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
+import { MotionEnterDirective, MotionMagneticDirective } from '../../shared/animations';
 import { MaintenanceWorkOrdersComponent } from './work-orders/maintenance-work-orders.component';
 import { MaintenanceAssetsComponent } from './assets/maintenance-assets.component';
 import { MaintenanceQtgComponent } from './qtg/maintenance-qtg.component';
@@ -40,7 +41,9 @@ export type MaintenanceTab = 'work-orders' | 'assets' | 'qtg';
     MaintenanceAssetsComponent,
     MaintenanceQtgComponent,
     MaintenanceModalsComponent,
-    SlidingTabsDirective
+    SlidingTabsDirective,
+    MotionEnterDirective,
+    MotionMagneticDirective
   ],
   templateUrl: './maintenance.component.html',
   styleUrls: ['./maintenance.component.scss'],

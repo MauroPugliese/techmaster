@@ -6,7 +6,7 @@
 
   <!-- ── Unified Page Header (Consistent 1-Primary-CTA Header) ─────────────── -->
   <header class="tasks-page-head">
-    <div>
+    <div appMotionEnter="up" [motionDistance]="8" motionSpring="smooth">
       <h1>Task Manager</h1>
       <p class="tasks-sub">Sprint cards, recurring checklists and overdue queues</p>
     </div>
@@ -15,7 +15,7 @@
       <app-export-menu endpoint="tasks" filename="Tasks"
                        [params]="exportParams"></app-export-menu>
 
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openDrawerForCreate('TODO', auth.isAdmin && taskScope === 'private')" title="New task (N)">
+      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openDrawerForCreate('TODO', auth.isAdmin && taskScope === 'private')" title="New task (N)">
         <span class="btn-icon">add</span> New Task
       </button>
     </div>
@@ -96,26 +96,26 @@
 
     <!-- Removable Active Filter Chips -->
     <div class="filter-chip-bar" *ngIf="searchTerm || priorityFilter || (statusFilter && viewMode !== 'archive') || simulatorFilter !== ''" aria-label="Active task filters">
-      <span class="filter-chip" *ngIf="searchTerm">
+      <span class="filter-chip" *ngIf="searchTerm" [@chipPop]>
         Search: {{searchTerm}}
         <button type="button" class="filter-chip-rm" (click)="clearSearch()" aria-label="Remove search filter">close</button>
       </span>
-      <span class="filter-chip" *ngIf="priorityFilter">
+      <span class="filter-chip" *ngIf="priorityFilter" [@chipPop]>
         Priority: {{priorityFilter}}
         <button type="button" class="filter-chip-rm" (click)="priorityFilter = ''; onClientFilterChange()" aria-label="Remove priority filter">close</button>
       </span>
-      <span class="filter-chip" *ngIf="statusFilter && viewMode !== 'archive'">
+      <span class="filter-chip" *ngIf="statusFilter && viewMode !== 'archive'" [@chipPop]>
         Status: {{statusFilter}}
         <button type="button" class="filter-chip-rm" (click)="statusFilter = ''; onClientFilterChange()" aria-label="Remove status filter">close</button>
       </span>
-      <span class="filter-chip" *ngIf="simulatorFilter !== ''">
+      <span class="filter-chip" *ngIf="simulatorFilter !== ''" [@chipPop]>
         Device filtered
         <button type="button" class="filter-chip-rm" (click)="simulatorFilter = ''; onClientFilterChange()" aria-label="Remove device filter">close</button>
       </span>
     </div>
 
     <!-- Collapsible Secondary Filters, Cadence & Display Controls -->
-    <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters">
+    <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters" [@expandCollapse]>
       <div class="drawer-row">
         <span class="ux-drawer-label">Filters</span>
         <app-dropdown class="form-control control-sm"

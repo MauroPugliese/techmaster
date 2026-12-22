@@ -23,11 +23,12 @@ import { Asset, AssetCategory, AssetStatus } from '../../../core/models/interfac
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { formatEnumLabel, getAssetStatusMeta } from '../maintenance-helpers';
+import { MotionStaggerDirective } from '../../../shared/animations';
 
 @Component({
   selector: 'app-maintenance-assets',
   standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent],
+  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
   templateUrl: './maintenance-assets.component.html',
   styleUrls: ['./maintenance-assets.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -52,6 +53,10 @@ export class MaintenanceAssetsComponent implements OnInit, OnChanges, OnDestroy 
   statusFilter = '';
   showRetired = false;
   openMenuAssetId: number | null = null;
+
+  trackByAssetId(_: number, a: Asset): number {
+    return a.id;
+  }
 
   constructor(
     public auth: AuthService,

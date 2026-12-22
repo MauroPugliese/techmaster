@@ -20,6 +20,7 @@ import { ToastService } from '../../../core/services/toast.service';
 import { InventoryItem, WarehouseReorderItem } from '../../../core/models/interfaces';
 import { formatMoney } from '../warehouse-helpers';
 import { CurrencyCode, currencyChanges$ } from '../../../shared/utils/currency.util';
+import { MotionCountUpDirective, MotionStaggerDirective } from '../../../shared/animations';
 
 export interface ReorderSupplierGroup {
   supplier: string;
@@ -31,7 +32,7 @@ export interface ReorderSupplierGroup {
 @Component({
   selector: 'app-warehouse-reorder',
   standalone: true,
-  imports: [CommonModule, FormsModule],
+  imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionCountUpDirective],
   templateUrl: './warehouse-reorder.component.html',
   styleUrls: ['./warehouse-reorder.component.scss'],
   changeDetection: ChangeDetectionStrategy.OnPush
@@ -39,6 +40,10 @@ export interface ReorderSupplierGroup {
 export class WarehouseReorderComponent implements OnInit, OnChanges, OnDestroy {
   @Input() refreshTick = 0;
   @Input() externalSearch = '';
+
+  trackByItemId(_: number, item: WarehouseReorderItem): number {
+    return item.id;
+  }
   @Output() quickRestockRequested = new EventEmitter<{ item: InventoryItem; quantity: number }>();
   @Output() detailRequested = new EventEmitter<InventoryItem>();
   @Output() mutated = new EventEmitter<void>();

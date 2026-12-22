@@ -1,7 +1,7 @@
 <div class="daily-ops-root">
 
   <!-- ══ UNIFIED OPERATIONAL BAR (Date + Shifts + Status + Day Setup Drawer) ══ -->
-  <section class="card daily-bar-top" aria-label="Daily operating controls and status filters">
+  <section class="card daily-bar-top" appMotionEnter="up" [motionDistance]="8" motionSpring="smooth" aria-label="Daily operating controls and status filters">
     <div class="bar-top-row">
       <!-- Row 1: Shift Switcher (left) + Date Navigator (right) -->
       <div class="bar-primary-group">
@@ -50,7 +50,7 @@
               <span>Custom</span>
             </button>
 
-            <div class="custom-shift-popover" *ngIf="showCustomShiftMenu">
+            <div class="custom-shift-popover" *ngIf="showCustomShiftMenu" [@popover]>
               <div class="custom-pop-title">New Custom Shift</div>
               <input
                 #customShiftInput

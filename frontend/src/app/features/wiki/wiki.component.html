@@ -70,7 +70,7 @@
                            [params]="{ status: statusFilter==='ALL' ? '' : statusFilter, category_id: selectedCategory, tag: selectedTag, search: searchQuery }">
           </app-export-menu>
 
-          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openEditor(null)">
+          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openEditor(null)">
             <span class="btn-icon">add</span> New Article
           </button>
         </div>
@@ -186,9 +186,14 @@
       </div>
 
       <!-- CARDS GRID VIEW -->
-      <section *ngIf="!loading && articles.length" class="cards-grid" [class.m-only-grid]="viewMode === 'table'">
+      <section *ngIf="!loading && articles.length" class="cards-grid" [class.m-only-grid]="viewMode === 'table'" appMotionStagger=".doc-card" [motionStaggerStep]="26" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="selectedCategory + ':' + selectedTag + ':' + statusFilter + ':' + articles.length">
         <article *ngFor="let a of articles; trackBy: trackById"
                  class="doc-card"
+                 appMotionSpotlight="light"
+                 [motionBorderGlow]="true"
+                 appMotionHover
+                 [motionHoverY]="-3"
+                 [motionHoverScale]="1.01"
                  [class.is-pinned]="a.is_pinned"
                  (click)="viewArticle(a)">
           <div class="card-top">
@@ -311,7 +316,7 @@
           <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary" (click)="clearAllFilters()">
             Clear Filters
           </button>
-          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openEditor(null)">
+          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openEditor(null)">
             <span class="btn-icon">add</span> Create Document
           </button>
         </div>
