@@ -540,6 +540,11 @@
   }
 }
 
+.scope-tabs.has-sliding-pill:has(.is-private.active)::before {
+  background: var(--sidebar-bg);
+  box-shadow: 0 3px 10px rgba(11, 23, 42, 0.18);
+}
+
 .tag.private-tag {
   display: inline-flex;
   align-items: center;

@@ -94,10 +94,18 @@ export class CountUpDirective implements AfterViewInit, OnChanges, OnDestroy {
     }
 
     const target = Number(raw);
-    if (!this.isVisible || reducedMotionEnabled() || this.countUpDuration <= 0) {
+    if (reducedMotionEnabled() || this.countUpDuration <= 0) {
       this.currentValue = target;
       this.hasRenderedNumeric = true;
       this.renderValue(target);
+      return;
+    }
+
+    if (!this.isVisible) {
+      // Hold at 0 until IntersectionObserver confirms visibility so offscreen KPIs animate smoothly.
+      if (!this.hasRenderedNumeric) {
+        this.renderValue(0);
+      }
       return;
     }
 
@@ -107,6 +115,9 @@ export class CountUpDirective implements AfterViewInit, OnChanges, OnDestroy {
       this.renderValue(target);
       return;
     }
+
+    // Paint start value synchronously to prevent a 1-frame flash of the final interpolation.
+    this.renderValue(startVal);
 
     const duration = this.countUpDuration;
     this.zone.runOutsideAngular(() => {

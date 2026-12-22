@@ -2247,18 +2247,21 @@ a,
   &.has-sliding-pill::before {
     content: '';
     position: absolute;
-    inset: 0;
-    clip-path: var(--st-clip, inset(0 100% 0 0 round 999px));
+    top: 0;
+    left: 0;
+    width: var(--st-w, 0px);
+    height: var(--st-h, 0px);
+    transform: translate3d(var(--st-x, 0px), var(--st-y, 0px), 0);
     background: var(--surface);
     border-radius: var(--radius-pill);
     box-shadow: var(--shadow-xs);
-    transition: clip-path 240ms var(--ease-spring-soft);
+    transition: transform 240ms var(--ease-spring-soft), width 200ms var(--ease-ui), height 200ms var(--ease-ui);
     pointer-events: none;
     z-index: 0;
-    will-change: clip-path;
+    will-change: transform;
   }
 
-  &.has-sliding-pill .ux-seg-tab.active {
+  &.has-sliding-pill > .ux-seg-tab.active {
     background: transparent;
     box-shadow: none;
   }
@@ -2276,18 +2279,21 @@ a,
   &.has-sliding-pill::before {
     content: '';
     position: absolute;
-    inset: 0;
-    clip-path: var(--st-clip, inset(0 100% 0 0 round 999px));
+    top: 0;
+    left: 0;
+    width: var(--st-w, 0px);
+    height: var(--st-h, 0px);
+    transform: translate3d(var(--st-x, 0px), var(--st-y, 0px), 0);
     background: var(--surface);
     border-radius: var(--st-radius, 999px);
     box-shadow: var(--shadow-xs);
-    transition: clip-path 240ms var(--ease-spring-soft);
+    transition: transform 240ms var(--ease-spring-soft), width 200ms var(--ease-ui), height 200ms var(--ease-ui);
     pointer-events: none;
     z-index: 0;
-    will-change: clip-path;
+    will-change: transform;
   }
 
-  &.has-sliding-pill .active {
+  &.has-sliding-pill > .active {
     background: transparent !important;
     box-shadow: none !important;
   }

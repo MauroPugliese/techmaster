@@ -12,6 +12,7 @@ import {
   NgZone,
   OnChanges,
   OnDestroy,
+  OnInit,
   SimpleChanges
 } from '@angular/core';
 import { CommonModule } from '@angular/common';
@@ -149,11 +150,13 @@ export interface SectionNavItem {
     }
   `]
 })
-export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestroy {
+export class UiSectionNavComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @Input() sections: SectionNavItem[] = [];
   activeId = '';
 
   private observer: IntersectionObserver | null = null;
+  private domObserver: MutationObserver | null = null;
+  private observedIds = new Set<string>();
   private scrollRoot: HTMLElement | null = null;
   private rafId: number | null = null;
   private suppressSpyUntil = 0;
@@ -165,8 +168,15 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
     private cdr: ChangeDetectorRef
   ) {}
 
-  ngAfterViewInit(): void {
+  ngOnInit(): void {
     this.activeId = this.sections[0]?.id || '';
+  }
+
+  ngAfterViewInit(): void {
+    if (!this.activeId && this.sections.length) {
+      this.activeId = this.sections[0].id;
+      this.cdr.markForCheck();
+    }
     this.setupObserver();
   }
 
@@ -185,6 +195,8 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
     this.detachUserCancel = null;
     this.observer?.disconnect();
     this.observer = null;
+    this.domObserver?.disconnect();
+    this.domObserver = null;
   }
 
   trackById(_: number, item: SectionNavItem): string {
@@ -219,9 +231,12 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
   }
 
   private getStickyOffset(): number {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue('--sticky-top').trim();
-    const parsed = parseFloat(raw);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 84;
+    const header = document.querySelector<HTMLElement>('.app-header');
+    if (header) {
+      return Math.max(60, Math.round(header.getBoundingClientRect().bottom + 12));
+    }
+    const hostTop = parseFloat(getComputedStyle(this.el.nativeElement).top);
+    return Number.isFinite(hostTop) && hostTop > 0 ? hostTop : 84;
   }
 
   private animateScroll(container: HTMLElement, targetTop: number): void {
@@ -270,6 +285,8 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
 
   private setupObserver(): void {
     this.observer?.disconnect();
+    this.domObserver?.disconnect();
+    this.observedIds.clear();
     if (typeof IntersectionObserver === 'undefined' || this.sections.length === 0) return;
 
     this.zone.runOutsideAngular(() => {
@@ -311,10 +328,26 @@ export class UiSectionNavComponent implements AfterViewInit, OnChanges, OnDestro
         }
       );
 
-      requestAnimationFrame(() => {
+      const attachMissing = () => {
         for (const sec of this.sections) {
+          if (this.observedIds.has(sec.id)) continue;
           const node = document.getElementById(sec.id);
-          if (node) this.observer?.observe(node);
+          if (node) {
+            this.observer?.observe(node);
+            this.observedIds.add(sec.id);
+          }
+        }
+        if (this.observedIds.size >= this.sections.length) {
+          this.domObserver?.disconnect();
+          this.domObserver = null;
+        }
+      };
+
+      requestAnimationFrame(() => {
+        attachMissing();
+        if (this.observedIds.size < this.sections.length && this.scrollRoot && typeof MutationObserver !== 'undefined') {
+          this.domObserver = new MutationObserver(() => attachMissing());
+          this.domObserver.observe(this.scrollRoot, { childList: true, subtree: true });
         }
       });
     });

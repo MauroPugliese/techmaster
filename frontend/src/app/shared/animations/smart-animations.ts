@@ -3,6 +3,7 @@
 // =============================================================================
 import {
   animate,
+  animateChild,
   group,
   query,
   stagger,
@@ -64,10 +65,16 @@ export const routeTransitionAnimation = trigger('routeTransition', [
 export const overlayBackdropAnimation = trigger('overlayBackdrop', [
   transition(':enter', [
     style({ opacity: 0 }),
-    animate(`180ms ${EASE_OUT}`, style({ opacity: 1 }))
+    group([
+      animate(`180ms ${EASE_OUT}`, style({ opacity: 1 })),
+      query('@*', animateChild(), { optional: true })
+    ])
   ]),
   transition(':leave', [
-    animate(`130ms ${EASE_IN}`, style({ opacity: 0 }))
+    group([
+      animate(`160ms ${EASE_IN}`, style({ opacity: 0 })),
+      query('@*', animateChild(), { optional: true })
+    ])
   ])
 ]);
 

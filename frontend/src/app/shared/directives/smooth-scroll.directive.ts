@@ -121,7 +121,7 @@ export class SmoothScrollDirective implements AfterViewInit, OnDestroy {
     });
   };
 
-  private publishScrollVars(): void {
+  publishScrollVars(): void {
     const host = this.el.nativeElement;
     const target = this.shellEl ?? host;
     const maxScroll = Math.max(1, host.scrollHeight - host.clientHeight);
@@ -134,8 +134,10 @@ export class SmoothScrollDirective implements AfterViewInit, OnDestroy {
   }
 
   private readStickyTop(): number {
-    const raw = getComputedStyle(document.documentElement).getPropertyValue('--sticky-top').trim();
-    const parsed = parseFloat(raw);
-    return Number.isFinite(parsed) && parsed > 0 ? parsed : 84;
+    const header = document.querySelector<HTMLElement>('.app-header');
+    if (header) {
+      return Math.max(60, Math.round(header.getBoundingClientRect().bottom + 12));
+    }
+    return 84;
   }
 }

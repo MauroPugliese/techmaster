@@ -19,17 +19,21 @@
     &::before {
       content: '';
       position: absolute;
-      inset: 0;
-      clip-path: var(--st-clip, inset(0 0 100% 0 round 14px));
+      top: 0;
+      left: 0;
+      width: var(--st-w, 0px);
+      height: var(--st-h, 0px);
+      transform: translate3d(var(--st-x, 0px), var(--st-y, 0px), 0);
+      border-radius: var(--st-radius, 14px);
       background: linear-gradient(135deg, var(--primary) 0%, #3B82F6 100%);
       box-shadow: 0 6px 18px rgba(37, 99, 235, 0.32);
-      transition: clip-path 260ms var(--ease-spring-soft);
+      transition: transform 260ms var(--ease-spring-soft), width 200ms var(--ease-ui), height 200ms var(--ease-ui);
       pointer-events: none;
       z-index: 0;
-      will-change: clip-path;
+      will-change: transform;
     }
 
-    .nav-item.active {
+    > .nav-item.active {
       background: transparent !important;
       box-shadow: none !important;
     }

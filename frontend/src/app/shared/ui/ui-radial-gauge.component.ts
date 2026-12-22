@@ -2,8 +2,9 @@
 // shared/ui/ui-radial-gauge.component.ts — Smooth Animated SVG Radial Ring
 // GPU-composited stroke-dashoffset ring gauge for hero KPI cards & readiness.
 // =============================================================================
-import { ChangeDetectionStrategy, Component, Input } from '@angular/core';
+import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, NgZone, OnDestroy } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { reducedMotionEnabled } from '../animations/smart-animations';
 
 @Component({
   selector: 'app-radial-gauge',
@@ -115,7 +116,7 @@ import { CommonModule } from '@angular/common';
     }
   `]
 })
-export class UiRadialGaugeComponent {
+export class UiRadialGaugeComponent implements AfterViewInit, OnDestroy {
   @Input() value = 0;
   @Input() size = 72;
   @Input() strokeWidth = 6;
@@ -123,6 +124,29 @@ export class UiRadialGaugeComponent {
   @Input() color = 'var(--primary)';
   @Input() label = '';
   @Input() showValue = true;
+
+  private mounted = reducedMotionEnabled();
+  private raf1: number | null = null;
+  private raf2: number | null = null;
+
+  constructor(private cdr: ChangeDetectorRef, private zone: NgZone) {}
+
+  ngAfterViewInit(): void {
+    if (this.mounted) return;
+    this.zone.runOutsideAngular(() => {
+      this.raf1 = requestAnimationFrame(() => {
+        this.raf2 = requestAnimationFrame(() => {
+          this.mounted = true;
+          this.cdr.markForCheck();
+        });
+      });
+    });
+  }
+
+  ngOnDestroy(): void {
+    if (this.raf1 !== null) cancelAnimationFrame(this.raf1);
+    if (this.raf2 !== null) cancelAnimationFrame(this.raf2);
+  }
 
   get clampedValue(): number {
     const n = Number(this.value);
@@ -139,7 +163,7 @@ export class UiRadialGaugeComponent {
   }
 
   get dashOffset(): number {
-    return 100 - this.clampedValue;
+    return this.mounted ? (100 - this.clampedValue) : 100;
   }
 
   get valueFontSize(): number {

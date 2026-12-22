@@ -297,6 +297,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
           } else {
             this.isPageScrolled = false;
             this.showBackToTop = false;
+            requestAnimationFrame(() => this.smoothScroll?.publishScrollVars());
           }
         }
         this.mobileSidebarOpen = false;
@@ -728,6 +729,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   }
 
   prepareRoute(outlet: RouterOutlet): string {
+    if (this.useViewTransitions) return 'vt';
     if (!outlet || !outlet.isActivated) return '';
     const snap = outlet.activatedRoute.snapshot;
     const data = snap.data || {};

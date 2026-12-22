@@ -33,8 +33,8 @@ function getSharedObserver(root: Element | null): SharedObserverEntry {
     },
     {
       root,
-      threshold: 0.05,
-      rootMargin: '0px 0px -24px 0px'
+      threshold: 0.04,
+      rootMargin: '0px 0px -16px 0px'
     }
   );
 
@@ -51,7 +51,8 @@ export class ScrollRevealDirective implements AfterViewInit, OnDestroy {
   @Input() srDelay = 0;
 
   private cleanup: (() => void) | null = null;
-  private fallbackTimer: ReturnType<typeof setTimeout> | null = null;
+  private raf1: number | null = null;
+  private raf2: number | null = null;
 
   constructor(
     private el: ElementRef<HTMLElement>,
@@ -77,25 +78,18 @@ export class ScrollRevealDirective implements AfterViewInit, OnDestroy {
       const rootRect = root ? root.getBoundingClientRect() : { top: 0, bottom: window.innerHeight };
 
       if (rect.top < rootRect.bottom - 16 && rect.bottom > rootRect.top) {
-        requestAnimationFrame(() => host.classList.add('is-revealed'));
+        this.raf1 = requestAnimationFrame(() => {
+          this.raf2 = requestAnimationFrame(() => {
+            host.classList.add('is-revealed');
+          });
+        });
         return;
       }
 
       const bundle = getSharedObserver(root);
-      const reveal = () => {
-        host.classList.add('is-revealed');
-      };
+      const reveal = () => host.classList.add('is-revealed');
       bundle.callbacks.set(host, reveal);
       bundle.observer.observe(host);
-
-      // Safety fallback so nothing can ever stay invisible if layout changes abruptly.
-      this.fallbackTimer = setTimeout(() => {
-        if (!host.classList.contains('is-revealed')) {
-          host.classList.add('is-revealed');
-          bundle.callbacks.delete(host);
-          bundle.observer.unobserve(host);
-        }
-      }, 1400);
 
       this.cleanup = () => {
         bundle.callbacks.delete(host);
@@ -105,10 +99,8 @@ export class ScrollRevealDirective implements AfterViewInit, OnDestroy {
   }
 
   ngOnDestroy(): void {
-    if (this.fallbackTimer !== null) {
-      clearTimeout(this.fallbackTimer);
-      this.fallbackTimer = null;
-    }
+    if (this.raf1 !== null) cancelAnimationFrame(this.raf1);
+    if (this.raf2 !== null) cancelAnimationFrame(this.raf2);
     this.cleanup?.();
     this.cleanup = null;
   }

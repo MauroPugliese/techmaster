@@ -1,8 +1,7 @@
 import { ApplicationConfig } from '@angular/core';
-import { provideRouter, withInMemoryScrolling, withViewTransitions } from '@angular/router';
+import { ActivatedRouteSnapshot, provideRouter, withInMemoryScrolling, withViewTransitions, Routes } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimations } from '@angular/platform-browser/animations';
-import { Routes } from '@angular/router';
 import { authGuard } from './core/guards/auth.guard';
 import { sectionAccessGuard } from './core/guards/section-access.guard';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
@@ -127,10 +126,15 @@ const NAV_VT_ORDER = [
   'profile'
 ];
 
-function extractVtSegment(url: string): string {
-  const clean = (url || '').split('?')[0].split('#')[0];
-  const parts = clean.split('/').filter(Boolean);
-  return parts[0] || 'dashboard';
+function extractSnapshotSegment(snap: ActivatedRouteSnapshot | null | undefined): string {
+  let node: ActivatedRouteSnapshot | null | undefined = snap;
+  while (node) {
+    if (node.url && node.url.length > 0 && node.url[0].path) {
+      return node.url[0].path;
+    }
+    node = node.firstChild;
+  }
+  return 'dashboard';
 }
 
 export const appConfig: ApplicationConfig = {
@@ -145,8 +149,8 @@ export const appConfig: ApplicationConfig = {
             transition.skipTransition();
             return;
           }
-          const fromIdx = NAV_VT_ORDER.indexOf(extractVtSegment(from?.toString() || ''));
-          const toIdx = NAV_VT_ORDER.indexOf(extractVtSegment(to?.toString() || ''));
+          const fromIdx = NAV_VT_ORDER.indexOf(extractSnapshotSegment(from));
+          const toIdx = NAV_VT_ORDER.indexOf(extractSnapshotSegment(to));
           const dir = (fromIdx !== -1 && toIdx !== -1 && toIdx < fromIdx) ? 'back' : 'forward';
           const root = document.documentElement;
           root.dataset['vtDir'] = dir;

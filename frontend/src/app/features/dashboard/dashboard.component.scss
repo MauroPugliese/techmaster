@@ -82,7 +82,7 @@
 
 .dash-readiness-seg {
   height: 100%;
-  transition: transform 0.28s var(--ease-ui);
+  transition: width 320ms var(--ease-ui), transform 280ms var(--ease-ui);
 }
 
 .dash-asset-boxes {

@@ -91,19 +91,29 @@ const BASE_TOOLTIP_CONFIG = {
   bodyFont: { family: SMART_CHART_FONT_FAMILY, weight: 500, size: 12 }
 };
 
-function getOrCreateTooltipEl(chart: Chart): HTMLDivElement | null {
+function getTooltipHost(chart: Chart): HTMLElement | null {
   const parent = chart.canvas?.parentElement;
   if (!parent) return null;
-  const computedPos = getComputedStyle(parent).position;
-  if (computedPos === 'static') {
-    parent.style.position = 'relative';
+  // Mount doughnut tooltips on the enclosing card so small 140px ring wrappers don't trap them over the center metric.
+  const chartType = (chart.config as any)?.type;
+  const host = (chartType === 'doughnut' || chartType === 'pie')
+    ? (parent.closest<HTMLElement>('.dash-card, .an-card, .chart-container') ?? parent)
+    : parent;
+  if (getComputedStyle(host).position === 'static') {
+    host.style.position = 'relative';
   }
-  let el = parent.querySelector<HTMLDivElement>(':scope > .smart-chart-tooltip');
+  return host;
+}
+
+function getOrCreateTooltipEl(chart: Chart): HTMLDivElement | null {
+  const host = getTooltipHost(chart);
+  if (!host) return null;
+  let el = host.querySelector<HTMLDivElement>(':scope > .smart-chart-tooltip');
   if (!el) {
     el = document.createElement('div');
     el.className = 'smart-chart-tooltip';
     el.setAttribute('aria-hidden', 'true');
-    parent.appendChild(el);
+    host.appendChild(el);
   }
   return el;
 }
@@ -114,14 +124,16 @@ function getOrCreateTooltipEl(chart: Chart): HTMLDivElement | null {
  */
 export function createGlassTooltipHandler(context: { chart: Chart; tooltip: any }): void {
   const { chart, tooltip } = context;
+  const host = getTooltipHost(chart);
   const el = getOrCreateTooltipEl(chart);
-  if (!el) return;
+  if (!el || !host) return;
 
   if (!tooltip || tooltip.opacity === 0) {
     el.classList.remove('is-visible');
     return;
   }
 
+  const wasVisible = el.classList.contains('is-visible');
   const titleLines: string[] = tooltip.title || [];
   const bodyItems: any[] = tooltip.body || [];
   const labelColors: any[] = tooltip.labelColors || [];
@@ -145,19 +157,31 @@ export function createGlassTooltipHandler(context: { chart: Chart; tooltip: any 
   }).join('');
 
   el.innerHTML = `${titleHtml}<div class="sct-body">${rowsHtml}</div>`;
-  el.classList.add('is-visible');
 
-  const parent = chart.canvas.parentElement!;
-  const maxX = Math.max(8, parent.clientWidth - el.offsetWidth - 8);
-  const maxY = Math.max(8, parent.clientHeight - el.offsetHeight - 8);
-  const rawX = (tooltip.caretX ?? 0) + 12;
-  const flipLeft = rawX > parent.clientWidth - el.offsetWidth - 8;
+  const hostRect = host.getBoundingClientRect();
+  const canvasRect = chart.canvas.getBoundingClientRect();
+  const caretX = (tooltip.caretX ?? 0) + (canvasRect.left - hostRect.left);
+  const caretY = (tooltip.caretY ?? 0) + (canvasRect.top - hostRect.top);
+
+  const maxX = Math.max(8, host.clientWidth - el.offsetWidth - 8);
+  const maxY = Math.max(8, host.clientHeight - el.offsetHeight - 8);
+  const rawX = caretX + 14;
+  const flipLeft = rawX > host.clientWidth - el.offsetWidth - 8;
   const targetX = flipLeft
-    ? Math.max(8, (tooltip.caretX ?? 0) - el.offsetWidth - 12)
+    ? Math.max(8, caretX - el.offsetWidth - 14)
     : Math.min(maxX, Math.max(8, rawX));
-  const targetY = Math.min(maxY, Math.max(8, (tooltip.caretY ?? 0) - el.offsetHeight / 2));
+  const targetY = Math.min(maxY, Math.max(8, caretY - el.offsetHeight / 2));
 
-  el.style.transform = `translate3d(${Math.round(targetX)}px, ${Math.round(targetY)}px, 0)`;
+  if (!wasVisible) {
+    // Snap instantly when appearing from hidden so tooltip never streaks in from (0,0).
+    el.style.transition = 'none';
+    el.style.transform = `translate3d(${Math.round(targetX)}px, ${Math.round(targetY)}px, 0)`;
+    void el.offsetWidth;
+    el.style.transition = '';
+    el.classList.add('is-visible');
+  } else {
+    el.style.transform = `translate3d(${Math.round(targetX)}px, ${Math.round(targetY)}px, 0)`;
+  }
 }
 
 function escapeHtml(input: string): string {

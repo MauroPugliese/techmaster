@@ -308,7 +308,7 @@ export class HairlineFigureComponent implements AfterViewInit, OnDestroy {
 
     this.zone.runOutsideAngular(() => {
       window.addEventListener('pointermove', this.onPointerMove, { passive: true });
-      window.addEventListener('pointerleave', this.onPointerLeave, { passive: true });
+      document.documentElement.addEventListener('pointerleave', this.onPointerLeave, { passive: true });
 
       if (typeof IntersectionObserver !== 'undefined') {
         this.io = new IntersectionObserver((entries) => {
@@ -372,9 +372,9 @@ export class HairlineFigureComponent implements AfterViewInit, OnDestroy {
 
     this.applyGeometry();
 
-    // Keep calmly breathing for active hero/radar variants; sleep otherwise once settled
+    // Sleep cleanly once settled so we never burn 60fps CPU indefinitely while idle.
     const energy = Math.abs(gx - this.x) + Math.abs(gy - this.y) + Math.abs(this.vx) + Math.abs(this.vy) + Math.abs(this.vAngle) * 0.05;
-    if (energy > 0.004 || this.variant === 'shift-radar' || this.variant === 'hexapod-bay') {
+    if (energy > 0.004 || !idle) {
       this.rafId = requestAnimationFrame(this.step);
     }
   };
@@ -388,15 +388,24 @@ export class HairlineFigureComponent implements AfterViewInit, OnDestroy {
         const dx = this.x * 5.6;
         const dy = this.y * 4.4;
         const tilt = this.x * 3.0;
+        const rad = (tilt * Math.PI) / 180;
+        const cos = Math.cos(rad);
+        const sin = Math.sin(rad);
+        const pivX = 100;
+        const pivY = 59;
         if (b) {
-          b.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${tilt.toFixed(2)} 100 59)`);
+          b.setAttribute('transform', `translate(${dx.toFixed(2)} ${dy.toFixed(2)}) rotate(${tilt.toFixed(2)} ${pivX} ${pivY})`);
         }
         const refs = [this.s0, this.s1, this.s2, this.s3, this.s4, this.s5];
         for (let i = 0; i < STRUT_BASE.length; i++) {
           const line = refs[i]?.nativeElement;
           if (!line) continue;
-          line.setAttribute('x2', (STRUT_BASE[i].x2 + dx * 0.9).toFixed(2));
-          line.setAttribute('y2', (STRUT_BASE[i].y2 + dy * 0.9).toFixed(2));
+          const rx = STRUT_BASE[i].x2 - pivX;
+          const ry = STRUT_BASE[i].y2 - pivY;
+          const nx = pivX + (rx * cos - ry * sin) + dx;
+          const ny = pivY + (rx * sin + ry * cos) + dy;
+          line.setAttribute('x2', nx.toFixed(2));
+          line.setAttribute('y2', ny.toFixed(2));
         }
         break;
       }
@@ -448,7 +457,7 @@ export class HairlineFigureComponent implements AfterViewInit, OnDestroy {
     this.io = null;
     if (typeof window !== 'undefined') {
       window.removeEventListener('pointermove', this.onPointerMove);
-      window.removeEventListener('pointerleave', this.onPointerLeave);
+      document.documentElement.removeEventListener('pointerleave', this.onPointerLeave);
     }
   }
 }
