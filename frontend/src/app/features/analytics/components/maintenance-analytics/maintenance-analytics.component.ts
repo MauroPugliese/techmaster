@@ -14,7 +14,7 @@ import {
 import { CommonModule } from '@angular/common';
 import { MotionSpotlightDirective } from '../../../../shared/animations';
 import { Subject } from 'rxjs';
-import { takeUntil } from 'rxjs/operators';
+import { skip, takeUntil } from 'rxjs/operators';
 import { Chart, ChartDataset } from 'chart.js';
 import { UiCustomizationService, UiSectionPreferences } from '../../../../core/services/ui-customization.service';
 import { currencyChanges$, currencySymbol } from '../../../../shared/utils/currency.util';
@@ -97,7 +97,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
     });
     this.cdr.markForCheck();
 
-    currencyChanges$.pipe(takeUntil(this.destroy$)).subscribe(() => {
+    currencyChanges$.pipe(skip(1), takeUntil(this.destroy$)).subscribe(() => {
       this.rebuildChartsForCurrency();
       this.cdr.markForCheck();
     });
@@ -366,7 +366,7 @@ export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, 
         ? (val: number) => formatCurrency(val)
         : (metric === 'downtime' ? (val: number) => formatDowntimeHours(val) : (val: number) => `${val} WO`);
 
-      const pluginsCfg = this.assetsChart.options.plugins as any;
+      const pluginsCfg = (this.assetsChart.config.options as any)?.plugins;
       if (pluginsCfg?.smartBarEndLabel) {
         pluginsCfg.smartBarEndLabel.formatter = endLabelFormatter;
       }

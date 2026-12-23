@@ -551,6 +551,7 @@ export function buildHorizontalXAxis(
   tickCallback?: (val: string | number) => string | number
 ): Record<string, any> {
   return {
+    type: 'linear',
     beginAtZero: true,
     border: { display: false },
     grid: {
@@ -569,6 +570,7 @@ export function buildHorizontalXAxis(
 
 export function buildHorizontalYAxis(): Record<string, any> {
   return {
+    type: 'category',
     border: { display: false },
     grid: { display: false },
     ticks: {
@@ -665,7 +667,8 @@ export interface SmartReferenceLineOptions {
 export const smartReferenceLinePlugin: Plugin = {
   id: 'smartReferenceLine',
   afterDatasetsDraw(chart) {
-    const cfg = (chart.options as any)?.plugins?.smartReferenceLine as SmartReferenceLineOptions | undefined;
+    const rawPlugins = (chart.config?.options as any)?.plugins;
+    const cfg = (rawPlugins?.smartReferenceLine ?? (chart.options as any)?.plugins?.smartReferenceLine) as SmartReferenceLineOptions | undefined;
     if (!cfg || typeof cfg.value !== 'number' || !Number.isFinite(cfg.value) || cfg.value <= 0) return;
 
     const { ctx, chartArea, scales } = chart;
@@ -726,34 +729,37 @@ export interface SmartBarEndLabelOptions {
 export const smartBarEndLabelPlugin: Plugin = {
   id: 'smartBarEndLabel',
   afterDatasetsDraw(chart) {
-    const options = chart.options as any;
-    if (options?.indexAxis !== 'y') return;
-    const cfg = options?.plugins?.smartBarEndLabel as SmartBarEndLabelOptions | undefined;
-    if (!cfg) return;
+    const rawOpts = chart.config?.options as any;
+    if (rawOpts?.indexAxis !== 'y' && (chart.options as any)?.indexAxis !== 'y') return;
+    // Read unproxied raw options so Chart.js v4 doesn't invoke `formatter` as a scriptable callback.
+    const cfg = rawOpts?.plugins?.smartBarEndLabel as SmartBarEndLabelOptions | undefined;
+    if (!cfg || !chart.data?.datasets?.length) return;
 
     const { ctx, chartArea } = chart;
     const meta = chart.getDatasetMeta(0);
-    const dataset = chart.data?.datasets?.[0];
+    const dataset = chart.data.datasets[0];
     if (!chartArea || !meta?.data?.length || !dataset) return;
 
     ctx.save();
-    ctx.font = `600 11px ${SMART_CHART_MONO_FAMILY}`;
-    ctx.textBaseline = 'middle';
+    try {
+      ctx.font = `600 11px ${SMART_CHART_MONO_FAMILY}`;
+      ctx.textBaseline = 'middle';
 
-    meta.data.forEach((bar: any, idx: number) => {
-      const raw = Number((dataset.data as any[])[idx]) || 0;
-      if (raw <= 0) return;
-      const text = cfg.formatter ? cfg.formatter(raw, idx) : String(raw);
-      const tw = ctx.measureText(text).width;
-      const inside = bar.x + tw + 12 > chartArea.right;
+      meta.data.forEach((bar: any, idx: number) => {
+        const raw = Number((dataset.data as any[])[idx]) || 0;
+        if (raw <= 0 || !bar || !Number.isFinite(bar.x) || !Number.isFinite(bar.y)) return;
+        const text = typeof cfg.formatter === 'function' ? cfg.formatter(raw, idx) : String(raw);
+        const tw = ctx.measureText(text).width;
+        const inside = bar.x + tw + 12 > chartArea.right;
 
-      ctx.textAlign = inside ? 'right' : 'left';
-      ctx.fillStyle = inside ? '#FFFFFF' : (cfg.color || '#334155');
-      const x = inside ? bar.x - 8 : bar.x + 8;
-      ctx.fillText(text, x, bar.y);
-    });
-
-    ctx.restore();
+        ctx.textAlign = inside ? 'right' : 'left';
+        ctx.fillStyle = inside ? '#FFFFFF' : (cfg.color || '#334155');
+        const x = inside ? bar.x - 8 : bar.x + 8;
+        ctx.fillText(text, x, bar.y);
+      });
+    } finally {
+      ctx.restore();
+    }
   }
 };
 
@@ -763,30 +769,34 @@ export const smartBarEndLabelPlugin: Plugin = {
 export const smartBarTrackPlugin: Plugin = {
   id: 'smartBarTrack',
   beforeDatasetsDraw(chart) {
-    const options = chart.options as any;
-    if (options?.indexAxis !== 'y') return;
+    const rawOpts = chart.config?.options as any;
+    if (rawOpts?.indexAxis !== 'y' && (chart.options as any)?.indexAxis !== 'y') return;
+    if (!chart.data?.datasets?.length) return;
     const { ctx, chartArea } = chart;
     const meta = chart.getDatasetMeta(0);
     if (!chartArea || !meta?.data?.length) return;
 
     ctx.save();
-    ctx.fillStyle = 'rgba(15, 23, 42, 0.04)';
-    for (const bar of meta.data as any[]) {
-      const y = bar?.y;
-      const h = bar?.height;
-      if (typeof y !== 'number' || typeof h !== 'number' || h <= 0) continue;
-      const top = y - h / 2;
-      const width = chartArea.right - chartArea.left;
-      const radius = 4;
-      ctx.beginPath();
-      if (typeof ctx.roundRect === 'function') {
-        ctx.roundRect(chartArea.left, top, width, h, radius);
-      } else {
-        ctx.rect(chartArea.left, top, width, h);
+    try {
+      ctx.fillStyle = 'rgba(15, 23, 42, 0.04)';
+      for (const bar of meta.data as any[]) {
+        const y = bar?.y;
+        const h = bar?.height;
+        if (typeof y !== 'number' || typeof h !== 'number' || !Number.isFinite(y) || !Number.isFinite(h) || h <= 0) continue;
+        const top = y - h / 2;
+        const width = chartArea.right - chartArea.left;
+        const radius = 4;
+        ctx.beginPath();
+        if (typeof ctx.roundRect === 'function') {
+          ctx.roundRect(chartArea.left, top, width, h, radius);
+        } else {
+          ctx.rect(chartArea.left, top, width, h);
+        }
+        ctx.fill();
       }
-      ctx.fill();
+    } finally {
+      ctx.restore();
     }
-    ctx.restore();
   }
 };
 
