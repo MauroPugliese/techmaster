@@ -3176,16 +3176,11 @@ body.density-compact {
     border-radius: inherit;
     opacity: 0;
     transition: opacity 220ms var(--ease-ui);
-    z-index: 0;
+    z-index: -1;
   }
 
   &.is-spotlight-active::before {
     opacity: 1;
-  }
-
-  > :not(.smart-chart-tooltip):not([data-floating]) {
-    position: relative;
-    z-index: 1;
   }
 }
 
