@@ -5,13 +5,22 @@ const { Op } = require('sequelize');
 const { recordFailedAttempt, checkBruteForce, clearLoginAttempts } = require('../middleware/auth.middleware');
 const { disconnectUserSockets, disconnectSessionSockets } = require('../config/socket');
 const sessions = require('../services/session.service');
+const { broadcastOperationalAlert } = require('../services/proactive-alerts.service');
 
-const userFields = ['id','username','email','first_name','last_name','avatar_url','department','job_title','is_active','last_login'];
+const isSelfRegistrationEnabled = () =>
+  String(process.env.ALLOW_SELF_REGISTRATION || '').toLowerCase() === 'true';
 
-// POST /api/auth/register
+const userFields = ['id','username','email','first_name','last_name','avatar_url','department','job_title','is_active','must_change_password','last_login'];
+
+// GET /api/auth/config — what the sign-in pages need to know before login
+exports.config = (req, res) => {
+  res.json({ success: true, data: { registration_enabled: isSelfRegistrationEnabled() } });
+};
+
+// POST /api/auth/register — creates an inactive account that an administrator has to activate
 exports.register = async (req, res, next) => {
   try {
-    if (String(process.env.ALLOW_SELF_REGISTRATION || '').toLowerCase() !== 'true') {
+    if (!isSelfRegistrationEnabled()) {
       return res.status(403).json({
         success: false,
         message: 'Self-registration is disabled. Please contact your platform administrator to provision an account.'
@@ -52,6 +61,15 @@ exports.register = async (req, res, next) => {
       include: [{ model: Role, as: 'role' }]
     });
 
+    await broadcastOperationalAlert({
+      req,
+      type: 'USER_REGISTRATION',
+      title: `New account to activate: ${created.first_name} ${created.last_name}`,
+      body: `${created.email} registered and is waiting for activation.`,
+      link: '/admin?tab=users&status=inactive',
+      roles: ['admin']
+    });
+
     res.status(201).json({
       success: true,
       message: 'Account created and pending administrator activation.',
@@ -84,7 +102,12 @@ exports.login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
     if (!user.is_active) {
-      return res.status(403).json({ success: false, message: 'Account is disabled' });
+      return res.status(403).json({
+        success: false,
+        message: user.last_login
+          ? 'Account is disabled'
+          : 'Your account is waiting for an administrator to activate it.'
+      });
     }
 
     clearLoginAttempts(normalizedEmail, clientIp);
@@ -182,7 +205,11 @@ exports.updateProfile = async (req, res, next) => {
       const user = await User.findByPk(req.user.id, { attributes: ['password_hash'] });
       const valid = await bcrypt.compare(req.body.current_password, user.password_hash);
       if (!valid) return res.status(400).json({ success: false, message: 'Current password is incorrect' });
+      if (req.body.new_password === req.body.current_password) {
+        return res.status(400).json({ success: false, message: 'The new password must be different from the current one' });
+      }
       updates.password_hash = await bcrypt.hash(req.body.new_password, 12);
+      updates.must_change_password = false;
       passwordChanged = true;
     }
 

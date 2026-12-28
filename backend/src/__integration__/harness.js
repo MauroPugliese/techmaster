@@ -34,10 +34,15 @@ async function resetDatabase() {
   }
 }
 
-async function startApi() {
+/** `adminReady` skips the forced change of the default password. */
+async function startApi({ adminReady = false } = {}) {
   await resetDatabase();
   const { runMigrations } = require('../config/migrate');
   await runMigrations();
+  if (adminReady) {
+    const { User } = require('../models');
+    await User.update({ must_change_password: false }, { where: { email: ADMIN.email } });
+  }
 
   const app = require('../app');
   const { initSocket } = require('../config/socket');

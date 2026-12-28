@@ -159,6 +159,9 @@ services:
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       ENABLE_HSTS:      ${ENABLE_HSTS:-false}
 
+      # "Create account" on the sign-in page; new accounts wait for an admin to activate them
+      ALLOW_SELF_REGISTRATION: ${ALLOW_SELF_REGISTRATION:-true}
+
       # Request limits per 15 minutes (see .env.example)
       API_RATE_LIMIT:   ${API_RATE_LIMIT:-1500}
       LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-50}

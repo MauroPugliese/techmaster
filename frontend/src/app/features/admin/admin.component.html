@@ -54,6 +54,7 @@
       *ngIf="activeTab === 'users'"
       [roles]="roles"
       [initialRoleFilterId]="usersInitialRoleFilterId"
+      [initialStatusFilter]="usersInitialStatusFilter"
       (usersChanged)="loadSystemInfo(); loadRoles()"
       (manageSectionAccess)="onOpenUserSectionAccess($event)">
     </app-admin-users>

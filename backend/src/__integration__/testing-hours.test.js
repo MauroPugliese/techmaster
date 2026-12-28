@@ -9,7 +9,7 @@ const TODAY = isoDay(0);
 const YESTERDAY = isoDay(-1);
 
 test.before(async () => {
-  api = await startApi();
+  api = await startApi({ adminReady: true });
   token = (await api.login()).access;
   const { Simulator, SimulatorDailyLog, SimulatorDailyShift, SimulatorShiftEntry } = require('../models');
 

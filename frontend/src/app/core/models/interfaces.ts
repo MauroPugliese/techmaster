@@ -27,6 +27,7 @@ export interface User {
   job_title?: string;
   phone?: string;
   is_active: boolean;
+  must_change_password?: boolean;
   certifications?: string[] | null;
   last_login?: string;
   role: Role;

@@ -1,7 +1,7 @@
 import { Injectable, Injector, OnDestroy } from '@angular/core';
 import { HttpClient, HttpErrorResponse } from '@angular/common/http';
 import { Router } from '@angular/router';
-import { BehaviorSubject, Observable, defer, finalize, firstValueFrom, shareReplay, tap } from 'rxjs';
+import { BehaviorSubject, Observable, catchError, defer, finalize, firstValueFrom, map, of, shareReplay, tap } from 'rxjs';
 import { environment } from '../../../environments/environment';
 import { User, AuthTokens, LoginPayload, RegisterPayload, ApiResponse } from '../models/interfaces';
 import { SectionAccessService } from './section-access.service';
@@ -58,6 +58,25 @@ export class AuthService implements OnDestroy {
         }
       })
     );
+  }
+
+  /** Emits false when self-registration is off or the server cannot tell. */
+  isRegistrationEnabled(): Observable<boolean> {
+    return this.http.get<any>(`${this.API}/config`).pipe(
+      map(res => Boolean(res?.data?.registration_enabled)),
+      catchError(() => of(false))
+    );
+  }
+
+  changePassword(current_password: string, new_password: string): Observable<any> {
+    return this.saveProfile({ current_password, new_password });
+  }
+
+  /** The server refuses every request until the password is changed. */
+  requirePasswordChange(): void {
+    if (!this.currentUser || this.currentUser.must_change_password) return;
+    this.setUser({ ...this.currentUser, must_change_password: true });
+    this.router.navigate(['/auth/change-password']);
   }
 
   /**
@@ -149,13 +168,18 @@ export class AuthService implements OnDestroy {
   }
 
   updateProfile(data: Partial<User>): Observable<any> {
+    return this.saveProfile(data);
+  }
+
+  private saveProfile(data: object): Observable<any> {
     return this.http.put<any>(`${this.API}/profile`, data).pipe(
-      tap(res => {
-        const updated = { ...this.currentUser, ...res.data };
-        this.currentUserSubject.next(updated as User);
-        localStorage.setItem('user', JSON.stringify(updated));
-      })
+      tap(res => this.setUser({ ...this.currentUser, ...res.data }))
     );
+  }
+
+  private setUser(user: User): void {
+    localStorage.setItem('user', JSON.stringify(user));
+    this.currentUserSubject.next(user);
   }
 
   getAccessToken(): string | null { return localStorage.getItem('access_token'); }
@@ -169,8 +193,7 @@ export class AuthService implements OnDestroy {
     this.injector.get(UiCustomizationService).reset();
     localStorage.setItem('access_token', access);
     localStorage.setItem('refresh_token', refresh);
-    localStorage.setItem('user', JSON.stringify(user));
-    this.currentUserSubject.next(user);
+    this.setUser(user);
   }
 
   private loadUser(): User | null {

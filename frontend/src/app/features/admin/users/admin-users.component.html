@@ -140,9 +140,9 @@
           <td class="text-sm">{{u.last_login ? (u.last_login | date:'MMM d, y') : 'Never'}}</td>
           <td>
             <span class="badge"
-                  [style.background]="u.is_active ? '#DCFCE7' : '#FEE2E2'"
-                  [style.color]="u.is_active ? '#15803D' : '#B91C1C'">
-              {{u.is_active ? 'Active' : 'Inactive'}}
+                  [style.background]="accountStatus(u).background"
+                  [style.color]="accountStatus(u).color">
+              {{accountStatus(u).label}}
             </span>
           </td>
           <td (click)="$event.stopPropagation()">
@@ -222,9 +222,9 @@
               {{ u.role?.name }}
             </span>
             <span class="badge"
-                  [style.background]="u.is_active ? '#DCFCE7' : '#FEE2E2'"
-                  [style.color]="u.is_active ? '#15803D' : '#B91C1C'">
-              {{ u.is_active ? 'Active' : 'Inactive' }}
+                  [style.background]="accountStatus(u).background"
+                  [style.color]="accountStatus(u).color">
+              {{accountStatus(u).label}}
             </span>
           </div>
         </div>
@@ -328,9 +328,9 @@
             {{detailSummary.user.role?.name}}
           </span>
           <span class="badge"
-                [style.background]="detailSummary.user.is_active ? '#DCFCE7' : '#FEE2E2'"
-                [style.color]="detailSummary.user.is_active ? '#15803D' : '#B91C1C'">
-            {{detailSummary.user.is_active ? 'Active' : 'Inactive'}}
+                [style.background]="accountStatus(detailSummary.user).background"
+                [style.color]="accountStatus(detailSummary.user).color">
+            {{accountStatus(detailSummary.user).label}}
           </span>
         </div>
       </div>

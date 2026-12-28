@@ -15,6 +15,7 @@ export const authInterceptor: HttpInterceptorFn = (req, next) => {
 
   return send(token).pipe(
     catchError((err: HttpErrorResponse) => {
+      if (err.status === 403 && err.error?.code === 'PASSWORD_CHANGE_REQUIRED') auth.requirePasswordChange();
       if (err.status !== 401) return throwError(() => err);
 
       return auth.refreshToken(token).pipe(

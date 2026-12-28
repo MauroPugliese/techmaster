@@ -5,6 +5,9 @@ const { sequelize, Sequelize } = require('./database');
 const logger = require('./logger');
 const { STANDARD_LEAVE_TYPES } = require('../services/shift-schedule.service');
 
+// Hash of the default administrator password seeded by database/schema.sql
+const SEEDED_ADMIN_PASSWORD_HASH = '$2a$10$rZUO5AEvFPhymrjKuac.QuNWfwqgfzJ6UHc8m3q.Y/bIOsymF8z7u';
+
 const MIGRATIONS = [
   {
     name: '001_baseline_schema',
@@ -1108,6 +1111,24 @@ const MIGRATIONS = [
       } catch (e) {
         if (!String(e?.message || '').includes('Duplicate key name')) throw e;
       }
+    }
+  },
+  {
+    name: '019_force_default_password_change',
+    description: 'Require a new password on accounts still using the one published in schema.sql',
+    up: async (queryInterface) => {
+      const cols = await queryInterface.describeTable('users');
+      if (!cols.must_change_password) {
+        await queryInterface.addColumn('users', 'must_change_password', {
+          type: Sequelize.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+          after: 'is_active'
+        });
+      }
+      await sequelize.query('UPDATE users SET must_change_password = 1 WHERE password_hash = ?;', {
+        replacements: [SEEDED_ADMIN_PASSWORD_HASH]
+      });
     }
   }
 ];

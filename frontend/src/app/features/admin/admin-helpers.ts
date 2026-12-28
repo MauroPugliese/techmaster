@@ -76,43 +76,11 @@ export const COLOR_SWATCHES: readonly string[] = [
   '#B71C1C', '#8B5CF6', '#5C6BC0', '#9D174D',
 ];
 
-export interface PasswordStrengthResult {
-  score: number; // 0..4
-  label: string;
-  color: string;
-  checks: {
-    minLength: boolean;
-    hasUpper: boolean;
-    hasLower: boolean;
-    hasNumber: boolean;
-  };
-  valid: boolean;
-}
-
-export function evaluatePasswordStrength(password: string): PasswordStrengthResult {
-  const pwd = String(password || '');
-  const checks = {
-    minLength: pwd.length >= 8,
-    hasUpper: /[A-Z]/.test(pwd),
-    hasLower: /[a-z]/.test(pwd),
-    hasNumber: /\d/.test(pwd),
-  };
-  const score = Object.values(checks).filter(Boolean).length;
-  const valid = checks.minLength && checks.hasUpper && checks.hasLower && checks.hasNumber;
-
-  if (!pwd) {
-    return { score: 0, label: 'Enter a password', color: 'var(--text-subtle)', checks, valid: false };
-  }
-  if (score <= 1) {
-    return { score, label: 'Weak', color: '#EF4444', checks, valid };
-  }
-  if (score === 2) {
-    return { score, label: 'Fair', color: '#F59E0B', checks, valid };
-  }
-  if (score === 3) {
-    return { score, label: 'Almost ready', color: '#0288D1', checks, valid };
-  }
-  return { score, label: 'Strong', color: '#10B981', checks, valid };
+/** Badge for an account; a self-registered one that never signed in is waiting for activation. */
+export function accountStatus(user: { is_active: boolean; last_login?: string | null }): { label: string; color: string; background: string } {
+  if (user.is_active) return { label: 'Active', color: '#15803D', background: '#DCFCE7' };
+  if (!user.last_login) return { label: 'To activate', color: '#B45309', background: '#FEF3C7' };
+  return { label: 'Inactive', color: '#B91C1C', background: '#FEE2E2' };
 }
 
 export function generateStrongPassword(length = 14): string {

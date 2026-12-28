@@ -8,6 +8,9 @@ import { ActivatedRoute, RouterModule, Router } from '@angular/router';
 import { AuthService, SectionAccessService, ToastService } from '../../core/services/services';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import { MotionEnterDirective, MotionMagneticDirective, MotionStaggerDirective, shakeError } from '../../shared/animations';
+import { evaluatePasswordStrength } from '../../shared/utils/password-strength.util';
+import { resolveLandingUrl } from './landing-url';
+import { PasswordStrengthComponent } from './password-strength.component';
 
 @Component({
   selector: 'app-login',
@@ -115,7 +118,7 @@ import { MotionEnterDirective, MotionMagneticDirective, MotionStaggerDirective, 
       </button>
     </form>
 
-    <p class="auth-footer">
+    <p class="auth-footer" *ngIf="registrationEnabled$ | async">
       Don't have an account?
       <a routerLink="/auth/register">Create account</a>
     </p>
@@ -134,6 +137,7 @@ export class LoginComponent {
   showForgotHelp = false;
   pendingNotice = false;
   shakeCount = 0;
+  readonly registrationEnabled$ = this.auth.isRegistrationEnabled();
 
   constructor(
     private auth: AuthService,
@@ -158,23 +162,18 @@ export class LoginComponent {
     this.loading = true;
     this.error = '';
     this.auth.login({ email: this.email, password: this.password }).subscribe({
-      next: () => {
-        const rawReturn = this.route.snapshot.queryParamMap.get('returnUrl') || '';
-        const safeReturn = rawReturn.startsWith('/') && !rawReturn.startsWith('//') && !rawReturn.startsWith('/auth')
-          ? rawReturn
-          : '';
-        this.sectionAccess.refresh().subscribe({
-          next: (sections) => {
-            this.loading = false;
-            const target = safeReturn || this.sectionAccess.getFirstVisiblePath(sections);
-            this.router.navigateByUrl(target).catch(() => {
-              this.error = 'Login succeeded but navigation failed. Reload the page.';
-            });
-          },
-          error: () => {
-            this.loading = false;
-            this.router.navigateByUrl(safeReturn || '/profile');
-          }
+      next: (res) => {
+        const returnUrl = this.route.snapshot.queryParamMap.get('returnUrl');
+        if (res.data.user.must_change_password) {
+          this.loading = false;
+          this.router.navigate(['/auth/change-password'], { queryParams: { returnUrl } });
+          return;
+        }
+        resolveLandingUrl(this.sectionAccess, returnUrl).subscribe((url) => {
+          this.loading = false;
+          this.router.navigateByUrl(url).catch(() => {
+            this.error = 'Login succeeded but navigation failed. Reload the page.';
+          });
         });
       },
       error: (err) => {
@@ -195,7 +194,7 @@ export class LoginComponent {
 @Component({
   selector: 'app-register',
   standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective],
+  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective, PasswordStrengthComponent],
   animations: [shakeError],
   styleUrls: ['./auth.component.scss'],
   template: `
@@ -286,30 +285,7 @@ export class LoginComponent {
           </button>
         </div>
 
-        <div class="reg-strength-wrap" *ngIf="form.password">
-          <div class="reg-bars">
-            <span class="reg-bar" [class.filled]="pwScore >= 1" [ngClass]="pwStrengthTone"></span>
-            <span class="reg-bar" [class.filled]="pwScore >= 2" [ngClass]="pwStrengthTone"></span>
-            <span class="reg-bar" [class.filled]="pwScore >= 3" [ngClass]="pwStrengthTone"></span>
-            <span class="reg-bar" [class.filled]="pwScore >= 4" [ngClass]="pwStrengthTone"></span>
-          </div>
-          <span class="reg-strength-text" [ngClass]="pwStrengthTone">{{ pwStrengthLabel }}</span>
-        </div>
-
-        <div class="reg-checks">
-          <span class="reg-check" [class.met]="pwHasMinLen">
-            <span>{{ pwHasMinLen ? 'check_circle' : 'radio_button_unchecked' }}</span> 8+ chars
-          </span>
-          <span class="reg-check" [class.met]="pwHasUpper">
-            <span>{{ pwHasUpper ? 'check_circle' : 'radio_button_unchecked' }}</span> Uppercase
-          </span>
-          <span class="reg-check" [class.met]="pwHasLower">
-            <span>{{ pwHasLower ? 'check_circle' : 'radio_button_unchecked' }}</span> Lowercase
-          </span>
-          <span class="reg-check" [class.met]="pwHasNumber">
-            <span>{{ pwHasNumber ? 'check_circle' : 'radio_button_unchecked' }}</span> Number
-          </span>
-        </div>
+        <app-password-strength [password]="form.password"></app-password-strength>
       </div>
 
       <div class="auth-error" *ngIf="error">
@@ -347,36 +323,6 @@ export class RegisterComponent {
     private router: Router
   ) {}
 
-  get pwHasMinLen(): boolean { return this.form.password.length >= 8; }
-  get pwHasUpper(): boolean { return /[A-Z]/.test(this.form.password); }
-  get pwHasLower(): boolean { return /[a-z]/.test(this.form.password); }
-  get pwHasNumber(): boolean { return /\d/.test(this.form.password); }
-
-  get pwScore(): number {
-    let s = 0;
-    if (this.pwHasMinLen) s++;
-    if (this.pwHasUpper) s++;
-    if (this.pwHasLower) s++;
-    if (this.pwHasNumber) s++;
-    return s;
-  }
-
-  get pwStrengthLabel(): string {
-    if (!this.form.password) return '';
-    if (this.pwScore <= 1) return 'Weak';
-    if (this.pwScore === 2) return 'Fair';
-    if (this.pwScore === 3) return 'Good';
-    return 'Strong';
-  }
-
-  get pwStrengthTone(): string {
-    if (!this.form.password) return 'tone-neutral';
-    if (this.pwScore <= 1) return 'tone-danger';
-    if (this.pwScore === 2) return 'tone-warning';
-    if (this.pwScore === 3) return 'tone-info';
-    return 'tone-success';
-  }
-
   register(): void {
     this.submitted = true;
     const { first_name, last_name, username, email, password } = this.form;
@@ -385,13 +331,8 @@ export class RegisterComponent {
       this.shakeCount++;
       return;
     }
-    if (password.length < 8) {
-      this.error = 'Password must be at least 8 characters';
-      this.shakeCount++;
-      return;
-    }
-    if (!/(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/.test(password)) {
-      this.error = 'Password must include uppercase, lowercase, and a number';
+    if (!evaluatePasswordStrength(password).valid) {
+      this.error = 'Password must have at least 8 characters with uppercase, lowercase, and a number';
       this.shakeCount++;
       return;
     }

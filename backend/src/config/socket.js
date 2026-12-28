@@ -52,6 +52,9 @@ function initSocket(server) {
       if (!user || !user.is_active) {
         return next(new Error('Authentication error: User inactive or not found'));
       }
+      if (user.must_change_password) {
+        return next(new Error('Password change required'));
+      }
 
       // Attach user and session details to socket
       socket.user = user;

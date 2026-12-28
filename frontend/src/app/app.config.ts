@@ -2,7 +2,7 @@ import { ApplicationConfig } from '@angular/core';
 import { ActivatedRouteSnapshot, provideRouter, withInMemoryScrolling, withViewTransitions, Routes } from '@angular/router';
 import { provideHttpClient, withInterceptors } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
-import { authGuard } from './core/guards/auth.guard';
+import { authGuard, signedInGuard } from './core/guards/auth.guard';
 import { sectionAccessGuard } from './core/guards/section-access.guard';
 import { authInterceptor } from './core/interceptors/auth.interceptor';
 import { reducedMotionEnabled } from './shared/animations/smart-animations';
@@ -14,6 +14,11 @@ const appRoutes: Routes = [
     children: [
       { path: 'login',    loadComponent: () => import('./features/auth/auth.component').then(m => m.LoginComponent) },
       { path: 'register', loadComponent: () => import('./features/auth/auth.component').then(m => m.RegisterComponent) },
+      {
+        path: 'change-password',
+        loadComponent: () => import('./features/auth/change-password.component').then(m => m.ChangePasswordComponent),
+        canActivate: [signedInGuard]
+      },
       { path: '',         redirectTo: 'login', pathMatch: 'full' }
     ]
   },

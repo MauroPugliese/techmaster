@@ -16,8 +16,9 @@ import { ExportMenuComponent } from '../../../shared/components/export-menu/expo
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { modalPanel, overlayBackdrop } from '../../../shared/animations';
+import { evaluatePasswordStrength } from '../../../shared/utils/password-strength.util';
 import {
-  evaluatePasswordStrength,
+  accountStatus,
   generateStrongPassword,
   getHttpStatusBadgeStyle,
   getMethodBadgeStyle,
@@ -41,6 +42,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
 
   @Input() roles: any[] = [];
   @Input() initialRoleFilterId: number | null = null;
+  @Input() initialStatusFilter: '' | 'active' | 'inactive' = '';
 
   @Output() usersChanged = new EventEmitter<void>();
   @Output() manageSectionAccess = new EventEmitter<number>();
@@ -94,6 +96,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
   ) {}
 
   getRoleColor = getRoleColor;
+  accountStatus = accountStatus;
   getMethodBadgeStyle = getMethodBadgeStyle;
   getHttpStatusBadgeStyle = getHttpStatusBadgeStyle;
 
@@ -126,6 +129,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
     if (this.initialRoleFilterId) {
       this.roleFilterId = this.initialRoleFilterId;
     }
+    this.statusFilter = this.initialStatusFilter;
 
     this.searchTrigger$
       .pipe(debounceTime(280), takeUntil(this.destroy$))

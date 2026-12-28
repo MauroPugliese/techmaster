@@ -1060,6 +1060,7 @@ router.put('/users/:id', async (req, res, next) => {
         return res.status(400).json({ success: false, message: pwdCheck.message });
       }
       updates.password_hash = await bcrypt.hash(req.body.password, 12);
+      updates.must_change_password = false;
       revokeSessions = true;
     }
 
@@ -1184,7 +1185,7 @@ router.patch('/users/:id/reset-password', async (req, res, next) => {
     }
     const user = await User.findByPk(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'Not found' });
-    await user.update({ password_hash: await bcrypt.hash(new_password, 12) });
+    await user.update({ password_hash: await bcrypt.hash(new_password, 12), must_change_password: false });
     await RefreshToken.update(
       { is_revoked: true },
       { where: { user_id: user.id, is_revoked: false } }

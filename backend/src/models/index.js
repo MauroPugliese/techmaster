@@ -26,6 +26,7 @@ const User = sequelize.define('User', {
   job_title:     { type: DataTypes.STRING(100) },
   phone:         { type: DataTypes.STRING(30) },
   is_active:     { type: DataTypes.BOOLEAN, defaultValue: true },
+  must_change_password: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   certifications:{ type: DataTypes.JSON },
   last_login:    { type: DataTypes.DATE }
 }, { tableName: 'users' });
