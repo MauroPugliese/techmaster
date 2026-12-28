@@ -14,7 +14,7 @@ const {
   buildExecutiveInsights,
   toDateKey
 } = require('../services/analytics-helpers.service');
-const { computeActualTestingMinutes, summarizeStationDay } = require('../services/simulator-helpers.service');
+const { computeActualTestingMinutes, stationDayKey, summarizeStationDays } = require('../services/simulator-helpers.service');
 const { computeReliabilityMetrics } = require('../services/maintenance-helpers.service');
 
 const STATION_KIND_META = {
@@ -28,12 +28,6 @@ const VALID_DEVICE_KIND_FILTERS = new Set(['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DE
 function parseStationKindFilter(raw) {
   const up = String(raw || '').trim().toUpperCase();
   return VALID_DEVICE_KIND_FILTERS.has(up) ? up : null;
-}
-
-function parseScheduleConfig(raw) {
-  if (!raw) return null;
-  if (typeof raw === 'object') return raw;
-  try { return JSON.parse(raw); } catch { return null; }
 }
 
 function bucketKeyForDateStr(dateStr, granularity = 'day', startTime = null) {
@@ -59,40 +53,6 @@ function bucketKeyForDateStr(dateStr, granularity = 'day', startTime = null) {
   return iso;
 }
 
-const stationDayKey = (row) => `${Number(row.simulator_id)}|${toDateKey(row.log_date)}`;
-
-function groupByStationDay(rows = [], todayKey = null) {
-  const days = new Map();
-  const shiftsByKindDay = new Map();
-  for (const row of rows || []) {
-    const kind = row.station_kind || 'TEST_PLACE';
-    if (kind === 'FFS_BAY') continue;
-    const key = stationDayKey(row);
-    if (!days.has(key)) {
-      days.set(key, { row, kindDay: `${kind}|${toDateKey(row.log_date)}`, entries: [] });
-    }
-    const day = days.get(key);
-    day.entries.push(row);
-    if (!shiftsByKindDay.has(day.kindDay)) shiftsByKindDay.set(day.kindDay, new Set());
-    shiftsByKindDay.get(day.kindDay).add(Number(row.shift_number) || 1);
-  }
-
-  const summaries = new Map();
-  for (const [key, { row, kindDay, entries }] of days) {
-    const sim = {
-      daily_available_hours: row.daily_available_hours,
-      schedule_config: parseScheduleConfig(row.schedule_config)
-    };
-    const summary = summarizeStationDay(sim, entries, {
-      shiftCount: shiftsByKindDay.get(kindDay).size,
-      // The live device status says nothing about past days
-      outOfService: row.device_status === 'AOG' && toDateKey(row.log_date) === todayKey
-    });
-    summaries.set(key, { ...summary, entryCount: entries.length });
-  }
-  return summaries;
-}
-
 function summarizeTestShiftEntries(entries = [], {
   granularity = 'day', seriesStartStr = null, seriesEndStr = null, period = 'all',
   fillContinuous = undefined, todayKey = new Date().toISOString().slice(0, 10)
@@ -112,7 +72,7 @@ function summarizeTestShiftEntries(entries = [], {
   ]);
 
   // Scheduled hours belong to a device and a day, so they are shared out over that day's shifts
-  const stationDays = groupByStationDay(entries, todayKey);
+  const stationDays = summarizeStationDays(entries, todayKey);
 
   for (const row of entries || []) {
     const kind = row.station_kind || 'TEST_PLACE';

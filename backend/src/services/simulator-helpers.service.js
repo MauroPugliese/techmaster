@@ -1514,6 +1514,50 @@ function summarizeStationDay(sim, entries = [], { shiftCount = 2, outOfService =
   return { status, sessions, actualMinutes, actualHours, scheduledHours };
 }
 
+const parseScheduleConfig = (raw) => {
+  if (!raw || typeof raw === 'object') return raw || null;
+  try { return JSON.parse(raw); } catch { return null; }
+};
+
+/** Key of one device and one day in the result of summarizeStationDays. */
+const stationDayKey = (row) => `${Number(row.simulator_id)}|${toUtcDateIso(row.log_date)}`;
+
+/**
+ * summarizeStationDay for every device and day found in rows of shift entries. Each row
+ * carries the columns of its device (daily_available_hours, schedule_config, device_status)
+ * and of its shift (log_date, station_kind, shift_number).
+ */
+function summarizeStationDays(rows = [], todayKey = null) {
+  const days = new Map();
+  const shiftsByKindDay = new Map();
+  for (const row of rows || []) {
+    const kind = row.station_kind || 'TEST_PLACE';
+    if (kind === 'FFS_BAY') continue;
+    const date = toUtcDateIso(row.log_date);
+    const key = stationDayKey(row);
+    const kindDay = `${kind}|${date}`;
+    if (!days.has(key)) days.set(key, { row, date, kind, kindDay, entries: [] });
+    days.get(key).entries.push(row);
+    if (!shiftsByKindDay.has(kindDay)) shiftsByKindDay.set(kindDay, new Set());
+    shiftsByKindDay.get(kindDay).add(Number(row.shift_number) || 1);
+  }
+
+  const summaries = new Map();
+  for (const [key, { row, date, kind, kindDay, entries }] of days) {
+    const sim = {
+      daily_available_hours: row.daily_available_hours,
+      schedule_config: parseScheduleConfig(row.schedule_config)
+    };
+    const summary = summarizeStationDay(sim, entries, {
+      shiftCount: shiftsByKindDay.get(kindDay).size,
+      // The live device status says nothing about past days
+      outOfService: row.device_status === 'AOG' && date === todayKey
+    });
+    summaries.set(key, { ...summary, simulatorId: Number(row.simulator_id), date, kind, entryCount: entries.length });
+  }
+  return summaries;
+}
+
 module.exports = {
   VALID_SIM_CATEGORIES,
   VALID_SIM_STATUSES,
@@ -1545,6 +1589,8 @@ module.exports = {
   computeScheduledHoursForStationDay,
   computeActualTestingMinutes,
   summarizeStationDay,
+  stationDayKey,
+  summarizeStationDays,
   deriveEntryUsageStatus,
   buildTimelineShiftBlocks,
   buildTimelineMaintenanceBlocks
