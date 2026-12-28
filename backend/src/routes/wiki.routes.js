@@ -267,7 +267,8 @@ router.get('/articles/:slug', async (req, res, next) => {
       return res.status(404).json({ success: false, message: 'Article not found' });
     }
 
-    await article.increment('view_count');
+    // Reading is not editing: MySQL would otherwise move the date of the last change to now.
+    await sequelize.query('UPDATE wiki_articles SET view_count = view_count + 1, updated_at = updated_at WHERE id = ?', { replacements: [article.id] });
     res.json({ success: true, data: { ...article.toJSON(), view_count: (article.view_count || 0) + 1 } });
   } catch (err) { next(err); }
 });
