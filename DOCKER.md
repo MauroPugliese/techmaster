@@ -61,11 +61,10 @@ These share the same containers and database, so run one at a time. After develo
 | `ALLOW_SELF_REGISTRATION` | "Create account" on the sign-in page; an administrator activates each account | `true` |
 | `API_RATE_LIMIT` | API requests per signed-in user every 15 minutes | `1500` |
 | `LOGIN_RATE_LIMIT` | Failed logins per IP address every 15 minutes | `50` |
-| `INSTALL_LIBREOFFICE` | `true` makes the daily maintenance PDFs follow the company Word templates; the backend image grows by about 1.4 GB | `false` |
 | `ADMINER_PORT` | Host port of Adminer | `8081` |
 | `IMAGE_TAG` | Tag of the built images | `latest` |
 
-After a change, run `docker compose up -d`. Add `--build` for `FRONTEND_API_URL` and `INSTALL_LIBREOFFICE`, which are part of the images.
+After a change, run `docker compose up -d`. Add `--build` for `FRONTEND_API_URL`, which is part of the image.
 
 ## Common commands
 

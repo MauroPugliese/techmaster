@@ -21,7 +21,7 @@ const wikiRoutes              = require('./routes/wiki.routes');
 const analyticsRoutes         = require('./routes/analytics.routes');
 const adminRoutes             = require('./routes/admin.routes');
 const notificationRoutes      = require('./routes/notification.routes');
-const exportRoutes            = require('./routes/export.routes');
+const reportRoutes            = require('./routes/report.routes');
 const uiRoutes                = require('./routes/ui.routes');
 const searchRoutes            = require('./routes/search.routes');
 const simulatorRoutes         = require('./routes/simulator.routes');
@@ -117,7 +117,7 @@ app.use('/api/tasks',       authenticate, requireSectionAccess('tasks'), taskRou
 app.use('/api/wiki',        authenticate, requireSectionAccess('wiki'), wikiRoutes);
 app.use('/api/analytics',   authenticate, requireSectionAccess('analytics'), analyticsRoutes);
 app.use('/api/notifications', authenticate, notificationRoutes);
-app.use('/api/export',        authenticate, exportRoutes);
+app.use('/api/reports',       authenticate, reportRoutes);
 app.use('/api/admin', authenticate, authorize('admin'), requireSectionAccess('admin'), adminRoutes);
 app.use('/api/ui', authenticate, uiRoutes);
 app.use('/api/search', authenticate, searchRoutes);

@@ -8,7 +8,6 @@ const { sequelize } = require('./config/database');
 const logger  = require('./config/logger');
 const { initSocket } = require('./config/socket');
 const { runMigrations } = require('./config/migrate');
-const { detectLibreOfficeBinary } = require('./exports/core/planned-daily-template.service');
 
 const PORT = process.env.PORT || 3000;
 
@@ -79,13 +78,6 @@ async function bootstrap() {
 
   try {
     assertSecuritySecrets();
-
-    const libreOffice = detectLibreOfficeBinary();
-    if (libreOffice.available) {
-      logger.info(`Daily checklist and report PDFs use the company Word templates (${libreOffice.binary})`);
-    } else {
-      logger.info('Daily checklist and report PDFs use the built-in layout. For the company Word templates, set INSTALL_LIBREOFFICE=true and rebuild the backend image.');
-    }
 
     await sequelize.authenticate();
     logger.info('✅ Database connection established.');

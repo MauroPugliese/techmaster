@@ -120,8 +120,6 @@ services:
       # Pass NODE_ENV so the image can be built differently if needed
       args:
         NODE_ENV: ${NODE_ENV:-production}
-        # Daily maintenance PDFs in the company Word layout (see .env.example)
-        INSTALL_LIBREOFFICE: ${INSTALL_LIBREOFFICE:-false}
 
     image: smart/backend:${IMAGE_TAG:-latest}
     container_name: smart_backend

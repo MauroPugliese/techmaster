@@ -31,7 +31,7 @@ const AUDIT_PATTERNS = [
   /^POST\s+\/api\/operations\/\d+\/(duplicate|members|logs|debrief|snag)$/,
   /^(POST|PUT|PATCH)\s+\/api\/simulators(\/|$)/,
   /^(POST|PUT|PATCH)\s+\/api\/wiki(\/|$)/,
-  /^GET\s+\/api\/export\/.+/,
+  /^GET\s+\/api\/reports\/[^/]+\/file/,
   /^(PUT|PATCH)\s+\/api\/users\/\d+/,
   /^POST\s+\/api\/users/,
   /^DELETE\s+\/api\//,
