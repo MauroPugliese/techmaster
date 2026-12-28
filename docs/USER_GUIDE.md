@@ -6,8 +6,9 @@
 2. [Words used in SMaRT](#2-words-used-in-smart)
 3. [Tools available on every page](#3-tools-available-on-every-page)
 4. [Pages](#4-pages)
-5. [Who can do what](#5-who-can-do-what)
-6. [Frequent questions](#6-frequent-questions)
+5. [Reports and exports](#5-reports-and-exports)
+6. [Who can do what](#6-who-can-do-what)
+7. [Frequent questions](#7-frequent-questions)
 
 ---
 
@@ -47,7 +48,7 @@ Every page, chart and export uses these same rules.
 
 - **Search (`Ctrl+K`)** finds devices, test shifts, work orders, assets, spare parts, tasks and wiki articles. A test shift can be found by program, test leader, crew, notes or device; opening it shows that day in the Shift Log.
 - **Date filter**, in the header: all time, today, last 7, 30 or 90 days, this year, or your own range. The choice follows you from page to page. It appears only on pages that use it.
-- **Export** downloads what you are looking at as Excel, Word, PDF or PowerPoint.
+- **Export** opens a preview of the report for what you are looking at. See [Reports and exports](#5-reports-and-exports).
 - **Notifications** (bell icon) arrive live: tasks assigned to you, mentions, grounded devices, spare parts running low, accounts to activate.
 - **Compact view** shows more rows on the screen.
 - **Keyboard:** press `?` for the list. `G` followed by a letter opens a page: `D` Dashboard, `S` Test Environment, `O` Test Schedule, `M` Maintenance, `T` Tasks, `A` Analytics, `W` Wiki.
@@ -105,7 +106,7 @@ The register of the devices: status, power-on hours, testing hours and replaced 
 
 ### Planned Maintenance
 
-Recurring checks every so many days, weeks or months. Pick a day in the calendar and tick off what has been done. Changing one occurrence does not change the series. **Daily Export** produces the checklist and the daily report in Word or PDF.
+Recurring checks every so many days, weeks or months. Pick a day in the calendar and tick off what has been done. Changing one occurrence does not change the series. **Checklist** and **Daily report** prepare the two forms of the chosen day.
 
 ### Warehouse
 
@@ -117,7 +118,7 @@ Tasks as a board, a list or lanes by person or priority, with subtasks, comments
 
 ### Analytics & Reports
 
-Trends for the selected period: testing hours by device class, maintenance cost and downtime, stock, attendance and task completion. **Reports Center** prepares the reports to download. **Test Devices Analytics** goes into the detail of each device.
+Trends for the selected period: testing hours by device class, maintenance cost and downtime, stock, attendance and task completion. **Reports Center** lists every report by subject. **Test Devices Analytics** goes into the detail of each device.
 
 ### Wiki & Docs
 
@@ -136,7 +137,25 @@ Procedures and manuals, organised by category and tag. The editor supports table
 
 ---
 
-## 5. Who can do what
+## 5. Reports and exports
+
+Every report uses the official CAE template. Most have a cover, contents, a summary, key figures and details; the daily forms are one or two pages to print and sign. You always see a report before you save it.
+
+1. Press **Export** on a page, or choose a report in the **Reports Center**. The filters of the page are already applied.
+2. Check the pages in the preview. Change the period or the filters, or untick the **pages to include** that you do not need: the preview updates by itself.
+3. Choose the format and save the file.
+
+| Format | Use it to |
+|---|---|
+| **PDF** | Send or print the report exactly as in the preview |
+| **Word** | Edit the text before sending. The charts can be edited too |
+| **Excel** | Work on the data: one simple table per sheet, without cover or charts |
+
+A report contains only what you are allowed to see on the pages.
+
+---
+
+## 6. Who can do what
 
 | Area | Admin | Manager | Tech | Viewer |
 |---|:---:|:---:|:---:|:---:|
@@ -154,7 +173,7 @@ These are the defaults. **Section Access** can hide whole pages.
 
 ---
 
-## 6. Frequent questions
+## 7. Frequent questions
 
 **A table is empty.** Look at the date filter in the header and choose **All time**.
 

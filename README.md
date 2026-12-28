@@ -96,7 +96,7 @@ backend/src/
 ├── routes/, controllers/ One file per area of the API
 ├── services/             Business rules without HTTP, covered by unit tests
 ├── models/index.js       All tables and their relations
-├── exports/              Excel, Word, PDF and PowerPoint files
+├── reports/              Every report and export: data, preview, PDF, Word and Excel files
 └── __integration__/      Tests that run the API against MySQL
 
 frontend/src/app/
@@ -125,6 +125,18 @@ An entry is `READY`, `IN_USE` or `NA`. These rules apply on every page and in ev
 The calculation lives in `backend/src/services/simulator-helpers.service.js`. Use it instead of adding hours up again elsewhere.
 
 The `operations` table holds the sorties of an earlier version. The pages no longer use it: the Test Schedule page (`/operations`) shows the daily sheets.
+
+### Reports
+
+Every export button opens a preview, and the file is saved from there. The code is in `backend/src/reports/`:
+
+| Part | Purpose |
+|---|---|
+| `definitions/` | One file per report: its data, sections, filters and Excel columns |
+| `render/` | Turns any report into PDF, Word or Excel |
+| `assets/official-template.docx` | The CAE template. Word files start from it, and the PDF follows the same layout |
+
+The preview shows the real PDF pages, and in Word every title is on the same page as in the PDF. To add a report, write a definition, list it in `definitions/index.js` and place `<app-report-button report="…">` on the page.
 
 ### Date filter
 

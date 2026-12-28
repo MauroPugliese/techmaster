@@ -28,5 +28,7 @@ Run the checks of the part you changed before finishing. CI runs all of them.
 - New dependency versions must keep `npm audit` clean; `overrides` in `backend/package.json` pins patched versions.
 - Frontend components are standalone, declare `changeDetection`, and use `@if` / `@for`. TypeScript and templates are strict: fix the type instead of using `any` or `!`.
 - `localhost` addresses never go in frontend code: the API is always `/api`, forwarded by Nginx or `proxy.conf.js`.
+- Reports and exports are one definition each in `backend/src/reports/definitions`, drawn in the official CAE template. The preview is the real PDF; Excel has only plain data. A filter used by a page must also exist in its report.
+- Report files are sent inside JSON (base64): download managers intercept PDF responses.
 - The interface is in English.
 - Commit messages follow `type(scope): summary`.
