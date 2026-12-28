@@ -1,382 +1,169 @@
-# SMaRT Platform — Full Technical Documentation
+# SMaRT Platform
 
-## Architecture Overview
+SMaRT runs the daily work of a flight-simulation test centre: test devices and their shifts, maintenance, spare parts, the technicians' roster, tasks and technical documentation.
 
+| Document | Content |
+|---|---|
+| [docs/USER_GUIDE.md](docs/USER_GUIDE.md) | How to use every page |
+| [DOCKER.md](DOCKER.md) | Containers, settings, common commands, troubleshooting |
+| [docs/synology-ds224-install.md](docs/synology-ds224-install.md) | Installation on a Synology NAS |
+| [CLAUDE.md](CLAUDE.md) | Commands and conventions for Claude Code |
+
+---
+
+## Quick start
+
+You only need Docker.
+
+```bash
+cp .env.example .env      # then set the passwords and the two JWT secrets
+docker compose up -d --build
 ```
-smart/
-├── database/
-│   └── schema.sql              ← Complete MySQL schema + seed data
-├── backend/                    ← Node.js + Express REST API
-│   ├── src/
-│   │   ├── server.js           ← Entry point, DB bootstrap
-│   │   ├── app.js              ← Express config, CORS, rate limiting
-│   │   ├── config/
-│   │   │   ├── database.js     ← Sequelize + MySQL connection
-│   │   │   └── logger.js       ← Winston logger
-│   │   ├── middleware/
-│   │   │   ├── auth.middleware.js    ← JWT verify + role guard
-│   │   │   └── error.middleware.js  ← Global error handler + parseDateFilter
-│   │   ├── models/
-│   │   │   └── index.js        ← All Sequelize models + associations
-│   │   ├── controllers/
-│   │   │   ├── auth.controller.js
-│   │   │   └── dashboard.controller.js
-│   │   └── routes/
-│   │       ├── auth.routes.js
-│   │       ├── dashboard.routes.js
-│   │       ├── operation.routes.js
-│   │       ├── maintenance.routes.js
-│   │       ├── warehouse.routes.js
-│   │       ├── shift.routes.js
-│   │       ├── task.routes.js
-│   │       ├── wiki.routes.js
-│   │       ├── analytics.routes.js
-│   │       └── user.routes.js
-└── frontend/                   ← Angular 17+ standalone components
-    └── src/app/
-        ├── core/
-        │   ├── models/interfaces.ts    ← All TypeScript interfaces
-        │   ├── services/services.ts    ← AuthService, ApiService, DateFilterService
-        │   ├── interceptors/           ← JWT auth interceptor
-        │   └── guards/                 ← authGuard
-        ├── shared/components/
-        │   └── shell/                  ← App shell (sidebar + header)
-        └── features/
-            ├── auth/                   ← Login + Register
-            ├── dashboard/              ← KPIs + Charts (Chart.js)
-            ├── operations/             ← CRUD + filters
-            ├── maintenance/            ← Maintenance logs
-            ├── warehouse/              ← Inventory + stock movements
-            ├── shifts/                 ← Weekly calendar view
-            ├── analytics/              ← 6 Chart.js visualizations
-            ├── wiki/                   ← Article CRUD + category tree
-            └── tasks/                  ← Kanban board + recursive subtasks
+
+Open http://localhost:4200 and sign in with `admin@smart.local` / `Admin@1234`. That password is published in this repository, so the first thing the platform asks is to choose a new one.
+
+If port 3000 or 3306 is already in use on your PC, change `BACKEND_PORT` or `DB_HOST_PORT` in `.env`.
+
+To try the platform with sample data, load the demo set. **It deletes everything in the database first, accounts included**, and its passwords are public: use it only for demonstrations. The accounts are listed at the top of the file.
+
+```bash
+docker compose exec -T db sh -c 'mysql --default-character-set=utf8mb4 -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' < database/demo_presentation_seed.sql
 ```
 
 ---
 
-## ⚙️ Quick Setup
+## Development
 
-> Sensitive configuration values are stored in `.env` and should never be committed. A sample file is provided in `.env.example`.
->
-> 📖 **New User Guide**: See [docs/USER_GUIDE.md](docs/USER_GUIDE.md) or download the printable [docs/USER_GUIDE.pdf](docs/USER_GUIDE.pdf) for a complete walkthrough of all application sections, features, and user roles.
->
-> Deploying on Synology NAS? See [docs/synology-ds224-install.md](docs/synology-ds224-install.md) for the DS224+ step-by-step setup.
+### With Docker (no Node.js on the PC)
 
-### 1 — Database
 ```bash
-mysql -u root -p < database/schema.sql
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
 ```
 
-### 2 — Backend
+Open http://localhost:4200. Saving a file under `backend/src` restarts the API; saving one under `frontend/src` reloads the page. It uses the same database as the normal stack.
+
+### With Node.js 24
+
 ```bash
+docker compose up -d db
+
 cd backend
-npm install
-cp .env.example .env       # Edit DB credentials & JWT secrets
-npm run dev                 # Starts on http://localhost:3000
+cp .env.example .env      # DB_PASSWORD = MYSQL_PASSWORD of the root .env
+npm ci
+npm run dev               # http://localhost:3000
+
+cd ../frontend            # in a second terminal
+npm ci
+npm start                 # http://localhost:4200
 ```
 
-### 3 — Frontend
-```bash
-# Requires Node.js 18+ and Angular CLI 17+
-npm install -g @angular/cli
-cd frontend
-ng new smart-frontend --routing --style=scss --standalone
-# Copy src files into the new project
-npm install chart.js
-ng serve                    # Starts on http://localhost:4200
-```
+The development server forwards `/api` and `/socket.io` to the API (`frontend/proxy.conf.js`). It reads the port from `BACKEND_PORT` in the root `.env`; set `API_TARGET` to use another address.
+
+### Checks
+
+| Folder | Command | What it does |
+|---|---|---|
+| `backend` | `npm run lint` | ESLint |
+| `backend` | `npm test` | Unit tests |
+| `backend` | `npm run test:integration` | Runs the real API against MySQL |
+| `frontend` | `npm run lint` | ESLint, including templates and accessibility |
+| `frontend` | `npm test` | Unit tests (Vitest) |
+| `frontend` | `npm run build:prod` | Production build with strict type checks |
+
+The integration tests need `DB_HOST`, `DB_USER`, `DB_PASSWORD` and `DB_NAME`. **They delete and recreate that database**, so they only accept a name ending in `_test`.
+
+GitHub Actions runs all of these, and builds both Docker images, on every push and pull request (`.github/workflows/ci.yml`).
 
 ---
 
-## 🔑 API Authentication
+## Architecture
 
-All protected routes require a JWT Bearer token:
-
-```http
-Authorization: Bearer <access_token>
+```
+Browser ──► frontend: Nginx + Angular ──/api, /socket.io──► backend: Express ──► MySQL 8.0
 ```
 
-### Auth Endpoints
+| Part | Technology |
+|---|---|
+| Frontend | Angular 22 (standalone components), TypeScript 6 strict, SCSS, Chart.js, TipTap, Mermaid |
+| Backend | Node.js 24, Express 4, Sequelize 6, Socket.IO |
+| Database | MySQL 8.0 |
+
 ```
-POST /api/auth/register   → { username, email, password, first_name, last_name }
-POST /api/auth/login      → { email, password }  → { access_token, refresh_token, user }
-POST /api/auth/refresh    → { refresh_token }     → { access_token, refresh_token }
-GET  /api/auth/me         → Current user profile
-PUT  /api/auth/profile    → Update profile / change password
+backend/src/
+├── server.js, app.js     Start-up, security headers, CORS, route list
+├── config/               Database connection, logger, migrations (migrate.js)
+├── middleware/           Authentication, section access, rate limits, validation, audit log
+├── routes/, controllers/ One file per area of the API
+├── services/             Business rules without HTTP, covered by unit tests
+├── models/index.js       All tables and their relations
+├── exports/              Excel, Word, PDF and PowerPoint files
+└── __integration__/      Tests that run the API against MySQL
+
+frontend/src/app/
+├── app.config.ts         Pages and global providers
+├── core/                 API client, sign-in, sockets, guards
+├── shared/               Layout, reusable components, utilities
+└── features/             One folder per page
+
+database/schema.sql       Base tables for a new installation (same file in docker/mysql/init/);
+                          newer changes are applied by the migrations
 ```
+
+### Test devices and hours
+
+There are three classes of test device: **Test Places**, **IOS Consoles** and **Proc. Devices**. Each one has a daily sheet, split into shifts, with one entry per device:
+
+```
+simulator_daily_logs → simulator_daily_shifts → simulator_shift_entries
+```
+
+An entry is `READY`, `IN_USE` or `NA`. These rules apply on every page and in every export:
+
+- Only `IN_USE` entries count as **actual testing hours**. A `READY` device is available, not testing.
+- A shift that passes midnight belongs to the day it started.
+
+The calculation lives in `backend/src/services/simulator-helpers.service.js`. Use it instead of adding hours up again elsewhere.
+
+The `operations` table holds the sorties of an earlier version. The pages no longer use it: the Test Schedule page (`/operations`) shows the daily sheets.
+
+### Date filter
+
+The period chosen in the header is shared by the pages that show it:
+
+1. `DateFilterService` keeps the selected range.
+2. `ApiService` adds it to each request as `?from=…&to=…`.
+3. `parseDateFilter` in the backend checks it and fills `req.dateRange`.
+4. Each route applies it to its own date column.
+
+### Database changes
+
+Migrations are in `backend/src/config/migrate.js` and run when the backend starts. To change the schema, add a new migration at the end of the list; never edit one that has already been released.
 
 ---
 
-## 📅 DATE FILTERING ARCHITECTURE — Detailed Explanation
-
-This is one of the most important cross-cutting features of the platform.
-
-### The Pattern: Global Date State → HTTP Params → SQL WHERE
+## API access
 
 ```
-User selects date range in Header
-        ↓
-DateFilterService.setRange({ from: Date, to: Date })
-        ↓
-Components subscribe to range$ Observable
-        ↓
-ApiService.buildParams() appends ?from=ISO&to=ISO to every request
-        ↓
-parseDateFilter middleware parses query params → req.dateRange
-        ↓
-Route handlers apply date conditions to Sequelize WHERE clauses
+GET  /api/auth/config           → is self-registration enabled?
+POST /api/auth/register         → { username, email, password, first_name, last_name }
+POST /api/auth/login            → { email, password } → { access_token, refresh_token, user }
+POST /api/auth/refresh          → { refresh_token } → new pair of tokens
+POST /api/auth/logout           → closes this session only
+GET  /api/auth/me               → current user
+PUT  /api/auth/profile          → update profile or change password
+GET  /api/auth/sessions         → devices signed in to the account
+POST /api/auth/revoke-sessions  → sign out every device
 ```
 
----
+Every other route needs `Authorization: Bearer <access_token>`.
 
-### Step 1: Global Angular State — DateFilterService
+## Security
 
-```typescript
-// core/services/date-filter.service.ts
-@Injectable({ providedIn: 'root' })
-export class DateFilterService {
-  private rangeSubject = new BehaviorSubject<DateRange>({ from: null, to: null });
-  range$ = this.rangeSubject.asObservable();
+- Access tokens last 15 minutes. Refresh tokens last 7 days, change at every use and belong to one session.
+- Self-registered accounts are read-only and stay disabled until an administrator activates them. `ALLOW_SELF_REGISTRATION=false` turns registration off.
+- An account that still has the published default password can only change it.
+- Limits per 15 minutes: 1500 API requests per signed-in user and 50 failed logins per IP address (`API_RATE_LIMIT`, `LOGIN_RATE_LIMIT`).
+- Permissions depend on the role (`admin`, `manager`, `tech`, `viewer`) and on the sections visible to the user.
+- Changes and refused requests are recorded in the audit log.
 
-  setRange(range: DateRange): void {
-    this.rangeSubject.next(range);
-  }
-}
-```
-
-This is a **singleton** — one date range controls ALL modules simultaneously.
-
----
-
-### Step 2: Shell Component triggers global updates
-
-```typescript
-// In shell.component.ts (the layout wrapper)
-setPreset(preset: 'today' | 'week' | 'month' | 'quarter'): void {
-  this.dateFilter.setPreset(preset);  // Updates BehaviorSubject
-}
-
-applyDatePicker(): void {
-  this.dateFilter.setRange({
-    from: new Date(this.pickerFrom),
-    to:   new Date(this.pickerTo)
-  });
-}
-```
-
----
-
-### Step 3: Every component reacts reactively
-
-```typescript
-// In any feature component (e.g., OperationsComponent)
-ngOnInit(): void {
-  this.dateFilter.range$.pipe(
-    takeUntil(this.destroy$),
-    switchMap(range => {                    // cancel previous, load new
-      this.loading = true;
-      return this.api.get('/operations', {}, range);  // range passed to API
-    })
-  ).subscribe(res => { this.operations = res.data.items; });
-}
-```
-
-**Key RxJS pattern**: `switchMap` cancels any in-flight HTTP request and fires a new one every time the date range changes — zero stale data.
-
----
-
-### Step 4: ApiService appends date params to every HTTP request
-
-```typescript
-// core/services/api.service.ts
-buildParams(extra: Record<string, any> = {}, dateRange?: DateRange): HttpParams {
-  let params = new HttpParams();
-  const range = dateRange ?? this.dateFilter.currentRange;  // fallback to global
-
-  // Dates serialized as ISO 8601 strings
-  if (range.from) params = params.set('from', range.from.toISOString());
-  if (range.to)   params = params.set('to',   range.to.toISOString());
-
-  // Merge any extra query params (status, page, etc.)
-  Object.entries(extra).forEach(([k, v]) => {
-    if (v !== null && v !== undefined && v !== '') params = params.set(k, String(v));
-  });
-  return params;
-}
-```
-
-The resulting request looks like:
-```
-GET /api/operations?from=2024-01-01T00:00:00.000Z&to=2024-03-31T23:59:59.999Z&status=COMPLETED&page=1
-```
-
-Alternatively, the frontend can also send headers for date range:
-```
-X-Date-From: 2024-01-01T00:00:00.000Z
-X-Date-To:   2024-03-31T23:59:59.999Z
-```
-
----
-
-### Step 5: Backend middleware parses the dates
-
-```javascript
-// middleware/error.middleware.js → parseDateFilter
-const parseDateFilter = (req, res, next) => {
-  // Accept BOTH headers and query params (headers take priority)
-  const from = req.headers['x-date-from'] || req.query.from;
-  const to   = req.headers['x-date-to']   || req.query.to;
-
-  req.dateRange = {
-    from: from ? new Date(from) : null,
-    to:   to   ? new Date(to)   : null
-  };
-
-  // Validate: reject malformed dates immediately
-  if (req.dateRange.from && isNaN(req.dateRange.from)) {
-    return res.status(400).json({ success: false, message: 'Invalid date_from format' });
-  }
-  next();
-};
-```
-
----
-
-### Step 6: Route handlers apply the date conditions
-
-```javascript
-// routes/operation.routes.js
-router.get('/', parseDateFilter, async (req, res) => {
-  const { from, to } = req.dateRange;
-  const where = {};
-
-  // Only add date condition if dates were provided
-  if (from || to) {
-    where.start_date = {};
-    if (from) where.start_date[Op.gte] = from;  // >= from
-    if (to)   where.start_date[Op.lte] = to;    // <= to
-  }
-
-  // Merge with other filters
-  if (req.query.status)   where.status   = req.query.status;
-  if (req.query.priority) where.priority = req.query.priority;
-
-  const { count, rows } = await Operation.findAndCountAll({
-    where,
-    limit: +req.query.limit || 20,
-    offset: ((+req.query.page || 1) - 1) * (+req.query.limit || 20),
-    order: [['start_date', 'DESC']]
-  });
-
-  res.json({ success: true, data: { items: rows, total: count } });
-});
-```
-
----
-
-### Date Filter Columns Per Module
-
-| Module       | Filtered Column      | SQL Condition |
-|--------------|----------------------|---------------|
-| Operations   | `start_date`         | `BETWEEN from AND to` |
-| Maintenance  | `scheduled_date`     | `>= from AND <= to` |
-| Warehouse    | `movement_date`      | (stock movements) |
-| Shifts       | `date` (DATE type)   | `>= from AND <= to` |
-| Tasks        | `due_date`           | `>= from AND <= to` |
-| Wiki         | `published_at`       | `>= from AND <= to` |
-| Analytics    | Various (per query)  | Injected in raw SQL |
-| Dashboard    | `created_at`         | All KPI queries |
-
----
-
-## 📊 Chart.js Integration
-
-Each chart is initialized in `ngAfterViewInit()` and updated in a subscription to `dateFilter.range$`:
-
-```typescript
-// Pattern used in analytics.component.ts and dashboard.component.ts
-ngAfterViewInit(): void {
-  this.initCharts();  // Create Chart instances with empty data
-}
-
-ngOnInit(): void {
-  this.dateFilter.range$.pipe(
-    takeUntil(this.destroy$),
-    switchMap(range => this.fetchAnalyticsData(range))
-  ).subscribe(data => {
-    this.updateCharts(data);  // Pump new data into existing Chart instances
-    this.cdr.markForCheck();
-  });
-}
-
-private updateCharts(data: any): void {
-  if (!this.myChart) return;
-  this.myChart.data.labels   = data.labels;
-  this.myChart.data.datasets = data.datasets;
-  this.myChart.update('active');  // Animate the transition
-}
-
-ngOnDestroy(): void {
-  this.myChart?.destroy();  // CRITICAL: prevent memory leaks
-}
-```
-
----
-
-## 🎨 Design System
-
-### Color Tokens
-```scss
---primary:      #1565C0  /* Main blue */
---accent:       #00B0FF  /* Highlight blue */
---background:   #F0F4F8  /* Page background */
---surface:      #FFFFFF  /* Cards */
---border:       #E1EAF5  /* Subtle borders */
-```
-
-### Status Badge Classes
-```html
-<span class="badge badge-planned">Planned</span>
-<span class="badge badge-in-progress">In Progress</span>
-<span class="badge badge-completed">Completed</span>
-<span class="badge badge-cancelled">Cancelled</span>
-<span class="badge badge-low">Low Priority</span>
-<span class="badge badge-critical">Critical</span>
-```
-
-### Typography
-- **Display/Headings**: Plus Jakarta Sans (800, 700, 600)
-- **Body**: Plus Jakarta Sans (400, 500)
-- **Code/Mono**: JetBrains Mono (400, 500)
-
----
-
-## 🔒 Security Features
-
-1. **JWT Access Tokens** (15 min expiry) + **Refresh Tokens** (7 days)
-2. **bcrypt password hashing** (12 salt rounds)
-3. **Rate limiting** — global (500 req/15min) + auth endpoints (20 req/15min)
-4. **Helmet.js** — security headers (CSP, HSTS, XSS protection)
-5. **CORS whitelist** — only accepts requests from the Angular frontend URL
-6. **Role-based access control** — `authorize('admin', 'manager')` middleware
-7. **Input validation** — express-validator on auth routes
-8. **SQL injection prevention** — Sequelize parameterized queries
-
----
-
-## 📦 Production Deployment Checklist
-
-```bash
-# Backend
-NODE_ENV=production
-JWT_SECRET=<256-bit-random-string>
-JWT_REFRESH_SECRET=<different-256-bit-string>
-DB_PASSWORD=<strong-password>
-
-# Frontend
-ng build --configuration production
-# Deploy dist/ to CDN or static host
-# Set FRONTEND_URL in backend .env to production domain
-```
-
+Before going online, follow the [production checklist](DOCKER.md#production-checklist).

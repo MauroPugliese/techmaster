@@ -1,101 +1,96 @@
 # Synology DS224+ Install Guide
 
-This project runs well on a Synology DS224+ with Container Manager. Use the Docker setup already included in this repository.
+SMaRT runs on a Synology DS224+ with Container Manager, using the Docker setup in this repository.
 
 ## 1. Prepare the NAS
 
 1. Update DSM to the latest stable release.
 2. Install `Container Manager` from Package Center.
-3. Create a shared folder such as `docker/techmanager_agent`.
-4. Copy this repository into that folder.
-5. In DSM, enable SSH only if you want to use the terminal for deployment.
+3. Create a shared folder such as `docker/smart` and copy this repository into it.
+4. Enable SSH in DSM (`Control Panel > Terminal & SNMP`) to run the commands below.
+5. Reserve a fixed LAN address for the NAS in your router.
 
-## 2. Create the environment file
+## 2. Create the settings file
 
-1. In the project root, copy `.env.example` to `.env`.
-2. Change these values first:
-   - `MYSQL_ROOT_PASSWORD`
-   - `MYSQL_PASSWORD`
-   - `JWT_SECRET`
-   - `JWT_REFRESH_SECRET`
-   - `FRONTEND_ORIGIN`
-3. For a simple LAN-only install, set:
+Copy `.env.example` to `.env` in the project folder and set:
 
-```env
-FRONTEND_ORIGIN=http://YOUR_NAS_IP:4200
-FRONTEND_API_URL=/api
-DB_HOST_PORT=127.0.0.1:3306
+- `MYSQL_ROOT_PASSWORD` and `MYSQL_PASSWORD`
+- `JWT_SECRET` and `JWT_REFRESH_SECRET`: two different values, each from `openssl rand -hex 32`
+- `FRONTEND_ORIGIN=http://YOUR_NAS_IP:4200`
+
+Leave the other values as they are. [DOCKER.md](../DOCKER.md#settings-env) describes all of them.
+
+## 3. Build and start
+
+### Option A: compile the frontend on your PC (recommended)
+
+Compiling Angular needs more memory than a DS224+ usually has free. On a Windows PC, in the project folder:
+
+```powershell
+.\build-for-nas.ps1
 ```
 
-## 3. Start the stack
+The PC needs Docker Desktop or Node.js 24. The script reads `FRONTEND_API_URL` from the `.env` on the PC and uses `/api` when there is none.
 
-From the project root, run:
+Copy the project to the NAS, including `docker/prebuilt-frontend`. Leave out the `node_modules` folders, and keep the `.env` already on the NAS. Then, on the NAS:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.prebuilt.yml up -d --build
+```
+
+### Option B: compile everything on the NAS
 
 ```bash
 docker compose up -d --build
 ```
 
-If Synology only supports the legacy command in your shell, run:
-
-```bash
-docker-compose up -d --build
-```
+If your DSM only has the older command, write `docker-compose` instead of `docker compose`.
 
 ## 4. First access
 
-1. Open `http://YOUR_NAS_IP:4200`
-2. Wait until all containers are healthy.
-3. Check status with:
+1. Wait until `docker compose ps` shows all the services as `healthy`.
+2. Open `http://YOUR_NAS_IP:4200`.
+3. Sign in with `admin@smart.local` / `Admin@1234`.
+4. Choose a new password. The platform does nothing else until you do, because the default one is public.
 
-```bash
-docker compose ps
-```
+Colleagues can use **Create account** on the sign-in page. Their accounts are read-only and stay disabled until you activate them in `Admin Settings > Users`, where you also assign the role. To turn this off, set `ALLOW_SELF_REGISTRATION=false`.
 
-4. Check logs if needed:
+## 5. Optional: HTTPS address with the Synology reverse proxy
 
-```bash
-docker compose logs -f backend
-docker compose logs -f frontend
-docker compose logs -f db
-```
-
-## 5. Optional reverse proxy on Synology
-
-Use this if you want a cleaner URL such as `https://smart.yourdomain.com`.
+For an address such as `https://smart.yourdomain.com`:
 
 1. Go to `Control Panel > Login Portal > Advanced > Reverse Proxy`.
-2. Create a rule for the frontend:
+2. Create one rule:
    - Source: `https://smart.yourdomain.com`
-   - Destination host: `127.0.0.1`
-   - Destination port: `4200`
-3. If you publish the backend separately, create another rule such as `https://api.yourdomain.com` to port `3000`.
-4. Update `.env`:
+   - Destination: `http`, `localhost`, port `4200`
+3. In the rule, open `Custom Header > Create > WebSocket`. Live notifications need it.
+4. Change `.env`, then run the start command of step 3 again:
 
 ```env
 FRONTEND_ORIGIN=https://smart.yourdomain.com
-FRONTEND_API_URL=/api
+TRUST_PROXY_HOPS=2
+ENABLE_HSTS=true
 ```
 
-If you route the frontend and backend through the same frontend host, keep `FRONTEND_API_URL=/api`.
+The API goes through the same address, so it needs no rule of its own.
 
-## 6. Recommended NAS settings
+## 6. Security
 
-1. Reserve a fixed LAN IP for the NAS in your router.
-2. Do not expose MySQL to the internet.
-3. Keep `DB_HOST_PORT=127.0.0.1:3306` unless you have a specific admin need.
-4. Use strong secrets and store the real `.env` outside backups you share publicly.
-5. If memory is tight, do not enable extra tools unless needed.
+- Do not open MySQL (`3306`) or the API (`3000`) on the router. Both only listen on the NAS itself.
+- Keep `.env` out of shared folders and public backups.
 
-## 7. Update the project later
+## 7. Back up and update
 
 ```bash
-docker compose down
-docker compose up -d --build
+./setup.sh backup-db backups/smart.sql
 ```
+
+Then copy the new version of the project, keeping your `.env`, and run the start command of step 3 again. Database changes are applied when the backend starts.
 
 ## 8. Common problems
 
-- `frontend` opens but login fails: verify `FRONTEND_ORIGIN` exactly matches the browser URL.
-- `backend` unhealthy: inspect `docker compose logs -f backend` and confirm the database is healthy first.
-- `db` fails on first boot: confirm the passwords in `.env` are set and that the volume is writable.
-- Reverse proxy errors: confirm DSM points to port `4200`, not directly to container port `80`.
+- **The page opens but sign-in fails:** `FRONTEND_ORIGIN` must be exactly the address in the browser, port included.
+- **`backend` is unhealthy:** read `docker compose logs backend`; it names the setting that is missing or too weak.
+- **`db` fails on the first start:** check that the passwords in `.env` are set and that there is free space.
+- **Reverse proxy errors:** the destination must be port `4200`. Port `8080` only exists inside the container.
+- **Notifications only appear after a page reload:** the WebSocket header of step 5 is missing.

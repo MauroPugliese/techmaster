@@ -11,6 +11,7 @@ Usage:
   ./setup.sh init
   ./setup.sh install
   ./setup.sh up
+  ./setup.sh dev
   ./setup.sh down
   ./setup.sh backup-db <output.sql>
   ./setup.sh restore-db <input.sql>
@@ -27,17 +28,20 @@ case "$cmd" in
     else
       echo ".env already exists"
     fi
-    "$0" install
+    echo "Set the passwords and the two JWT secrets in .env, then run: ./setup.sh up"
     ;;
   install)
     echo "Installing backend dependencies..."
-    (cd "$BACKEND_DIR" && npm install)
+    (cd "$BACKEND_DIR" && npm ci)
     echo "Installing frontend dependencies..."
-    (cd "$FRONTEND_DIR" && npm install)
+    (cd "$FRONTEND_DIR" && npm ci)
     echo "Dependencies installed."
     ;;
   up)
     docker compose up --build
+    ;;
+  dev)
+    docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
     ;;
   down)
     docker compose down
@@ -50,7 +54,7 @@ case "$cmd" in
       exit 1
     fi
     mkdir -p "$(dirname "$out_file")"
-    docker compose exec -T db sh -lc 'mysqldump -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' > "$out_file"
+    docker compose exec -T db sh -lc 'mysqldump --single-transaction --no-tablespaces -u"$MYSQL_USER" -p"$MYSQL_PASSWORD" "$MYSQL_DATABASE"' > "$out_file"
     echo "Database backup saved to $out_file"
     ;;
   restore-db)

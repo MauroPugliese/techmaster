@@ -12,6 +12,7 @@ if "%1"=="" goto usage
 if /I "%1"=="init" goto init
 if /I "%1"=="install" goto install
 if /I "%1"=="up" goto up
+if /I "%1"=="dev" goto dev
 if /I "%1"=="down" goto down
 if /I "%1"=="backup-db" goto backup_db
 if /I "%1"=="restore-db" goto restore_db
@@ -25,18 +26,19 @@ if not exist "%ROOT_DIR%.env" (
 ) else (
   echo .env already exists
 )
-goto install
+echo Set the passwords and the two JWT secrets in .env, then run: setup.bat up
+goto done
 
 :install
 echo Installing backend dependencies...
 pushd "%BACKEND_DIR%"
-call npm install
+call npm ci
 if errorlevel 1 goto fail
 popd
 
 echo Installing frontend dependencies...
 pushd "%FRONTEND_DIR%"
-call npm install
+call npm ci
 if errorlevel 1 goto fail
 popd
 echo Dependencies installed.
@@ -44,6 +46,10 @@ goto done
 
 :up
 docker compose up --build
+goto done
+
+:dev
+docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
 goto done
 
 :down
@@ -58,7 +64,7 @@ if "%2"=="" (
 )
 for %%I in ("%2") do set OUT_DIR=%%~dpI
 if not "%OUT_DIR%"=="" if not exist "%OUT_DIR%" mkdir "%OUT_DIR%"
-docker compose exec -T db sh -lc "mysqldump -u\"$MYSQL_USER\" -p\"$MYSQL_PASSWORD\" \"$MYSQL_DATABASE\"" > "%2"
+docker compose exec -T db sh -lc "mysqldump --single-transaction --no-tablespaces -u\"$MYSQL_USER\" -p\"$MYSQL_PASSWORD\" \"$MYSQL_DATABASE\"" > "%2"
 if errorlevel 1 goto fail
 echo Database backup saved to %2
 goto done
@@ -83,6 +89,7 @@ echo Usage:
 echo   setup.bat init
 echo   setup.bat install
 echo   setup.bat up
+echo   setup.bat dev
 echo   setup.bat down
 echo   setup.bat backup-db ^<output.sql^>
 echo   setup.bat restore-db ^<input.sql^>

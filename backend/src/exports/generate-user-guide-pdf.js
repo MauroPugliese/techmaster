@@ -281,21 +281,23 @@ drawCoverBanner();
 heading1('1. Overview & Core Concepts');
 paragraph('SMaRT (System for Operations, Maintenance, and Resource Tracking) is a unified enterprise management application built for high-tempo operations, equipment maintenance, warehouse logistics, and workforce scheduling. Built on an event-driven architecture, every change in one module instantly updates related indicators across the platform.');
 
-bullet('Reactive Synchronization:', 'Updating a work order, sortie, or inventory quantity updates dashboard KPI cards and graphs immediately.');
+bullet('Reactive Synchronization:', 'Updating a work order, test shift, or inventory quantity updates dashboard KPI cards and graphs immediately.');
 bullet('Audited Workflows:', 'Every maintenance record, stock transaction, and shift adjustment is logged with actor and timestamp audit trails.');
 bullet('Role-Based Visibility:', 'Administrators can fine-tune section and action visibility per user role.');
 
 callout('Core Operational Synergy',
-  'Operations schedule sorties ➔ Maintenance prepares hardware and logs downtime ➔ Warehouse reserves parts and logs audited stock movements ➔ Shifts ensure qualified technicians are on duty ➔ Analytics synthesizes cross-domain metrics into actionable intelligence.');
+  'Daily sheets record the test shifts of every device ➔ Maintenance prepares hardware and logs downtime ➔ Warehouse supplies parts and logs audited stock movements ➔ The roster keeps technicians on duty ➔ Analytics compares scheduled and actual testing hours.');
 
 // 2. Global Controls
 heading1('2. Global Controls & Platform Features');
 paragraph('The following core tools are always accessible in the application shell header:');
 
-bullet('Global Date Range Filter:', 'Controls the active time window across Dashboard, Operations, Maintenance, Warehouse, Shifts, and Analytics simultaneously. Offers 1-click presets (Today, 7D, 30D, 90D) and a custom calendar date picker.');
+bullet('Global Date Range Filter:', 'Controls the active time window across Dashboard, Test Schedule, Maintenance, Warehouse, Tasks, and Analytics simultaneously. Offers presets (today, last 7, 30 or 90 days, this year) and a custom range.');
+bullet('Search (Ctrl+K):', 'Finds devices, test shifts, work orders, assets, spare parts, tasks, and wiki articles.');
 bullet('Multi-Format Export Engine:', 'Download reports on demand with branded headers in Excel (.xlsx), Word (.docx), PDF (.pdf), and PowerPoint (.pptx).');
-bullet('Real-Time Notification Center:', 'Live WebSocket alert feed for critical equipment breakdowns, low stock warnings, and overdue task deadlines.');
-bullet('User Profile & Session Controls:', 'Manage personal details, avatar, and password via the user menu in the sidebar footer.');
+bullet('Real-Time Notification Center:', 'Live alert feed for grounded devices, low stock warnings, assigned tasks, mentions, and accounts to activate.');
+bullet('User Profile & Session Controls:', 'Manage personal details, password, and signed-in devices via your name in the sidebar footer.');
+bullet('New Accounts:', 'Anyone can request an account from the sign-in page. It is read-only and stays disabled until an administrator activates it.');
 
 // 3. Section-by-Section Guide
 heading1('3. Section-by-Section Functional Guide');
@@ -308,25 +310,25 @@ drawTable(
     { key: 'desc', title: 'Capabilities & User Actions', weight: 5 }
   ],
   [
-    { area: 'KPI Metric Cards', desc: 'Live counters: Active Operations, Pending Maintenance, Low Stock Items, Open Tasks, and Registered Users.' },
+    { area: 'Live Readiness', desc: 'Testing hours of the day and current status of every Test Place, IOS Console, and Proc. Device.' },
     { area: 'Urgent Action Center', desc: 'Direct links to Overdue Tasks, Critical Maintenance work orders, and Out-of-Stock inventory items.' },
-    { area: 'Telemetry Charts', desc: 'Visual trend charts for daily operations volume, maintenance workload distribution, and resource allocations.' },
+    { area: 'Trends', desc: 'Activity, maintenance workload, stock, and today\'s roster.' },
     { area: 'Executive Export', desc: 'Download comprehensive multi-format dashboard summary reports.' }
   ]
 );
 
-heading2('3.2 Operations & Sorties (/operations)');
-paragraph('Plan, dispatch, and track tactical missions, sorties, and technical deployments.');
+heading2('3.2 Test Environment & Test Schedule (/simulators, /operations)');
+paragraph('Test Environment holds the daily sheets, where the shifts of each device are recorded. Test Schedule shows the same shifts as a 24-hour timeline and as a searchable log.');
 drawTable(
   [
     { key: 'area', title: 'Feature Area', weight: 2 },
     { key: 'desc', title: 'Capabilities & User Actions', weight: 5 }
   ],
   [
-    { area: 'Sortie Lifecycle', desc: 'Track states: PLANNED ➔ IN_PROGRESS ➔ COMPLETED (or ON_HOLD / CANCELLED).' },
-    { area: 'Priority Matrix', desc: 'Classify urgency with LOW, MEDIUM, HIGH, or CRITICAL badges.' },
-    { area: 'Sortie Details', desc: 'Specify operation type, team lead, operational location, scheduled dates, and mission debrief notes.' },
-    { area: 'Filters & Export', desc: 'Filter by date range, priority, and status; export mission logs to Excel, Word, or PDF.' }
+    { area: 'Shift Entries', desc: 'For each device: status (READY, IN USE, or NA), start and end time, test program, test leader, crew, and handover notes.' },
+    { area: 'Counting Hours', desc: 'Only IN USE entries count as actual testing hours; READY never does. A shift that passes midnight belongs to the day it started.' },
+    { area: 'Shift Lock', desc: 'Managers lock a finished shift to prevent further edits, and can unlock it.' },
+    { area: 'Schedule Import', desc: 'Read the weekly test place schedule from Excel or CSV and fill in the planned programs.' }
   ]
 );
 
@@ -350,7 +352,7 @@ drawTable(
   ]
 );
 
-heading2('3.5 Shift Management (/shifts)');
+heading2('3.5 Technician Roster (/shifts)');
 paragraph('Manage workforce rosters, duty rotations, and attendance tracking.');
 drawTable(
   [
@@ -367,8 +369,8 @@ drawTable(
 
 heading2('3.6 Analytics & Intelligence (/analytics & /analytics/operations)');
 paragraph('Business intelligence, operational velocity, and equipment reliability analytics.');
-bullet('System Analytics:', 'Interactive Chart.js visualizations for mission success rates, equipment downtime breakdown, inventory consumption velocity, and shift coverage.');
-bullet('Operations Analytics:', 'Dedicated drill-down dashboard (/analytics/operations) for sortie duration distributions, priority weightings, and location heatmaps.');
+bullet('System Analytics:', 'Testing hours by device class, maintenance cost and downtime, stock flow, attendance, and task completion.');
+bullet('Test Devices Analytics:', 'Dedicated page (/analytics/operations) for scheduled and actual testing hours, utilization, and maintenance of each device.');
 
 heading2('3.7 Task Manager (/tasks)');
 paragraph('Task orchestration supporting both Kanban workflows and deep checklist hierarchies.');
@@ -391,9 +393,10 @@ drawTable(
   ],
   [
     { tab: 'System Overview', desc: 'Server health, MySQL database connection status, memory consumption, and uptime.' },
-    { tab: 'User Directory', desc: 'Create and modify user profiles, assign roles, toggle active status, and perform secure password resets.' },
-    { tab: 'Section Access', desc: 'Configure sidebar visibility and operational permissions per module for each user role.' },
-    { tab: 'Reference Data', desc: 'Manage Operation Types, Shift Types, Asset Categories, Item Categories, and Warehouse Storage Locations.' }
+    { tab: 'Users', desc: 'Create users, activate requested accounts, assign roles, and reset passwords.' },
+    { tab: 'Section Access', desc: 'Hide pages for everyone, for a role, or for one person.' },
+    { tab: 'Catalogs', desc: 'Manage Shift Types, Asset Categories, Item Categories, Wiki Categories, and Locations.' },
+    { tab: 'Audit Logs', desc: 'Review changes and refused requests.' }
   ]
 );
 
@@ -411,24 +414,24 @@ drawTable(
   ],
   [
     { module: 'Dashboard', admin: 'Full Access', mgr: 'Full Access', tech: 'Full Access', viewer: 'View Only' },
-    { module: 'Operations & Sorties', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Update Status', viewer: 'View Only' },
-    { module: 'Maintenance Records', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Log & Update', viewer: 'View Only' },
-    { module: 'Planned Maintenance', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Mark Done', viewer: 'View Only' },
-    { module: 'Warehouse Inventory', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Movements', viewer: 'View Only' },
-    { module: 'Shift Scheduling', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Clock In/Out', viewer: 'View Only' },
-    { module: 'Analytics & Reports', admin: 'Full Access', mgr: 'Full Access', tech: 'View Only', viewer: 'View Only' },
+    { module: 'Daily Sheets & Test Shifts', admin: 'Full + Lock', mgr: 'Full + Lock', tech: 'Edit', viewer: 'View Only' },
+    { module: 'Maintenance Records', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Create & Edit', viewer: 'View Only' },
+    { module: 'Planned Maintenance', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Create & Edit', viewer: 'View Only' },
+    { module: 'Warehouse Inventory', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Create & Edit', viewer: 'View Only' },
+    { module: 'Technician Roster', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Check In/Out', viewer: 'View Only' },
+    { module: 'Analytics & Reports', admin: 'View', mgr: 'View', tech: 'View', viewer: 'View' },
     { module: 'Task Manager', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Full (CRUD)', viewer: 'View Only' },
     { module: 'Wiki & Docs', admin: 'Full (CRUD)', mgr: 'Full (CRUD)', tech: 'Edit & Create', viewer: 'Read Only' },
-    { module: 'Admin Settings', admin: 'Full Access', mgr: 'Restricted', tech: 'No Access', viewer: 'No Access' },
+    { module: 'Admin Settings', admin: 'Full Access', mgr: 'No Access', tech: 'No Access', viewer: 'No Access' },
     { module: 'Multi-Format Export', admin: 'Enabled', mgr: 'Enabled', tech: 'Enabled', viewer: 'Enabled' }
   ]
 );
 
 // 5. Quick Tips
 heading1('5. Quick Tips for New Users');
-bullet('Check Date Filters First:', 'If a table appears empty, check the date filter in the top header. Click 30D or Clear to reveal all historical records.');
+bullet('Check Date Filters First:', 'If a table appears empty, check the date filter in the top header and choose All time.');
 bullet('Log Consumed Spare Parts:', 'Always attach consumed inventory items when closing maintenance logs to ensure automatic stock decrement.');
-bullet('Export Ahead of Briefings:', 'Use Export ➔ PowerPoint or PDF from Operations or Analytics to instantly create slides and executive summaries.');
+bullet('Export Ahead of Briefings:', 'Use Export ➔ PowerPoint or PDF from Test Schedule or Analytics to instantly create slides and executive summaries.');
 bullet('Need Standard Procedures?:', 'Visit /wiki for official checklists, operating manuals, and technical SOPs.');
 
 // ── RENDER FOOTERS ACROSS ALL BUFFERED PAGES ─────────────────────────────────
