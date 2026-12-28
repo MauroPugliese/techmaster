@@ -159,6 +159,10 @@ services:
       TRUST_PROXY_HOPS: ${TRUST_PROXY_HOPS:-1}
       ENABLE_HSTS:      ${ENABLE_HSTS:-false}
 
+      # Request limits per 15 minutes (see .env.example)
+      API_RATE_LIMIT:   ${API_RATE_LIMIT:-1500}
+      LOGIN_RATE_LIMIT: ${LOGIN_RATE_LIMIT:-50}
+
       LOG_LEVEL: ${LOG_LEVEL:-info}
 
     # ── Port mapping ──────────────────────────────────────────────────────

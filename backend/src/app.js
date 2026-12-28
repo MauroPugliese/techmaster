@@ -6,7 +6,6 @@ const cors         = require('cors');
 const helmet       = require('helmet');
 const compression  = require('compression');
 const morgan       = require('morgan');
-const rateLimit    = require('express-rate-limit');
 
 // Route imports
 const authRoutes              = require('./routes/auth.routes');
@@ -31,6 +30,7 @@ const { errorHandler } = require('./middleware/error.middleware');
 const { authenticate, authorize } = require('./middleware/auth.middleware');
 const { requireSectionAccess } = require('./middleware/section-access.middleware');
 const { auditLog } = require('./middleware/audit.middleware');
+const { apiLimiter, loginLimiter, registerLimiter, refreshLimiter } = require('./middleware/rate-limit.middleware');
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
@@ -88,22 +88,7 @@ app.use(cors({
 }));
 
 // ── Rate Limiting ─────────────────────────────────────────────────────────────
-const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 500,
-  message: { success: false, message: 'Too many requests from this IP, please try again later.' }
-});
-const authLimiter   = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { success: false, message: 'Too many login attempts. Please try again after 15 minutes.' }
-});
-const refreshLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 120,
-  message: { success: false, message: 'Too many session refresh requests. Please try again shortly.' }
-});
-app.use('/api/', globalLimiter);
+app.use('/api/', apiLimiter);
 
 // ── Body Parsing ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10mb' }));
@@ -114,8 +99,8 @@ app.use(morgan('combined'));
 app.use(auditLog);
 
 // ── Public Routes ─────────────────────────────────────────────────────────────
-app.post('/api/auth/login', authLimiter);
-app.post('/api/auth/register', authLimiter);
+app.post('/api/auth/login', loginLimiter);
+app.post('/api/auth/register', registerLimiter);
 app.post('/api/auth/refresh', refreshLimiter);
 app.use('/api/auth', authRoutes);
 

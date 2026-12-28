@@ -9,7 +9,6 @@ const http = require('node:http');
 process.env.JWT_SECRET ||= 'integration-access-secret-0123456789abcdef';
 process.env.JWT_REFRESH_SECRET ||= 'integration-refresh-secret-0123456789abcdef';
 process.env.LOG_LEVEL ||= 'error';
-process.env.RATE_LIMIT_DISABLED ||= 'true';
 
 const ADMIN = { email: 'admin@smart.local', password: 'Admin@1234' };
 
