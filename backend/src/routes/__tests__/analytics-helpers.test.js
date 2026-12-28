@@ -11,6 +11,7 @@ const {
   aggregateTaskCadence,
   fillContinuousBuckets,
   formatPeakHour,
+  findPeakTestingWindow,
   buildExecutiveInsights
 } = require('../../services/analytics-helpers.service');
 
@@ -119,6 +120,23 @@ test('formatPeakHour formats midnight as 00:00 and invalid/null as N/A', () => {
   assert.equal(formatPeakHour(null), 'N/A');
   assert.equal(formatPeakHour(undefined), 'N/A');
   assert.equal(formatPeakHour(''), 'N/A');
+});
+
+test('findPeakTestingWindow counts only real test sessions', () => {
+  const entry = (log_date, sim_testing_start, usage_status = 'IN_USE') => ({ log_date, sim_testing_start, sim_testing_end: '16:30', usage_status });
+  const ready = Array.from({ length: 5 }, () => entry('2026-11-27', '15:00', 'READY'));
+  assert.deepEqual(
+    findPeakTestingWindow([
+      ...ready,
+      entry('2026-11-24', '07:00'), entry('2026-11-24', '07:45:00'),
+      entry('2026-11-23', '07:00'), entry('2026-11-25', '12:00')
+    ]),
+    { dayName: 'Tuesday', hour: 7, count: 2 }
+  );
+  assert.deepEqual(findPeakTestingWindow([entry('2026-11-25', '12:00'), entry('2026-11-23', '07:00')]), { dayName: 'Monday', hour: 7, count: 1 });
+  assert.deepEqual(findPeakTestingWindow(ready), { dayName: 'N/A', hour: null, count: 0 });
+  const noTime = { log_date: '2026-11-25', sim_testing_start: '00:00', sim_testing_end: '00:00', usage_status: 'IN_USE' };
+  assert.deepEqual(findPeakTestingWindow([noTime]), { dayName: 'N/A', hour: null, count: 0 });
 });
 
 test('buildExecutiveInsights generates four coherent insight cards', () => {

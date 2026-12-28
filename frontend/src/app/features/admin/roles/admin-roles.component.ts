@@ -24,12 +24,11 @@ interface RoleCapabilityRow {
 }
 
 @Component({
-  selector: 'app-admin-roles',
-  standalone: true,
-  imports: [CommonModule, TitleCasePipe, MotionStaggerDirective, MotionSpotlightDirective, MotionHoverDirective, MotionInViewDirective],
-  templateUrl: './admin-roles.component.html',
-  styleUrls: ['./admin-roles.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-roles',
+    imports: [CommonModule, TitleCasePipe, MotionStaggerDirective, MotionSpotlightDirective, MotionHoverDirective, MotionInViewDirective],
+    templateUrl: './admin-roles.component.html',
+    styleUrls: ['./admin-roles.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminRolesComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();

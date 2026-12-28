@@ -50,13 +50,12 @@ const MERMAID_STARTER = [
 ].join('\n');
 
 @Component({
-  selector: 'app-wiki-editor',
-  standalone: true,
-  imports: [CommonModule, FormsModule, A11yModule, DropdownComponent, DropdownOptionComponent],
-  templateUrl: './wiki-editor.component.html',
-  styleUrls: ['./wiki-editor.component.scss'],
-  animations: [overlayBackdrop, popover],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-wiki-editor',
+    imports: [CommonModule, FormsModule, A11yModule, DropdownComponent, DropdownOptionComponent],
+    templateUrl: './wiki-editor.component.html',
+    styleUrls: ['./wiki-editor.component.scss'],
+    animations: [overlayBackdrop, popover],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiEditorComponent implements OnChanges, OnDestroy {
   @Input() open = false;

@@ -29,12 +29,11 @@ import {
 } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-maintenance-qtg',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './maintenance-qtg.component.html',
-  styleUrls: ['./maintenance-qtg.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-maintenance-qtg',
+    imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './maintenance-qtg.component.html',
+    styleUrls: ['./maintenance-qtg.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceQtgComponent implements OnInit, OnChanges {
   @Input() simulators: Simulator[] = [];
@@ -95,6 +94,15 @@ export class MaintenanceQtgComponent implements OnInit, OnChanges {
         this.cdr.markForCheck();
       }
     });
+  }
+
+  get exportParams(): Record<string, unknown> {
+    return {
+      simulator_id: this.simulatorFilter,
+      quarter: this.quarterFilter === 'ALL' ? '' : this.quarterFilter,
+      status: this.statusFilter === 'ALL' ? '' : this.statusFilter,
+      search: this.searchQuery.trim()
+    };
   }
 
   applyFilters(): void {

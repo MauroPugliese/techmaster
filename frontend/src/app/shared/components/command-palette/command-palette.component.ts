@@ -77,7 +77,7 @@ const STATIC_ROUTES: PaletteItem[] = [
 
 const KIND_ICONS: Record<string, string> = {
   simulator: 'flight_takeoff',
-  operation: 'rocket_launch',
+  'test-shift': 'calendar_month',
   maintenance: 'build_circle',
   asset: 'precision_manufacturing',
   inventory: 'inventory_2',
@@ -109,13 +109,12 @@ function fuzzyScore(text: string, query: string): number {
 }
 
 @Component({
-  selector: 'app-command-palette',
-  standalone: true,
-  imports: [CommonModule, FormsModule, A11yModule, HairlineFigureComponent, MotionStaggerDirective, MotionActiveIndicatorDirective],
-  templateUrl: './command-palette.component.html',
-  styleUrls: ['./command-palette.component.scss'],
-  animations: [overlayBackdropAnimation, modalPanelAnimation],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-command-palette',
+    imports: [CommonModule, FormsModule, A11yModule, HairlineFigureComponent, MotionStaggerDirective, MotionActiveIndicatorDirective],
+    templateUrl: './command-palette.component.html',
+    styleUrls: ['./command-palette.component.scss'],
+    animations: [overlayBackdropAnimation, modalPanelAnimation],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {
   @Input() open = false;
@@ -243,7 +242,7 @@ export class CommandPaletteComponent implements OnInit, OnChanges, OnDestroy {
   }
 
   @HostListener('document:keydown.escape', ['$event'])
-  onDocumentEscape(event: KeyboardEvent): void {
+  onDocumentEscape(event: Event): void {
     if (!this.open) return;
     event.preventDefault();
     event.stopPropagation();

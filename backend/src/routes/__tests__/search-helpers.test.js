@@ -58,7 +58,17 @@ test('normalizeNavBadges clamps negatives and invalid values to 0 without mutati
 
 test('buildSearchGroups maps all six entity types and drops empty groups', () => {
   const groups = buildSearchGroups({
-    operations: [{ id: 7, title: 'Subsea Survey', status: 'IN_PROGRESS', priority: 'HIGH', location: 'Deck A' }],
+    testShifts: [{
+      id: 7,
+      simulator_id: 31,
+      usage_status: 'IN_USE',
+      sim_testing_start: '07:00',
+      sim_testing_end: '13:00',
+      test_program: 'FlgDst',
+      test_leader_name: 'A. Leader',
+      simulator: { id: 31, code: 'TP-01', bay_code: 'TP01' },
+      shift: { shift_name: 'SHIFT 1', dailyLog: { log_date: '2026-12-09' } }
+    }],
     maintenance: [],
     assets: [{ id: 12, name: 'ROV Hydra', serial_number: 'SN-44', location: 'Bay 2', status: 'ACTIVE' }],
     inventory: [
@@ -71,8 +81,16 @@ test('buildSearchGroups maps all six entity types and drops empty groups', () =>
 
   assert.equal(groups.length, 5);
   assert.equal(groups[0].key, 'operations');
-  assert.equal(groups[0].items[0].route, '/operations');
-  assert.deepEqual(groups[0].items[0].queryParams, { search: 'Subsea Survey' });
+  assert.deepEqual(groups[0].items[0], {
+    id: 7,
+    kind: 'test-shift',
+    title: 'TP01 · SHIFT 1 · 2026-12-09',
+    subtitle: '07:00–13:00 · FlgDst · A. Leader',
+    badge: 'IN USE',
+    badgeTone: 'info',
+    route: '/operations',
+    queryParams: { date: '2026-12-09', simulatorId: 31, view: 'log' }
+  });
 
   const warehouseGroup = groups.find((g) => g.key === 'inventory');
   assert.equal(warehouseGroup.items[0].badge, 'LOW STOCK');

@@ -22,15 +22,15 @@ interface SessionRow {
   id: number;
   created_at: string;
   expires_at: string;
+  is_current: boolean;
 }
 
 @Component({
-  selector: 'app-profile',
-  standalone: true,
-  imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionSpotlightDirective],
-  templateUrl: './profile.component.html',
-  styleUrls: ['./profile.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-profile',
+    imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionSpotlightDirective],
+    templateUrl: './profile.component.html',
+    styleUrls: ['./profile.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -211,10 +211,7 @@ export class ProfileComponent implements OnInit, OnDestroy {
     this.savingPassword = true;
     this.cdr.markForCheck();
 
-    this.auth.updateProfile({
-      current_password: this.currentPassword,
-      new_password: this.newPassword
-    } as any).pipe(takeUntil(this.destroy$)).subscribe({
+    this.auth.changePassword(this.currentPassword, this.newPassword).pipe(takeUntil(this.destroy$)).subscribe({
       next: () => {
         this.savingPassword = false;
         this.currentPassword = '';

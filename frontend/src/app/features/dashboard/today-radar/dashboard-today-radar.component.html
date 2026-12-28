@@ -6,9 +6,15 @@
       </div>
       <div>
         <h3>Today's Schedule &amp; Testing Radar</h3>
-        <p class="dash-num" *ngIf="activeTab === 'shifts'">Active &amp; scheduled Test Device shifts for today</p>
-        <p class="dash-num" *ngIf="activeTab === 'planned'">{{plannedTodaySummary}}</p>
-        <p class="dash-num" *ngIf="activeTab === 'workorders'">Next scheduled &amp; in-progress work orders</p>
+        @if (activeTab === 'shifts') {
+          <p class="dash-num">Active &amp; scheduled Test Device shifts for today</p>
+        }
+        @if (activeTab === 'planned') {
+          <p class="dash-num">{{plannedTodaySummary}}</p>
+        }
+        @if (activeTab === 'workorders') {
+          <p class="dash-num">Next scheduled &amp; in-progress work orders</p>
+        }
       </div>
     </div>
 
@@ -26,100 +32,133 @@
   </div>
 
   <!-- ── Test Shifts Tab ───────────────────────────────────────────────────── -->
-  <ng-container *ngIf="activeTab === 'shifts'">
-    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="testShifts.length > 0" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'shifts:' + testShifts.length">
-      <a *ngFor="let sh of testShifts; trackBy: trackByShift"
-         class="dash-row-item dash-radar-link"
-         [routerLink]="['/operations']"
-         [queryParams]="{ simulatorId: sh.simulator_id }">
-        <span class="dash-type-dot" [style.background]="shiftUsageMeta(sh.usage_status).dot"></span>
-        <div class="dash-row-main">
-          <div class="dash-row-title dash-num">
-            [{{sh.bay_code || sh.simulator_code}}] {{sh.simulator_name || sh.simulator_code}} · {{sh.shift_name}}
-          </div>
-          <div class="dash-row-sub dash-num">
-            <ng-container *ngIf="sh.usage_status === 'IN_USE'">{{sh.start_time}}–{{sh.end_time}} ({{sh.actual_hours}}h actual / {{sh.scheduled_hours ?? 0}}h sched)</ng-container>
-            <ng-container *ngIf="sh.usage_status === 'READY'">Standby · {{sh.scheduled_hours ?? 0}}h scheduled capacity</ng-container>
-            <ng-container *ngIf="sh.usage_status === 'NA'">Marked NA / offline</ng-container>
-            <ng-container *ngIf="sh.mission_name"> · {{sh.mission_name}}</ng-container>
-          </div>
-        </div>
-        <div class="dash-row-end">
-          <span class="badge"
+  @if (activeTab === 'shifts') {
+    @if (testShifts.length > 0) {
+      <div class="dash-list dash-radar-scroll tab-panel-enter" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'shifts:' + testShifts.length">
+        @for (sh of testShifts; track trackByShift($index, sh)) {
+          <a
+            class="dash-row-item dash-radar-link"
+            [routerLink]="['/operations']"
+            [queryParams]="{ simulatorId: sh.simulator_id }">
+            <span class="dash-type-dot" [style.background]="shiftUsageMeta(sh.usage_status).dot"></span>
+            <div class="dash-row-main">
+              <div class="dash-row-title dash-num">
+                [{{sh.bay_code || sh.simulator_code}}] {{sh.simulator_name || sh.simulator_code}} · {{sh.shift_name}}
+              </div>
+              <div class="dash-row-sub dash-num">
+                @if (sh.usage_status === 'IN_USE') {
+                  {{sh.start_time}}–{{sh.end_time}} ({{sh.actual_hours}}h actual / {{sh.scheduled_hours ?? 0}}h sched)
+                }
+                @if (sh.usage_status === 'READY') {
+                  Standby · {{sh.scheduled_hours ?? 0}}h scheduled capacity
+                }
+                @if (sh.usage_status === 'NA') {
+                  Marked NA / offline
+                }
+                @if (sh.mission_name) {
+                  · {{sh.mission_name}}
+                }
+              </div>
+            </div>
+            <div class="dash-row-end">
+              <span class="badge"
                 [style.background]="shiftUsageMeta(sh.usage_status).bg"
                 [style.color]="shiftUsageMeta(sh.usage_status).color">
-            {{shiftUsageMeta(sh.usage_status).label}}
-          </span>
-          <span class="mat-i dash-chevron">chevron_right</span>
-        </div>
-      </a>
-    </div>
-
-    <div class="dash-empty-box tab-panel-enter" *ngIf="testShifts.length === 0 && !loading">
-      <span class="mat-i">event_note</span>
-      <h3>No Test Shifts Logged Today</h3>
-      <p>Open Test Schedule or Test Environment to record today's shift hours.</p>
-    </div>
-  </ng-container>
+                {{shiftUsageMeta(sh.usage_status).label}}
+              </span>
+              <span class="mat-i dash-chevron">chevron_right</span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+    @if (testShifts.length === 0 && !loading) {
+      <div class="dash-empty-box tab-panel-enter">
+        <span class="mat-i">event_note</span>
+        <h3>No Test Shifts Logged Today</h3>
+        <p>Open Test Schedule or Test Environment to record today's shift hours.</p>
+      </div>
+    }
+  }
 
   <!-- ── Planned Maintenance Due Tab ──────────────────────────────────────── -->
-  <ng-container *ngIf="activeTab === 'planned'">
-    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="plannedItems.length > 0" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'planned:' + plannedItems.length">
-      <a *ngFor="let occ of plannedItems; trackBy: trackByPlanned"
-         class="dash-row-item dash-radar-link"
-         [routerLink]="['/maintenance/planned']">
-        <div class="dash-row-main">
-          <div class="dash-row-title">{{occ.task}}</div>
-          <div class="dash-row-sub">
-            {{occ.system}} · {{occ.subsystem}}
-            <ng-container *ngIf="occ.reference"> · Ref: {{occ.reference}}</ng-container>
-          </div>
-        </div>
-        <div class="dash-row-end">
-          <span class="badge" [ngClass]="occ.isToday ? 'badge-in-progress' : 'badge-planned'">
-            {{occ.isToday ? 'Today' : (occ.operationDateStart | date:'MMM d')}}
-          </span>
-          <span class="mat-i dash-chevron">chevron_right</span>
-        </div>
-      </a>
-    </div>
-
-    <div class="dash-empty-box ok tab-panel-enter" *ngIf="plannedItems.length === 0 && !loading">
-      <span class="mat-i">event_available</span>
-      <h3>Planned Checklist Clear</h3>
-      <p>No pending recurring tasks scheduled across the next 7 days.</p>
-    </div>
-  </ng-container>
+  @if (activeTab === 'planned') {
+    @if (plannedItems.length > 0) {
+      <div class="dash-list dash-radar-scroll tab-panel-enter" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'planned:' + plannedItems.length">
+        @for (occ of plannedItems; track trackByPlanned($index, occ)) {
+          <a
+            class="dash-row-item dash-radar-link"
+            [routerLink]="['/maintenance/planned']">
+            <div class="dash-row-main">
+              <div class="dash-row-title">{{occ.task}}</div>
+              <div class="dash-row-sub">
+                {{occ.system}} · {{occ.subsystem}}
+                @if (occ.reference) {
+                  · Ref: {{occ.reference}}
+                }
+              </div>
+            </div>
+            <div class="dash-row-end">
+              <span class="badge" [ngClass]="occ.isToday ? 'badge-in-progress' : 'badge-planned'">
+                {{occ.isToday ? 'Today' : (occ.operationDateStart | date:'MMM d')}}
+              </span>
+              <span class="mat-i dash-chevron">chevron_right</span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+    @if (plannedItems.length === 0 && !loading) {
+      <div class="dash-empty-box ok tab-panel-enter">
+        <span class="mat-i">event_available</span>
+        <h3>Planned Checklist Clear</h3>
+        <p>No pending recurring tasks scheduled across the next 7 days.</p>
+      </div>
+    }
+  }
 
   <!-- ── Upcoming Work Orders Tab ─────────────────────────────────────────── -->
-  <ng-container *ngIf="activeTab === 'workorders'">
-    <div class="dash-list dash-radar-scroll tab-panel-enter" *ngIf="workOrders.length > 0" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'wo:' + workOrders.length">
-      <a *ngFor="let m of workOrders; trackBy: trackByWo"
-         class="dash-row-item dash-radar-link"
-         [routerLink]="['/maintenance']"
-         [queryParams]="{ search: m.part_number || m.title }">
-        <div class="dash-row-main">
-          <div class="dash-row-title">{{m.title}}</div>
-          <div class="dash-row-sub">
-            {{m.simulator?.bay_code || m.asset?.name || 'Equipment'}} · {{m.scheduled_date | date:'MMM d, HH:mm'}}
-            <ng-container *ngIf="m.part_number"> · P/N {{m.part_number}}</ng-container>
-            <ng-container *ngIf="m.broken_serial_number || m.new_serial_number"> · S/N {{m.broken_serial_number || '—'}} &rarr; {{m.new_serial_number || '—'}}</ng-container>
-            <ng-container *ngIf="m.technician"> · {{m.technician.first_name}} {{m.technician.last_name}}</ng-container>
-          </div>
-        </div>
-        <div class="dash-row-end">
-          <span class="badge badge-cancelled" *ngIf="isWorkOrderOverdue(m)">OVERDUE</span>
-          <span class="badge" [ngClass]="priorityBadge(m.priority)">{{m.priority}}</span>
-          <span class="badge" [ngClass]="maintBadge(m.status)">{{label(m.status)}}</span>
-          <span class="mat-i dash-chevron">chevron_right</span>
-        </div>
-      </a>
-    </div>
-
-    <div class="dash-empty-box ok tab-panel-enter" *ngIf="workOrders.length === 0 && !loading">
-      <span class="mat-i">build_circle</span>
-      <h3>No Pending Work Orders</h3>
-      <p>All maintenance records are closed.</p>
-    </div>
-  </ng-container>
+  @if (activeTab === 'workorders') {
+    @if (workOrders.length > 0) {
+      <div class="dash-list dash-radar-scroll tab-panel-enter" appMotionStagger=".dash-radar-link" [motionStaggerStep]="26" [motionStaggerMax]="10" [motionStaggerDistance]="6" [motionStaggerKey]="'wo:' + workOrders.length">
+        @for (m of workOrders; track trackByWo($index, m)) {
+          <a
+            class="dash-row-item dash-radar-link"
+            [routerLink]="['/maintenance']"
+            [queryParams]="{ search: m.part_number || m.title }">
+            <div class="dash-row-main">
+              <div class="dash-row-title">{{m.title}}</div>
+              <div class="dash-row-sub">
+                {{m.simulator?.bay_code || m.asset?.name || 'Equipment'}} · {{m.scheduled_date | date:'MMM d, HH:mm'}}
+                @if (m.part_number) {
+                  · P/N {{m.part_number}}
+                }
+                @if (m.broken_serial_number || m.new_serial_number) {
+                  · S/N {{m.broken_serial_number || '—'}} &rarr; {{m.new_serial_number || '—'}}
+                }
+                @if (m.technician) {
+                  · {{m.technician.first_name}} {{m.technician.last_name}}
+                }
+              </div>
+            </div>
+            <div class="dash-row-end">
+              @if (isWorkOrderOverdue(m)) {
+                <span class="badge badge-cancelled">OVERDUE</span>
+              }
+              <span class="badge" [ngClass]="priorityBadge(m.priority)">{{m.priority}}</span>
+              <span class="badge" [ngClass]="maintBadge(m.status)">{{label(m.status)}}</span>
+              <span class="mat-i dash-chevron">chevron_right</span>
+            </div>
+          </a>
+        }
+      </div>
+    }
+    @if (workOrders.length === 0 && !loading) {
+      <div class="dash-empty-box ok tab-panel-enter">
+        <span class="mat-i">build_circle</span>
+        <h3>No Pending Work Orders</h3>
+        <p>All maintenance records are closed.</p>
+      </div>
+    }
+  }
 </div>

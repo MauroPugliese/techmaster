@@ -10,7 +10,6 @@ const {
   sanitizeQtgPayload,
   computeCertificateStatus,
   computeSimulatorTelemetry,
-  detectSortieBayConflict,
   normalizeHhMm,
   computeTestingDurationMinutes,
   deriveEntryUsageStatus,
@@ -66,16 +65,11 @@ test('computeCertificateStatus identifies VALID, EXPIRING_SOON, EXPIRED and UNSE
   assert.equal(computeCertificateStatus('2026-12-31', now).status, 'VALID');
 });
 
-test('computeSimulatorTelemetry computes dispatch reliability, utilization, QTG %, and active/next sortie', () => {
+test('computeSimulatorTelemetry counts open snags, degraded subsystems, QTG % and the certificate', () => {
   const now = new Date('2026-11-24T10:00:00Z');
   const sim = { id: 1, code: 'FFS-A320-01', daily_available_hours: 20, certificate_expiry: '2026-12-10' };
 
   const telemetry = computeSimulatorTelemetry(sim, {
-    sorties: [
-      { id: 1, sortie_code: 'S1', title: 'Slot 1', status: 'COMPLETED', start_date: '2026-11-24T04:00:00Z', end_date: '2026-11-24T08:00:00Z', scheduled_hours: 4, lost_training_minutes: 0 },
-      { id: 2, sortie_code: 'S2', title: 'Slot 2', status: 'IN_PROGRESS', start_date: '2026-11-24T09:00:00Z', end_date: '2026-11-24T13:00:00Z', scheduled_hours: 4, lost_training_minutes: 30 },
-      { id: 3, sortie_code: 'S3', title: 'Slot 3', status: 'PLANNED', start_date: '2026-11-24T14:00:00Z', end_date: '2026-11-24T16:00:00Z', scheduled_hours: 2, lost_training_minutes: 0 }
-    ],
     maintenance: [
       { id: 10, status: 'IN_PROGRESS', severity: 'AOG' },
       { id: 11, status: 'DEFERRED', severity: 'MINOR' },
@@ -94,48 +88,11 @@ test('computeSimulatorTelemetry computes dispatch reliability, utilization, QTG 
     now
   });
 
-  // Total scheduled = 10h (600m), lost = 30m -> 570/600 = 95.0%
-  assert.equal(telemetry.dispatchReliabilityPct, 95);
-  assert.equal(telemetry.todayFlightHours, 10);
-  assert.equal(telemetry.bayUtilizationPct, 50);
-  assert.equal(telemetry.activeSortie.id, 2);
-  assert.equal(telemetry.nextSortie.id, 3);
   assert.equal(telemetry.openSnagsCount, 2);
   assert.equal(telemetry.aogSnagsCount, 1);
   assert.equal(telemetry.degradedSubsystemsCount, 1);
   assert.equal(telemetry.qtgSummary.completionPct, 50);
   assert.equal(telemetry.certificate.status, 'EXPIRING_SOON');
-});
-
-test('detectSortieBayConflict flags overlapping slots, AOG bays, MEL limits, and motion faults', () => {
-  const simulator = { code: 'FFS-A350-03', bay_code: 'BAY-03', status: 'AOG', platform_category: 'COMMERCIAL_FIXED_WING' };
-  const subsystems = [{ subsystem_code: 'MOTION', status: 'FAULT' }];
-  const existing = [
-    { id: 10, sortie_code: 'SRT-10', title: 'LOFT', status: 'PLANNED', start_date: '2026-11-24T08:00:00Z', end_date: '2026-11-24T12:00:00Z' },
-    { id: 11, sortie_code: 'SRT-11', title: 'Cancelled', status: 'CANCELLED', start_date: '2026-11-24T10:00:00Z', end_date: '2026-11-24T14:00:00Z' }
-  ];
-
-  const res = detectSortieBayConflict(
-    { start_date: '2026-11-24T11:00:00Z', end_date: '2026-11-24T15:00:00Z', motion_required: true },
-    existing,
-    simulator,
-    subsystems
-  );
-
-  assert.equal(res.hasOverlap, true);
-  assert.equal(res.overlappingSorties.length, 1);
-  assert.equal(res.overlappingSorties[0].id, 10);
-  assert.ok(res.warnings.some(w => w.includes('AOG')));
-  assert.ok(res.warnings.some(w => w.includes('Motion 6-DOF')));
-
-  // Excluding self (id 10) removes overlap
-  const editRes = detectSortieBayConflict(
-    { start_date: '2026-11-24T08:00:00Z', end_date: '2026-11-24T12:00:00Z', exclude_id: 10, motion_required: false },
-    existing,
-    simulator,
-    subsystems
-  );
-  assert.equal(editRes.hasOverlap, false);
 });
 
 test('normalizeHhMm, computeTestingDurationMinutes & deriveEntryUsageStatus handle daily station sheet inputs', () => {
@@ -212,21 +169,6 @@ test('buildTimelineShiftBlocks projects IN_USE, READY and NA shift entries onto 
   assert.equal(na.notes, 'PSU fault');
 });
 
-
-test('detectSortieBayConflict flags overlapping maintenance windows and daily NA status', () => {
-  const res = detectSortieBayConflict(
-    { start_date: '2026-11-25T10:00:00Z', end_date: '2026-11-25T14:00:00Z', motion_required: false },
-    [],
-    { id: 1, bay_code: 'BAY-01', code: 'FFS-A320', status: 'READY' },
-    [],
-    [{ id: 77, title: 'Hydraulic Actuator PM', source: 'MAINTENANCE_WO', start_date: '2026-11-25T11:00:00Z', end_date: '2026-11-25T13:00:00Z' }],
-    'NA'
-  );
-  assert.equal(res.hasOverlap, true);
-  assert.equal(res.overlappingMaintenance.length, 1);
-  assert.ok(res.warnings.some(w => /Maintenance window conflict/i.test(w)));
-  assert.ok(res.warnings.some(w => /marked NA/i.test(w)));
-});
 
 test('buildTimelineMaintenanceBlocks projects scheduled WOs and matched Planned Maintenance onto 24h timeline', () => {
   const blocks = buildTimelineMaintenanceBlocks(
@@ -592,4 +534,31 @@ test('computeShiftPresetHours and computeScheduledHoursForStationDay compute nom
   assert.equal(computeShiftPresetHours(simFallback, 0, 6), 6);
   assert.equal(computeScheduledHoursForStationDay(simFallback, 2), 9);
   assert.equal(computeScheduledHoursForStationDay({}, 2), 12);
+});
+
+test('only IN_USE entries count as actual testing hours', () => {
+  const { computeActualTestingMinutes } = require('../../services/simulator-helpers.service');
+  const entry = (usage_status) => ({ usage_status, sim_testing_start: '07:00', sim_testing_end: '12:30' });
+  assert.equal(computeActualTestingMinutes(entry('IN_USE')), 330);
+  assert.equal(computeActualTestingMinutes(entry('READY')), 0);
+  assert.equal(computeActualTestingMinutes(entry('NA')), 0);
+  assert.equal(computeActualTestingMinutes(null), 0);
+});
+
+test('summarizeStationDay derives status, actual and scheduled hours for a device and a day', () => {
+  const { summarizeStationDay } = require('../../services/simulator-helpers.service');
+  const sim = { daily_available_hours: 9 };
+  const used = (start, end) => ({ usage_status: 'IN_USE', sim_testing_start: start, sim_testing_end: end });
+
+  const mixed = summarizeStationDay(sim, [{ usage_status: 'NA' }, used('07:00', '09:00'), { usage_status: 'READY' }]);
+  assert.deepEqual([mixed.status, mixed.sessions, mixed.actualHours, mixed.scheduledHours], ['IN_USE', 1, 2, 9]);
+
+  const unavailable = summarizeStationDay(sim, [{ usage_status: 'READY' }, { usage_status: 'NA' }]);
+  assert.deepEqual([unavailable.status, unavailable.scheduledHours], ['NA', 0]);
+
+  const overtime = summarizeStationDay(sim, [used('07:00', '19:00')]);
+  assert.equal(overtime.scheduledHours, 12, 'a device cannot be used for longer than it was scheduled');
+
+  assert.equal(summarizeStationDay(sim, []).status, 'READY');
+  assert.deepEqual(summarizeStationDay(sim, [], { outOfService: true }).scheduledHours, 0);
 });

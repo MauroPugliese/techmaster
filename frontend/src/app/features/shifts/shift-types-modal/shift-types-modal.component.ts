@@ -11,7 +11,7 @@ import {
   Output,
   SimpleChanges,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ApiService } from '../../../core/services/api.service';
 import { ToastService } from '../../../core/services/toast.service';
@@ -36,12 +36,11 @@ const PRESET_COLORS = [
 ];
 
 @Component({
-  selector: 'app-shift-types-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [overlayBackdrop, modalPanel],
-  styles: [`
+    selector: 'app-shift-types-modal',
+    imports: [FormsModule, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [overlayBackdrop, modalPanel],
+    styles: [`
     .st-modal {
       max-width: 720px;
       width: min(720px, calc(100vw - 24px));
@@ -179,167 +178,181 @@ const PRESET_COLORS = [
       }
     }
   `],
-  template: `
-    <div class="modal-overlay" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)">
-      <div class="modal st-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="shift-types-modal-title">
-        <div class="modal-header">
-          <div>
-            <h3 id="shift-types-modal-title">Manage Shift &amp; Leave Types</h3>
-            <p class="text-sm text-muted" style="margin:2px 0 0">
-              Configure working shift patterns and leave / time off categories
-            </p>
+    template: `
+    @if (open) {
+      <div class="modal-overlay" [@overlayBackdrop] (click)="onBackdropClick($event)">
+        <div class="modal st-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="shift-types-modal-title">
+          <div class="modal-header">
+            <div>
+              <h3 id="shift-types-modal-title">Manage Shift &amp; Leave Types</h3>
+              <p class="text-sm text-muted" style="margin:2px 0 0">
+                Configure working shift patterns and leave / time off categories
+              </p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon-only" (click)="close.emit()" title="Close">
+              <span class="btn-icon">close</span>
+            </button>
           </div>
-          <button type="button" class="btn btn-ghost btn-icon-only" (click)="close.emit()" title="Close">
-            <span class="btn-icon">close</span>
-          </button>
-        </div>
-
-        <div class="modal-body st-body">
-          <div class="st-form-card">
-            <div class="st-form-head">
-              <span class="st-form-title">
-                {{ editingType ? ('Edit Type: ' + editingType.name) : 'New Shift / Leave Type' }}
-              </span>
-              <button *ngIf="editingType" type="button" class="btn btn-ghost btn-sm" (click)="resetForm()">
-                Cancel Edit
-              </button>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Name *</label>
-                <input type="text" class="form-control" [(ngModel)]="form.name" placeholder="e.g. Late Evening, Compensatory Leave" maxlength="80">
-              </div>
-              <div class="form-group">
-                <label class="form-label">Code (max 10) *</label>
-                <input type="text" class="form-control" [(ngModel)]="form.code" (ngModelChange)="form.code = ($event || '').toUpperCase()" placeholder="e.g. EVE" maxlength="10" [disabled]="isEditingStandardLeave">
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Category *</label>
-                <app-dropdown class="form-control" [(ngModel)]="form.category" (ngModelChange)="onCategoryChange($event)" [disabled]="isEditingStandardLeave" ariaLabel="Shift type category">
-                  <app-dropdown-option value="WORK">Work Shift</app-dropdown-option>
-                  <app-dropdown-option value="LEAVE">Leave / Time Off</app-dropdown-option>
-                </app-dropdown>
-              </div>
-              <div class="form-group" *ngIf="form.category === 'WORK'">
-                <label class="form-label">Standard Hours</label>
-                <div class="st-time-row">
-                  <app-time-picker
-                    [(ngModel)]="form.start_time"
-                    [compact]="true"
-                    [allowReset]="false"
-                    ariaLabel="Start time">
-                  </app-time-picker>
-                  <span class="text-muted text-sm">→</span>
-                  <app-time-picker
-                    [(ngModel)]="form.end_time"
-                    [compact]="true"
-                    [allowReset]="false"
-                    ariaLabel="End time">
-                  </app-time-picker>
-                </div>
-              </div>
-              <div class="form-group" *ngIf="form.category === 'LEAVE'">
-                <label class="form-label">Behavior</label>
-                <div class="form-control st-leave-note">
-                  Full-day leave entry (exempt from 11h rest checks)
-                </div>
-              </div>
-            </div>
-
-            <div class="form-row">
-              <div class="form-group" style="margin-bottom:0">
-                <label class="form-label">Badge Color</label>
-                <div class="st-swatches">
-                  <button *ngFor="let swatch of presetColors"
-                          type="button"
-                          class="st-swatch"
-                          [class.active]="form.color === swatch"
-                          (click)="form.color = swatch"
-                          [title]="swatch"
-                          [style.background]="swatch">
+          <div class="modal-body st-body">
+            <div class="st-form-card">
+              <div class="st-form-head">
+                <span class="st-form-title">
+                  {{ editingType ? ('Edit Type: ' + editingType.name) : 'New Shift / Leave Type' }}
+                </span>
+                @if (editingType) {
+                  <button type="button" class="btn btn-ghost btn-sm" (click)="resetForm()">
+                    Cancel Edit
                   </button>
-                  <input type="color" class="st-color-native" [(ngModel)]="form.color" title="Custom color">
+                }
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Name *</label>
+                  <input type="text" class="form-control" [(ngModel)]="form.name" placeholder="e.g. Late Evening, Compensatory Leave" maxlength="80">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Code (max 10) *</label>
+                  <input type="text" class="form-control" [(ngModel)]="form.code" (ngModelChange)="form.code = ($event || '').toUpperCase()" placeholder="e.g. EVE" maxlength="10" [disabled]="isEditingStandardLeave">
                 </div>
               </div>
-              <div class="form-group" style="margin-bottom:0">
-                <label class="form-label">Description</label>
-                <input type="text" class="form-control" [(ngModel)]="form.description" placeholder="Optional description">
-              </div>
-            </div>
-
-            <div class="flex justify-end gap-2 mt-4">
-              <button type="button" class="btn btn-primary btn-sm" (click)="saveType()" [disabled]="saving">
-                <span class="btn-icon">{{ editingType ? 'save' : 'add' }}</span>
-                {{ saving ? 'Saving…' : (editingType ? 'Save Changes' : 'Add Shift Type') }}
-              </button>
-            </div>
-          </div>
-
-          <div>
-            <div class="st-section-title">Work Shift Types ({{ workTypes.length }})</div>
-            <div class="st-list">
-              <div *ngFor="let st of workTypes" class="st-item">
-                <div class="st-item-main">
-                  <span class="st-dot" [style.background]="st.color"></span>
-                  <span class="badge" [style.background]="st.color + '20'" [style.color]="st.color">{{ st.code }}</span>
-                  <div style="min-width:0">
-                    <div class="st-item-name">{{ st.name }}</div>
-                    <div class="st-item-sub">
-                      {{ formatTime(st.start_time) }} – {{ formatTime(st.end_time) }} · {{ formatTypeDuration(st) }}
-                      <span *ngIf="st.description"> · {{ st.description }}</span>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Category *</label>
+                  <app-dropdown class="form-control" [(ngModel)]="form.category" (ngModelChange)="onCategoryChange($event)" [disabled]="isEditingStandardLeave" ariaLabel="Shift type category">
+                    <app-dropdown-option value="WORK">Work Shift</app-dropdown-option>
+                    <app-dropdown-option value="LEAVE">Leave / Time Off</app-dropdown-option>
+                  </app-dropdown>
+                </div>
+                @if (form.category === 'WORK') {
+                  <div class="form-group">
+                    <label class="form-label">Standard Hours</label>
+                    <div class="st-time-row">
+                      <app-time-picker
+                        [(ngModel)]="form.start_time"
+                        [compact]="true"
+                        [allowReset]="false"
+                        ariaLabel="Start time">
+                      </app-time-picker>
+                      <span class="text-muted text-sm">→</span>
+                      <app-time-picker
+                        [(ngModel)]="form.end_time"
+                        [compact]="true"
+                        [allowReset]="false"
+                        ariaLabel="End time">
+                      </app-time-picker>
                     </div>
                   </div>
-                </div>
-                <div class="flex gap-1" style="flex-shrink:0">
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="startEdit(st)" title="Edit">
-                    <span class="btn-icon" style="font-size:17px">edit</span>
-                  </button>
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeType(st)" title="Delete">
-                    <span class="btn-icon" style="font-size:17px;color:#EF4444">delete</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-
-          <div>
-            <div class="st-section-title">Leave &amp; Time Off Types ({{ leaveTypes.length }})</div>
-            <div class="st-list">
-              <div *ngFor="let st of leaveTypes" class="st-item">
-                <div class="st-item-main">
-                  <span class="st-dot" [style.background]="st.color"></span>
-                  <span class="badge" [style.background]="st.color + '20'" [style.color]="st.color">{{ st.code }}</span>
-                  <div style="min-width:0">
-                    <div class="st-item-name">
-                      {{ st.name }}
-                      <span class="badge badge-info" style="font-size:10px;padding:1px 6px;margin-left:4px" *ngIf="isStandardLeave(st)">Standard</span>
+                }
+                @if (form.category === 'LEAVE') {
+                  <div class="form-group">
+                    <label class="form-label">Behavior</label>
+                    <div class="form-control st-leave-note">
+                      Full-day leave entry (exempt from 11h rest checks)
                     </div>
-                    <div class="st-item-sub" *ngIf="st.description">{{ st.description }}</div>
+                  </div>
+                }
+              </div>
+              <div class="form-row">
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">Badge Color</label>
+                  <div class="st-swatches">
+                    @for (swatch of presetColors; track swatch) {
+                      <button
+                        type="button"
+                        class="st-swatch"
+                        [class.active]="form.color === swatch"
+                        (click)="form.color = swatch"
+                        [title]="swatch"
+                        [style.background]="swatch">
+                      </button>
+                    }
+                    <input type="color" class="st-color-native" [(ngModel)]="form.color" title="Custom color">
                   </div>
                 </div>
-                <div class="flex gap-1" style="flex-shrink:0">
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="startEdit(st)" title="Edit">
-                    <span class="btn-icon" style="font-size:17px">edit</span>
-                  </button>
-                  <button *ngIf="!isStandardLeave(st)" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeType(st)" title="Delete">
-                    <span class="btn-icon" style="font-size:17px;color:#EF4444">delete</span>
-                  </button>
+                <div class="form-group" style="margin-bottom:0">
+                  <label class="form-label">Description</label>
+                  <input type="text" class="form-control" [(ngModel)]="form.description" placeholder="Optional description">
                 </div>
+              </div>
+              <div class="flex justify-end gap-2 mt-4">
+                <button type="button" class="btn btn-primary btn-sm" (click)="saveType()" [disabled]="saving">
+                  <span class="btn-icon">{{ editingType ? 'save' : 'add' }}</span>
+                  {{ saving ? 'Saving…' : (editingType ? 'Save Changes' : 'Add Shift Type') }}
+                </button>
+              </div>
+            </div>
+            <div>
+              <div class="st-section-title">Work Shift Types ({{ workTypes.length }})</div>
+              <div class="st-list">
+                @for (st of workTypes; track st) {
+                  <div class="st-item">
+                    <div class="st-item-main">
+                      <span class="st-dot" [style.background]="st.color"></span>
+                      <span class="badge" [style.background]="st.color + '20'" [style.color]="st.color">{{ st.code }}</span>
+                      <div style="min-width:0">
+                        <div class="st-item-name">{{ st.name }}</div>
+                        <div class="st-item-sub">
+                          {{ formatTime(st.start_time) }} – {{ formatTime(st.end_time) }} · {{ formatTypeDuration(st) }}
+                          @if (st.description) {
+                            <span> · {{ st.description }}</span>
+                          }
+                        </div>
+                      </div>
+                    </div>
+                    <div class="flex gap-1" style="flex-shrink:0">
+                      <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="startEdit(st)" title="Edit">
+                        <span class="btn-icon" style="font-size:17px">edit</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeType(st)" title="Delete">
+                        <span class="btn-icon" style="font-size:17px;color:#EF4444">delete</span>
+                      </button>
+                    </div>
+                  </div>
+                }
+              </div>
+            </div>
+            <div>
+              <div class="st-section-title">Leave &amp; Time Off Types ({{ leaveTypes.length }})</div>
+              <div class="st-list">
+                @for (st of leaveTypes; track st) {
+                  <div class="st-item">
+                    <div class="st-item-main">
+                      <span class="st-dot" [style.background]="st.color"></span>
+                      <span class="badge" [style.background]="st.color + '20'" [style.color]="st.color">{{ st.code }}</span>
+                      <div style="min-width:0">
+                        <div class="st-item-name">
+                          {{ st.name }}
+                          @if (isStandardLeave(st)) {
+                            <span class="badge badge-info" style="font-size:10px;padding:1px 6px;margin-left:4px">Standard</span>
+                          }
+                        </div>
+                        @if (st.description) {
+                          <div class="st-item-sub">{{ st.description }}</div>
+                        }
+                      </div>
+                    </div>
+                    <div class="flex gap-1" style="flex-shrink:0">
+                      <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="startEdit(st)" title="Edit">
+                        <span class="btn-icon" style="font-size:17px">edit</span>
+                      </button>
+                      @if (!isStandardLeave(st)) {
+                        <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeType(st)" title="Delete">
+                          <span class="btn-icon" style="font-size:17px;color:#EF4444">delete</span>
+                        </button>
+                      }
+                    </div>
+                  </div>
+                }
               </div>
             </div>
           </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-secondary" (click)="close.emit()">Done</button>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-secondary" (click)="close.emit()">Done</button>
+          </div>
         </div>
       </div>
-    </div>
-  `,
+    }
+    `
 })
 export class ShiftTypesModalComponent implements OnChanges {
   @Input() open = false;

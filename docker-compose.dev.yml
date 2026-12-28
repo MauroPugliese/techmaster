@@ -1,0 +1,43 @@
+# =============================================================================
+# docker-compose.dev.yml: development in Docker, no Node.js needed on the PC
+#
+#   docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch
+#
+# Saving a file under backend/src restarts the API; saving one under frontend/src
+# reloads the page. Changing a package-lock.json rebuilds that image.
+# =============================================================================
+services:
+
+  backend:
+    environment:
+      NODE_ENV: development
+      LOG_LEVEL: ${LOG_LEVEL:-debug}
+    develop:
+      watch:
+        - action: sync+restart
+          path: ./backend/src
+          target: /app/src
+        - action: rebuild
+          path: ./backend/package-lock.json
+
+  frontend:
+    build:
+      target: dev
+    image: smart/frontend:dev
+    environment:
+      API_TARGET: http://backend:3000
+    ports: !override
+      - "${FRONTEND_PORT:-4200}:4200"
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:4200/"]
+      # The first compilation takes a while
+      start_period: 120s
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: rebuild
+          path: ./frontend/angular.json
+        - action: rebuild
+          path: ./frontend/package-lock.json

@@ -7,11 +7,11 @@
     <button type="button" class="btn btn-secondary" [disabled]="loading" (click)="refreshRequested.emit()">
       <span class="btn-icon">refresh</span> Refresh
     </button>
-    <app-export-menu endpoint="audit" filename="Audit_Logs" label="Audit Logs"></app-export-menu>
+    <app-report-button report="audit" label="Export activity log" />
   </div>
 </div>
 
-<ng-container *ngIf="systemInfo; else loadingTpl">
+@if (systemInfo) {
   <!-- Health Diagnostics Strip -->
   <div class="health-grid">
     <div class="admin-card health-card">
@@ -23,7 +23,6 @@
       <div class="health-value">MySQL {{systemInfo.db_version}}</div>
       <div class="health-sub">{{systemInfo.storage?.table_count || 0}} active tables healthy</div>
     </div>
-
     <div class="admin-card health-card">
       <div class="health-head">
         <span class="mat-i health-icon">memory</span>
@@ -39,7 +38,6 @@
         · {{systemInfo.health?.memory?.rss_mb || 0}} MB RSS
       </div>
     </div>
-
     <div class="admin-card health-card">
       <div class="health-head">
         <span class="mat-i health-icon">schedule</span>
@@ -48,7 +46,6 @@
       <div class="health-value">{{uptimeLabel}}</div>
       <div class="health-sub">PID {{systemInfo.health?.pid || '—'}} · {{systemInfo.health?.platform || 'node'}}</div>
     </div>
-
     <div class="admin-card health-card">
       <div class="health-head">
         <span class="mat-i health-icon">storage</span>
@@ -58,27 +55,26 @@
       <div class="health-sub">Data + indexes across schema</div>
     </div>
   </div>
-
   <!-- Interactive Platform KPI Cards -->
   <div class="admin-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="30" [motionStaggerDistance]="10">
-    <button type="button"
-            *ngFor="let c of countCards; trackBy: trackByCard"
-            class="kpi-card admin-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [style]="'--kpi-color:' + c.color"
-            (click)="onCardClick(c)">
-      <div class="kpi-head-row">
-        <div class="kpi-icon-wrap">{{c.icon}}</div>
-        <span class="mat-i kpi-go">arrow_forward</span>
-      </div>
-      <div>
-        <div class="kpi-value" [appMotionCountUp]="c.val">{{c.val | number}}</div>
-        <div class="kpi-label">{{c.label}}</div>
-      </div>
-    </button>
+    @for (c of countCards; track trackByCard($index, c)) {
+      <button type="button"
+        class="kpi-card admin-kpi-clickable"
+        appMotionSpotlight="light"
+        [motionBorderGlow]="true"
+        [style]="'--kpi-color:' + c.color"
+        (click)="onCardClick(c)">
+        <div class="kpi-head-row">
+          <div class="kpi-icon-wrap">{{c.icon}}</div>
+          <span class="mat-i kpi-go">arrow_forward</span>
+        </div>
+        <div>
+          <div class="kpi-value" [appMotionCountUp]="c.val">{{c.val | number}}</div>
+          <div class="kpi-label">{{c.label}}</div>
+        </div>
+      </button>
+    }
   </div>
-
   <!-- 2-Column Diagnostics & Security Snapshot -->
   <div class="overview-split">
     <!-- Left Column: Roles & Top Tables -->
@@ -94,17 +90,17 @@
           </button>
         </div>
         <div class="role-chip-list">
-          <button type="button"
-                  *ngFor="let r of systemInfo.role_breakdown; trackBy: trackByRole"
-                  class="role-stat-btn"
-                  (click)="openRoleUsers.emit(r.role)">
-            <span class="role-dot" [style.background]="getRoleColor(r.role)"></span>
-            <span class="role-name">{{r.role | titlecase}}</span>
-            <span class="role-count" [style.color]="getRoleColor(r.role)">{{r.count}}</span>
-          </button>
+          @for (r of systemInfo.role_breakdown; track trackByRole($index, r)) {
+            <button type="button"
+              class="role-stat-btn"
+              (click)="openRoleUsers.emit(r.role)">
+              <span class="role-dot" [style.background]="getRoleColor(r.role)"></span>
+              <span class="role-name">{{r.role | titlecase}}</span>
+              <span class="role-count" [style.color]="getRoleColor(r.role)">{{r.count}}</span>
+            </button>
+          }
         </div>
       </div>
-
       <div class="admin-card">
         <div class="admin-card-head">
           <div>
@@ -125,17 +121,18 @@
               </tr>
             </thead>
             <tbody>
-              <tr *ngFor="let t of systemInfo.storage?.top_tables">
-                <td><span class="admin-code-pill">{{t.table_name}}</span></td>
-                <td class="text-sm">{{t.table_rows | number}}</td>
-                <td class="text-sm font-bold">{{t.size_mb | number:'1.2-2'}}</td>
-              </tr>
+              @for (t of systemInfo.storage?.top_tables; track t) {
+                <tr>
+                  <td><span class="admin-code-pill">{{t.table_name}}</span></td>
+                  <td class="text-sm">{{t.table_rows | number}}</td>
+                  <td class="text-sm font-bold">{{t.size_mb | number:'1.2-2'}}</td>
+                </tr>
+              }
             </tbody>
           </table>
         </div>
       </div>
     </div>
-
     <!-- Right Column: Security & Recent Activity -->
     <div class="overview-col">
       <div class="admin-card">
@@ -148,7 +145,6 @@
             <span class="btn-icon">history</span> Full Audit Logs
           </button>
         </div>
-
         <div class="security-metrics-grid">
           <div class="sec-metric">
             <span class="sec-val">{{systemInfo.security_summary?.audit_events_24h || 0}}</span>
@@ -167,65 +163,74 @@
             <span class="sec-lbl">Never Signed In</span>
           </div>
         </div>
-
-        <div class="sub-block" *ngIf="systemInfo.security_summary?.recent_logins?.length">
-          <div class="sub-block-title">Recent Sign-Ins</div>
-          <div class="recent-list">
-            <div class="recent-row" *ngFor="let u of systemInfo.security_summary.recent_logins">
-              <div class="recent-primary">
-                <strong>{{u.first_name}} {{u.last_name}}</strong>
-                <span class="recent-handle">&#64;{{u.username}}</span>
-              </div>
-              <span class="badge"
+        @if (systemInfo.security_summary?.recent_logins?.length) {
+          <div class="sub-block">
+            <div class="sub-block-title">Recent Sign-Ins</div>
+            <div class="recent-list">
+              @for (u of systemInfo.security_summary.recent_logins; track u) {
+                <div class="recent-row">
+                  <div class="recent-primary">
+                    <strong>{{u.first_name}} {{u.last_name}}</strong>
+                    <span class="recent-handle">&#64;{{u.username}}</span>
+                  </div>
+                  <span class="badge"
                     [style.background]="getRoleColor(u.role_name) + '1F'"
                     [style.color]="getRoleColor(u.role_name)">
-                {{u.role_name | titlecase}}
-              </span>
-              <span class="recent-time">{{u.last_login | date:'MMM d, HH:mm'}}</span>
+                    {{u.role_name | titlecase}}
+                  </span>
+                  <span class="recent-time">{{u.last_login | date:'MMM d, HH:mm'}}</span>
+                </div>
+              }
             </div>
           </div>
-        </div>
-
-        <div class="sub-block" *ngIf="systemInfo.security_summary?.recent_audit?.length">
-          <div class="sub-block-title">Latest Audited Events</div>
-          <div class="recent-list">
-            <div class="recent-row" *ngFor="let ev of systemInfo.security_summary.recent_audit">
-              <span class="badge"
+        }
+        @if (systemInfo.security_summary?.recent_audit?.length) {
+          <div class="sub-block">
+            <div class="sub-block-title">Latest Audited Events</div>
+            <div class="recent-list">
+              @for (ev of systemInfo.security_summary.recent_audit; track ev) {
+                <div class="recent-row">
+                  <span class="badge"
                     [style.background]="getMethodBadgeStyle(ev.method).bg"
                     [style.color]="getMethodBadgeStyle(ev.method).color">
-                {{ev.method}}
-              </span>
-              <span class="admin-code-pill recent-path">{{ev.path}}</span>
-              <span class="badge"
+                    {{ev.method}}
+                  </span>
+                  <span class="admin-code-pill recent-path">{{ev.path}}</span>
+                  <span class="badge"
                     [style.background]="getHttpStatusBadgeStyle(ev.status).bg"
                     [style.color]="getHttpStatusBadgeStyle(ev.status).color">
-                {{ev.status}}
-              </span>
-              <span class="recent-time">{{ev.created_at | date:'HH:mm:ss'}}</span>
+                    {{ev.status}}
+                  </span>
+                  <span class="recent-time">{{ev.created_at | date:'HH:mm:ss'}}</span>
+                </div>
+              }
             </div>
           </div>
-        </div>
+        }
       </div>
     </div>
   </div>
-</ng-container>
-
-<ng-template #loadingTpl>
+} @else {
   <div style="display:flex;flex-direction:column;gap:16px" aria-busy="true" aria-label="Loading system overview">
     <div class="sk-grid-4">
-      <div class="sk-card" *ngFor="let i of [1,2,3,4]">
-        <span class="sk-bone sk-line-sm" style="width:52%"></span>
-        <span class="sk-bone sk-line-lg" style="width:46%"></span>
-        <span class="sk-bone sk-line-sm" style="width:70%"></span>
-      </div>
+      @for (i of [1,2,3,4]; track i) {
+        <div class="sk-card">
+          <span class="sk-bone sk-line-sm" style="width:52%"></span>
+          <span class="sk-bone sk-line-lg" style="width:46%"></span>
+          <span class="sk-bone sk-line-sm" style="width:70%"></span>
+        </div>
+      }
     </div>
     <div class="sk-table">
-      <div class="sk-table-row" *ngFor="let i of [1,2,3,4]">
-        <span class="sk-bone sk-line" style="width:75%"></span>
-        <span class="sk-bone sk-line" style="width:60%"></span>
-        <span class="sk-bone sk-pill"></span>
-        <span class="sk-bone sk-line-sm" style="width:50%"></span>
-      </div>
+      @for (i of [1,2,3,4]; track i) {
+        <div class="sk-table-row">
+          <span class="sk-bone sk-line" style="width:75%"></span>
+          <span class="sk-bone sk-line" style="width:60%"></span>
+          <span class="sk-bone sk-pill"></span>
+          <span class="sk-bone sk-line-sm" style="width:50%"></span>
+        </div>
+      }
     </div>
   </div>
-</ng-template>
+}
+

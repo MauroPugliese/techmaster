@@ -12,20 +12,20 @@
 
       <div class="an-series-pills">
         <button type="button"
-                class="an-series-pill"
-                [class.muted]="!visibleCostSeries.spend"
-                [attr.aria-pressed]="visibleCostSeries.spend"
-                (click)="toggleCostSeries('spend')">
+          class="an-series-pill"
+          [class.muted]="!visibleCostSeries.spend"
+          [attr.aria-pressed]="visibleCostSeries.spend"
+          (click)="toggleCostSeries('spend')">
           <span class="an-series-dot" [style.background]="domainColors.testing"></span>
           <span>Total Spend</span>
           <strong class="an-num">{{money(totalCost)}}</strong>
         </button>
 
         <button type="button"
-                class="an-series-pill"
-                [class.muted]="!visibleCostSeries.downtime"
-                [attr.aria-pressed]="visibleCostSeries.downtime"
-                (click)="toggleCostSeries('downtime')">
+          class="an-series-pill"
+          [class.muted]="!visibleCostSeries.downtime"
+          [attr.aria-pressed]="visibleCostSeries.downtime"
+          (click)="toggleCostSeries('downtime')">
           <span class="an-series-dot" [style.background]="domainColors.maintenance"></span>
           <span>Avg Downtime</span>
           <strong class="an-num">{{downtimeLabel(overallAvgDowntimeHours)}}</strong>
@@ -33,12 +33,16 @@
       </div>
 
       <div class="an-canvas-wrap" style="height: 260px">
-        <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+        @if (loading) {
+          <div class="sk-bone an-chart-skeleton" aria-hidden="true"></div>
+        }
         <canvas #costDowntimeCanvas role="img" [attr.aria-label]="'Maintenance spend and weighted average downtime chart, total spend ' + money(totalCost)"></canvas>
-        <div class="an-empty-overlay" *ngIf="!loading && !hasSummaryData">
-          <span class="mat-i">build_circle</span>
-          <span>No maintenance expenditure recorded in this period</span>
-        </div>
+        @if (!loading && !hasSummaryData) {
+          <div class="an-empty-overlay">
+            <span class="mat-i">build_circle</span>
+            <span>No maintenance expenditure recorded in this period</span>
+          </div>
+        }
       </div>
     </div>
 
@@ -46,20 +50,30 @@
       <div class="an-card-head">
         <div>
           <h3>Top Costly Equipment &amp; Assets</h3>
-          <p *ngIf="topAssetsMetric === 'cost'">Assets &amp; devices generating the highest cumulative maintenance spend</p>
-          <p *ngIf="topAssetsMetric === 'downtime'">Assets &amp; devices with the highest cumulative maintenance downtime</p>
-          <p *ngIf="topAssetsMetric === 'records'">Assets &amp; devices with the highest maintenance work order volume</p>
+          @if (topAssetsMetric === 'cost') {
+            <p>Assets &amp; devices generating the highest cumulative maintenance spend</p>
+          }
+          @if (topAssetsMetric === 'downtime') {
+            <p>Assets &amp; devices with the highest cumulative maintenance downtime</p>
+          }
+          @if (topAssetsMetric === 'records') {
+            <p>Assets &amp; devices with the highest maintenance work order volume</p>
+          }
         </div>
         <span class="an-badge-pill an-num">{{topAssets.length}} Assets</span>
       </div>
 
       <div class="an-canvas-wrap" [style.height.px]="topAssetsCanvasMinHeight">
-        <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+        @if (loading) {
+          <div class="sk-bone an-chart-skeleton" aria-hidden="true"></div>
+        }
         <canvas #topAssetsCanvas role="img" [attr.aria-label]="'Top costly equipment and assets horizontal bar chart, ' + topAssets.length + ' assets'"></canvas>
-        <div class="an-empty-overlay" *ngIf="!loading && !hasAssetsData">
-          <span class="mat-i">precision_manufacturing</span>
-          <span>No asset-linked maintenance charges found</span>
-        </div>
+        @if (!loading && !hasAssetsData) {
+          <div class="an-empty-overlay">
+            <span class="mat-i">precision_manufacturing</span>
+            <span>No asset-linked maintenance charges found</span>
+          </div>
+        }
       </div>
     </div>
   </div>
@@ -78,153 +92,195 @@
       <table class="data-table an-maint-table">
         <thead>
           <tr>
-            <th *ngIf="showTableField('type')" class="an-sort-th" (click)="toggleSort('type')">
-              {{fieldLabel('type', 'Category')}}
-              <span class="mat-i an-sort-icon">{{sortIcon('type')}}</span>
-            </th>
-            <th *ngIf="showTableField('count')" class="an-sort-th" (click)="toggleSort('count')">
-              {{fieldLabel('count', 'Work Orders')}}
-              <span class="mat-i an-sort-icon">{{sortIcon('count')}}</span>
-            </th>
-            <th *ngIf="showTableField('avg_downtime')" class="an-sort-th" (click)="toggleSort('avg_downtime')">
-              {{fieldLabel('avg_downtime', 'Avg Downtime')}}
-              <span class="mat-i an-sort-icon">{{sortIcon('avg_downtime')}}</span>
-            </th>
-            <th *ngIf="showTableField('total_cost')" class="an-sort-th" (click)="toggleSort('total_cost')">
-              {{fieldLabel('total_cost', 'Total Cost')}}
-              <span class="mat-i an-sort-icon">{{sortIcon('total_cost')}}</span>
-            </th>
-            <th *ngIf="showTableField('completion_rate')" class="an-sort-th" (click)="toggleSort('completion_rate')">
-              {{fieldLabel('completion_rate', 'Completion Rate')}}
-              <span class="mat-i an-sort-icon">{{sortIcon('completion_rate')}}</span>
-            </th>
+            @if (showTableField('type')) {
+              <th class="an-sort-th" (click)="toggleSort('type')">
+                {{fieldLabel('type', 'Category')}}
+                <span class="mat-i an-sort-icon">{{sortIcon('type')}}</span>
+              </th>
+            }
+            @if (showTableField('count')) {
+              <th class="an-sort-th" (click)="toggleSort('count')">
+                {{fieldLabel('count', 'Work Orders')}}
+                <span class="mat-i an-sort-icon">{{sortIcon('count')}}</span>
+              </th>
+            }
+            @if (showTableField('avg_downtime')) {
+              <th class="an-sort-th" (click)="toggleSort('avg_downtime')">
+                {{fieldLabel('avg_downtime', 'Avg Downtime')}}
+                <span class="mat-i an-sort-icon">{{sortIcon('avg_downtime')}}</span>
+              </th>
+            }
+            @if (showTableField('total_cost')) {
+              <th class="an-sort-th" (click)="toggleSort('total_cost')">
+                {{fieldLabel('total_cost', 'Total Cost')}}
+                <span class="mat-i an-sort-icon">{{sortIcon('total_cost')}}</span>
+              </th>
+            }
+            @if (showTableField('completion_rate')) {
+              <th class="an-sort-th" (click)="toggleSort('completion_rate')">
+                {{fieldLabel('completion_rate', 'Completion Rate')}}
+                <span class="mat-i an-sort-icon">{{sortIcon('completion_rate')}}</span>
+              </th>
+            }
           </tr>
         </thead>
         <tbody>
-          <tr *ngFor="let row of sortedSummary">
-            <td *ngIf="showTableField('type')">
-              <span class="badge badge-in-progress">{{enumLabel(row.type)}}</span>
-            </td>
-            <td *ngIf="showTableField('count')" class="an-num">
-              <strong>{{row.count}}</strong>
-              <span class="an-sub-muted"> ({{row.open_count}} open)</span>
-            </td>
-            <td *ngIf="showTableField('avg_downtime')" class="an-num">
-              {{downtimeLabel(row.avg_downtime)}}
-              <span class="an-sub-muted"> · {{downtimeLabel(row.total_downtime)}} total</span>
-            </td>
-            <td *ngIf="showTableField('total_cost')" class="an-num">
-              <strong>{{money(row.total_cost)}}</strong>
-            </td>
-            <td *ngIf="showTableField('completion_rate')">
-              <div class="an-rate-cell">
-                <div class="progress-bar an-rate-bar">
-                  <div class="progress-fill"
-                       [style.width.%]="row.completion_rate"
-                       [style.background]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
+          @for (row of sortedSummary; track row) {
+            <tr>
+              @if (showTableField('type')) {
+                <td>
+                  <span class="badge badge-in-progress">{{enumLabel(row.type)}}</span>
+                </td>
+              }
+              @if (showTableField('count')) {
+                <td class="an-num">
+                  <strong>{{row.count}}</strong>
+                  <span class="an-sub-muted"> ({{row.open_count}} open)</span>
+                </td>
+              }
+              @if (showTableField('avg_downtime')) {
+                <td class="an-num">
+                  {{downtimeLabel(row.avg_downtime)}}
+                  <span class="an-sub-muted"> · {{downtimeLabel(row.total_downtime)}} total</span>
+                </td>
+              }
+              @if (showTableField('total_cost')) {
+                <td class="an-num">
+                  <strong>{{money(row.total_cost)}}</strong>
+                </td>
+              }
+              @if (showTableField('completion_rate')) {
+                <td>
+                  <div class="an-rate-cell">
+                    <div class="progress-bar an-rate-bar">
+                      <div class="progress-fill"
+                        [style.width.%]="row.completion_rate"
+                        [style.background]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
+                      </div>
+                    </div>
+                    <span class="an-num an-rate-num">{{row.completion_rate | number:'1.0-0'}}%</span>
                   </div>
-                </div>
-                <span class="an-num an-rate-num">{{row.completion_rate | number:'1.0-0'}}%</span>
-              </div>
-            </td>
-          </tr>
+                </td>
+              }
+            </tr>
+          }
 
-          <tr *ngIf="!sortedSummary.length">
-            <td colspan="5" class="an-empty-cell">
-              No maintenance records recorded for the selected period
-            </td>
-          </tr>
+          @if (!sortedSummary.length) {
+            <tr>
+              <td colspan="5" class="an-empty-cell">
+                No maintenance records recorded for the selected period
+              </td>
+            </tr>
+          }
         </tbody>
-        <tfoot *ngIf="sortedSummary.length > 0">
-          <tr class="an-total-row">
-            <td *ngIf="showTableField('type')"><strong>All Categories</strong></td>
-            <td *ngIf="showTableField('count')" class="an-num"><strong>{{totalRecords}}</strong></td>
-            <td *ngIf="showTableField('avg_downtime')" class="an-num">
-              <strong>{{downtimeLabel(overallAvgDowntimeHours)}} avg</strong>
-            </td>
-            <td *ngIf="showTableField('total_cost')" class="an-num"><strong>{{money(totalCost)}}</strong></td>
-            <td *ngIf="showTableField('completion_rate')" class="an-num"><strong>{{overallCompletionRate}}%</strong></td>
-          </tr>
-        </tfoot>
+        @if (sortedSummary.length > 0) {
+          <tfoot>
+            <tr class="an-total-row">
+              @if (showTableField('type')) {
+                <td><strong>All Categories</strong></td>
+              }
+              @if (showTableField('count')) {
+                <td class="an-num"><strong>{{totalRecords}}</strong></td>
+              }
+              @if (showTableField('avg_downtime')) {
+                <td class="an-num">
+                  <strong>{{downtimeLabel(overallAvgDowntimeHours)}} avg</strong>
+                </td>
+              }
+              @if (showTableField('total_cost')) {
+                <td class="an-num"><strong>{{money(totalCost)}}</strong></td>
+              }
+              @if (showTableField('completion_rate')) {
+                <td class="an-num"><strong>{{overallCompletionRate}}%</strong></td>
+              }
+            </tr>
+          </tfoot>
+        }
       </table>
     </div>
 
-    <div class="m-chip-strip m-only-flex an-m-sort-strip" *ngIf="sortedSummary.length > 1">
-      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'type'" (click)="toggleSort('type')">
-        <span>Category</span><span class="mat-i">{{ sortIcon('type') }}</span>
-      </button>
-      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'count'" (click)="toggleSort('count')">
-        <span>WOs</span><span class="mat-i">{{ sortIcon('count') }}</span>
-      </button>
-      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'avg_downtime'" (click)="toggleSort('avg_downtime')">
-        <span>Downtime</span><span class="mat-i">{{ sortIcon('avg_downtime') }}</span>
-      </button>
-      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'total_cost'" (click)="toggleSort('total_cost')">
-        <span>Cost</span><span class="mat-i">{{ sortIcon('total_cost') }}</span>
-      </button>
-      <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'completion_rate'" (click)="toggleSort('completion_rate')">
-        <span>Rate</span><span class="mat-i">{{ sortIcon('completion_rate') }}</span>
-      </button>
-    </div>
+    @if (sortedSummary.length > 1) {
+      <div class="m-chip-strip m-only-flex an-m-sort-strip">
+        <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'type'" (click)="toggleSort('type')">
+          <span>Category</span><span class="mat-i">{{ sortIcon('type') }}</span>
+        </button>
+        <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'count'" (click)="toggleSort('count')">
+          <span>WOs</span><span class="mat-i">{{ sortIcon('count') }}</span>
+        </button>
+        <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'avg_downtime'" (click)="toggleSort('avg_downtime')">
+          <span>Downtime</span><span class="mat-i">{{ sortIcon('avg_downtime') }}</span>
+        </button>
+        <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'total_cost'" (click)="toggleSort('total_cost')">
+          <span>Cost</span><span class="mat-i">{{ sortIcon('total_cost') }}</span>
+        </button>
+        <button type="button" class="an-m-sort-chip" [class.active]="sortBy === 'completion_rate'" (click)="toggleSort('completion_rate')">
+          <span>Rate</span><span class="mat-i">{{ sortIcon('completion_rate') }}</span>
+        </button>
+      </div>
+    }
 
     <div class="m-card-feed m-only-flex">
-      <div *ngFor="let row of sortedSummary" class="m-card has-accent" [style.--m-accent]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
-        <div class="m-card-top">
-          <span class="badge badge-in-progress">{{ enumLabel(row.type) }}</span>
-          <strong class="an-num">{{ row.completion_rate | number:'1.0-0' }}% complete</strong>
+      @for (row of sortedSummary; track row) {
+        <div class="m-card has-accent" [style.--m-accent]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
+          <div class="m-card-top">
+            <span class="badge badge-in-progress">{{ enumLabel(row.type) }}</span>
+            <strong class="an-num">{{ row.completion_rate | number:'1.0-0' }}% complete</strong>
+          </div>
+          <div class="progress-bar an-rate-bar">
+            <div class="progress-fill"
+              [style.width.%]="row.completion_rate"
+              [style.background]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
+            </div>
+          </div>
+          <div class="m-card-meta-grid">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Work Orders</span>
+              <span class="m-meta-val">{{ row.count }} ({{ row.open_count }} open)</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Total Cost</span>
+              <span class="m-meta-val">{{ money(row.total_cost) }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Avg Downtime</span>
+              <span class="m-meta-val">{{ downtimeLabel(row.avg_downtime) }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Total Downtime</span>
+              <span class="m-meta-val">{{ downtimeLabel(row.total_downtime) }}</span>
+            </div>
+          </div>
         </div>
+      }
 
-        <div class="progress-bar an-rate-bar">
-          <div class="progress-fill"
-               [style.width.%]="row.completion_rate"
-               [style.background]="row.completion_rate >= 80 ? 'var(--success)' : (row.completion_rate >= 50 ? 'var(--warning)' : 'var(--danger)')">
+      @if (sortedSummary.length > 0) {
+        <div class="m-card" style="background:var(--surface-subtle)">
+          <div class="m-card-top">
+            <strong>All Categories Total</strong>
+            <strong class="an-num text-primary">{{ overallCompletionRate }}%</strong>
+          </div>
+          <div class="m-card-meta-grid">
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Total WOs</span>
+              <span class="m-meta-val">{{ totalRecords }}</span>
+            </div>
+            <div class="m-card-meta-item">
+              <span class="m-meta-lbl">Total Cost</span>
+              <span class="m-meta-val">{{ money(totalCost) }}</span>
+            </div>
+            <div class="m-card-meta-item span-2">
+              <span class="m-meta-lbl">Overall Avg Downtime</span>
+              <span class="m-meta-val">{{ downtimeLabel(overallAvgDowntimeHours) }} avg</span>
+            </div>
           </div>
         </div>
+      }
 
-        <div class="m-card-meta-grid">
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Work Orders</span>
-            <span class="m-meta-val">{{ row.count }} ({{ row.open_count }} open)</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Total Cost</span>
-            <span class="m-meta-val">{{ money(row.total_cost) }}</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Avg Downtime</span>
-            <span class="m-meta-val">{{ downtimeLabel(row.avg_downtime) }}</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Total Downtime</span>
-            <span class="m-meta-val">{{ downtimeLabel(row.total_downtime) }}</span>
-          </div>
+      @if (!sortedSummary.length) {
+        <div class="an-empty-cell">
+          No maintenance records recorded for the selected period
         </div>
-      </div>
-
-      <div class="m-card" *ngIf="sortedSummary.length > 0" style="background:var(--surface-subtle)">
-        <div class="m-card-top">
-          <strong>All Categories Total</strong>
-          <strong class="an-num text-primary">{{ overallCompletionRate }}%</strong>
-        </div>
-        <div class="m-card-meta-grid">
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Total WOs</span>
-            <span class="m-meta-val">{{ totalRecords }}</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Total Cost</span>
-            <span class="m-meta-val">{{ money(totalCost) }}</span>
-          </div>
-          <div class="m-card-meta-item span-2">
-            <span class="m-meta-lbl">Overall Avg Downtime</span>
-            <span class="m-meta-val">{{ downtimeLabel(overallAvgDowntimeHours) }} avg</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="an-empty-cell" *ngIf="!sortedSummary.length">
-        No maintenance records recorded for the selected period
-      </div>
+      }
     </div>
   </div>
 

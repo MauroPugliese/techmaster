@@ -20,11 +20,14 @@
 -- center, MEL countdown, planned calendar, and Daily / Weekly / Monthly / Custom
 -- report looks 100% live on ANY presentation date.
 --
--- Demo Login Credentials:
---   Administrator : admin        / Admin@1234
---   Ops Manager   : sarah.chen   / Demo@1234
---   Lead Engineer : david.miller / Demo@1234
---   Auditor       : olivia.grant / Demo@1234
+-- Demo Login Credentials (sign in with the email address):
+--   Administrator : admin@smart.local             / Admin@1234
+--   Ops Manager   : sarah.chen@smart-demo.local   / Demo@1234
+--   Lead Engineer : david.miller@smart-demo.local / Demo@1234
+--   Auditor       : olivia.grant@smart-demo.local / Demo@1234
+--
+-- These passwords are public. Never load this file on a system in real use:
+-- it also deletes every existing account.
 --
 -- Manual Import:
 --   1. (Optional) Run database/reset_clean_db.sql first for a fresh schema.

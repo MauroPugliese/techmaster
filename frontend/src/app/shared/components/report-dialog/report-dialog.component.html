@@ -1,0 +1,178 @@
+@if (request) {
+  <div class="modal-overlay report-overlay" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="close()">
+    <section class="report-dialog" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true"
+      aria-labelledby="report-dialog-title" (click)="$event.stopPropagation()">
+
+      <aside class="rd-options" [class.is-open]="optionsOpen">
+        <header class="rd-head">
+          <h2 id="report-dialog-title">{{ preview?.title || 'Report' }}</h2>
+          @if (preview?.period?.label; as label) { <p>{{ label }}</p> }
+        </header>
+
+        <div class="rd-fields">
+          @if (preview; as p) {
+            @if (p.record; as record) {
+              <div class="rd-field">
+                <span class="form-label">{{ record.label }}</span>
+                <app-dropdown class="form-control" [ariaLabel]="record.label" [ngModel]="value('record')" (ngModelChange)="setRecord($event)">
+                  @for (option of record.options; track option.value) {
+                    <app-dropdown-option [value]="option.value" [label]="option.label">{{ option.label }}</app-dropdown-option>
+                  }
+                </app-dropdown>
+              </div>
+            }
+
+            @if (p.period_mode === 'range') {
+              <div class="rd-field">
+                <span class="form-label">Period</span>
+                <app-dropdown class="form-control" ariaLabel="Period" [ngModel]="periodKey" (ngModelChange)="setPeriod($event)">
+                  @for (option of p.periods; track option.value) {
+                    <app-dropdown-option [value]="option.value" [label]="option.label">{{ option.label }}</app-dropdown-option>
+                  }
+                </app-dropdown>
+              </div>
+              @if (periodKey === 'custom') {
+                <div class="rd-days">
+                  <div class="rd-field">
+                    <span class="form-label">From</span>
+                    <app-datetime-picker class="form-control" mode="date" ariaLabel="From" [ngModel]="value('from')" (ngModelChange)="setDay('from', $event)" />
+                  </div>
+                  <div class="rd-field">
+                    <span class="form-label">To</span>
+                    <app-datetime-picker class="form-control" mode="date" ariaLabel="To" [ngModel]="value('to')" (ngModelChange)="setDay('to', $event)" />
+                  </div>
+                </div>
+              }
+            } @else if (p.period_mode === 'day') {
+              <div class="rd-field">
+                <span class="form-label">Day</span>
+                <app-datetime-picker class="form-control" mode="date" ariaLabel="Day" [clearable]="false" [ngModel]="value('date')" (ngModelChange)="setDay('date', $event)" />
+              </div>
+            }
+
+            <div class="rd-filters">
+              @for (item of filters; track item.key) {
+                <div class="rd-field" [class.is-wide]="item.type === 'search'">
+                  @if (item.type === 'search') {
+                    <label class="form-label" [for]="'report-filter-' + item.key">{{ item.label }}</label>
+                    <input class="form-control" type="search" [id]="'report-filter-' + item.key" placeholder="Contains…"
+                      [ngModel]="value(item.key)" (ngModelChange)="setFilter(item, $event)">
+                  } @else {
+                    <span class="form-label">{{ item.label }}</span>
+                    <app-dropdown class="form-control" [ariaLabel]="item.label" [ngModel]="value(item.key)" (ngModelChange)="setFilter(item, $event)">
+                      <app-dropdown-option value="" [label]="item.none || 'All'">{{ item.none || 'All' }}</app-dropdown-option>
+                      @for (option of item.options; track option.value) {
+                        <app-dropdown-option [value]="option.value" [label]="option.label">{{ option.label }}</app-dropdown-option>
+                      }
+                    </app-dropdown>
+                  }
+                </div>
+              }
+            </div>
+
+            @if (!isSheet) {
+              <fieldset class="rd-sections">
+                <legend class="form-label">Pages to include</legend>
+                <label><input type="checkbox" [checked]="p.cover" (change)="toggleCover()"> Cover and contents</label>
+                @for (section of p.sections; track section.id) {
+                  <label>
+                    <input type="checkbox" [checked]="isIncluded(section.id)" [disabled]="isLastSection(section.id)" (change)="toggleSection(section.id)">
+                    {{ section.title }}
+                  </label>
+                }
+              </fieldset>
+            }
+          } @else if (!error) {
+            @for (width of ['40%', '100%', '30%', '100%', '55%', '100%']; track $index) {
+              <span class="sk-bone sk-line" [style.width]="width"></span>
+            }
+          }
+        </div>
+
+        <footer class="rd-save">
+          @if (preview; as p) {
+            <div class="rd-formats" role="radiogroup" aria-label="File format">
+              @for (option of p.formats; track option.value) {
+                <button type="button" role="radio" [attr.aria-checked]="format === option.value" [class.active]="format === option.value" (click)="format = option.value">
+                  <span class="btn-icon" aria-hidden="true">{{ icons[option.value] }}</span>{{ option.label }}
+                </button>
+              }
+            </div>
+            <p>{{ notes[format] }}</p>
+          }
+          <button type="button" class="btn btn-primary" [disabled]="!preview || loading || downloading" (click)="download()">
+            <span class="btn-icon" aria-hidden="true">download</span>{{ downloading ? 'Creating the file…' : 'Save ' + formatLabel + ' file' }}
+          </button>
+        </footer>
+      </aside>
+
+      <div class="rd-preview">
+        <div class="rd-toolbar">
+          <button type="button" class="btn btn-secondary btn-sm rd-options-toggle" [attr.aria-expanded]="optionsOpen" (click)="optionsOpen = !optionsOpen">
+            <span class="btn-icon" aria-hidden="true">tune</span>{{ optionsOpen ? 'Preview' : 'Options' }}
+          </button>
+          <span class="rd-status" role="status">
+            @if (loading) { {{ preview ? 'Updating…' : 'Preparing the preview…' }} }
+            @else if (preview && !isSheet) { Page {{ page }} of {{ preview.pages }} }
+            @else if (preview) { {{ preview.sheets.length }} {{ preview.sheets.length === 1 ? 'sheet' : 'sheets' }} }
+          </span>
+          @if (preview && !isSheet) {
+            <div class="rd-zoom" role="group" aria-label="Zoom">
+              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" aria-label="Zoom out" [disabled]="scale <= 0.26" (click)="zoomBy(-1)"><span class="btn-icon">remove</span></button>
+              <button type="button" class="btn btn-ghost btn-sm" title="Fit to the window" [attr.aria-label]="'Zoom ' + (scale * 100).toFixed(0) + '%. Fit to the window'" (click)="zoom = null">{{ (scale * 100).toFixed(0) }}%</button>
+              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" aria-label="Zoom in" [disabled]="scale >= 1.99" (click)="zoomBy(1)"><span class="btn-icon">add</span></button>
+            </div>
+          }
+          <button type="button" class="btn btn-ghost btn-icon-only" aria-label="Close" (click)="close()"><span class="btn-icon">close</span></button>
+        </div>
+        <div class="rd-progress" [class.is-active]="loading" aria-hidden="true"></div>
+
+        @if (error) {
+          <div class="rd-message" role="alert">
+            <p>{{ error }}</p>
+            <button type="button" class="btn btn-secondary" (click)="reload()">Try again</button>
+          </div>
+        } @else if (preview; as p) {
+          @if (!isSheet) {
+            <app-pdf-pages class="rd-pages" [class.is-stale]="loading" [pdf]="p.pdf" [zoom]="zoom" tabindex="0"
+              (scaleChange)="scale = $event" (pageChange)="page = $event" (failed)="onPagesFailed()" />
+          } @else if (p.sheets[sheetIndex]; as sheet) {
+            <div class="rd-sheet" [class.is-stale]="loading">
+              <div class="rd-grid" tabindex="0">
+                <table>
+                  <thead>
+                    <tr>
+                      <th></th>
+                      @for (column of sheet.columns; track $index) { <th scope="col">{{ columnLetter($index) }}</th> }
+                    </tr>
+                  </thead>
+                  <tbody>
+                    <tr class="rd-grid-head">
+                      <th scope="row">1</th>
+                      @for (column of sheet.columns; track $index) { <td>{{ column.label }}</td> }
+                    </tr>
+                    @for (row of sheet.rows; track $index) {
+                      <tr>
+                        <th scope="row">{{ $index + 2 }}</th>
+                        @for (cell of row; track $index) { <td [class.is-number]="isNumber(sheet.columns[$index]?.type ?? '')">{{ cell }}</td> }
+                      </tr>
+                    }
+                  </tbody>
+                </table>
+                @if (!sheet.total) { <p class="rd-note">No records for this period and these filters.</p> }
+                @if (sheet.total > sheet.rows.length) { <p class="rd-note">The first {{ sheet.rows.length }} rows are shown. The file has all {{ sheet.total }}.</p> }
+              </div>
+              <div class="rd-tabs" role="tablist" aria-label="Sheets">
+                @for (tab of p.sheets; track $index) {
+                  <button type="button" role="tab" [attr.aria-selected]="sheetIndex === $index" [class.active]="sheetIndex === $index" (click)="sheetIndex = $index">{{ tab.name }}</button>
+                }
+              </div>
+            </div>
+          }
+        } @else {
+          <div class="rd-pages rd-placeholder" aria-hidden="true"><span class="sk-bone"></span></div>
+        }
+      </div>
+    </section>
+  </div>
+}

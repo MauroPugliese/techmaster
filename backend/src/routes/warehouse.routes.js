@@ -16,7 +16,6 @@ const {
   Notification,
   Task
 } = require('../models');
-const { broadcastOperationalAlert } = require('../services/proactive-alerts.service');
 const { emitDomainUpdate } = require('../config/socket');
 const { parseDateFilter } = require('../middleware/error.middleware');
 const {

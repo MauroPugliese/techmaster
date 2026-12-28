@@ -13,7 +13,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -35,9 +35,9 @@ import {
   DEVICE_SUBSYSTEM_OPTIONS,
   STATION_KIND_LABELS,
   formatMinutesHhMm,
-  SHIFT_USAGE_STATUS_META
+  SHIFT_USAGE_STATUS_META,
+  WEATHER_PRESETS
 } from '../simulator-helpers';
-import { WEATHER_PRESETS } from '../../operations/operation-helpers';
 import {
   BulkSimTimeModalComponent,
   BulkTimeMode
@@ -47,7 +47,7 @@ import { TestPlaceImportModalComponent } from '../modals/test-place-import-modal
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { MotionEnterDirective, popover } from '../../../shared/animations';
 
 const TEST_PROGRAMS_STORAGE_KEY = 'smart_daily_test_programs';
@@ -77,10 +77,8 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
 }
 
 @Component({
-  selector: 'app-station-daily-ops',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-station-daily-ops',
+    imports: [
     FormsModule,
     BulkSimTimeModalComponent,
     BulkTestProgramModalComponent,
@@ -89,13 +87,13 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
     TimePickerComponent,
     DropdownComponent,
     DropdownOptionComponent,
-    ExportMenuComponent,
+    ReportButtonComponent,
     MotionEnterDirective
-  ],
-  templateUrl: './station-daily-ops.component.html',
-  styleUrls: ['./station-daily-ops.component.scss'],
-  animations: [popover],
-  changeDetection: ChangeDetectionStrategy.OnPush
+],
+    templateUrl: './station-daily-ops.component.html',
+    styleUrls: ['./station-daily-ops.component.scss'],
+    animations: [popover],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();
@@ -149,7 +147,6 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     pilots: [],
     missions: [],
     scenarios: [],
-    customers: [],
     test_programs: [...DEFAULT_TEST_PROGRAMS],
     test_leaders: []
   };

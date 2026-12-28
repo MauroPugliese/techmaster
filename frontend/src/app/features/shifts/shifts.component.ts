@@ -42,7 +42,7 @@ import {
 } from '../../core/models/interfaces';
 import { DateTimePickerComponent } from '../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { ShiftDetailModalComponent } from './shift-detail-modal/shift-detail-modal.component';
 import { ShiftFormModalComponent, ShiftFormMode } from './shift-form-modal/shift-form-modal.component';
@@ -75,32 +75,31 @@ import {
 export type ShiftViewMode = 'grid' | 'month';
 
 @Component({
-  selector: 'app-shifts',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DatePipe,
-    DateTimePickerComponent,
-    SlidingTabsDirective,
-    CountUpDirective,
-    ExportMenuComponent,
-    DropdownComponent,
-    DropdownOptionComponent,
-    ShiftDetailModalComponent,
-    ShiftFormModalComponent,
-    ShiftTypesModalComponent,
-    ShiftHandoverModalComponent,
-    HairlineFigureComponent,
-    MotionEnterDirective,
-    MotionMagneticDirective,
-    MotionSpotlightDirective,
-    MotionStaggerDirective,
-  ],
-  templateUrl: './shifts.component.html',
-  styleUrl: './shifts.component.scss',
-  animations: [overlayBackdropAnimation, modalPanelAnimation, popover],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-shifts',
+    imports: [
+        CommonModule,
+        FormsModule,
+        DatePipe,
+        DateTimePickerComponent,
+        SlidingTabsDirective,
+        CountUpDirective,
+        ReportButtonComponent,
+        DropdownComponent,
+        DropdownOptionComponent,
+        ShiftDetailModalComponent,
+        ShiftFormModalComponent,
+        ShiftTypesModalComponent,
+        ShiftHandoverModalComponent,
+        HairlineFigureComponent,
+        MotionEnterDirective,
+        MotionMagneticDirective,
+        MotionSpotlightDirective,
+        MotionStaggerDirective,
+    ],
+    templateUrl: './shifts.component.html',
+    styleUrl: './shifts.component.scss',
+    animations: [overlayBackdropAnimation, modalPanelAnimation, popover],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ShiftsComponent implements OnInit, OnDestroy {
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
@@ -176,7 +175,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   copyOverwrite = false;
   showShiftTypesModal = false;
   showHandoverModal = false;
-  coverageAlerts: Array<{ date: string; sortieCount: number; shiftCount: number; message: string }> = [];
+  coverageAlerts: Array<{ date: string; scheduledCount: number; shiftCount: number; message: string }> = [];
 
   constructor(
     private readonly api: ApiService,

@@ -1,9 +1,15 @@
-@import '../maintenance-shared';
+@use '../maintenance-shared';
 
 .pm-dashboard {
   display: flex;
   flex-direction: column;
   gap: 14px;
+}
+
+.mnt-day-reports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
 }
 
 .mnt-kpi-4 {

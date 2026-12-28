@@ -400,11 +400,6 @@ function sanitizeShiftPayload(body = {}, shiftType, options = {}) {
   const effEnd = customEnd || stdEnd;
   const matchesStandard = effStart === stdStart && effEnd === stdEnd;
 
-  if (matchesStandard && !isCstType && String(body.entry_kind || '').toUpperCase() !== 'CUSTOM') {
-    customStart = null;
-    customEnd = null;
-  }
-
   const entryKind =
     (requestedCustomMode && (!matchesStandard || isCstType || String(body.entry_kind || '').toUpperCase() === 'CUSTOM'))
       ? 'CUSTOM'

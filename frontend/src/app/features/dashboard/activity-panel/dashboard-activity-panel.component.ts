@@ -29,12 +29,11 @@ export interface ActivityFeedRow {
 }
 
 @Component({
-  selector: 'app-dashboard-activity-panel',
-  standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink, SlidingTabsDirective, MotionStaggerDirective],
-  templateUrl: './dashboard-activity-panel.component.html',
-  styleUrls: ['./dashboard-activity-panel.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-dashboard-activity-panel',
+    imports: [CommonModule, DatePipe, RouterLink, SlidingTabsDirective, MotionStaggerDirective],
+    templateUrl: './dashboard-activity-panel.component.html',
+    styleUrls: ['./dashboard-activity-panel.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardActivityPanelComponent {
   @Input() recentTestShifts: DashboardTestShiftItem[] = [];

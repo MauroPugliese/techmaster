@@ -6,24 +6,23 @@ import {
   OnInit,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
 import { DateFilterService } from '../../core/services/date-filter.service';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
 import { OperationsDeepDiveComponent } from '../analytics/components/operations-deep-dive/operations-deep-dive.component';
-import { AnalyticsPeriod, OperationsMetricsPayload } from '../analytics/analytics-helpers';
+import { AnalyticsPeriod, OperationsMetricsPayload, reportPeriod } from '../analytics/analytics-helpers';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 
 @Component({
-  selector: 'app-operations-analytics',
-  standalone: true,
-  imports: [CommonModule, RouterLink, ExportMenuComponent, OperationsDeepDiveComponent, SlidingTabsDirective],
-  templateUrl: './operations-analytics.component.html',
-  styleUrls: ['./operations-analytics.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-operations-analytics',
+    imports: [RouterLink, ReportButtonComponent, OperationsDeepDiveComponent, SlidingTabsDirective],
+    templateUrl: './operations-analytics.component.html',
+    styleUrls: ['./operations-analytics.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationsAnalyticsComponent implements OnInit, OnDestroy {
   @ViewChild(OperationsDeepDiveComponent) deepDive?: OperationsDeepDiveComponent;
@@ -87,9 +86,8 @@ export class OperationsAnalyticsComponent implements OnInit, OnDestroy {
     return labels[this.period];
   }
 
-  get exportMenuParams(): Record<string, string | number | boolean | null | undefined> {
-    if (this.period === 'all' || this.period === 'custom') return {};
-    return { period: this.period };
+  get exportMenuParams(): Record<string, string> {
+    return reportPeriod(this.period);
   }
 
   onPayloadLoaded(payload: OperationsMetricsPayload | null): void {

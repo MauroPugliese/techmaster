@@ -31,6 +31,7 @@ import { AuthService, ApiService, DateFilterService, SocketService, SectionAcces
 import { User, Notification, ApiResponse } from '../../../core/models/interfaces';
 import { ToastComponent } from '../toast/toast.component';
 import { ConfirmComponent } from '../confirm/confirm.component';
+import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { hasBlockingTopOverlay, hasOpenDialogOrOverlay } from '../../utils/overlay-stack.util';
@@ -81,32 +82,32 @@ const PAGE_MAP: Record<string, NavPage> = {
 };
 
 @Component({
-  selector: 'app-shell',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    FormsModule,
-    A11yModule,
-    DateTimePickerComponent,
-    ToastComponent,
-    ConfirmComponent,
-    CommandPaletteComponent,
-    SmoothScrollDirective,
-    SwipeDismissDirective,
-    SlidingTabsDirective,
-    MotionStaggerDirective
-  ],
-  templateUrl: './shell.component.html',
-  styleUrls: ['./shell.component.scss'],
-  animations: [
-    routeTransitionAnimation,
-    overlayBackdropAnimation,
-    modalPanelAnimation,
-    sheetSlideAnimation,
-    popoverAnimation
-  ],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-shell',
+    imports: [
+        CommonModule,
+        RouterModule,
+        FormsModule,
+        A11yModule,
+        DateTimePickerComponent,
+        ToastComponent,
+        ConfirmComponent,
+        ReportDialogComponent,
+        CommandPaletteComponent,
+        SmoothScrollDirective,
+        SwipeDismissDirective,
+        SlidingTabsDirective,
+        MotionStaggerDirective
+    ],
+    templateUrl: './shell.component.html',
+    styleUrls: ['./shell.component.scss'],
+    animations: [
+        routeTransitionAnimation,
+        overlayBackdropAnimation,
+        modalPanelAnimation,
+        sheetSlideAnimation,
+        popoverAnimation
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('pageContent') pageContentRef?: ElementRef<HTMLElement>;
@@ -135,7 +136,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   private unwatchReducedMotion: (() => void) | null = null;
   private boundOnPageScroll = () => this.handlePageScroll();
 
-  currentUser!: User;
+  currentUser: User | null = null;
   pageGroup = 'Overview';
   pageTitle = 'Dashboard';
   pageSubtitle = '';
@@ -239,13 +240,8 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
       this.notifications = [{ ...notif, is_read: false }, ...this.notifications].slice(0, 50);
       this.unreadNotifications = Math.max(this.unreadNotifications + 1, this.notifications.filter(n => !n.is_read).length);
       const alertType = String((notif as any)?.type || '').toUpperCase();
-      if (alertType === 'SIMULATOR_AOG' || alertType === 'STATION_NA' || alertType === 'SORTIE_INTERRUPTED') {
-        const msg = notif?.title || notif?.body || 'Critical simulator alert';
-        if (alertType === 'SIMULATOR_AOG' || alertType === 'STATION_NA') {
-          this.toast.error(msg);
-        } else {
-          this.toast.warning(msg);
-        }
+      if (alertType === 'SIMULATOR_AOG' || alertType === 'STATION_NA') {
+        this.toast.error(notif?.title || notif?.body || 'Critical simulator alert');
       }
       this.loadNavBadges();
       this.cdr.markForCheck();
@@ -740,7 +736,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
     const section = data['sectionKey'] || '';
     const mode = data['pageMode'] || '';
     const path = snap.routeConfig?.path ?? '';
-    return `${section}:${mode}:${path}` || this.routeAnimKey;
+    return `${section}:${mode}:${path}`;
   }
 
   private handlePageScroll(): void {

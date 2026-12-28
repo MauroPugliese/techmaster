@@ -9,62 +9,66 @@
 
     <div class="sh-head-actions">
       <button type="button"
-              class="btn btn-secondary btn-sm"
-              (click)="showHandoverModal = true"
-              title="Open Shift Handover Log">
+        class="btn btn-secondary btn-sm"
+        (click)="showHandoverModal = true"
+        title="Open Shift Handover Log">
         <span class="btn-icon">assignment_turned_in</span>
         Handover Log
       </button>
 
-      <app-export-menu endpoint="shifts"
-                       filename="Shifts"
-                       [includeDateRange]="false"
-                       [params]="exportParams">
-      </app-export-menu>
+      <app-report-button report="roster" [params]="exportParams" />
 
       <div class="ux-more-wrap">
         <button type="button"
-                class="btn btn-secondary btn-sm"
-                [attr.aria-expanded]="showMoreMenu"
-                (click)="toggleMoreMenu($event)"
-                title="Roster tools &amp; secondary actions">
+          class="btn btn-secondary btn-sm"
+          [attr.aria-expanded]="showMoreMenu"
+          (click)="toggleMoreMenu($event)"
+          title="Roster tools &amp; secondary actions">
           <span class="btn-icon">more_horiz</span> More
         </button>
 
-        <div class="ux-more-menu" *ngIf="showMoreMenu" [@popover] (click)="$event.stopPropagation()">
-          <button *ngIf="auth.canManage" type="button" class="ux-more-item" (click)="showMoreMenu = false; openModal(undefined, undefined, 'LEAVE')">
-            <span class="mat-i">beach_access</span>
-            <span>Log Leave / Time Off</span>
-          </button>
-          <button *ngIf="auth.canManage" type="button" class="ux-more-item" (click)="showMoreMenu = false; openCopyWeekModal()">
-            <span class="mat-i">content_copy</span>
-            <span>Copy Previous Week</span>
-          </button>
-          <ng-container *ngIf="canManageShiftTypes">
-            <div class="ux-more-divider"></div>
-            <button type="button" class="ux-more-item" (click)="showMoreMenu = false; showShiftTypesModal = true">
-              <span class="mat-i">tune</span>
-              <span>Manage Shift Types</span>
-            </button>
-          </ng-container>
-        </div>
+        @if (showMoreMenu) {
+          <div class="ux-more-menu" [@popover] (click)="$event.stopPropagation()">
+            @if (auth.canManage) {
+              <button type="button" class="ux-more-item" (click)="showMoreMenu = false; openModal(undefined, undefined, 'LEAVE')">
+                <span class="mat-i">beach_access</span>
+                <span>Log Leave / Time Off</span>
+              </button>
+            }
+            @if (auth.canManage) {
+              <button type="button" class="ux-more-item" (click)="showMoreMenu = false; openCopyWeekModal()">
+                <span class="mat-i">content_copy</span>
+                <span>Copy Previous Week</span>
+              </button>
+            }
+            @if (canManageShiftTypes) {
+              <div class="ux-more-divider"></div>
+              <button type="button" class="ux-more-item" (click)="showMoreMenu = false; showShiftTypesModal = true">
+                <span class="mat-i">tune</span>
+                <span>Manage Shift Types</span>
+              </button>
+            }
+          </div>
+        }
       </div>
 
-      <button *ngIf="auth.canManage" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openModal()">
-        <span class="btn-icon">add</span> Schedule Shift
-      </button>
+      @if (auth.canManage) {
+        <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openModal()">
+          <span class="btn-icon">add</span> Schedule Shift
+        </button>
+      }
     </div>
   </div>
 
   <!-- ── Compact Horizontal KPI Strip (Clickable Quick Toggles) ──────────── -->
   <div class="shifts-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button"
-            class="kpi-card sh-kpi-card sh-kpi-clickable"
-            appMotionSpotlight="dark"
-            [motionBorderGlow]="true"
-            [class.active]="!selectedEntryKind && !selectedStatus && selectedShiftTypeId === null"
-            style="--kpi-color: var(--primary)"
-            (click)="filterByKpi('ALL')">
+      class="kpi-card sh-kpi-card sh-kpi-clickable"
+      appMotionSpotlight="dark"
+      [motionBorderGlow]="true"
+      [class.active]="!selectedEntryKind && !selectedStatus && selectedShiftTypeId === null"
+      style="--kpi-color: var(--primary)"
+      (click)="filterByKpi('ALL')">
       <div class="kpi-icon-wrap">event_note</div>
       <div class="sh-kpi-body">
         <div class="sh-kpi-value" [appCountUp]="kpis.workShiftsCount">{{kpis.workShiftsCount}}</div>
@@ -74,12 +78,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card sh-kpi-card sh-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="selectedStatus === 'IN_PROGRESS'"
-            style="--kpi-color: var(--success)"
-            (click)="filterByKpi('ACTIVE')">
+      class="kpi-card sh-kpi-card sh-kpi-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="selectedStatus === 'IN_PROGRESS'"
+      style="--kpi-color: var(--success)"
+      (click)="filterByKpi('ACTIVE')">
       <div class="kpi-icon-wrap">check_circle</div>
       <div class="sh-kpi-body">
         <div class="sh-kpi-value" [appCountUp]="kpis.inProgressCount + kpis.confirmedOrDoneCount">{{kpis.inProgressCount + kpis.confirmedOrDoneCount}}</div>
@@ -89,12 +93,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card sh-kpi-card sh-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="selectedEntryKind === 'LEAVE'"
-            style="--kpi-color: var(--warning)"
-            (click)="filterByKpi('LEAVE')">
+      class="kpi-card sh-kpi-card sh-kpi-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="selectedEntryKind === 'LEAVE'"
+      style="--kpi-color: var(--warning)"
+      (click)="filterByKpi('LEAVE')">
       <div class="kpi-icon-wrap">beach_access</div>
       <div class="sh-kpi-body">
         <div class="sh-kpi-value" [appCountUp]="kpis.leaveAndAbsentCount">{{kpis.leaveAndAbsentCount}}</div>
@@ -104,12 +108,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card sh-kpi-card sh-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="selectedEntryKind === 'CUSTOM'"
-            style="--kpi-color: var(--text-secondary)"
-            (click)="filterByKpi('CUSTOM')">
+      class="kpi-card sh-kpi-card sh-kpi-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="selectedEntryKind === 'CUSTOM'"
+      style="--kpi-color: var(--text-secondary)"
+      (click)="filterByKpi('CUSTOM')">
       <div class="kpi-icon-wrap">more_time</div>
       <div class="sh-kpi-body">
         <div class="sh-kpi-value">{{formatHours(kpis.totalOvertimeHours)}}</div>
@@ -126,184 +130,212 @@
         <div class="search-bar">
           <span class="search-icon">search</span>
           <input #searchInput
-                 type="text"
-                 [(ngModel)]="searchTerm"
-                 (ngModelChange)="onFilterChanged()"
-                 placeholder="Search employee or dept">
-          <button *ngIf="searchTerm"
-                  type="button"
-                  class="sh-search-clear"
-                  (click)="clearSearch()"
-                  title="Clear search">
-            <span class="mat-i" style="font-size:16px">close</span>
+            type="text"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onFilterChanged()"
+            placeholder="Search employee or dept">
+            @if (searchTerm) {
+              <button
+                type="button"
+                class="sh-search-clear"
+                (click)="clearSearch()"
+                title="Clear search">
+                <span class="mat-i" style="font-size:16px">close</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <app-dropdown class="form-control filter-dropdown"
+          [(ngModel)]="selectedDepartment"
+          (ngModelChange)="onFilterChanged()"
+          ariaLabel="Filter by department">
+          <app-dropdown-option value="">All Departments</app-dropdown-option>
+          @for (dept of departments; track dept) {
+            <app-dropdown-option [value]="dept">{{dept}}</app-dropdown-option>
+          }
+        </app-dropdown>
+
+        <button type="button"
+          class="ux-filter-toggle"
+          [class.active]="showAdvancedFilters"
+          [class.has-active]="advancedFilterCount > 0"
+          [attr.aria-expanded]="showAdvancedFilters"
+          (click)="showAdvancedFilters = !showAdvancedFilters">
+          <span class="mat-i">tune</span>
+          <span>Filters</span>
+          @if (advancedFilterCount > 0) {
+            <span class="ux-count-pill">{{advancedFilterCount}}</span>
+          }
+        </button>
+
+        @if (hasActiveFilters) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="clearFilters()">
+            <span class="btn-icon">filter_alt_off</span> Clear
+          </button>
+        }
+
+        <div class="view-toggle" appSlidingTabs role="group" aria-label="Roster view mode">
+          <button type="button"
+            class="view-toggle-btn"
+            [class.active]="viewMode === 'grid'"
+            (click)="setViewMode('grid')">
+            <span class="btn-icon">calendar_view_week</span> Grid
+          </button>
+          <button type="button"
+            class="view-toggle-btn"
+            [class.active]="viewMode === 'month'"
+            (click)="setViewMode('month')">
+            <span class="btn-icon">calendar_month</span> Month
           </button>
         </div>
       </div>
 
-      <app-dropdown class="form-control filter-dropdown"
-                    [(ngModel)]="selectedDepartment"
-                    (ngModelChange)="onFilterChanged()"
-                    ariaLabel="Filter by department">
-        <app-dropdown-option value="">All Departments</app-dropdown-option>
-        <app-dropdown-option *ngFor="let dept of departments" [value]="dept">{{dept}}</app-dropdown-option>
-      </app-dropdown>
+      @if (showAdvancedFilters) {
+        <div class="ux-advanced-drawer">
+          <span class="ux-drawer-label">More Filters</span>
+          <app-dropdown class="form-control filter-dropdown"
+            [(ngModel)]="selectedEntryKind"
+            (ngModelChange)="onFilterChanged()"
+            ariaLabel="Filter by entry type">
+            <app-dropdown-option value="">All Types</app-dropdown-option>
+            <app-dropdown-option value="WORK">Standard Shifts</app-dropdown-option>
+            <app-dropdown-option value="CUSTOM">Custom / Overtime</app-dropdown-option>
+            <app-dropdown-option value="LEAVE">Leave &amp; Time Off</app-dropdown-option>
+          </app-dropdown>
+          <app-dropdown class="form-control filter-dropdown"
+            [(ngModel)]="selectedStatus"
+            (ngModelChange)="onFilterChanged()"
+            ariaLabel="Filter by status">
+            <app-dropdown-option value="">All Statuses</app-dropdown-option>
+            <app-dropdown-option value="SCHEDULED">Scheduled</app-dropdown-option>
+            <app-dropdown-option value="CONFIRMED">Confirmed</app-dropdown-option>
+            <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
+            <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
+            <app-dropdown-option value="ON_LEAVE">On Leave</app-dropdown-option>
+            <app-dropdown-option value="ABSENT">Absent</app-dropdown-option>
+            <app-dropdown-option value="SWAPPED">Swapped</app-dropdown-option>
+          </app-dropdown>
+        </div>
+      }
+    </div>
 
-      <button type="button"
-              class="ux-filter-toggle"
-              [class.active]="showAdvancedFilters"
-              [class.has-active]="advancedFilterCount > 0"
-              [attr.aria-expanded]="showAdvancedFilters"
-              (click)="showAdvancedFilters = !showAdvancedFilters">
-        <span class="mat-i">tune</span>
-        <span>Filters</span>
-        <span class="ux-count-pill" *ngIf="advancedFilterCount > 0">{{advancedFilterCount}}</span>
-      </button>
-
-      <button *ngIf="hasActiveFilters" type="button" class="btn btn-ghost btn-sm" (click)="clearFilters()">
-        <span class="btn-icon">filter_alt_off</span> Clear
-      </button>
-
-      <div class="view-toggle" appSlidingTabs role="group" aria-label="Roster view mode">
-        <button type="button"
-                class="view-toggle-btn"
-                [class.active]="viewMode === 'grid'"
-                (click)="setViewMode('grid')">
-          <span class="btn-icon">calendar_view_week</span> Grid
-        </button>
-        <button type="button"
-                class="view-toggle-btn"
-                [class.active]="viewMode === 'month'"
-                (click)="setViewMode('month')">
-          <span class="btn-icon">calendar_month</span> Month
-        </button>
+    <!-- ── Test Shift Coverage Alert Banner ──────────────────────────────── -->
+    @if (coverageAlerts.length > 0) {
+      <div class="sh-coverage-alert">
+        <span class="mat-i">warning_amber</span>
+        <div class="sh-coverage-body">
+          <strong>Test Shift Coverage Alert ({{coverageAlerts.length}} day{{coverageAlerts.length > 1 ? 's' : ''}} without active technician shifts)</strong>
+          <div class="sh-coverage-items">
+            @for (a of coverageAlerts; track a) {
+              <span>{{a.message}}</span>
+            }
+          </div>
+        </div>
       </div>
-    </div>
+    }
 
-    <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters">
-      <span class="ux-drawer-label">More Filters</span>
+    <!-- ── Unified Roster Table Container ───────────────────────────────────── -->
+    <div class="table-container">
+      <!-- Week / Month Navigation Header -->
+      <div class="shifts-card-header">
+        <div class="shifts-week-controls">
+          <button type="button" class="btn btn-secondary btn-sm" (click)="prevPeriod()" [title]="viewMode === 'month' ? 'Previous month' : 'Previous week'">
+            <span class="btn-icon">chevron_left</span>
+          </button>
+          <button type="button" class="btn btn-secondary btn-sm" (click)="nextPeriod()" [title]="viewMode === 'month' ? 'Next month' : 'Next week'">
+            <span class="btn-icon">chevron_right</span>
+          </button>
+          <button type="button" class="btn btn-ghost btn-sm" (click)="goToday()">
+            {{viewMode === 'month' ? 'This Month' : 'Today'}}
+          </button>
+          <div class="header-divider"></div>
+          @if (viewMode === 'grid') {
+            <h3 class="shifts-week-title">
+              Week of {{weekStart | date:'MMM d'}} – {{weekEnd | date:'MMM d, y'}}
+            </h3>
+          }
+          @if (viewMode === 'month') {
+            <h3 class="shifts-week-title">
+              {{monthStart | date:'MMMM y'}}
+            </h3>
+          }
+          <div class="jump-picker-wrap">
+            <app-datetime-picker
+              class="form-control"
+              mode="date"
+              [clearable]="false"
+              [ngModel]="jumpPickerDate"
+              (valueChange)="onJumpDatePicked($event)"
+              placeholder="Jump to date"
+              ariaLabel="Jump to date">
+            </app-datetime-picker>
+          </div>
+        </div>
 
-      <app-dropdown class="form-control filter-dropdown"
-                    [(ngModel)]="selectedEntryKind"
-                    (ngModelChange)="onFilterChanged()"
-                    ariaLabel="Filter by entry type">
-        <app-dropdown-option value="">All Types</app-dropdown-option>
-        <app-dropdown-option value="WORK">Standard Shifts</app-dropdown-option>
-        <app-dropdown-option value="CUSTOM">Custom / Overtime</app-dropdown-option>
-        <app-dropdown-option value="LEAVE">Leave &amp; Time Off</app-dropdown-option>
-      </app-dropdown>
-
-      <app-dropdown class="form-control filter-dropdown"
-                    [(ngModel)]="selectedStatus"
-                    (ngModelChange)="onFilterChanged()"
-                    ariaLabel="Filter by status">
-        <app-dropdown-option value="">All Statuses</app-dropdown-option>
-        <app-dropdown-option value="SCHEDULED">Scheduled</app-dropdown-option>
-        <app-dropdown-option value="CONFIRMED">Confirmed</app-dropdown-option>
-        <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
-        <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
-        <app-dropdown-option value="ON_LEAVE">On Leave</app-dropdown-option>
-        <app-dropdown-option value="ABSENT">Absent</app-dropdown-option>
-        <app-dropdown-option value="SWAPPED">Swapped</app-dropdown-option>
-      </app-dropdown>
-    </div>
-  </div>
-
-  <!-- ── Test Shift Coverage Alert Banner ──────────────────────────────── -->
-  <div class="sh-coverage-alert" *ngIf="coverageAlerts.length > 0">
-    <span class="mat-i">warning_amber</span>
-    <div class="sh-coverage-body">
-      <strong>Test Shift Coverage Alert ({{coverageAlerts.length}} day{{coverageAlerts.length > 1 ? 's' : ''}} without active technician shifts)</strong>
-      <div class="sh-coverage-items">
-        <span *ngFor="let a of coverageAlerts">{{a.message}}</span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Unified Roster Table Container ───────────────────────────────────── -->
-  <div class="table-container">
-    <!-- Week / Month Navigation Header -->
-    <div class="shifts-card-header">
-      <div class="shifts-week-controls">
-        <button type="button" class="btn btn-secondary btn-sm" (click)="prevPeriod()" [title]="viewMode === 'month' ? 'Previous month' : 'Previous week'">
-          <span class="btn-icon">chevron_left</span>
-        </button>
-        <button type="button" class="btn btn-secondary btn-sm" (click)="nextPeriod()" [title]="viewMode === 'month' ? 'Next month' : 'Next week'">
-          <span class="btn-icon">chevron_right</span>
-        </button>
-        <button type="button" class="btn btn-ghost btn-sm" (click)="goToday()">
-          {{viewMode === 'month' ? 'This Month' : 'Today'}}
-        </button>
-        <div class="header-divider"></div>
-        <h3 class="shifts-week-title" *ngIf="viewMode === 'grid'">
-          Week of {{weekStart | date:'MMM d'}} – {{weekEnd | date:'MMM d, y'}}
-        </h3>
-        <h3 class="shifts-week-title" *ngIf="viewMode === 'month'">
-          {{monthStart | date:'MMMM y'}}
-        </h3>
-        <div class="jump-picker-wrap">
-          <app-datetime-picker
-            class="form-control"
-            mode="date"
-            [clearable]="false"
-            [ngModel]="jumpPickerDate"
-            (valueChange)="onJumpDatePicked($event)"
-            placeholder="Jump to date"
-            ariaLabel="Jump to date">
-          </app-datetime-picker>
+        <div class="shifts-card-meta">
+          <span class="text-sm text-muted sh-num">
+            {{filteredEmployees.length}} employees · {{filteredShiftsList.length}} entries
+          </span>
         </div>
       </div>
 
-      <div class="shifts-card-meta">
-        <span class="text-sm text-muted sh-num">
-          {{filteredEmployees.length}} employees · {{filteredShiftsList.length}} entries
-        </span>
-      </div>
-    </div>
-
-    <!-- Interactive Legend Strip -->
-    <div class="shifts-legend-strip" *ngIf="shiftTypes.length">
-      <div class="legend-group">
-        <span class="legend-group-label">Shifts</span>
-        <button *ngFor="let st of workShiftTypes"
+      <!-- Interactive Legend Strip -->
+      @if (shiftTypes.length) {
+        <div class="shifts-legend-strip">
+          <div class="legend-group">
+            <span class="legend-group-label">Shifts</span>
+            @for (st of workShiftTypes; track st) {
+              <button
                 type="button"
                 class="legend-pill"
                 [class.active]="selectedShiftTypeId === st.id"
                 [style.--pill-color]="st.color"
                 (click)="toggleLegendTypeFilter(st.id)">
-          <span class="legend-dot" [style.background]="st.color"></span>
-          <span class="legend-name">{{st.name}}</span>
-          <span class="legend-hours">{{formatTime(st.start_time)}}–{{formatTime(st.end_time)}}</span>
-        </button>
-      </div>
+                <span class="legend-dot" [style.background]="st.color"></span>
+                <span class="legend-name">{{st.name}}</span>
+                <span class="legend-hours">{{formatTime(st.start_time)}}–{{formatTime(st.end_time)}}</span>
+              </button>
+            }
+          </div>
+          @if (workShiftTypes.length && leaveShiftTypes.length) {
+            <div class="legend-divider"></div>
+          }
+          @if (leaveShiftTypes.length) {
+            <div class="legend-group">
+              <span class="legend-group-label">Time Off</span>
+              @for (st of leaveShiftTypes; track st) {
+                <button
+                  type="button"
+                  class="legend-pill"
+                  [class.active]="selectedShiftTypeId === st.id"
+                  [style.--pill-color]="st.color"
+                  (click)="toggleLegendTypeFilter(st.id)">
+                  <span class="legend-dot" [style.background]="st.color"></span>
+                  <span class="legend-name">{{st.name}}</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
 
-      <div class="legend-divider" *ngIf="workShiftTypes.length && leaveShiftTypes.length"></div>
+      <!-- ── Mobile Day-Strip & Vertical Roster (<= 768px) ───────────────────── -->
+      @if (loading) {
+        <div class="mobile-roster-view m-only">
+          <div class="sk-list" style="padding:4px 0;">
+            <div class="sk-card" style="height:84px;"></div>
+            <div class="sk-card" style="height:84px;"></div>
+            <div class="sk-card" style="height:84px;"></div>
+          </div>
+        </div>
+      }
 
-      <div class="legend-group" *ngIf="leaveShiftTypes.length">
-        <span class="legend-group-label">Time Off</span>
-        <button *ngFor="let st of leaveShiftTypes"
-                type="button"
-                class="legend-pill"
-                [class.active]="selectedShiftTypeId === st.id"
-                [style.--pill-color]="st.color"
-                (click)="toggleLegendTypeFilter(st.id)">
-          <span class="legend-dot" [style.background]="st.color"></span>
-          <span class="legend-name">{{st.name}}</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- ── Mobile Day-Strip & Vertical Roster (<= 768px) ───────────────────── -->
-    <div class="mobile-roster-view m-only" *ngIf="loading">
-      <div class="sk-list" style="padding:4px 0;">
-        <div class="sk-card" style="height:84px;"></div>
-        <div class="sk-card" style="height:84px;"></div>
-        <div class="sk-card" style="height:84px;"></div>
-      </div>
-    </div>
-
-    <div class="mobile-roster-view m-only" *ngIf="!loading && mobileActiveDays.length > 0">
-      <div class="m-day-strip" #mobileDayStrip role="tablist" aria-label="Select roster day">
-        <button *ngFor="let day of mobileActiveDays; let i = index"
+      @if (!loading && mobileActiveDays.length > 0) {
+        <div class="mobile-roster-view m-only">
+          <div class="m-day-strip" #mobileDayStrip role="tablist" aria-label="Select roster day">
+            @for (day of mobileActiveDays; track day; let i = $index) {
+              <button
                 type="button"
                 role="tab"
                 [attr.aria-selected]="i === mobileDayIndex"
@@ -312,165 +344,207 @@
                 [class.is-today]="isToday(day)"
                 [class.is-weekend]="isWeekend(day)"
                 (click)="selectMobileDay(i)">
-          <span class="m-day-dow">{{ day | date:'EEE' }}</span>
-          <span class="m-day-num">{{ day | date:'d' }}</span>
-          <span class="m-day-cnt" *ngIf="dayCoverages[i]?.onDutyCount">{{ dayCoverages[i].onDutyCount }}</span>
-        </button>
-      </div>
-
-      <div class="m-roster-day-bar">
-        <strong>{{ mobileSelectedDay | date:'EEEE, MMM d' }}</strong>
-        <div class="m-roster-day-stats">
-          <span class="badge badge-success" *ngIf="dayCoverages[mobileDayIndex]?.onDutyCount">
-            {{ dayCoverages[mobileDayIndex].onDutyCount }} On Duty
-          </span>
-          <span class="badge badge-info" *ngIf="dayCoverages[mobileDayIndex]?.leaveCount">
-            {{ dayCoverages[mobileDayIndex].leaveCount }} Leave
-          </span>
-          <span class="badge badge-danger" *ngIf="dayCoverages[mobileDayIndex]?.absentCount">
-            {{ dayCoverages[mobileDayIndex].absentCount }} Absent
-          </span>
-        </div>
-      </div>
-
-      <div class="m-card-feed" *ngIf="pagedEmployees.length > 0">
-        <div *ngFor="let emp of pagedEmployees; trackBy: trackByEmpId" class="m-roster-emp-card">
-          <ng-container *ngIf="getShift(emp.id, mobileSelectedDay) as s; else unassignedShiftTpl">
-            <ng-container *ngIf="getShiftInfo(s) as info">
-              <div class="m-card has-accent is-clickable"
-                   [class.is-dimmed]="isCellDimmed(s)"
-                   [style.--m-accent]="info.color"
-                   (click)="openDetailModal(s)">
-                <div class="m-card-top">
-                  <div class="m-emp-head">
-                    <span class="emp-avatar">{{ getInitials(emp) }}</span>
-                    <div class="m-emp-title-col">
-                      <div class="m-card-title">{{ getPersonName(emp) }}</div>
-                      <div class="m-card-sub">
-                        {{ info.isLeave ? getLeaveInfo(s).label : (info.code + ' · ' + info.name) }}
-                        <ng-container *ngIf="emp.department"> · {{ emp.department }}</ng-container>
+                <span class="m-day-dow">{{ day | date:'EEE' }}</span>
+                <span class="m-day-num">{{ day | date:'d' }}</span>
+                @if (dayCoverages[i]?.onDutyCount) {
+                  <span class="m-day-cnt">{{ dayCoverages[i].onDutyCount }}</span>
+                }
+              </button>
+            }
+          </div>
+          <div class="m-roster-day-bar">
+            <strong>{{ mobileSelectedDay | date:'EEEE, MMM d' }}</strong>
+            <div class="m-roster-day-stats">
+              @if (dayCoverages[mobileDayIndex]?.onDutyCount) {
+                <span class="badge badge-success">
+                  {{ dayCoverages[mobileDayIndex].onDutyCount }} On Duty
+                </span>
+              }
+              @if (dayCoverages[mobileDayIndex]?.leaveCount) {
+                <span class="badge badge-info">
+                  {{ dayCoverages[mobileDayIndex].leaveCount }} Leave
+                </span>
+              }
+              @if (dayCoverages[mobileDayIndex]?.absentCount) {
+                <span class="badge badge-danger">
+                  {{ dayCoverages[mobileDayIndex].absentCount }} Absent
+                </span>
+              }
+            </div>
+          </div>
+          @if (pagedEmployees.length > 0) {
+            <div class="m-card-feed">
+              @for (emp of pagedEmployees; track trackByEmpId($index, emp)) {
+                <div class="m-roster-emp-card">
+                  @if (getShift(emp.id, mobileSelectedDay); as s) {
+                    @if (getShiftInfo(s); as info) {
+                      <div class="m-card has-accent is-clickable"
+                        [class.is-dimmed]="isCellDimmed(s)"
+                        [style.--m-accent]="info.color"
+                        (click)="openDetailModal(s)">
+                        <div class="m-card-top">
+                          <div class="m-emp-head">
+                            <span class="emp-avatar">{{ getInitials(emp) }}</span>
+                            <div class="m-emp-title-col">
+                              <div class="m-card-title">{{ getPersonName(emp) }}</div>
+                              <div class="m-card-sub">
+                                {{ info.isLeave ? getLeaveInfo(s).label : (info.code + ' · ' + info.name) }}
+                                @if (emp.department) {
+                                  · {{ emp.department }}
+                                }
+                              </div>
+                            </div>
+                          </div>
+                          <div class="m-card-badges">
+                            <span class="badge" [ngClass]="getStatusInfo(s.status).badgeClass">
+                              {{ getStatusInfo(s.status).label }}
+                            </span>
+                            @if (info.isCustom) {
+                              <span class="badge badge-neutral">Custom</span>
+                            }
+                            @if (s.overtime_hours > 0) {
+                              <span class="badge badge-warning">+{{ formatHours(s.overtime_hours) }} OT</span>
+                            }
+                            @if (s.notes) {
+                              <span class="mat-i m-note-ico" title="Has handover notes" aria-hidden="true">sticky_note_2</span>
+                            }
+                          </div>
+                        </div>
+                        <div class="m-card-meta-grid">
+                          @if (!info.isLeave) {
+                            <div class="m-card-meta-item">
+                              <span class="m-meta-lbl">Shift Window</span>
+                              <span class="m-meta-val">{{ info.start }} – {{ info.end }}</span>
+                            </div>
+                          }
+                          <div class="m-card-meta-item">
+                            <span class="m-meta-lbl">Period Hours</span>
+                            <span class="m-meta-val">{{ formatHours(getEmployeeSummary(emp.id).workedHours) }}</span>
+                          </div>
+                        </div>
+                        @if (canCheckIn(s) || canCheckOut(s) || auth.canManage) {
+                          <div class="m-card-actions" (click)="$event.stopPropagation()">
+                            @if (canCheckIn(s)) {
+                              <button
+                                type="button"
+                                class="btn btn-primary btn-sm"
+                                [disabled]="checkingId === s.id"
+                                (click)="checkInShift(s)">
+                                <span class="btn-icon">login</span> Check In
+                              </button>
+                            }
+                            @if (canCheckOut(s)) {
+                              <button
+                                type="button"
+                                class="btn btn-secondary btn-sm"
+                                [disabled]="checkingId === s.id"
+                                (click)="checkOutShift(s)">
+                                <span class="btn-icon">logout</span> Check Out
+                              </button>
+                            }
+                            @if (auth.canManage) {
+                              <button
+                                type="button"
+                                class="btn btn-ghost btn-sm"
+                                (click)="editShift(s)">
+                                <span class="btn-icon">edit</span> Edit
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    }
+                  } @else {
+                    <div class="m-card">
+                      <div class="m-card-top">
+                        <div class="m-emp-head">
+                          <span class="emp-avatar">{{ getInitials(emp) }}</span>
+                          <div class="m-emp-title-col">
+                            <div class="m-card-title">{{ getPersonName(emp) }}</div>
+                            <div class="m-card-sub">
+                              No shift scheduled · {{ formatHours(getEmployeeSummary(emp.id).workedHours) }} period
+                              @if (emp.department) {
+                                · {{ emp.department }}
+                              }
+                            </div>
+                          </div>
+                        </div>
+                        @if (auth.canManage) {
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm m-assign-btn"
+                            (click)="openModal(emp.id, mobileSelectedDay)">
+                            <span class="btn-icon">add</span> Assign
+                          </button>
+                        }
                       </div>
                     </div>
-                  </div>
-                  <div class="m-card-badges">
-                    <span class="badge" [ngClass]="getStatusInfo(s.status).badgeClass">
-                      {{ getStatusInfo(s.status).label }}
-                    </span>
-                    <span class="badge badge-neutral" *ngIf="info.isCustom">Custom</span>
-                    <span class="badge badge-warning" *ngIf="s.overtime_hours > 0">+{{ formatHours(s.overtime_hours) }} OT</span>
-                    <span class="mat-i m-note-ico" *ngIf="s.notes" title="Has handover notes" aria-hidden="true">sticky_note_2</span>
-                  </div>
+                  }
                 </div>
-
-                <div class="m-card-meta-grid">
-                  <div class="m-card-meta-item" *ngIf="!info.isLeave">
-                    <span class="m-meta-lbl">Shift Window</span>
-                    <span class="m-meta-val">{{ info.start }} – {{ info.end }}</span>
-                  </div>
-                  <div class="m-card-meta-item">
-                    <span class="m-meta-lbl">Period Hours</span>
-                    <span class="m-meta-val">{{ formatHours(getEmployeeSummary(emp.id).workedHours) }}</span>
-                  </div>
-                </div>
-
-                <div class="m-card-actions" *ngIf="canCheckIn(s) || canCheckOut(s) || auth.canManage" (click)="$event.stopPropagation()">
-                  <button *ngIf="canCheckIn(s)"
-                          type="button"
-                          class="btn btn-primary btn-sm"
-                          [disabled]="checkingId === s.id"
-                          (click)="checkInShift(s)">
-                    <span class="btn-icon">login</span> Check In
-                  </button>
-                  <button *ngIf="canCheckOut(s)"
-                          type="button"
-                          class="btn btn-secondary btn-sm"
-                          [disabled]="checkingId === s.id"
-                          (click)="checkOutShift(s)">
-                    <span class="btn-icon">logout</span> Check Out
-                  </button>
-                  <button *ngIf="auth.canManage"
-                          type="button"
-                          class="btn btn-ghost btn-sm"
-                          (click)="editShift(s)">
-                    <span class="btn-icon">edit</span> Edit
-                  </button>
-                </div>
-              </div>
-            </ng-container>
-          </ng-container>
-
-          <ng-template #unassignedShiftTpl>
-            <div class="m-card">
-              <div class="m-card-top">
-                <div class="m-emp-head">
-                  <span class="emp-avatar">{{ getInitials(emp) }}</span>
-                  <div class="m-emp-title-col">
-                    <div class="m-card-title">{{ getPersonName(emp) }}</div>
-                    <div class="m-card-sub">
-                      No shift scheduled · {{ formatHours(getEmployeeSummary(emp.id).workedHours) }} period
-                      <ng-container *ngIf="emp.department"> · {{ emp.department }}</ng-container>
-                    </div>
-                  </div>
-                </div>
-                <button *ngIf="auth.canManage"
-                        type="button"
-                        class="btn btn-secondary btn-sm m-assign-btn"
-                        (click)="openModal(emp.id, mobileSelectedDay)">
-                  <span class="btn-icon">add</span> Assign
-                </button>
-              </div>
+              }
             </div>
-          </ng-template>
+          }
         </div>
-      </div>
-    </div>
+      }
 
-    <!-- ── Grid View ──────────────────────────────────────────────────────── -->
-    <ng-container *ngIf="viewMode === 'grid'">
-      <div class="shifts-grid-scroll m-hide-mobile tab-panel-enter">
-        <table class="data-table shifts-grid-table">
-          <thead>
-            <tr>
-              <th class="sticky-emp-col" *ngIf="showTableField('employee')">
-                {{fieldLabel('table','employee','Employee')}}
-              </th>
-              <th *ngFor="let day of weekDays"
-                  class="day-col-th"
-                  [class.col-today]="isToday(day)"
-                  [class.col-weekend]="isWeekend(day)"
-                  [style.display]="showTableField(dayFieldKey(day)) ? '' : 'none'">
-                <div class="day-name">{{day | date:'EEE'}}</div>
-                <div class="day-date">{{day | date:'MMM d'}}</div>
-              </th>
-              <th class="summary-col-th" *ngIf="showTableField('summary')">
-                {{fieldLabel('table','summary','Week Total')}}
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr *ngFor="let emp of pagedEmployees; trackBy: trackByEmpId">
-              <td class="sticky-emp-col emp-cell" *ngIf="showTableField('employee')">
-                <div class="emp-cell-inner">
-                  <div class="emp-avatar">{{getInitials(emp)}}</div>
-                  <div class="emp-meta">
-                    <div class="emp-name">{{emp.first_name}} {{emp.last_name}}</div>
-                    <div class="emp-dept">{{emp.department || emp.job_title || 'Unassigned'}}</div>
-                    <div class="sh-cert-row" *ngIf="emp.certifications?.length">
-                      <span class="sh-cert-pill" *ngFor="let c of emp.certifications?.slice(0, 3)">{{c}}</span>
-                    </div>
-                  </div>
-                </div>
-              </td>
-
-              <td *ngFor="let day of weekDays"
-                  class="shift-day-cell"
-                  [class.col-today]="isToday(day)"
-                  [class.col-weekend]="isWeekend(day)"
-                  [style.display]="showTableField(dayFieldKey(day)) ? '' : 'none'">
-                <ng-container *ngIf="getShift(emp.id, day) as shift; else emptyCell">
-                  <ng-container *ngIf="getShiftInfo(shift) as info">
-                    <button type="button"
+      <!-- ── Grid View ──────────────────────────────────────────────────────── -->
+      @if (viewMode === 'grid') {
+        <div class="shifts-grid-scroll m-hide-mobile tab-panel-enter">
+          <table class="data-table shifts-grid-table">
+            <thead>
+              <tr>
+                @if (showTableField('employee')) {
+                  <th class="sticky-emp-col">
+                    {{fieldLabel('table','employee','Employee')}}
+                  </th>
+                }
+                @for (day of weekDays; track day) {
+                  <th
+                    class="day-col-th"
+                    [class.col-today]="isToday(day)"
+                    [class.col-weekend]="isWeekend(day)"
+                    [style.display]="showTableField(dayFieldKey(day)) ? '' : 'none'">
+                    <div class="day-name">{{day | date:'EEE'}}</div>
+                    <div class="day-date">{{day | date:'MMM d'}}</div>
+                  </th>
+                }
+                @if (showTableField('summary')) {
+                  <th class="summary-col-th">
+                    {{fieldLabel('table','summary','Week Total')}}
+                  </th>
+                }
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of pagedEmployees; track trackByEmpId($index, emp)) {
+                <tr>
+                  @if (showTableField('employee')) {
+                    <td class="sticky-emp-col emp-cell">
+                      <div class="emp-cell-inner">
+                        <div class="emp-avatar">{{getInitials(emp)}}</div>
+                        <div class="emp-meta">
+                          <div class="emp-name">{{emp.first_name}} {{emp.last_name}}</div>
+                          <div class="emp-dept">{{emp.department || emp.job_title || 'Unassigned'}}</div>
+                          @if (emp.certifications?.length) {
+                            <div class="sh-cert-row">
+                              @for (c of emp.certifications?.slice(0, 3); track c) {
+                                <span class="sh-cert-pill">{{c}}</span>
+                              }
+                            </div>
+                          }
+                        </div>
+                      </div>
+                    </td>
+                  }
+                  @for (day of weekDays; track day) {
+                    <td
+                      class="shift-day-cell"
+                      [class.col-today]="isToday(day)"
+                      [class.col-weekend]="isWeekend(day)"
+                      [style.display]="showTableField(dayFieldKey(day)) ? '' : 'none'">
+                      @if (getShift(emp.id, day); as shift) {
+                        @if (getShiftInfo(shift); as info) {
+                          <button type="button"
                             class="shift-pill"
                             [class.is-custom]="info.isCustom"
                             [class.is-leave]="info.isLeave"
@@ -479,167 +553,223 @@
                             [class.is-dimmed]="isCellDimmed(shift)"
                             [style.--shift-color]="info.color"
                             (click)="openDetailModal(shift)">
-                      <div class="shift-pill-top">
-                        <span class="shift-pill-code">
-                          <span *ngIf="info.isLeave" class="mat-i shift-pill-icon">{{getLeaveInfo(shift).icon}}</span>
-                          {{info.isLeave ? getLeaveInfo(shift).shortLabel : info.code}}
-                        </span>
-                        <span *ngIf="info.isCustom" class="shift-tag-custom" title="Custom hours">
-                          {{info.deltaHours !== 0 ? formatSignedHours(info.deltaHours) : 'CST'}}
-                        </span>
-                        <span *ngIf="!info.isCustom && shift.overtime_hours > 0" class="shift-tag-custom">
-                          {{formatSignedHours(shift.overtime_hours)}}
-                        </span>
-                      </div>
-
-                      <div class="shift-pill-time" *ngIf="!info.isLeave">
-                        {{info.start}}–{{info.end}}
-                      </div>
-
-                      <div class="shift-pill-footer" *ngIf="shift.status !== 'SCHEDULED' || shift.notes">
-                        <span *ngIf="shift.status === 'IN_PROGRESS'" class="status-chip-mini live">Live</span>
-                        <span *ngIf="shift.status === 'COMPLETED'" class="status-chip-mini done">Done</span>
-                        <span *ngIf="shift.status === 'CONFIRMED'" class="status-chip-mini confirmed">Conf</span>
-                        <span *ngIf="shift.status === 'ABSENT'" class="status-chip-mini absent">Absent</span>
-                        <span *ngIf="shift.status === 'SWAPPED'" class="status-chip-mini swapped">Swap</span>
-                        <span *ngIf="shift.notes" class="mat-i note-dot" title="Has notes">sticky_note_2</span>
-                      </div>
-                    </button>
-                  </ng-container>
-                </ng-container>
-
-                <ng-template #emptyCell>
-                  <button *ngIf="auth.canManage"
-                          type="button"
-                          class="shift-add-btn"
-                          (click)="openModal(emp.id, day)"
-                          title="Schedule shift or leave for {{emp.first_name}} {{emp.last_name}}">
-                    +
-                  </button>
-                </ng-template>
-              </td>
-
-              <td class="summary-cell" *ngIf="showTableField('summary')">
-                <ng-container *ngIf="getEmployeeSummary(emp.id) as sum">
-                  <div class="summary-hours">{{formatHours(sum.workedHours)}}</div>
-                  <div class="summary-meta">
-                    <span>{{sum.shiftCount}}d</span>
-                    <span *ngIf="sum.overtimeHours > 0" class="summary-ot">{{formatSignedHours(sum.overtimeHours)}} OT</span>
-                    <span *ngIf="sum.leaveDays > 0" class="summary-leave">{{sum.leaveDays}}d off</span>
-                  </div>
-                </ng-container>
-              </td>
-            </tr>
-          </tbody>
-
-          <tfoot *ngIf="pagedEmployees.length">
-            <tr class="coverage-row">
-              <td class="sticky-emp-col coverage-label" *ngIf="showTableField('employee')">
-                Daily Coverage
-              </td>
-              <td *ngFor="let day of weekDays; let i = index"
-                  class="coverage-cell"
-                  [class.col-today]="isToday(day)"
-                  [class.col-weekend]="isWeekend(day)"
-                  [style.display]="showTableField(dayFieldKey(day)) ? '' : 'none'">
-                <ng-container *ngIf="dayCoverages[i] as cov">
-                  <div class="cov-total">{{cov.onDutyCount}} on duty</div>
-                  <div class="cov-chips" *ngIf="cov.codeCounts.length">
-                    <span *ngFor="let c of cov.codeCounts"
-                          class="cov-chip"
-                          [style.color]="c.color"
-                          [style.background]="c.color + '18'">
-                      {{c.code}} {{c.count}}
-                    </span>
-                  </div>
-                  <div class="cov-off" *ngIf="cov.leaveCount > 0 || cov.absentCount > 0">
-                    <span *ngIf="cov.leaveCount > 0">{{cov.leaveCount}} off</span>
-                    <span *ngIf="cov.leaveCount > 0 && cov.absentCount > 0"> · </span>
-                    <span *ngIf="cov.absentCount > 0" class="cov-abs">{{cov.absentCount}} abs</span>
-                  </div>
-                </ng-container>
-              </td>
-              <td class="summary-cell" *ngIf="showTableField('summary')">
-                <div class="summary-hours">{{formatHours(kpis.totalPlannedHours)}}</div>
-                <div class="summary-meta">{{kpis.workShiftsCount}} shifts</div>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <div class="empty-state" *ngIf="!pagedEmployees.length && !loading">
-        <app-hairline-figure variant="shift-radar" tone="light" [size]="108"></app-hairline-figure>
-        <h3>No matching employees</h3>
-        <p *ngIf="hasActiveFilters">Try clearing or adjusting your active search and filters.</p>
-        <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary mt-3" (click)="clearFilters()">Clear Filters</button>
-      </div>
-
-      <div class="table-pagination-bar" *ngIf="filteredEmployees.length > 0">
-        <div class="table-page-size-control">
-          <span class="text-sm text-muted sh-num">
-            Showing {{employeeStartIndex}}–{{employeeEndIndex}} of {{filteredEmployees.length}}
-          </span>
-          <app-dropdown class="form-control table-page-size-select"
-                        [(ngModel)]="employeeLimit"
-                        (ngModelChange)="onEmployeeLimitChange()"
-                        ariaLabel="Employees per page">
-            <app-dropdown-option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-          </app-dropdown>
+                            <div class="shift-pill-top">
+                              <span class="shift-pill-code">
+                                @if (info.isLeave) {
+                                  <span class="mat-i shift-pill-icon">{{getLeaveInfo(shift).icon}}</span>
+                                }
+                                {{info.isLeave ? getLeaveInfo(shift).shortLabel : info.code}}
+                              </span>
+                              @if (info.isCustom) {
+                                <span class="shift-tag-custom" title="Custom hours">
+                                  {{info.deltaHours !== 0 ? formatSignedHours(info.deltaHours) : 'CST'}}
+                                </span>
+                              }
+                              @if (!info.isCustom && shift.overtime_hours > 0) {
+                                <span class="shift-tag-custom">
+                                  {{formatSignedHours(shift.overtime_hours)}}
+                                </span>
+                              }
+                            </div>
+                            @if (!info.isLeave) {
+                              <div class="shift-pill-time">
+                                {{info.start}}–{{info.end}}
+                              </div>
+                            }
+                            @if (shift.status !== 'SCHEDULED' || shift.notes) {
+                              <div class="shift-pill-footer">
+                                @if (shift.status === 'IN_PROGRESS') {
+                                  <span class="status-chip-mini live">Live</span>
+                                }
+                                @if (shift.status === 'COMPLETED') {
+                                  <span class="status-chip-mini done">Done</span>
+                                }
+                                @if (shift.status === 'CONFIRMED') {
+                                  <span class="status-chip-mini confirmed">Conf</span>
+                                }
+                                @if (shift.status === 'ABSENT') {
+                                  <span class="status-chip-mini absent">Absent</span>
+                                }
+                                @if (shift.status === 'SWAPPED') {
+                                  <span class="status-chip-mini swapped">Swap</span>
+                                }
+                                @if (shift.notes) {
+                                  <span class="mat-i note-dot" title="Has notes">sticky_note_2</span>
+                                }
+                              </div>
+                            }
+                          </button>
+                        }
+                      } @else {
+                        @if (auth.canManage) {
+                          <button
+                            type="button"
+                            class="shift-add-btn"
+                            (click)="openModal(emp.id, day)"
+                            title="Schedule shift or leave for {{emp.first_name}} {{emp.last_name}}">
+                            +
+                          </button>
+                        }
+                      }
+                    </td>
+                  }
+                  @if (showTableField('summary')) {
+                    <td class="summary-cell">
+                      @if (getEmployeeSummary(emp.id); as sum) {
+                        <div class="summary-hours">{{formatHours(sum.workedHours)}}</div>
+                        <div class="summary-meta">
+                          <span>{{sum.shiftCount}}d</span>
+                          @if (sum.overtimeHours > 0) {
+                            <span class="summary-ot">{{formatSignedHours(sum.overtimeHours)}} OT</span>
+                          }
+                          @if (sum.leaveDays > 0) {
+                            <span class="summary-leave">{{sum.leaveDays}}d off</span>
+                          }
+                        </div>
+                      }
+                    </td>
+                  }
+                </tr>
+              }
+            </tbody>
+            @if (pagedEmployees.length) {
+              <tfoot>
+                <tr class="coverage-row">
+                  @if (showTableField('employee')) {
+                    <td class="sticky-emp-col coverage-label">
+                      Daily Coverage
+                    </td>
+                  }
+                  @for (day of weekDays; track day; let i = $index) {
+                    <td
+                      class="coverage-cell"
+                      [class.col-today]="isToday(day)"
+                      [class.col-weekend]="isWeekend(day)"
+                      [style.display]="showTableField(dayFieldKey(day)) ? '' : 'none'">
+                      @if (dayCoverages[i]; as cov) {
+                        <div class="cov-total">{{cov.onDutyCount}} on duty</div>
+                        @if (cov.codeCounts.length) {
+                          <div class="cov-chips">
+                            @for (c of cov.codeCounts; track c) {
+                              <span
+                                class="cov-chip"
+                                [style.color]="c.color"
+                                [style.background]="c.color + '18'">
+                                {{c.code}} {{c.count}}
+                              </span>
+                            }
+                          </div>
+                        }
+                        @if (cov.leaveCount > 0 || cov.absentCount > 0) {
+                          <div class="cov-off">
+                            @if (cov.leaveCount > 0) {
+                              <span>{{cov.leaveCount}} off</span>
+                            }
+                            @if (cov.leaveCount > 0 && cov.absentCount > 0) {
+                              <span> · </span>
+                            }
+                            @if (cov.absentCount > 0) {
+                              <span class="cov-abs">{{cov.absentCount}} abs</span>
+                            }
+                          </div>
+                        }
+                      }
+                    </td>
+                  }
+                  @if (showTableField('summary')) {
+                    <td class="summary-cell">
+                      <div class="summary-hours">{{formatHours(kpis.totalPlannedHours)}}</div>
+                      <div class="summary-meta">{{kpis.workShiftsCount}} shifts</div>
+                    </td>
+                  }
+                </tr>
+              </tfoot>
+            }
+          </table>
         </div>
-        <div class="flex items-center gap-2">
-          <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage <= 1" (click)="prevPage()">
-            <span class="btn-icon">chevron_left</span>
-          </button>
-          <span class="page-counter">{{employeePage}} / {{pageCount()}}</span>
-          <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage >= pageCount()" (click)="nextPage()">
-            <span class="btn-icon">chevron_right</span>
-          </button>
-        </div>
-      </div>
-    </ng-container>
+        @if (!pagedEmployees.length && !loading) {
+          <div class="empty-state">
+            <app-hairline-figure variant="shift-radar" tone="light" [size]="108"></app-hairline-figure>
+            <h3>No matching employees</h3>
+            @if (hasActiveFilters) {
+              <p>Try clearing or adjusting your active search and filters.</p>
+            }
+            @if (hasActiveFilters) {
+              <button type="button" class="btn btn-secondary mt-3" (click)="clearFilters()">Clear Filters</button>
+            }
+          </div>
+        }
+        @if (filteredEmployees.length > 0) {
+          <div class="table-pagination-bar">
+            <div class="table-page-size-control">
+              <span class="text-sm text-muted sh-num">
+                Showing {{employeeStartIndex}}–{{employeeEndIndex}} of {{filteredEmployees.length}}
+              </span>
+              <app-dropdown class="form-control table-page-size-select"
+                [(ngModel)]="employeeLimit"
+                (ngModelChange)="onEmployeeLimitChange()"
+                ariaLabel="Employees per page">
+                @for (size of pageSizeOptions; track size) {
+                  <app-dropdown-option [ngValue]="size">{{size}}</app-dropdown-option>
+                }
+              </app-dropdown>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage <= 1" (click)="prevPage()">
+                <span class="btn-icon">chevron_left</span>
+              </button>
+              <span class="page-counter">{{employeePage}} / {{pageCount()}}</span>
+              <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage >= pageCount()" (click)="nextPage()">
+                <span class="btn-icon">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        }
+      }
 
-    <!-- ── Full Month Matrix View ─────────────────────────────────────────── -->
-    <ng-container *ngIf="viewMode === 'month'">
-      <div class="sh-month-scroll m-hide-mobile tab-panel-enter">
-        <table class="data-table sh-month-table">
-          <thead>
-            <tr>
-              <th class="sticky-emp-col sh-month-emp-th">
-                {{fieldLabel('table','employee','Employee')}}
-              </th>
-              <th *ngFor="let day of monthDays"
-                  class="sh-month-day-th"
-                  [class.col-today]="isToday(day)"
-                  [class.col-weekend]="isWeekend(day)">
-                <div class="sh-md-dow">{{(day | date:'EEE')?.slice(0, 1)}}</div>
-                <div class="sh-md-num sh-num">{{day | date:'d'}}</div>
-              </th>
-              <th class="sh-month-summary-th">
-                Month Total
-              </th>
-            </tr>
-          </thead>
-
-          <tbody>
-            <tr *ngFor="let emp of pagedEmployees; trackBy: trackByEmpId">
-              <td class="sticky-emp-col emp-cell sh-month-emp-td">
-                <div class="emp-cell-inner">
-                  <div class="emp-avatar">{{getInitials(emp)}}</div>
-                  <div class="emp-meta">
-                    <div class="emp-name">{{emp.first_name}} {{emp.last_name}}</div>
-                    <div class="emp-dept">{{emp.department || emp.job_title || 'Unassigned'}}</div>
-                  </div>
-                </div>
-              </td>
-
-              <td *ngFor="let day of monthDays"
-                  class="sh-month-cell"
-                  [class.col-today]="isToday(day)"
-                  [class.col-weekend]="isWeekend(day)">
-                <ng-container *ngIf="getShift(emp.id, day) as shift; else monthEmptyCell">
-                  <ng-container *ngIf="getShiftInfo(shift) as info">
-                    <button type="button"
+      <!-- ── Full Month Matrix View ─────────────────────────────────────────── -->
+      @if (viewMode === 'month') {
+        <div class="sh-month-scroll m-hide-mobile tab-panel-enter">
+          <table class="data-table sh-month-table">
+            <thead>
+              <tr>
+                <th class="sticky-emp-col sh-month-emp-th">
+                  {{fieldLabel('table','employee','Employee')}}
+                </th>
+                @for (day of monthDays; track day) {
+                  <th
+                    class="sh-month-day-th"
+                    [class.col-today]="isToday(day)"
+                    [class.col-weekend]="isWeekend(day)">
+                    <div class="sh-md-dow">{{(day | date:'EEE')?.slice(0, 1)}}</div>
+                    <div class="sh-md-num sh-num">{{day | date:'d'}}</div>
+                  </th>
+                }
+                <th class="sh-month-summary-th">
+                  Month Total
+                </th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (emp of pagedEmployees; track trackByEmpId($index, emp)) {
+                <tr>
+                  <td class="sticky-emp-col emp-cell sh-month-emp-td">
+                    <div class="emp-cell-inner">
+                      <div class="emp-avatar">{{getInitials(emp)}}</div>
+                      <div class="emp-meta">
+                        <div class="emp-name">{{emp.first_name}} {{emp.last_name}}</div>
+                        <div class="emp-dept">{{emp.department || emp.job_title || 'Unassigned'}}</div>
+                      </div>
+                    </div>
+                  </td>
+                  @for (day of monthDays; track day) {
+                    <td
+                      class="sh-month-cell"
+                      [class.col-today]="isToday(day)"
+                      [class.col-weekend]="isWeekend(day)">
+                      @if (getShift(emp.id, day); as shift) {
+                        @if (getShiftInfo(shift); as info) {
+                          <button type="button"
                             class="sh-month-chip"
                             [class.is-custom]="info.isCustom"
                             [class.is-leave]="info.isLeave"
@@ -649,183 +779,196 @@
                             [style.--shift-color]="info.color"
                             [title]="monthShiftTooltip(shift, info)"
                             (click)="openDetailModal(shift)">
-                      <span class="sh-month-code">
-                        {{info.isLeave ? getLeaveInfo(shift).shortLabel : info.code}}
+                            <span class="sh-month-code">
+                              {{info.isLeave ? getLeaveInfo(shift).shortLabel : info.code}}
+                            </span>
+                          </button>
+                        }
+                      } @else {
+                        @if (auth.canManage) {
+                          <button
+                            type="button"
+                            class="sh-month-add"
+                            (click)="openModal(emp.id, day)"
+                            [title]="'Schedule shift for ' + emp.first_name + ' ' + emp.last_name">
+                            +
+                          </button>
+                        }
+                      }
+                    </td>
+                  }
+                  <td class="sh-month-summary-td">
+                    @if (getEmployeeSummary(emp.id); as sum) {
+                      <div class="summary-hours sh-num">{{formatHours(sum.workedHours)}}</div>
+                      <div class="summary-meta sh-num">
+                        <span>{{sum.shiftCount}}d</span>
+                        @if (sum.overtimeHours > 0) {
+                          <span class="summary-ot">{{formatSignedHours(sum.overtimeHours)}}</span>
+                        }
+                        @if (sum.leaveDays > 0) {
+                          <span class="summary-leave">{{sum.leaveDays}}d off</span>
+                        }
+                      </div>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+            @if (pagedEmployees.length) {
+              <tfoot>
+                <tr class="coverage-row">
+                  <td class="sticky-emp-col coverage-label">
+                    On Duty
+                  </td>
+                  @for (day of monthDays; track day; let i = $index) {
+                    <td
+                      class="sh-month-cov-cell sh-num"
+                      [class.col-today]="isToday(day)"
+                      [class.col-weekend]="isWeekend(day)">
+                      <span class="sh-month-cov-num"
+                        [class.is-zero]="(dayCoverages[i]?.onDutyCount || 0) === 0"
+                        [title]="(dayCoverages[i]?.onDutyCount || 0) + ' on duty'">
+                        {{dayCoverages[i]?.onDutyCount ?? 0}}
                       </span>
-                    </button>
-                  </ng-container>
-                </ng-container>
-
-                <ng-template #monthEmptyCell>
-                  <button *ngIf="auth.canManage"
-                          type="button"
-                          class="sh-month-add"
-                          (click)="openModal(emp.id, day)"
-                          [title]="'Schedule shift for ' + emp.first_name + ' ' + emp.last_name">
-                    +
-                  </button>
-                </ng-template>
-              </td>
-
-              <td class="sh-month-summary-td">
-                <ng-container *ngIf="getEmployeeSummary(emp.id) as sum">
-                  <div class="summary-hours sh-num">{{formatHours(sum.workedHours)}}</div>
-                  <div class="summary-meta sh-num">
-                    <span>{{sum.shiftCount}}d</span>
-                    <span *ngIf="sum.overtimeHours > 0" class="summary-ot">{{formatSignedHours(sum.overtimeHours)}}</span>
-                    <span *ngIf="sum.leaveDays > 0" class="summary-leave">{{sum.leaveDays}}d off</span>
-                  </div>
-                </ng-container>
-              </td>
-            </tr>
-          </tbody>
-
-          <tfoot *ngIf="pagedEmployees.length">
-            <tr class="coverage-row">
-              <td class="sticky-emp-col coverage-label">
-                On Duty
-              </td>
-              <td *ngFor="let day of monthDays; let i = index"
-                  class="sh-month-cov-cell sh-num"
-                  [class.col-today]="isToday(day)"
-                  [class.col-weekend]="isWeekend(day)">
-                <span class="sh-month-cov-num"
-                      [class.is-zero]="(dayCoverages[i]?.onDutyCount || 0) === 0"
-                      [title]="(dayCoverages[i]?.onDutyCount || 0) + ' on duty'">
-                  {{dayCoverages[i]?.onDutyCount ?? 0}}
-                </span>
-              </td>
-              <td class="sh-month-summary-td">
-                <div class="summary-hours sh-num">{{formatHours(kpis.totalPlannedHours)}}</div>
-                <div class="summary-meta sh-num">{{kpis.workShiftsCount}} shifts</div>
-              </td>
-            </tr>
-          </tfoot>
-        </table>
-      </div>
-
-      <div class="empty-state" *ngIf="!pagedEmployees.length && !loading">
-        <app-hairline-figure variant="shift-radar" tone="light" [size]="108"></app-hairline-figure>
-        <h3>No matching employees</h3>
-        <p *ngIf="hasActiveFilters">Try clearing or adjusting your active search and filters.</p>
-        <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary mt-3" (click)="clearFilters()">Clear Filters</button>
-      </div>
-
-      <div class="table-pagination-bar" *ngIf="filteredEmployees.length > 0">
-        <div class="table-page-size-control">
-          <span class="text-sm text-muted sh-num">
-            Showing {{employeeStartIndex}}–{{employeeEndIndex}} of {{filteredEmployees.length}}
-          </span>
-          <app-dropdown class="form-control table-page-size-select"
-                        [(ngModel)]="employeeLimit"
-                        (ngModelChange)="onEmployeeLimitChange()"
-                        ariaLabel="Employees per page">
-            <app-dropdown-option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-          </app-dropdown>
+                    </td>
+                  }
+                  <td class="sh-month-summary-td">
+                    <div class="summary-hours sh-num">{{formatHours(kpis.totalPlannedHours)}}</div>
+                    <div class="summary-meta sh-num">{{kpis.workShiftsCount}} shifts</div>
+                  </td>
+                </tr>
+              </tfoot>
+            }
+          </table>
         </div>
-        <div class="flex items-center gap-2">
-          <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage <= 1" (click)="prevPage()">
-            <span class="btn-icon">chevron_left</span>
-          </button>
-          <span class="page-counter">{{employeePage}} / {{pageCount()}}</span>
-          <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage >= pageCount()" (click)="nextPage()">
-            <span class="btn-icon">chevron_right</span>
-          </button>
-        </div>
-      </div>
-    </ng-container>
-  </div>
-</div>
-
-<!-- ── Child Modals ───────────────────────────────────────────────────────── -->
-<app-shift-detail-modal
-  [shift]="detailShift"
-  [shiftTypes]="shiftTypes"
-  [checkingId]="checkingId"
-  (close)="detailShift = null"
-  (checkIn)="checkInShift($event)"
-  (checkOut)="checkOutShift($event)"
-  (edit)="editShift($event)"
-  (remove)="deleteShiftRecord($event)">
-</app-shift-detail-modal>
-
-<app-shift-form-modal
-  [open]="showFormModal"
-  [editingShift]="editingShift"
-  [defaultUserId]="formDefaultUserId"
-  [defaultDate]="formDefaultDate"
-  [defaultMode]="formDefaultMode"
-  [weekStart]="weekStart"
-  [weekEnd]="weekEnd"
-  [weekDays]="weekDays"
-  [allEmployees]="allEmployees"
-  [shiftTypes]="shiftTypes"
-  [loadedShifts]="shifts"
-  [uiPrefs]="uiPrefs"
-  (close)="showFormModal = false"
-  (saved)="onShiftSaved()"
-  (deleted)="deleteShiftRecord($event)"
-  (shiftTypesChanged)="loadShiftTypes()">
-</app-shift-form-modal>
-
-<!-- ── Copy Previous Week Modal ───────────────────────────────────────────── -->
-<div class="modal-overlay" *ngIf="showCopyWeekModal" [@overlayBackdrop] (click)="closeCopyWeekModal($event)">
-  <div class="modal sh-copy-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="copy-week-title">
-    <div class="modal-header">
-      <h3 id="copy-week-title">Copy Previous Week Roster</h3>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showCopyWeekModal = false">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body sh-copy-body">
-      <div class="copy-week-summary">
-        <div>
-          <span class="detail-label">Source Week</span>
-          <div class="font-bold">{{prevWeekStart | date:'MMM d'}} – {{prevWeekEnd | date:'MMM d, y'}}</div>
-        </div>
-        <span class="btn-icon sh-copy-arrow">arrow_forward</span>
-        <div>
-          <span class="detail-label">Target Week</span>
-          <div class="font-bold">{{weekStart | date:'MMM d'}} – {{weekEnd | date:'MMM d, y'}}</div>
-        </div>
-      </div>
-
-      <label class="checkbox-inline">
-        <input type="checkbox" [(ngModel)]="copyIncludeLeave">
-        <span>Also copy Leave / Time Off entries (vacation, sick, holiday)</span>
-      </label>
-
-      <label class="checkbox-inline">
-        <input type="checkbox" [(ngModel)]="copyOverwrite">
-        <span>Overwrite shifts already scheduled in target week</span>
-      </label>
-
-      <p class="text-sm text-muted sh-copy-note">
-        Copied shifts automatically start as <strong>Scheduled</strong> (custom times preserved) and remain subject to the 11-hour rest rule.
-      </p>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="showCopyWeekModal = false">Cancel</button>
-      <button type="button" class="btn btn-primary" (click)="submitCopyPrevWeek()" [disabled]="copyingWeek">
-        <span class="btn-icon">content_copy</span>
-        {{copyingWeek ? 'Copying…' : 'Copy Roster'}}
-      </button>
+        @if (!pagedEmployees.length && !loading) {
+          <div class="empty-state">
+            <app-hairline-figure variant="shift-radar" tone="light" [size]="108"></app-hairline-figure>
+            <h3>No matching employees</h3>
+            @if (hasActiveFilters) {
+              <p>Try clearing or adjusting your active search and filters.</p>
+            }
+            @if (hasActiveFilters) {
+              <button type="button" class="btn btn-secondary mt-3" (click)="clearFilters()">Clear Filters</button>
+            }
+          </div>
+        }
+        @if (filteredEmployees.length > 0) {
+          <div class="table-pagination-bar">
+            <div class="table-page-size-control">
+              <span class="text-sm text-muted sh-num">
+                Showing {{employeeStartIndex}}–{{employeeEndIndex}} of {{filteredEmployees.length}}
+              </span>
+              <app-dropdown class="form-control table-page-size-select"
+                [(ngModel)]="employeeLimit"
+                (ngModelChange)="onEmployeeLimitChange()"
+                ariaLabel="Employees per page">
+                @for (size of pageSizeOptions; track size) {
+                  <app-dropdown-option [ngValue]="size">{{size}}</app-dropdown-option>
+                }
+              </app-dropdown>
+            </div>
+            <div class="flex items-center gap-2">
+              <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage <= 1" (click)="prevPage()">
+                <span class="btn-icon">chevron_left</span>
+              </button>
+              <span class="page-counter">{{employeePage}} / {{pageCount()}}</span>
+              <button class="btn btn-secondary btn-sm" type="button" [disabled]="employeePage >= pageCount()" (click)="nextPage()">
+                <span class="btn-icon">chevron_right</span>
+              </button>
+            </div>
+          </div>
+        }
+      }
     </div>
   </div>
-</div>
 
-<!-- ── Shift Types Management Modal ───────────────────────────────────────── -->
-<app-shift-types-modal
-  [open]="showShiftTypesModal"
-  [shiftTypes]="shiftTypes"
-  (close)="showShiftTypesModal = false"
-  (changed)="onShiftTypesUpdated()">
-</app-shift-types-modal>
+  <!-- ── Child Modals ───────────────────────────────────────────────────────── -->
+  <app-shift-detail-modal
+    [shift]="detailShift"
+    [shiftTypes]="shiftTypes"
+    [checkingId]="checkingId"
+    (close)="detailShift = null"
+    (checkIn)="checkInShift($event)"
+    (checkOut)="checkOutShift($event)"
+    (edit)="editShift($event)"
+    (remove)="deleteShiftRecord($event)">
+  </app-shift-detail-modal>
 
-<!-- ── Shift Engineering Handover Log Modal ────────────────────────────── -->
-<app-shift-handover-modal
-  [visible]="showHandoverModal"
-  (closed)="showHandoverModal = false">
-</app-shift-handover-modal>
+  <app-shift-form-modal
+    [open]="showFormModal"
+    [editingShift]="editingShift"
+    [defaultUserId]="formDefaultUserId"
+    [defaultDate]="formDefaultDate"
+    [defaultMode]="formDefaultMode"
+    [weekStart]="weekStart"
+    [weekEnd]="weekEnd"
+    [weekDays]="weekDays"
+    [allEmployees]="allEmployees"
+    [shiftTypes]="shiftTypes"
+    [loadedShifts]="shifts"
+    [uiPrefs]="uiPrefs"
+    (close)="showFormModal = false"
+    (saved)="onShiftSaved()"
+    (deleted)="deleteShiftRecord($event)"
+    (shiftTypesChanged)="loadShiftTypes()">
+  </app-shift-form-modal>
+
+  <!-- ── Copy Previous Week Modal ───────────────────────────────────────────── -->
+  @if (showCopyWeekModal) {
+    <div class="modal-overlay" [@overlayBackdrop] (click)="closeCopyWeekModal($event)">
+      <div class="modal sh-copy-modal" [@modalPanel] (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-labelledby="copy-week-title">
+        <div class="modal-header">
+          <h3 id="copy-week-title">Copy Previous Week Roster</h3>
+          <button type="button" class="btn btn-ghost btn-icon-only" (click)="showCopyWeekModal = false">
+            <span class="btn-icon">close</span>
+          </button>
+        </div>
+        <div class="modal-body sh-copy-body">
+          <div class="copy-week-summary">
+            <div>
+              <span class="detail-label">Source Week</span>
+              <div class="font-bold">{{prevWeekStart | date:'MMM d'}} – {{prevWeekEnd | date:'MMM d, y'}}</div>
+            </div>
+            <span class="btn-icon sh-copy-arrow">arrow_forward</span>
+            <div>
+              <span class="detail-label">Target Week</span>
+              <div class="font-bold">{{weekStart | date:'MMM d'}} – {{weekEnd | date:'MMM d, y'}}</div>
+            </div>
+          </div>
+          <label class="checkbox-inline">
+            <input type="checkbox" [(ngModel)]="copyIncludeLeave">
+            <span>Also copy Leave / Time Off entries (vacation, sick, holiday)</span>
+          </label>
+          <label class="checkbox-inline">
+            <input type="checkbox" [(ngModel)]="copyOverwrite">
+            <span>Overwrite shifts already scheduled in target week</span>
+          </label>
+          <p class="text-sm text-muted sh-copy-note">
+            Copied shifts automatically start as <strong>Scheduled</strong> (custom times preserved) and remain subject to the 11-hour rest rule.
+          </p>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="showCopyWeekModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="submitCopyPrevWeek()" [disabled]="copyingWeek">
+            <span class="btn-icon">content_copy</span>
+            {{copyingWeek ? 'Copying…' : 'Copy Roster'}}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ── Shift Types Management Modal ───────────────────────────────────────── -->
+  <app-shift-types-modal
+    [open]="showShiftTypesModal"
+    [shiftTypes]="shiftTypes"
+    (close)="showShiftTypesModal = false"
+    (changed)="onShiftTypesUpdated()">
+  </app-shift-types-modal>
+
+  <!-- ── Shift Engineering Handover Log Modal ────────────────────────────── -->
+  <app-shift-handover-modal
+    [visible]="showHandoverModal"
+    (closed)="showHandoverModal = false">
+  </app-shift-handover-modal>

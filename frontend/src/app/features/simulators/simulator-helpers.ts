@@ -27,6 +27,16 @@ export const STATION_KIND_LABELS: Record<SimulatorStationKind, string> = {
 
 export const DEFAULT_TEST_PROGRAMS: string[] = ['Full', 'JTAC', 'PMT', 'SMT'];
 
+export const WEATHER_PRESETS = [
+  'CAVOK / Day',
+  'CAT II / RVR 350m',
+  'CAT IIIB / Zero-Zero',
+  'Crosswind 30kt Gusting',
+  'Thunderstorm / WindShear',
+  'Icing / Winter Ops',
+  'NVG Night Tactical'
+];
+
 export interface TestProgramStyle {
   key: string;
   label: string;

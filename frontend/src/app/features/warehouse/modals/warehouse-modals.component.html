@@ -1,851 +1,949 @@
 <!-- ==========================================================================
-     CREATE / EDIT ITEM MODAL
-     ========================================================================== -->
-<div class="modal-overlay" *ngIf="showItemModal" [@overlayBackdrop] (click)="closeItemModal($event)">
-  <div class="modal wh-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h3>{{editingItem ? 'Edit Item' : 'Add New Item'}}</h3>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showItemModal = false">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="wh-inline-error" *ngIf="itemError">
-        <span class="mat-i">error_outline</span>
-        <span>{{itemError}}</span>
-      </div>
-
-      <!-- ── TIER 1: Essential Inventory Fields ────────────────────────────── -->
-      <div class="form-row">
-        <div class="form-group" *ngIf="showFormField('name')">
-          <label class="form-label">{{fieldLabel('form','name','Item Name')}} *</label>
-          <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Hex Bolt M8×50">
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('category_id')">
-          <label class="form-label">{{fieldLabel('form','category_id','Category')}} *</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="itemForm.category_id"
-                        [searchable]="true"
-                        [creatable]="auth.canWrite"
-                        createLabel="Create new category"
-                        createPlaceholder="e.g. Visual Optics"
-                        (createOption)="quickCreateCategory($event)"
-                        placeholder="— Select category —">
-            <app-dropdown-option [ngValue]="null">— Select category —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let c of categories" [ngValue]="c.id">{{c.name}}</app-dropdown-option>
-          </app-dropdown>
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group" *ngIf="showFormField('sku')">
-          <label class="form-label">{{fieldLabel('form','sku','SKU')}} *</label>
-          <div class="wh-input-with-btn">
-            <input class="form-control" [(ngModel)]="itemForm.sku" placeholder="e.g. BOLT-M8-50" [disabled]="!!editingItem">
-            <button *ngIf="!editingItem" type="button" class="btn btn-secondary btn-sm" (click)="autoFillSku()" title="Generate SKU">
-              Auto
-            </button>
-          </div>
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('part_number')">
-          <label class="form-label">{{fieldLabel('form','part_number','Part Number')}}</label>
-          <input class="form-control" [(ngModel)]="itemForm.part_number" placeholder="e.g. PN-445-REV2">
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group" *ngIf="showFormField('location_id')">
-          <label class="form-label">{{fieldLabel('form','location_id','Location')}}</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="itemForm.location_id"
-                        [searchable]="true"
-                        [creatable]="auth.canWrite"
-                        createLabel="Create new location"
-                        createPlaceholder="e.g. Rack B2 — Avionics"
-                        (createOption)="quickCreateLocation($event, 'item')"
-                        placeholder="— Unassigned —">
-            <app-dropdown-option [ngValue]="null">— Unassigned —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let loc of locations" [ngValue]="loc.id">{{loc.code}} — {{loc.name}}</app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('unit')">
-          <label class="form-label">{{fieldLabel('form','unit','Unit')}}</label>
-          <input class="form-control" [(ngModel)]="itemForm.unit" placeholder="pcs">
-        </div>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group" *ngIf="showFormField('quantity')">
-          <label class="form-label">
-            {{fieldLabel('form','quantity','Quantity')}}
-            <span *ngIf="editingItem" class="wh-field-hint">(use Stock Movement)</span>
-          </label>
-          <input type="number" class="form-control" [(ngModel)]="itemForm.quantity" min="0" [disabled]="!!editingItem">
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('reorder_point')">
-          <label class="form-label">{{fieldLabel('form','reorder_point','Reorder Point')}}</label>
-          <input type="number" class="form-control" [(ngModel)]="itemForm.reorder_point" min="0">
-        </div>
-      </div>
-
-      <div class="form-group" style="margin-bottom:14px">
-        <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:0.84rem;font-weight:600;color:#b91c1c">
-          <input type="checkbox" [(ngModel)]="itemForm.aog_critical">
-          <span>AOG Critical Part (Expedited Priority Dispatch Required)</span>
-        </label>
-      </div>
-
-      <!-- ── TIER 2 ACCORDION 1: Cost, Supplier & Stock Thresholds ─────────── -->
-      <div class="ux-accordion-section" [class.is-open]="showStockDetails">
-        <button type="button"
-                class="ux-accordion-head"
-                [attr.aria-expanded]="showStockDetails"
-                (click)="showStockDetails = !showStockDetails">
-          <span class="ux-acc-left">
-            <span class="ux-acc-icon">payments</span>
-            <span>
-              <span>Cost, Supplier &amp; Stock Thresholds</span>
-              <span class="ux-acc-sub"> — Unit cost, OEM supplier, min/max stock, lead time &amp; notes</span>
-            </span>
-          </span>
-          <span class="ux-acc-right">
-            <span class="ux-acc-badge" *ngIf="stockDetailsBadge">{{stockDetailsBadge}}</span>
-            <span class="ux-acc-chevron">expand_more</span>
-          </span>
-        </button>
-
-        <div class="ux-accordion-body" *ngIf="showStockDetails">
-          <div class="form-row">
-            <div class="form-group" *ngIf="showFormField('unit_cost')">
-              <label class="form-label">
-                Unit Cost (€)
-                <span class="wh-field-hint">· Value: {{itemPreviewValue}}</span>
-              </label>
-              <input type="number" class="form-control" [(ngModel)]="itemForm.unit_cost" min="0" step="0.01" placeholder="0.00">
-            </div>
-
-            <div class="form-group" *ngIf="showFormField('supplier')">
-              <label class="form-label">{{fieldLabel('form','supplier','Supplier / OEM')}}</label>
-              <input class="form-control" [(ngModel)]="itemForm.supplier" placeholder="e.g. OEM / Authorized Vendor">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group" *ngIf="showFormField('min_stock')">
-              <label class="form-label">{{fieldLabel('form','min_stock','Min Stock')}}</label>
-              <input type="number" class="form-control" [(ngModel)]="itemForm.min_stock" min="0">
-            </div>
-
-            <div class="form-group" *ngIf="showFormField('max_stock')">
-              <label class="form-label">{{fieldLabel('form','max_stock','Max Stock')}}</label>
-              <input type="number" class="form-control" [(ngModel)]="itemForm.max_stock" min="0" placeholder="Optional ceiling">
-              <div class="wh-field-warn" *ngIf="itemThresholdWarning">{{itemThresholdWarning}}</div>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Lead Time (Days)</label>
-              <input type="number" class="form-control" [(ngModel)]="itemForm.lead_time_days" min="0" placeholder="7">
-            </div>
-          </div>
-
-          <div class="form-group" *ngIf="showFormField('description')">
-            <label class="form-label">{{fieldLabel('form','description','Description')}}</label>
-            <textarea class="form-control wh-textarea-sm" [(ngModel)]="itemForm.description" placeholder="Optional technical specifications or bin notes…"></textarea>
-          </div>
-        </div>
-      </div>
-
-      <!-- ── TIER 2 ACCORDION 2: Aviation LRU, Serial & Procurement ────────── -->
-      <div class="ux-accordion-section" [class.is-open]="showAviationLru">
-        <button type="button"
-                class="ux-accordion-head"
-                [attr.aria-expanded]="showAviationLru"
-                (click)="showAviationLru = !showAviationLru">
-          <span class="ux-acc-left">
-            <span class="ux-acc-icon">precision_manufacturing</span>
-            <span>
-              <span>Aviation LRU, Serial &amp; Inbound Orders</span>
-              <span class="ux-acc-sub"> — Classification, LRU status, subsystem, S/N, bay, RMA &amp; ETA</span>
-            </span>
-          </span>
-          <span class="ux-acc-right">
-            <span class="ux-acc-badge" *ngIf="aviationLruBadge">{{aviationLruBadge}}</span>
-            <span class="ux-acc-chevron">expand_more</span>
-          </span>
-        </button>
-
-        <div class="ux-accordion-body" *ngIf="showAviationLru">
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Spare Classification</label>
-              <app-dropdown class="form-control" [(ngModel)]="itemForm.part_classification">
-                <app-dropdown-option value="CONSUMABLE">Consumable</app-dropdown-option>
-                <app-dropdown-option value="ROTATABLE_LRU">Rotatable LRU</app-dropdown-option>
-                <app-dropdown-option value="TOOL_CALIBRATED">Calibrated Tooling</app-dropdown-option>
-              </app-dropdown>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Compatible Test Devices</label>
-              <input class="form-control" [(ngModel)]="itemForm.compatible_models_text" placeholder="e.g. A320neo, B737-8200, A350">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">LRU Status</label>
-              <app-dropdown class="form-control" [(ngModel)]="itemForm.lru_status" ariaLabel="LRU Status">
-                <app-dropdown-option value="SERVICEABLE">Serviceable (Ready)</app-dropdown-option>
-                <app-dropdown-option value="INSTALLED">Installed on Bay</app-dropdown-option>
-                <app-dropdown-option value="IN_REPAIR_RMA">In Repair (RMA)</app-dropdown-option>
-                <app-dropdown-option value="UNSERVICEABLE">Unserviceable (U/S)</app-dropdown-option>
-                <app-dropdown-option value="QUARANTINE">Quarantine</app-dropdown-option>
-              </app-dropdown>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Target Subsystem</label>
-              <app-dropdown class="form-control"
-                            [(ngModel)]="itemForm.subsystem_code"
-                            [searchable]="true"
-                            [creatable]="auth.canWrite"
-                            storageKey="maint_subsystems"
-                            createLabel="Add custom subsystem"
-                            placeholder="— General —">
-                <app-dropdown-option value="">— General —</app-dropdown-option>
-                <app-dropdown-option *ngFor="let sub of subsystemOptions" [value]="sub.code">{{sub.label}}</app-dropdown-option>
-              </app-dropdown>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Serial Number (S/N)</label>
-              <input class="form-control" [(ngModel)]="itemForm.serial_number" placeholder="e.g. SN-2026-0891">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Installed on Simulator Bay</label>
-              <app-dropdown class="form-control"
-                            [(ngModel)]="itemForm.installed_simulator_id"
-                            [searchable]="true"
-                            [creatable]="auth.canManage"
-                            createLabel="Create new simulator bay"
-                            (createOption)="quickCreateSimulator($event, 'item')"
-                            placeholder="— In Warehouse —">
-                <app-dropdown-option [ngValue]="null">— In Warehouse —</app-dropdown-option>
-                <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">{{s.bay_code}} · {{s.name}}</app-dropdown-option>
-              </app-dropdown>
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group">
-              <label class="form-label">Unserviceable / Repair Qty (U/S)</label>
-              <input type="number" class="form-control" [(ngModel)]="itemForm.unserviceable_qty" min="0" placeholder="0">
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">RMA / Repair Reference</label>
-              <input class="form-control" [(ngModel)]="itemForm.rma_reference" placeholder="e.g. RMA-2026-4410">
-            </div>
-          </div>
-
-          <div class="form-row">
-            <div class="form-group" style="grid-column:1 / -1">
-              <label class="form-label">On-Order Qty &amp; Expected Delivery (ETA)</label>
-              <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0">
-                <input type="number" class="form-control" style="width:92px;flex:0 0 auto" [(ngModel)]="itemForm.on_order_qty" min="0" placeholder="0" title="Units On Order">
-                <app-datetime-picker
-                  class="form-control"
-                  style="flex:1 1 160px;min-width:0"
-                  mode="date"
-                  [(ngModel)]="itemForm.expected_delivery_date"
-                  placeholder="ETA date">
-                </app-datetime-picker>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-footer wh-footer-split">
-      <button *ngIf="editingItem && auth.canManage" type="button" class="btn btn-danger btn-sm" (click)="deleteItem(editingItem!)">
-        <span class="btn-icon">delete</span> Archive
-      </button>
-      <span *ngIf="!editingItem || !auth.canManage"></span>
-      <div class="wh-head-actions">
-        <button type="button" class="btn btn-ghost" (click)="showItemModal = false">Cancel</button>
-        <button type="button" class="btn btn-primary" (click)="saveItem()" [disabled]="saving">
-          {{saving ? 'Saving…' : (editingItem ? 'Save Changes' : 'Create Item')}}
-        </button>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ==========================================================================
-     STOCK MOVEMENT MODAL
-     ========================================================================== -->
-<div class="modal-overlay" *ngIf="showMovementModal && movementItem" [@overlayBackdrop] (click)="closeMovementModal($event)">
-  <div class="modal wh-modal-md" [@modalPanel] (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div>
-        <h3>Stock Movement</h3>
-        <div class="wh-modal-sub">
-          <span class="font-bold">{{movementItem.sku}}</span>
-          <span>· {{movementItem.name}}</span>
-          <span class="wh-location-pill" *ngIf="movementItem.location">
-            <span class="wh-loc-code">{{movementItem.location.code}}</span>
-            <span>{{movementItem.location.name}}</span>
-          </span>
-        </div>
-      </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showMovementModal = false">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="wh-inline-error" *ngIf="movementError">
-        <span class="mat-i">error_outline</span>
-        <span>{{movementError}}</span>
-      </div>
-
-      <div class="wh-movement-types">
-        <button *ngFor="let t of movementTypes"
-                type="button"
-                class="wh-mtype-btn"
-                [class.active]="movementForm.type === t.value"
-                [style.--mt-color]="t.color"
-                [style.--mt-bg]="t.bg"
-                (click)="selectMovementType(t.value)">
-          <span class="mat-i">{{t.icon}}</span>
-          <span>{{t.label}}</span>
-        </button>
-      </div>
-
-      <div class="wh-transfer-switch" *ngIf="movementForm.type === 'TRANSFER'">
-        <button type="button"
-                class="wh-chip"
-                [class.active]="transferMode === 'relocate'"
-                [disabled]="availableTransferLocations.length === 0"
-                (click)="setTransferMode('relocate')">
-          <span class="mat-i">location_on</span> Relocate Bin
-        </button>
-        <button type="button"
-                class="wh-chip"
-                [class.active]="transferMode === 'external'"
-                (click)="setTransferMode('external')">
-          <span class="mat-i">local_shipping</span> Transfer Out
-        </button>
-      </div>
-
-      <div *ngIf="isInternalRelocation" class="form-row">
-        <div class="form-group">
-          <label class="form-label">Destination Warehouse Location *</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="movementForm.to_location_id"
-                        [searchable]="true"
-                        [creatable]="auth.canWrite"
-                        createLabel="Create new location"
-                        (createOption)="quickCreateLocation($event, 'movement')"
-                        placeholder="— Choose location —">
-            <app-dropdown-option [ngValue]="null">— Choose location —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let loc of availableTransferLocations" [ngValue]="loc.id">
-              {{loc.code}} — {{loc.name}}
-            </app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Reference</label>
-          <input class="form-control" [(ngModel)]="movementForm.reference" placeholder="e.g. MOVE-104">
-        </div>
-      </div>
-
-      <ng-container *ngIf="!isInternalRelocation">
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">
-              {{movementForm.type === 'ADJUSTMENT' ? 'New Stock Count *' : 'Quantity *'}}
-            </label>
-            <input type="number"
-                   class="form-control"
-                   [(ngModel)]="movementForm.quantity"
-                   [min]="movementForm.type === 'ADJUSTMENT' ? 0 : 1">
-            <div class="wh-quick-presets" *ngIf="movementPresets.length > 0">
-              <button *ngFor="let p of movementPresets"
-                      type="button"
-                      class="wh-preset-btn"
-                      (click)="applyMovementPreset(p.value)">
-                {{p.label}}
-              </button>
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Reference / PO</label>
-            <input class="form-control" [(ngModel)]="movementForm.reference" placeholder="e.g. PO-1234">
-          </div>
-        </div>
-
-        <div class="form-group" *ngIf="movementForm.type === 'OUT' || movementForm.type === 'RETURN'">
-          <label class="form-label">Test Device (Optional)</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="movementForm.simulator_id"
-                        [searchable]="true"
-                        [creatable]="auth.canManage"
-                        createLabel="Create new test device"
-                        (createOption)="quickCreateSimulator($event, 'movement')"
-                        placeholder="— General / Unassigned —">
-            <app-dropdown-option [ngValue]="null">— General / Unassigned —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let s of testDevices" [ngValue]="s.id">
-              {{s.bay_code}} · {{s.name}}
-            </app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div class="form-group" *ngIf="movementForm.type === 'OUT' || movementForm.type === 'RETURN'">
-          <label class="form-label">Maintenance Work Order (Optional)</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="movementForm.maintenance_record_id"
-                        [searchable]="true"
-                        searchPlaceholder="Search WO #, title, or device…"
-                        placeholder="— Optional: link to Maintenance WO —">
-            <app-dropdown-option [ngValue]="null">— None —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let wo of maintenanceRecords"
-                                 [ngValue]="wo.id"
-                                 [searchText]="'WO #' + wo.id + ' ' + wo.title + ' ' + (wo.simulator?.bay_code || '') + ' ' + (wo.status || '')">
-              WO #{{wo.id}} · {{wo.title}}{{wo.simulator?.bay_code ? ' (' + wo.simulator?.bay_code + ')' : ''}}
-            </app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div class="form-group" *ngIf="movementForm.type === 'TRANSFER' && transferMode === 'external'">
-          <label class="form-label">External Destination</label>
-          <input class="form-control" [(ngModel)]="movementForm.destination" placeholder="e.g. Field Unit Bravo / Lab 3">
-        </div>
-      </ng-container>
-
-      <div class="form-group">
-        <label class="form-label">Reason / Note</label>
-        <textarea class="form-control wh-textarea-sm" [(ngModel)]="movementForm.reason" placeholder="Audit note for ledger…"></textarea>
-      </div>
-
-      <div class="wh-preview-box">
-        <div class="wh-preview-row">
-          <span class="text-muted">Current {{isInternalRelocation ? 'location' : 'stock'}}</span>
-          <strong *ngIf="!isInternalRelocation" class="wh-num">{{movementItem.quantity}} {{movementItem.unit}}</strong>
-          <strong *ngIf="isInternalRelocation">
-            {{movementItem.location ? (movementItem.location.code + ' — ' + movementItem.location.name) : 'Unassigned'}}
-          </strong>
-        </div>
-
-        <div class="wh-preview-row">
-          <span class="text-muted">{{isInternalRelocation ? 'New location' : 'Projected stock'}}</span>
-          <div *ngIf="!isInternalRelocation" class="wh-head-actions">
-            <span class="wh-num font-bold" [style.color]="getProjectedQty() < 0 ? '#DC2626' : stockColor(getProjectedStatusItem())">
-              {{getProjectedQty()}} {{movementItem.unit}}
-            </span>
-            <span class="badge"
-                  *ngIf="getProjectedQty() >= 0"
-                  [style.background]="stockBadgeBg(getProjectedStatusItem())"
-                  [style.color]="stockColor(getProjectedStatusItem())">
-              {{stockStatus(getProjectedStatusItem())}}
-            </span>
-          </div>
-          <strong *ngIf="isInternalRelocation" class="text-primary">
-            {{selectedDestinationLocationName}} ({{movementItem.quantity}} {{movementItem.unit}})
-          </strong>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="showMovementModal = false">Cancel</button>
-      <button type="button" class="btn btn-primary" (click)="submitMovement()" [disabled]="saving">
-        {{saving ? 'Processing…' : (isInternalRelocation ? 'Confirm Relocation' : 'Submit Movement')}}
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- ==========================================================================
-     ITEM DETAIL MODAL
-     ========================================================================== -->
-<div class="modal-overlay" *ngIf="detailItem" [@overlayBackdrop] (click)="closeDetailModal($event)">
-  <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="wh-detail-title" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div class="detail-header-title">
-        <div class="detail-head-meta">
-          <span class="detail-id-pill">#{{detailItem.id}}</span>
-          <span class="detail-type-chip" *ngIf="detailItem.category">
-            <span class="detail-type-dot" [style.background]="detailItem.category.color || '#1565C0'"></span>
-            {{detailItem.category.name}}
-          </span>
-          <span class="wh-location-pill">
-            <span class="mat-i" style="font-size:14px">location_on</span>
-            <ng-container *ngIf="detailItem.location; else unassignedLocDetail">
-              <span class="wh-loc-code">{{detailItem.location.code}}</span>
-              <span>{{detailItem.location.name}}</span>
-            </ng-container>
-            <ng-template #unassignedLocDetail><span>Unassigned</span></ng-template>
-          </span>
-        </div>
-        <h2 id="wh-detail-title">{{detailItem.name}}</h2>
-      </div>
-
-      <div class="wh-head-actions">
-        <button type="button" class="btn btn-secondary btn-sm" (click)="printLabel()" title="Print Bin Label">
-          <span class="btn-icon">print</span> Label
-        </button>
-        <button type="button" class="btn btn-ghost btn-icon-only" (click)="detailItem = null" title="Close">
+CREATE / EDIT ITEM MODAL
+========================================================================== -->
+@if (showItemModal) {
+  <div class="modal-overlay" [@overlayBackdrop] (click)="closeItemModal($event)">
+    <div class="modal wh-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <h3>{{editingItem ? 'Edit Item' : 'Add New Item'}}</h3>
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="showItemModal = false">
           <span class="btn-icon">close</span>
         </button>
       </div>
-    </div>
-
-    <div class="modal-body">
-      <div class="detail-stock-banner">
-        <div class="detail-stock-banner-main">
-          <span class="detail-label">Current Stock</span>
-          <div class="wh-qty-inline">
-            <span class="detail-stock-banner-qty wh-num" [style.color]="stockColor(detailItem)">
-              {{detailItem.quantity}} {{detailItem.unit}}
-            </span>
-            <div class="progress-bar wh-progress" style="width:110px">
-              <div class="progress-fill"
-                   [style.width.%]="stockProgress(detailItem)"
-                   [style.background]="stockColor(detailItem)">
+      <div class="modal-body">
+        @if (itemError) {
+          <div class="wh-inline-error">
+            <span class="mat-i">error_outline</span>
+            <span>{{itemError}}</span>
+          </div>
+        }
+        <!-- ── TIER 1: Essential Inventory Fields ────────────────────────────── -->
+        <div class="form-row">
+          @if (showFormField('name')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','name','Item Name')}} *</label>
+              <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Hex Bolt M8×50">
+            </div>
+          }
+          @if (showFormField('category_id')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','category_id','Category')}} *</label>
+              <app-dropdown class="form-control"
+                [(ngModel)]="itemForm.category_id"
+                [searchable]="true"
+                [creatable]="auth.canWrite"
+                createLabel="Create new category"
+                createPlaceholder="e.g. Visual Optics"
+                (createOption)="quickCreateCategory($event)"
+                placeholder="— Select category —">
+                <app-dropdown-option [ngValue]="null">— Select category —</app-dropdown-option>
+                @for (c of categories; track c) {
+                  <app-dropdown-option [ngValue]="c.id">{{c.name}}</app-dropdown-option>
+                }
+              </app-dropdown>
+            </div>
+          }
+        </div>
+        <div class="form-row">
+          @if (showFormField('sku')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','sku','SKU')}} *</label>
+              <div class="wh-input-with-btn">
+                <input class="form-control" [(ngModel)]="itemForm.sku" placeholder="e.g. BOLT-M8-50" [disabled]="!!editingItem">
+                @if (!editingItem) {
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="autoFillSku()" title="Generate SKU">
+                    Auto
+                  </button>
+                }
               </div>
             </div>
-          </div>
+          }
+          @if (showFormField('part_number')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','part_number','Part Number')}}</label>
+              <input class="form-control" [(ngModel)]="itemForm.part_number" placeholder="e.g. PN-445-REV2">
+            </div>
+          }
         </div>
-        <span class="badge"
-              [style.background]="stockBadgeBg(detailItem)"
-              [style.color]="stockColor(detailItem)">
-          {{stockStatus(detailItem)}}
-        </span>
+        <div class="form-row">
+          @if (showFormField('location_id')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','location_id','Location')}}</label>
+              <app-dropdown class="form-control"
+                [(ngModel)]="itemForm.location_id"
+                [searchable]="true"
+                [creatable]="auth.canWrite"
+                createLabel="Create new location"
+                createPlaceholder="e.g. Rack B2 — Avionics"
+                (createOption)="quickCreateLocation($event, 'item')"
+                placeholder="— Unassigned —">
+                <app-dropdown-option [ngValue]="null">— Unassigned —</app-dropdown-option>
+                @for (loc of locations; track loc) {
+                  <app-dropdown-option [ngValue]="loc.id">{{loc.code}} — {{loc.name}}</app-dropdown-option>
+                }
+              </app-dropdown>
+            </div>
+          }
+          @if (showFormField('unit')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','unit','Unit')}}</label>
+              <input class="form-control" [(ngModel)]="itemForm.unit" placeholder="pcs">
+            </div>
+          }
+        </div>
+        <div class="form-row">
+          @if (showFormField('quantity')) {
+            <div class="form-group">
+              <label class="form-label">
+                {{fieldLabel('form','quantity','Quantity')}}
+                @if (editingItem) {
+                  <span class="wh-field-hint">(use Stock Movement)</span>
+                }
+              </label>
+              <input type="number" class="form-control" [(ngModel)]="itemForm.quantity" min="0" [disabled]="!!editingItem">
+            </div>
+          }
+          @if (showFormField('reorder_point')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','reorder_point','Reorder Point')}}</label>
+              <input type="number" class="form-control" [(ngModel)]="itemForm.reorder_point" min="0">
+            </div>
+          }
+        </div>
+        <div class="form-group" style="margin-bottom:14px">
+          <label style="display:inline-flex;align-items:center;gap:8px;cursor:pointer;font-size:0.84rem;font-weight:600;color:#b91c1c">
+            <input type="checkbox" [(ngModel)]="itemForm.aog_critical">
+            <span>AOG Critical Part (Expedited Priority Dispatch Required)</span>
+          </label>
+        </div>
+        <!-- ── TIER 2 ACCORDION 1: Cost, Supplier & Stock Thresholds ─────────── -->
+        <div class="ux-accordion-section" [class.is-open]="showStockDetails">
+          <button type="button"
+            class="ux-accordion-head"
+            [attr.aria-expanded]="showStockDetails"
+            (click)="showStockDetails = !showStockDetails">
+            <span class="ux-acc-left">
+              <span class="ux-acc-icon">payments</span>
+              <span>
+                <span>Cost, Supplier &amp; Stock Thresholds</span>
+                <span class="ux-acc-sub"> — Unit cost, OEM supplier, min/max stock, lead time &amp; notes</span>
+              </span>
+            </span>
+            <span class="ux-acc-right">
+              @if (stockDetailsBadge) {
+                <span class="ux-acc-badge">{{stockDetailsBadge}}</span>
+              }
+              <span class="ux-acc-chevron">expand_more</span>
+            </span>
+          </button>
+          @if (showStockDetails) {
+            <div class="ux-accordion-body">
+              <div class="form-row">
+                @if (showFormField('unit_cost')) {
+                  <div class="form-group">
+                    <label class="form-label">
+                      Unit Cost (€)
+                      <span class="wh-field-hint">· Value: {{itemPreviewValue}}</span>
+                    </label>
+                    <input type="number" class="form-control" [(ngModel)]="itemForm.unit_cost" min="0" step="0.01" placeholder="0.00">
+                  </div>
+                }
+                @if (showFormField('supplier')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','supplier','Supplier / OEM')}}</label>
+                    <input class="form-control" [(ngModel)]="itemForm.supplier" placeholder="e.g. OEM / Authorized Vendor">
+                  </div>
+                }
+              </div>
+              <div class="form-row">
+                @if (showFormField('min_stock')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','min_stock','Min Stock')}}</label>
+                    <input type="number" class="form-control" [(ngModel)]="itemForm.min_stock" min="0">
+                  </div>
+                }
+                @if (showFormField('max_stock')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','max_stock','Max Stock')}}</label>
+                    <input type="number" class="form-control" [(ngModel)]="itemForm.max_stock" min="0" placeholder="Optional ceiling">
+                    @if (itemThresholdWarning) {
+                      <div class="wh-field-warn">{{itemThresholdWarning}}</div>
+                    }
+                  </div>
+                }
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Lead Time (Days)</label>
+                  <input type="number" class="form-control" [(ngModel)]="itemForm.lead_time_days" min="0" placeholder="7">
+                </div>
+              </div>
+              @if (showFormField('description')) {
+                <div class="form-group">
+                  <label class="form-label">{{fieldLabel('form','description','Description')}}</label>
+                  <textarea class="form-control wh-textarea-sm" [(ngModel)]="itemForm.description" placeholder="Optional technical specifications or bin notes…"></textarea>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <!-- ── TIER 2 ACCORDION 2: Aviation LRU, Serial & Procurement ────────── -->
+        <div class="ux-accordion-section" [class.is-open]="showAviationLru">
+          <button type="button"
+            class="ux-accordion-head"
+            [attr.aria-expanded]="showAviationLru"
+            (click)="showAviationLru = !showAviationLru">
+            <span class="ux-acc-left">
+              <span class="ux-acc-icon">precision_manufacturing</span>
+              <span>
+                <span>Aviation LRU, Serial &amp; Inbound Orders</span>
+                <span class="ux-acc-sub"> — Classification, LRU status, subsystem, S/N, bay, RMA &amp; ETA</span>
+              </span>
+            </span>
+            <span class="ux-acc-right">
+              @if (aviationLruBadge) {
+                <span class="ux-acc-badge">{{aviationLruBadge}}</span>
+              }
+              <span class="ux-acc-chevron">expand_more</span>
+            </span>
+          </button>
+          @if (showAviationLru) {
+            <div class="ux-accordion-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Spare Classification</label>
+                  <app-dropdown class="form-control" [(ngModel)]="itemForm.part_classification">
+                    <app-dropdown-option value="CONSUMABLE">Consumable</app-dropdown-option>
+                    <app-dropdown-option value="ROTATABLE_LRU">Rotatable LRU</app-dropdown-option>
+                    <app-dropdown-option value="TOOL_CALIBRATED">Calibrated Tooling</app-dropdown-option>
+                  </app-dropdown>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Compatible Test Devices</label>
+                  <input class="form-control" [(ngModel)]="itemForm.compatible_models_text" placeholder="e.g. A320neo, B737-8200, A350">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">LRU Status</label>
+                  <app-dropdown class="form-control" [(ngModel)]="itemForm.lru_status" ariaLabel="LRU Status">
+                    <app-dropdown-option value="SERVICEABLE">Serviceable (Ready)</app-dropdown-option>
+                    <app-dropdown-option value="INSTALLED">Installed on Bay</app-dropdown-option>
+                    <app-dropdown-option value="IN_REPAIR_RMA">In Repair (RMA)</app-dropdown-option>
+                    <app-dropdown-option value="UNSERVICEABLE">Unserviceable (U/S)</app-dropdown-option>
+                    <app-dropdown-option value="QUARANTINE">Quarantine</app-dropdown-option>
+                  </app-dropdown>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Target Subsystem</label>
+                  <app-dropdown class="form-control"
+                    [(ngModel)]="itemForm.subsystem_code"
+                    [searchable]="true"
+                    [creatable]="auth.canWrite"
+                    storageKey="maint_subsystems"
+                    createLabel="Add custom subsystem"
+                    placeholder="— General —">
+                    <app-dropdown-option value="">— General —</app-dropdown-option>
+                    @for (sub of subsystemOptions; track sub) {
+                      <app-dropdown-option [value]="sub.code">{{sub.label}}</app-dropdown-option>
+                    }
+                  </app-dropdown>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Serial Number (S/N)</label>
+                  <input class="form-control" [(ngModel)]="itemForm.serial_number" placeholder="e.g. SN-2026-0891">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Installed on Simulator Bay</label>
+                  <app-dropdown class="form-control"
+                    [(ngModel)]="itemForm.installed_simulator_id"
+                    [searchable]="true"
+                    [creatable]="auth.canManage"
+                    createLabel="Create new simulator bay"
+                    (createOption)="quickCreateSimulator($event, 'item')"
+                    placeholder="— In Warehouse —">
+                    <app-dropdown-option [ngValue]="null">— In Warehouse —</app-dropdown-option>
+                    @for (s of simulators; track s) {
+                      <app-dropdown-option [ngValue]="s.id">{{s.bay_code}} · {{s.name}}</app-dropdown-option>
+                    }
+                  </app-dropdown>
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Unserviceable / Repair Qty (U/S)</label>
+                  <input type="number" class="form-control" [(ngModel)]="itemForm.unserviceable_qty" min="0" placeholder="0">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">RMA / Repair Reference</label>
+                  <input class="form-control" [(ngModel)]="itemForm.rma_reference" placeholder="e.g. RMA-2026-4410">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group" style="grid-column:1 / -1">
+                  <label class="form-label">On-Order Qty &amp; Expected Delivery (ETA)</label>
+                  <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;min-width:0">
+                    <input type="number" class="form-control" style="width:92px;flex:0 0 auto" [(ngModel)]="itemForm.on_order_qty" min="0" placeholder="0" title="Units On Order">
+                    <app-datetime-picker
+                      class="form-control"
+                      style="flex:1 1 160px;min-width:0"
+                      mode="date"
+                      [(ngModel)]="itemForm.expected_delivery_date"
+                      placeholder="ETA date">
+                    </app-datetime-picker>
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
       </div>
-
-      <div class="detail-grid">
-        <div class="detail-field">
-          <div class="wh-preview-row">
-            <span class="detail-label">SKU</span>
-            <button type="button" class="wh-copy-btn" (click)="copyText('SKU', detailItem.sku)">
-              <span class="mat-i">{{copiedKey === 'SKU' ? 'check' : 'content_copy'}}</span>
-              {{copiedKey === 'SKU' ? 'Copied' : 'Copy'}}
-            </button>
-          </div>
-          <span class="detail-value wh-num">{{detailItem.sku || '—'}}</span>
-        </div>
-
-        <div class="detail-field">
-          <div class="wh-preview-row">
-            <span class="detail-label">Part Number</span>
-            <button *ngIf="detailItem.part_number" type="button" class="wh-copy-btn" (click)="copyText('Part No', detailItem.part_number)">
-              <span class="mat-i">{{copiedKey === 'Part No' ? 'check' : 'content_copy'}}</span>
-              {{copiedKey === 'Part No' ? 'Copied' : 'Copy'}}
-            </button>
-          </div>
-          <span class="detail-value wh-num">{{detailItem.part_number || '—'}}</span>
-        </div>
-
-        <div class="detail-field">
-          <span class="detail-label">Supplier</span>
-          <span class="detail-value">{{detailItem.supplier || '—'}}</span>
-        </div>
-
-        <div class="detail-field">
-          <span class="detail-label">Thresholds (Min / Reorder / Max)</span>
-          <span class="detail-value wh-num">
-            {{detailItem.min_stock}} / {{detailItem.reorder_point}} / {{detailItem.max_stock != null ? detailItem.max_stock : '—'}}
-          </span>
-        </div>
-
-        <div class="detail-field">
-          <span class="detail-label">Unit Cost</span>
-          <span class="detail-value wh-num">{{money(detailItem.unit_cost, detailItem.currency)}}</span>
-        </div>
-
-        <div class="detail-field">
-          <span class="detail-label">Total Valuation</span>
-          <span class="detail-value wh-num">{{totalValue(detailItem)}}</span>
-        </div>
-
-        <div class="detail-field">
-          <span class="detail-label">Aviation Classification</span>
-          <span class="detail-value">
-            {{detailItem.part_classification || 'CONSUMABLE'}}
-            <span *ngIf="detailItem.aog_critical" style="color:#b91c1c;font-weight:700"> · AOG CRITICAL</span>
-          </span>
-        </div>
-
-        <div class="detail-field">
-          <span class="detail-label">Lead Time &amp; U/S Pool</span>
-          <span class="detail-value wh-num">
-            {{detailItem.lead_time_days ?? 7}}d lead · {{detailItem.unserviceable_qty ?? 0}} U/S in repair
-          </span>
-        </div>
-
-        <div class="detail-field full-span" *ngIf="detailItem.compatible_models?.length">
-          <span class="detail-label">Compatible Simulator Platforms</span>
-          <span class="detail-value">{{detailItem.compatible_models?.join(', ')}}</span>
-        </div>
-      </div>
-
-      <div class="detail-section">
-        <span class="detail-section-title">Description</span>
-        <div class="detail-text-box" [style.color]="detailItem.description ? 'var(--text)' : 'var(--text-muted)'">
-          {{detailItem.description || 'No description provided.'}}
-        </div>
-      </div>
-
-      <div class="detail-section mt-4">
-        <div class="wh-preview-row">
-          <span class="detail-section-title">Recent Stock Activity</span>
-          <button type="button" class="wh-copy-btn" (click)="historyFromDetail()">
-            <span class="mat-i">history</span> Full History
+      <div class="modal-footer wh-footer-split">
+        @if (editingItem && auth.canManage) {
+          <button type="button" class="btn btn-danger btn-sm" (click)="deleteItem(editingItem!)">
+            <span class="btn-icon">delete</span> Archive
+          </button>
+        }
+        @if (!editingItem || !auth.canManage) {
+          <span></span>
+        }
+        <div class="wh-head-actions">
+          <button type="button" class="btn btn-ghost" (click)="showItemModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveItem()" [disabled]="saving">
+            {{saving ? 'Saving…' : (editingItem ? 'Save Changes' : 'Create Item')}}
           </button>
         </div>
-
-        <div *ngIf="recentLoading" class="text-sm text-muted">Loading recent movements…</div>
-        <div *ngIf="!recentLoading && recentError" class="text-sm" style="color:var(--danger)">{{recentError}}</div>
-        <div *ngIf="!recentLoading && !recentError && !recentMovements.length" class="text-sm text-muted">No stock movements recorded yet.</div>
-
-        <div class="wh-recent-list" *ngIf="!recentLoading && !recentError && recentMovements.length > 0">
-          <div class="wh-recent-row"
-               *ngFor="let m of recentMovements"
-               [class.is-clickable]="!!movementLink(m)"
-               [title]="movementLink(m)?.title || ''"
-               (click)="navigateToMovementRef(m)">
-            <div class="wh-head-actions" style="flex-wrap:wrap">
-              <span class="badge"
-                    [style.background]="movementMeta(m.type).bg"
-                    [style.color]="movementMeta(m.type).color">
-                {{movementMeta(m.type).label}}
-              </span>
-              <span class="wh-num font-bold" [style.color]="(m.quantity_after - m.quantity_before) < 0 ? '#DC2626' : '#16A34A'">
-                {{movementDelta(m)}}
-              </span>
-              <span class="text-muted wh-num">{{m.quantity_before}} &rarr; {{m.quantity_after}}</span>
-              <a *ngIf="m.maintenance_record_id"
-                 class="wh-ref-chip is-maint"
-                 [routerLink]="['/maintenance']"
-                 [queryParams]="{ recordId: m.maintenance_record_id }"
-                 (click)="detailItem = null; $event.stopPropagation()"
-                 [title]="m.maintenanceRecord?.title || ('Open WO #' + m.maintenance_record_id)">
-                WO #{{m.maintenance_record_id}}
-                <span class="mat-i">open_in_new</span>
-              </a>
-              <a *ngIf="m.simulator"
-                 class="wh-ref-chip is-device"
-                 [routerLink]="['/test-devices']"
-                 [queryParams]="{ id: m.simulator.id, tab: 'subsystems' }"
-                 (click)="detailItem = null; $event.stopPropagation()">
-                {{m.simulator.bay_code}}
-              </a>
-              <a *ngIf="!m.maintenance_record_id && !m.simulator && movementLink(m) as refLink"
-                 class="wh-ref-chip is-maint"
-                 [routerLink]="refLink.commands"
-                 [queryParams]="refLink.queryParams"
-                 (click)="detailItem = null; $event.stopPropagation()">
-                {{refLink.label}}
-                <span class="mat-i">open_in_new</span>
-              </a>
-            </div>
-            <div class="text-muted" style="text-align:right">
-              <div>{{movementUser(m)}} · {{m.movement_date | date:'short'}}</div>
-              <div class="text-xs truncate" style="max-width:240px" *ngIf="m.maintenanceRecord?.title || m.reason || m.reference">
-                {{m.maintenanceRecord?.title || m.reason || m.reference}}
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-footer detail-footer">
-      <button *ngIf="auth.canManage" type="button" class="btn btn-ghost detail-delete-btn" (click)="deleteFromDetail()">
-        <span class="btn-icon">delete</span> Archive
-      </button>
-      <div class="detail-footer-actions">
-        <button type="button" class="btn btn-secondary" (click)="detailItem = null">Close</button>
-        <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary" (click)="movementFromDetail()">
-          <span class="btn-icon text-primary">swap_horiz</span> Movement
-        </button>
-        <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="editFromDetail()">
-          <span class="btn-icon">edit</span> Edit
-        </button>
       </div>
     </div>
   </div>
-</div>
+}
 
 <!-- ==========================================================================
-     ITEM HISTORY MODAL
-     ========================================================================== -->
-<div class="modal-overlay" *ngIf="showHistoryModal && historyItem" [@overlayBackdrop] (click)="closeHistoryModal($event)">
-  <div class="modal wh-modal-xl" [@modalPanel] (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div>
-        <h3>Item History — {{historyItem.name}}</h3>
-        <div class="wh-modal-sub">
-          <span class="font-bold">{{historyItem.sku}}</span>
-          <span *ngIf="historyItem.part_number">· PN {{historyItem.part_number}}</span>
-          <span>· Stock: <strong class="wh-num">{{historyItem.quantity}} {{historyItem.unit}}</strong></span>
+STOCK MOVEMENT MODAL
+========================================================================== -->
+@if (showMovementModal && movementItem) {
+  <div class="modal-overlay" [@overlayBackdrop] (click)="closeMovementModal($event)">
+    <div class="modal wh-modal-md" [@modalPanel] (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>Stock Movement</h3>
+          <div class="wh-modal-sub">
+            <span class="font-bold">{{movementItem.sku}}</span>
+            <span>· {{movementItem.name}}</span>
+            @if (movementItem.location) {
+              <span class="wh-location-pill">
+                <span class="wh-loc-code">{{movementItem.location.code}}</span>
+                <span>{{movementItem.location.name}}</span>
+              </span>
+            }
+          </div>
         </div>
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="showMovementModal = false">
+          <span class="btn-icon">close</span>
+        </button>
       </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showHistoryModal = false">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div *ngIf="historyLoading" class="text-sm text-muted">Loading movement history…</div>
-
-      <div class="table-container wh-table-wrap" *ngIf="!historyLoading">
-        <table class="data-table wh-table m-hide-mobile">
-          <thead>
-            <tr>
-              <th>Date</th>
-              <th>Type</th>
-              <th>Change</th>
-              <th>Reference / Details</th>
-              <th>User</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr *ngFor="let m of pagedItemHistory"
-                [class.row-clickable]="!!movementLink(m)"
-                [title]="movementLink(m)?.title || ''"
-                (click)="navigateToMovementRef(m)">
-              <td class="text-sm wh-num" style="white-space:nowrap">{{m.movement_date | date:'short'}}</td>
-              <td>
-                <span class="badge"
-                      [style.background]="movementMeta(m.type).bg"
-                      [style.color]="movementMeta(m.type).color">
-                  {{movementMeta(m.type).label}}
-                </span>
-              </td>
-              <td class="wh-num" style="white-space:nowrap">
-                <span class="font-bold">{{m.quantity_before}} &rarr; {{m.quantity_after}}</span>
-                <span style="margin-left:4px;font-weight:700"
-                      [style.color]="(m.quantity_after - m.quantity_before) < 0 ? '#DC2626' : '#16A34A'">
-                  ({{movementDelta(m)}})
-                </span>
-              </td>
-              <td style="max-width:300px">
-                <div class="font-bold text-sm" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-                  <a *ngIf="m.simulator"
-                     class="wh-ref-chip is-device"
-                     [routerLink]="['/test-devices']"
-                     [queryParams]="{ id: m.simulator.id, tab: 'subsystems' }"
-                     (click)="showHistoryModal = false; $event.stopPropagation()">
-                    {{m.simulator.bay_code}}
-                  </a>
-                  <a *ngIf="m.maintenance_record_id"
-                     class="wh-ref-chip is-maint"
-                     [routerLink]="['/maintenance']"
-                     [queryParams]="{ recordId: m.maintenance_record_id }"
-                     (click)="showHistoryModal = false; $event.stopPropagation()"
-                     [title]="m.maintenanceRecord?.title ? ('Open WO #' + m.maintenance_record_id + ' — ' + m.maintenanceRecord?.title) : ('Open WO #' + m.maintenance_record_id)">
-                    WO #{{m.maintenance_record_id}}
-                    <span class="mat-i">open_in_new</span>
-                  </a>
-                  <ng-container *ngIf="!m.maintenance_record_id && m.reference">
-                    <a *ngIf="movementLink(m)?.kind === 'maintenance'; else plainHistRefTpl"
-                       class="wh-ref-chip is-maint"
-                       [routerLink]="movementLink(m)!.commands"
-                       [queryParams]="movementLink(m)!.queryParams"
-                       (click)="showHistoryModal = false; $event.stopPropagation()">
-                      Ref: {{m.reference}}
-                      <span class="mat-i">open_in_new</span>
-                    </a>
-                    <ng-template #plainHistRefTpl><span>Ref: {{m.reference}}</span></ng-template>
-                  </ng-container>
-                </div>
-                <div class="wh-subtext truncate" [title]="m.maintenanceRecord?.title || m.reason || m.destination || '—'">
-                  {{m.maintenanceRecord?.title || m.reason || m.destination || '—'}}
-                </div>
-              </td>
-              <td class="text-sm">{{movementUser(m)}}</td>
-            </tr>
-          </tbody>
-        </table>
-
-        <div class="m-card-feed m-only-flex" *ngIf="pagedItemHistory.length > 0">
-          <div *ngFor="let m of pagedItemHistory"
-               class="m-card has-accent"
-               [class.is-clickable]="!!movementLink(m)"
-               [style.--m-accent]="movementMeta(m.type).color"
-               (click)="navigateToMovementRef(m)">
-            <div class="m-card-top">
-              <span class="badge"
-                    [style.background]="movementMeta(m.type).bg"
-                    [style.color]="movementMeta(m.type).color">
-                {{ movementMeta(m.type).label }}
-              </span>
-              <span class="wh-num font-bold text-sm">
-                {{ m.quantity_before }} &rarr; {{ m.quantity_after }}
-                <span [style.color]="(m.quantity_after - m.quantity_before) < 0 ? '#DC2626' : '#16A34A'">
-                  ({{ movementDelta(m) }})
-                </span>
-              </span>
+      <div class="modal-body">
+        @if (movementError) {
+          <div class="wh-inline-error">
+            <span class="mat-i">error_outline</span>
+            <span>{{movementError}}</span>
+          </div>
+        }
+        <div class="wh-movement-types">
+          @for (t of movementTypes; track t) {
+            <button
+              type="button"
+              class="wh-mtype-btn"
+              [class.active]="movementForm.type === t.value"
+              [style.--mt-color]="t.color"
+              [style.--mt-bg]="t.bg"
+              (click)="selectMovementType(t.value)">
+              <span class="mat-i">{{t.icon}}</span>
+              <span>{{t.label}}</span>
+            </button>
+          }
+        </div>
+        @if (movementForm.type === 'TRANSFER') {
+          <div class="wh-transfer-switch">
+            <button type="button"
+              class="wh-chip"
+              [class.active]="transferMode === 'relocate'"
+              [disabled]="availableTransferLocations.length === 0"
+              (click)="setTransferMode('relocate')">
+              <span class="mat-i">location_on</span> Relocate Bin
+            </button>
+            <button type="button"
+              class="wh-chip"
+              [class.active]="transferMode === 'external'"
+              (click)="setTransferMode('external')">
+              <span class="mat-i">local_shipping</span> Transfer Out
+            </button>
+          </div>
+        }
+        @if (isInternalRelocation) {
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">Destination Warehouse Location *</label>
+              <app-dropdown class="form-control"
+                [(ngModel)]="movementForm.to_location_id"
+                [searchable]="true"
+                [creatable]="auth.canWrite"
+                createLabel="Create new location"
+                (createOption)="quickCreateLocation($event, 'movement')"
+                placeholder="— Choose location —">
+                <app-dropdown-option [ngValue]="null">— Choose location —</app-dropdown-option>
+                @for (loc of availableTransferLocations; track loc) {
+                  <app-dropdown-option [ngValue]="loc.id">
+                    {{loc.code}} — {{loc.name}}
+                  </app-dropdown-option>
+                }
+              </app-dropdown>
             </div>
-            <div class="m-card-sub wh-num">{{ m.movement_date | date:'short' }} · {{ movementUser(m) }}</div>
-            <div class="m-card-meta-grid" *ngIf="m.simulator || m.maintenance_record_id || m.reference || m.maintenanceRecord?.title || m.reason || m.destination">
-              <div class="m-card-meta-item span-2">
-                <span class="m-meta-lbl">Reference / Details</span>
-                <span class="m-meta-val">
-                  <ng-container *ngIf="m.simulator">{{ m.simulator.bay_code }} · </ng-container>
-                  <ng-container *ngIf="m.maintenance_record_id">WO #{{ m.maintenance_record_id }} · </ng-container>
-                  <ng-container *ngIf="!m.maintenance_record_id && m.reference">Ref: {{ m.reference }} · </ng-container>
-                  {{ m.maintenanceRecord?.title || m.reason || m.destination || '—' }}
-                </span>
+            <div class="form-group">
+              <label class="form-label">Reference</label>
+              <input class="form-control" [(ngModel)]="movementForm.reference" placeholder="e.g. MOVE-104">
+            </div>
+          </div>
+        }
+        @if (!isInternalRelocation) {
+          <div class="form-row">
+            <div class="form-group">
+              <label class="form-label">
+                {{movementForm.type === 'ADJUSTMENT' ? 'New Stock Count *' : 'Quantity *'}}
+              </label>
+              <input type="number"
+                class="form-control"
+                [(ngModel)]="movementForm.quantity"
+                [min]="movementForm.type === 'ADJUSTMENT' ? 0 : 1">
+                @if (movementPresets.length > 0) {
+                  <div class="wh-quick-presets">
+                    @for (p of movementPresets; track p) {
+                      <button
+                        type="button"
+                        class="wh-preset-btn"
+                        (click)="applyMovementPreset(p.value)">
+                        {{p.label}}
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+              <div class="form-group">
+                <label class="form-label">Reference / PO</label>
+                <input class="form-control" [(ngModel)]="movementForm.reference" placeholder="e.g. PO-1234">
               </div>
             </div>
+            @if (movementForm.type === 'OUT' || movementForm.type === 'RETURN') {
+              <div class="form-group">
+                <label class="form-label">Test Device (Optional)</label>
+                <app-dropdown class="form-control"
+                  [(ngModel)]="movementForm.simulator_id"
+                  [searchable]="true"
+                  [creatable]="auth.canManage"
+                  createLabel="Create new test device"
+                  (createOption)="quickCreateSimulator($event, 'movement')"
+                  placeholder="— General / Unassigned —">
+                  <app-dropdown-option [ngValue]="null">— General / Unassigned —</app-dropdown-option>
+                  @for (s of testDevices; track s) {
+                    <app-dropdown-option [ngValue]="s.id">
+                      {{s.bay_code}} · {{s.name}}
+                    </app-dropdown-option>
+                  }
+                </app-dropdown>
+              </div>
+            }
+            @if (movementForm.type === 'OUT' || movementForm.type === 'RETURN') {
+              <div class="form-group">
+                <label class="form-label">Maintenance Work Order (Optional)</label>
+                <app-dropdown class="form-control"
+                  [(ngModel)]="movementForm.maintenance_record_id"
+                  [searchable]="true"
+                  searchPlaceholder="Search WO #, title, or device…"
+                  placeholder="— Optional: link to Maintenance WO —">
+                  <app-dropdown-option [ngValue]="null">— None —</app-dropdown-option>
+                  @for (wo of maintenanceRecords; track wo) {
+                    <app-dropdown-option
+                      [ngValue]="wo.id"
+                      [searchText]="'WO #' + wo.id + ' ' + wo.title + ' ' + (wo.simulator?.bay_code || '') + ' ' + (wo.status || '')">
+                      WO #{{wo.id}} · {{wo.title}}{{wo.simulator?.bay_code ? ' (' + wo.simulator?.bay_code + ')' : ''}}
+                    </app-dropdown-option>
+                  }
+                </app-dropdown>
+              </div>
+            }
+            @if (movementForm.type === 'TRANSFER' && transferMode === 'external') {
+              <div class="form-group">
+                <label class="form-label">External Destination</label>
+                <input class="form-control" [(ngModel)]="movementForm.destination" placeholder="e.g. Field Unit Bravo / Lab 3">
+              </div>
+            }
+          }
+          <div class="form-group">
+            <label class="form-label">Reason / Note</label>
+            <textarea class="form-control wh-textarea-sm" [(ngModel)]="movementForm.reason" placeholder="Audit note for ledger…"></textarea>
+          </div>
+          <div class="wh-preview-box">
+            <div class="wh-preview-row">
+              <span class="text-muted">Current {{isInternalRelocation ? 'location' : 'stock'}}</span>
+              @if (!isInternalRelocation) {
+                <strong class="wh-num">{{movementItem.quantity}} {{movementItem.unit}}</strong>
+              }
+              @if (isInternalRelocation) {
+                <strong>
+                  {{movementItem.location ? (movementItem.location.code + ' — ' + movementItem.location.name) : 'Unassigned'}}
+                </strong>
+              }
+            </div>
+            <div class="wh-preview-row">
+              <span class="text-muted">{{isInternalRelocation ? 'New location' : 'Projected stock'}}</span>
+              @if (!isInternalRelocation) {
+                <div class="wh-head-actions">
+                  <span class="wh-num font-bold" [style.color]="getProjectedQty() < 0 ? '#DC2626' : stockColor(getProjectedStatusItem())">
+                    {{getProjectedQty()}} {{movementItem.unit}}
+                  </span>
+                  @if (getProjectedQty() >= 0) {
+                    <span class="badge"
+                      [style.background]="stockBadgeBg(getProjectedStatusItem())"
+                      [style.color]="stockColor(getProjectedStatusItem())">
+                      {{stockStatus(getProjectedStatusItem())}}
+                    </span>
+                  }
+                </div>
+              }
+              @if (isInternalRelocation) {
+                <strong class="text-primary">
+                  {{selectedDestinationLocationName}} ({{movementItem.quantity}} {{movementItem.unit}})
+                </strong>
+              }
+            </div>
           </div>
         </div>
-
-        <div class="empty-state" *ngIf="itemHistory.length === 0">
-          <span class="empty-icon">history</span>
-          <h3>No movement history</h3>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="showMovementModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="submitMovement()" [disabled]="saving">
+            {{saving ? 'Processing…' : (isInternalRelocation ? 'Confirm Relocation' : 'Submit Movement')}}
+          </button>
         </div>
+      </div>
+    </div>
+  }
 
-        <div class="wh-pagination-bar" *ngIf="itemHistory.length > 0">
-          <div class="table-page-size-control">
-            <span class="text-sm text-muted wh-num">Page {{historyPage}} of {{historyTotalPages}}</span>
-            <app-dropdown class="form-control table-page-size-select"
-                          [(ngModel)]="historyPageSize"
-                          (change)="onHistoryPageSizeChange()"
-                          ariaLabel="History rows per page">
-              <app-dropdown-option *ngFor="let size of historyPageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-            </app-dropdown>
+  <!-- ==========================================================================
+  ITEM DETAIL MODAL
+  ========================================================================== -->
+  @if (detailItem) {
+    <div class="modal-overlay" [@overlayBackdrop] (click)="closeDetailModal($event)">
+      <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="wh-detail-title" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="detail-header-title">
+            <div class="detail-head-meta">
+              <span class="detail-id-pill">#{{detailItem.id}}</span>
+              @if (detailItem.category) {
+                <span class="detail-type-chip">
+                  <span class="detail-type-dot" [style.background]="detailItem.category.color || '#1565C0'"></span>
+                  {{detailItem.category.name}}
+                </span>
+              }
+              <span class="wh-location-pill">
+                <span class="mat-i" style="font-size:14px">location_on</span>
+                @if (detailItem.location) {
+                  <span class="wh-loc-code">{{detailItem.location.code}}</span>
+                  <span>{{detailItem.location.name}}</span>
+                } @else {
+                  <span>Unassigned</span>
+                }
+              </span>
+            </div>
+            <h2 id="wh-detail-title">{{detailItem.name}}</h2>
           </div>
-          <div class="flex gap-2">
-            <button type="button" class="btn btn-secondary btn-sm" [disabled]="historyPage <= 1" (click)="changeHistoryPage(historyPage - 1)">
-              <span class="btn-icon">chevron_left</span>
+          <div class="wh-head-actions">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="printLabel()" title="Print Bin Label">
+              <span class="btn-icon">print</span> Label
             </button>
-            <button type="button" class="btn btn-secondary btn-sm" [disabled]="historyPage >= historyTotalPages" (click)="changeHistoryPage(historyPage + 1)">
-              <span class="btn-icon">chevron_right</span>
+            <button type="button" class="btn btn-ghost btn-icon-only" (click)="detailItem = null" title="Close">
+              <span class="btn-icon">close</span>
             </button>
+          </div>
+        </div>
+        <div class="modal-body">
+          <div class="detail-stock-banner">
+            <div class="detail-stock-banner-main">
+              <span class="detail-label">Current Stock</span>
+              <div class="wh-qty-inline">
+                <span class="detail-stock-banner-qty wh-num" [style.color]="stockColor(detailItem)">
+                  {{detailItem.quantity}} {{detailItem.unit}}
+                </span>
+                <div class="progress-bar wh-progress" style="width:110px">
+                  <div class="progress-fill"
+                    [style.width.%]="stockProgress(detailItem)"
+                    [style.background]="stockColor(detailItem)">
+                  </div>
+                </div>
+              </div>
+            </div>
+            <span class="badge"
+              [style.background]="stockBadgeBg(detailItem)"
+              [style.color]="stockColor(detailItem)">
+              {{stockStatus(detailItem)}}
+            </span>
+          </div>
+          <div class="detail-grid">
+            <div class="detail-field">
+              <div class="wh-preview-row">
+                <span class="detail-label">SKU</span>
+                <button type="button" class="wh-copy-btn" (click)="copyText('SKU', detailItem.sku)">
+                  <span class="mat-i">{{copiedKey === 'SKU' ? 'check' : 'content_copy'}}</span>
+                  {{copiedKey === 'SKU' ? 'Copied' : 'Copy'}}
+                </button>
+              </div>
+              <span class="detail-value wh-num">{{detailItem.sku || '—'}}</span>
+            </div>
+            <div class="detail-field">
+              <div class="wh-preview-row">
+                <span class="detail-label">Part Number</span>
+                @if (detailItem.part_number) {
+                  <button type="button" class="wh-copy-btn" (click)="copyText('Part No', detailItem.part_number)">
+                    <span class="mat-i">{{copiedKey === 'Part No' ? 'check' : 'content_copy'}}</span>
+                    {{copiedKey === 'Part No' ? 'Copied' : 'Copy'}}
+                  </button>
+                }
+              </div>
+              <span class="detail-value wh-num">{{detailItem.part_number || '—'}}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Supplier</span>
+              <span class="detail-value">{{detailItem.supplier || '—'}}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Thresholds (Min / Reorder / Max)</span>
+              <span class="detail-value wh-num">
+                {{detailItem.min_stock}} / {{detailItem.reorder_point}} / {{detailItem.max_stock != null ? detailItem.max_stock : '—'}}
+              </span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Unit Cost</span>
+              <span class="detail-value wh-num">{{money(detailItem.unit_cost, detailItem.currency)}}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Total Valuation</span>
+              <span class="detail-value wh-num">{{totalValue(detailItem)}}</span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Aviation Classification</span>
+              <span class="detail-value">
+                {{detailItem.part_classification || 'CONSUMABLE'}}
+                @if (detailItem.aog_critical) {
+                  <span style="color:#b91c1c;font-weight:700"> · AOG CRITICAL</span>
+                }
+              </span>
+            </div>
+            <div class="detail-field">
+              <span class="detail-label">Lead Time &amp; U/S Pool</span>
+              <span class="detail-value wh-num">
+                {{detailItem.lead_time_days ?? 7}}d lead · {{detailItem.unserviceable_qty ?? 0}} U/S in repair
+              </span>
+            </div>
+            @if (detailItem.compatible_models?.length) {
+              <div class="detail-field full-span">
+                <span class="detail-label">Compatible Simulator Platforms</span>
+                <span class="detail-value">{{detailItem.compatible_models?.join(', ')}}</span>
+              </div>
+            }
+          </div>
+          <div class="detail-section">
+            <span class="detail-section-title">Description</span>
+            <div class="detail-text-box" [style.color]="detailItem.description ? 'var(--text)' : 'var(--text-muted)'">
+              {{detailItem.description || 'No description provided.'}}
+            </div>
+          </div>
+          <div class="detail-section mt-4">
+            <div class="wh-preview-row">
+              <span class="detail-section-title">Recent Stock Activity</span>
+              <button type="button" class="wh-copy-btn" (click)="historyFromDetail()">
+                <span class="mat-i">history</span> Full History
+              </button>
+            </div>
+            @if (recentLoading) {
+              <div class="text-sm text-muted">Loading recent movements…</div>
+            }
+            @if (!recentLoading && recentError) {
+              <div class="text-sm" style="color:var(--danger)">{{recentError}}</div>
+            }
+            @if (!recentLoading && !recentError && !recentMovements.length) {
+              <div class="text-sm text-muted">No stock movements recorded yet.</div>
+            }
+            @if (!recentLoading && !recentError && recentMovements.length > 0) {
+              <div class="wh-recent-list">
+                @for (m of recentMovements; track m) {
+                  <div class="wh-recent-row"
+                    [class.is-clickable]="!!movementLink(m)"
+                    [title]="movementLink(m)?.title || ''"
+                    (click)="navigateToMovementRef(m)">
+                    <div class="wh-head-actions" style="flex-wrap:wrap">
+                      <span class="badge"
+                        [style.background]="movementMeta(m.type).bg"
+                        [style.color]="movementMeta(m.type).color">
+                        {{movementMeta(m.type).label}}
+                      </span>
+                      <span class="wh-num font-bold" [style.color]="(m.quantity_after - m.quantity_before) < 0 ? '#DC2626' : '#16A34A'">
+                        {{movementDelta(m)}}
+                      </span>
+                      <span class="text-muted wh-num">{{m.quantity_before}} &rarr; {{m.quantity_after}}</span>
+                      @if (m.maintenance_record_id) {
+                        <a
+                          class="wh-ref-chip is-maint"
+                          [routerLink]="['/maintenance']"
+                          [queryParams]="{ recordId: m.maintenance_record_id }"
+                          (click)="detailItem = null; $event.stopPropagation()"
+                          [title]="m.maintenanceRecord?.title || ('Open WO #' + m.maintenance_record_id)">
+                          WO #{{m.maintenance_record_id}}
+                          <span class="mat-i">open_in_new</span>
+                        </a>
+                      }
+                      @if (m.simulator) {
+                        <a
+                          class="wh-ref-chip is-device"
+                          [routerLink]="['/test-devices']"
+                          [queryParams]="{ id: m.simulator.id, tab: 'subsystems' }"
+                          (click)="detailItem = null; $event.stopPropagation()">
+                          {{m.simulator.bay_code}}
+                        </a>
+                      }
+                      @if (!m.maintenance_record_id && !m.simulator && movementLink(m); as refLink) {
+                        <a
+                          class="wh-ref-chip is-maint"
+                          [routerLink]="refLink.commands"
+                          [queryParams]="refLink.queryParams"
+                          (click)="detailItem = null; $event.stopPropagation()">
+                          {{refLink.label}}
+                          <span class="mat-i">open_in_new</span>
+                        </a>
+                      }
+                    </div>
+                    <div class="text-muted" style="text-align:right">
+                      <div>{{movementUser(m)}} · {{m.movement_date | date:'short'}}</div>
+                      @if (m.maintenanceRecord?.title || m.reason || m.reference) {
+                        <div class="text-xs truncate" style="max-width:240px">
+                          {{m.maintenanceRecord?.title || m.reason || m.reference}}
+                        </div>
+                      }
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </div>
+        <div class="modal-footer detail-footer">
+          @if (auth.canManage) {
+            <button type="button" class="btn btn-ghost detail-delete-btn" (click)="deleteFromDetail()">
+              <span class="btn-icon">delete</span> Archive
+            </button>
+          }
+          <div class="detail-footer-actions">
+            <button type="button" class="btn btn-secondary" (click)="detailItem = null">Close</button>
+            @if (auth.canWrite) {
+              <button type="button" class="btn btn-secondary" (click)="movementFromDetail()">
+                <span class="btn-icon text-primary">swap_horiz</span> Movement
+              </button>
+            }
+            @if (auth.canWrite) {
+              <button type="button" class="btn btn-primary" (click)="editFromDetail()">
+                <span class="btn-icon">edit</span> Edit
+              </button>
+            }
           </div>
         </div>
       </div>
     </div>
+  }
 
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="showHistoryModal = false">Close</button>
+  <!-- ==========================================================================
+  ITEM HISTORY MODAL
+  ========================================================================== -->
+  @if (showHistoryModal && historyItem) {
+    <div class="modal-overlay" [@overlayBackdrop] (click)="closeHistoryModal($event)">
+      <div class="modal wh-modal-xl" [@modalPanel] (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div>
+            <h3>Item History — {{historyItem.name}}</h3>
+            <div class="wh-modal-sub">
+              <span class="font-bold">{{historyItem.sku}}</span>
+              @if (historyItem.part_number) {
+                <span>· PN {{historyItem.part_number}}</span>
+              }
+              <span>· Stock: <strong class="wh-num">{{historyItem.quantity}} {{historyItem.unit}}</strong></span>
+            </div>
+          </div>
+          <button type="button" class="btn btn-ghost btn-icon-only" (click)="showHistoryModal = false">
+            <span class="btn-icon">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          @if (historyLoading) {
+            <div class="text-sm text-muted">Loading movement history…</div>
+          }
+          @if (!historyLoading) {
+            <div class="table-container wh-table-wrap">
+              <table class="data-table wh-table m-hide-mobile">
+                <thead>
+                  <tr>
+                    <th>Date</th>
+                    <th>Type</th>
+                    <th>Change</th>
+                    <th>Reference / Details</th>
+                    <th>User</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (m of pagedItemHistory; track m) {
+                    <tr
+                      [class.row-clickable]="!!movementLink(m)"
+                      [title]="movementLink(m)?.title || ''"
+                      (click)="navigateToMovementRef(m)">
+                      <td class="text-sm wh-num" style="white-space:nowrap">{{m.movement_date | date:'short'}}</td>
+                      <td>
+                        <span class="badge"
+                          [style.background]="movementMeta(m.type).bg"
+                          [style.color]="movementMeta(m.type).color">
+                          {{movementMeta(m.type).label}}
+                        </span>
+                      </td>
+                      <td class="wh-num" style="white-space:nowrap">
+                        <span class="font-bold">{{m.quantity_before}} &rarr; {{m.quantity_after}}</span>
+                        <span style="margin-left:4px;font-weight:700"
+                          [style.color]="(m.quantity_after - m.quantity_before) < 0 ? '#DC2626' : '#16A34A'">
+                          ({{movementDelta(m)}})
+                        </span>
+                      </td>
+                      <td style="max-width:300px">
+                        <div class="font-bold text-sm" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                          @if (m.simulator) {
+                            <a
+                              class="wh-ref-chip is-device"
+                              [routerLink]="['/test-devices']"
+                              [queryParams]="{ id: m.simulator.id, tab: 'subsystems' }"
+                              (click)="showHistoryModal = false; $event.stopPropagation()">
+                              {{m.simulator.bay_code}}
+                            </a>
+                          }
+                          @if (m.maintenance_record_id) {
+                            <a
+                              class="wh-ref-chip is-maint"
+                              [routerLink]="['/maintenance']"
+                              [queryParams]="{ recordId: m.maintenance_record_id }"
+                              (click)="showHistoryModal = false; $event.stopPropagation()"
+                              [title]="m.maintenanceRecord?.title ? ('Open WO #' + m.maintenance_record_id + ' — ' + m.maintenanceRecord?.title) : ('Open WO #' + m.maintenance_record_id)">
+                              WO #{{m.maintenance_record_id}}
+                              <span class="mat-i">open_in_new</span>
+                            </a>
+                          }
+                          @if (!m.maintenance_record_id && m.reference) {
+                            @if (movementLink(m)?.kind === 'maintenance') {
+                              <a
+                                class="wh-ref-chip is-maint"
+                                [routerLink]="movementLink(m)!.commands"
+                                [queryParams]="movementLink(m)!.queryParams"
+                                (click)="showHistoryModal = false; $event.stopPropagation()">
+                                Ref: {{m.reference}}
+                                <span class="mat-i">open_in_new</span>
+                              </a>
+                            } @else {
+                              <span>Ref: {{m.reference}}</span>
+                            }
+                          }
+                        </div>
+                        <div class="wh-subtext truncate" [title]="m.maintenanceRecord?.title || m.reason || m.destination || '—'">
+                          {{m.maintenanceRecord?.title || m.reason || m.destination || '—'}}
+                        </div>
+                      </td>
+                      <td class="text-sm">{{movementUser(m)}}</td>
+                    </tr>
+                  }
+                </tbody>
+              </table>
+              @if (pagedItemHistory.length > 0) {
+                <div class="m-card-feed m-only-flex">
+                  @for (m of pagedItemHistory; track m) {
+                    <div
+                      class="m-card has-accent"
+                      [class.is-clickable]="!!movementLink(m)"
+                      [style.--m-accent]="movementMeta(m.type).color"
+                      (click)="navigateToMovementRef(m)">
+                      <div class="m-card-top">
+                        <span class="badge"
+                          [style.background]="movementMeta(m.type).bg"
+                          [style.color]="movementMeta(m.type).color">
+                          {{ movementMeta(m.type).label }}
+                        </span>
+                        <span class="wh-num font-bold text-sm">
+                          {{ m.quantity_before }} &rarr; {{ m.quantity_after }}
+                          <span [style.color]="(m.quantity_after - m.quantity_before) < 0 ? '#DC2626' : '#16A34A'">
+                            ({{ movementDelta(m) }})
+                          </span>
+                        </span>
+                      </div>
+                      <div class="m-card-sub wh-num">{{ m.movement_date | date:'short' }} · {{ movementUser(m) }}</div>
+                      @if (m.simulator || m.maintenance_record_id || m.reference || m.maintenanceRecord?.title || m.reason || m.destination) {
+                        <div class="m-card-meta-grid">
+                          <div class="m-card-meta-item span-2">
+                            <span class="m-meta-lbl">Reference / Details</span>
+                            <span class="m-meta-val">
+                              @if (m.simulator) {
+                                {{ m.simulator.bay_code }} ·
+                              }
+                              @if (m.maintenance_record_id) {
+                                WO #{{ m.maintenance_record_id }} ·
+                              }
+                              @if (!m.maintenance_record_id && m.reference) {
+                                Ref: {{ m.reference }} ·
+                              }
+                              {{ m.maintenanceRecord?.title || m.reason || m.destination || '—' }}
+                            </span>
+                          </div>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              }
+              @if (itemHistory.length === 0) {
+                <div class="empty-state">
+                  <span class="empty-icon">history</span>
+                  <h3>No movement history</h3>
+                </div>
+              }
+              @if (itemHistory.length > 0) {
+                <div class="wh-pagination-bar">
+                  <div class="table-page-size-control">
+                    <span class="text-sm text-muted wh-num">Page {{historyPage}} of {{historyTotalPages}}</span>
+                    <app-dropdown class="form-control table-page-size-select"
+                      [(ngModel)]="historyPageSize"
+                      (change)="onHistoryPageSizeChange()"
+                      ariaLabel="History rows per page">
+                      @for (size of historyPageSizeOptions; track size) {
+                        <app-dropdown-option [ngValue]="size">{{size}}</app-dropdown-option>
+                      }
+                    </app-dropdown>
+                  </div>
+                  <div class="flex gap-2">
+                    <button type="button" class="btn btn-secondary btn-sm" [disabled]="historyPage <= 1" (click)="changeHistoryPage(historyPage - 1)">
+                      <span class="btn-icon">chevron_left</span>
+                    </button>
+                    <button type="button" class="btn btn-secondary btn-sm" [disabled]="historyPage >= historyTotalPages" (click)="changeHistoryPage(historyPage + 1)">
+                      <span class="btn-icon">chevron_right</span>
+                    </button>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="showHistoryModal = false">Close</button>
+        </div>
+      </div>
     </div>
-  </div>
-</div>
+  }

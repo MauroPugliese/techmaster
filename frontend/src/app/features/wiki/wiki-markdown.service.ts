@@ -140,7 +140,7 @@ export class WikiMarkdownService {
     let hasMermaid = false;
 
     const renderer = new Renderer();
-    const baseTable = renderer.table.bind(renderer);
+    const baseTable = renderer.table;
 
     renderer.heading = function ({ tokens, depth }: Tokens.Heading): string {
       const innerHtml = this.parser.parseInline(tokens);
@@ -204,7 +204,8 @@ export class WikiMarkdownService {
     };
 
     renderer.table = function (token: Tokens.Table): string {
-      return `<div class="wiki-table-scroll">${baseTable(token)}</div>`;
+      // Marked hands the parser to the renderer it calls ("this"), not to the one created above
+      return `<div class="wiki-table-scroll">${baseTable.call(this, token)}</div>`;
     };
 
     const parser = new Marked({ gfm: true, breaks: true, renderer });

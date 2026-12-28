@@ -6,7 +6,7 @@ const bcrypt  = require('bcryptjs');
 const { Op }  = require('sequelize');
 const {
   sequelize, User, Role, RefreshToken, AuditLog,
-  OperationType, ShiftType,
+  ShiftType,
   AssetCategory, WikiCategory,
 } = require('../models');
 const {
@@ -555,7 +555,7 @@ router.get('/system', async (req, res, next) => {
       itemCount, shiftCount,
       taskCount, articleCount,
       audit24h, error24h,
-      opTypeCount, shiftTypeCount, assetCatCount, wikiCatCount,
+      shiftTypeCount, assetCatCount, wikiCatCount,
     ] = await Promise.all([
       User.count(),
       User.count({ where: { is_active: true } }),
@@ -569,7 +569,6 @@ router.get('/system', async (req, res, next) => {
       sequelize.models.WikiArticle.count({ where: { status: 'PUBLISHED' } }),
       AuditLog.count({ where: { created_at: { [Op.gte]: since24h } } }).catch(() => 0),
       AuditLog.count({ where: { created_at: { [Op.gte]: since24h }, status: { [Op.gte]: 400 } } }).catch(() => 0),
-      OperationType.count(),
       ShiftType.count(),
       AssetCategory.count(),
       WikiCategory.count(),
@@ -643,7 +642,6 @@ router.get('/system', async (req, res, next) => {
           tasks: taskCount, wiki_articles: articleCount,
         },
         catalog_counts: {
-          operation_types: opTypeCount,
           shift_types: shiftTypeCount,
           asset_categories: assetCatCount,
           item_categories: Number(itemCatRows[0]?.c) || 0,
@@ -979,7 +977,6 @@ router.get('/users/:id/summary', async (req, res, next) => {
     await ensureSectionAccessPrefsTable();
 
     const [
-      operationsCount,
       maintenanceCount,
       tasksCount,
       shiftsCount,
@@ -987,7 +984,6 @@ router.get('/users/:id/summary', async (req, res, next) => {
       [overrideRows],
       recentAudit,
     ] = await Promise.all([
-      sequelize.models.Operation.count({ where: { created_by: user.id } }),
       sequelize.models.MaintenanceRecord.count({ where: { performed_by: user.id } }),
       sequelize.models.Task.count({ where: { assigned_to: user.id } }),
       sequelize.models.Shift.count({ where: { user_id: user.id } }),
@@ -1011,7 +1007,6 @@ router.get('/users/:id/summary', async (req, res, next) => {
       data: {
         user,
         counts: {
-          operations: operationsCount,
           maintenance: maintenanceCount,
           tasks: tasksCount,
           shifts: shiftsCount,
@@ -1060,6 +1055,7 @@ router.put('/users/:id', async (req, res, next) => {
         return res.status(400).json({ success: false, message: pwdCheck.message });
       }
       updates.password_hash = await bcrypt.hash(req.body.password, 12);
+      updates.must_change_password = false;
       revokeSessions = true;
     }
 
@@ -1184,66 +1180,13 @@ router.patch('/users/:id/reset-password', async (req, res, next) => {
     }
     const user = await User.findByPk(req.params.id);
     if (!user) return res.status(404).json({ success: false, message: 'Not found' });
-    await user.update({ password_hash: await bcrypt.hash(new_password, 12) });
+    await user.update({ password_hash: await bcrypt.hash(new_password, 12), must_change_password: false });
     await RefreshToken.update(
       { is_revoked: true },
       { where: { user_id: user.id, is_revoked: false } }
     );
     disconnectUserSockets(user.id);
     res.json({ success: true, message: 'Password reset successfully' });
-  } catch (err) { next(err); }
-});
-
-// =============================================================================
-// OPERATION TYPES
-// =============================================================================
-router.get('/operation-types', async (req, res, next) => {
-  try {
-    const [types, usageMap] = await Promise.all([
-      OperationType.findAll({ order: [['name', 'ASC']] }),
-      fetchGroupedUsageMap('SELECT type_id as ref_id, COUNT(*) as used_count FROM operations GROUP BY type_id'),
-    ]);
-    const data = types.map(t => Object.assign({}, t.get({ plain: true }), {
-      used_count: usageMap.get(Number(t.id)) || 0,
-    }));
-    res.json({ success: true, data });
-  } catch (err) { next(err); }
-});
-
-router.post('/operation-types', async (req, res, next) => {
-  try {
-    const name = String(req.body?.name || '').trim().slice(0, 100);
-    if (!name) return res.status(400).json({ success: false, message: 'Name is required.' });
-    const color = /^#[0-9A-Fa-f]{6}$/.test(String(req.body?.color || '')) ? req.body.color : '#1565C0';
-    const icon = req.body?.icon ? String(req.body.icon).trim().slice(0, 50) : null;
-    const description = req.body?.description ? String(req.body.description).trim().slice(0, 1000) : null;
-    const t = await OperationType.create({ name, color, icon, description });
-    res.status(201).json({ success: true, data: t });
-  } catch (err) { next(err); }
-});
-
-router.put('/operation-types/:id', async (req, res, next) => {
-  try {
-    const t = await OperationType.findByPk(req.params.id);
-    if (!t) return res.status(404).json({ success: false, message: 'Not found' });
-    const updates = {};
-    if (req.body?.name !== undefined) updates.name = String(req.body.name).trim().slice(0, 100);
-    if (req.body?.color !== undefined && /^#[0-9A-Fa-f]{6}$/.test(String(req.body.color))) updates.color = req.body.color;
-    if (req.body?.icon !== undefined) updates.icon = req.body.icon ? String(req.body.icon).trim().slice(0, 50) : null;
-    if (req.body?.description !== undefined) updates.description = req.body.description ? String(req.body.description).trim().slice(0, 1000) : null;
-    await t.update(updates);
-    res.json({ success: true, data: t });
-  } catch (err) { next(err); }
-});
-
-router.delete('/operation-types/:id', async (req, res, next) => {
-  try {
-    const used = await sequelize.models.Operation.count({ where: { type_id: req.params.id } });
-    if (used > 0) {
-      return res.status(409).json({ success: false, message: 'Cannot delete: used by ' + used + ' operations' });
-    }
-    await OperationType.destroy({ where: { id: req.params.id } });
-    res.json({ success: true });
   } catch (err) { next(err); }
 });
 

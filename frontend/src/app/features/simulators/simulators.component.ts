@@ -19,7 +19,7 @@ import {
   SimulatorStatus
 } from '../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
@@ -48,8 +48,6 @@ export interface FleetApiSummary {
   in_sortie_count: number;
   degraded_count: number;
   aog_or_maint_count: number;
-  today_flight_hours: number;
-  avg_dispatch_reliability_pct: number;
   qtg_compliance_pct: number;
   cert_expiring_count: number;
   open_snags_count: number;
@@ -61,31 +59,30 @@ const VALID_TABS: SimulatorWorkspaceTab[] = ['overview', 'subsystems'];
 const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'proc-devices', 'fleet'];
 
 @Component({
-  selector: 'app-simulators',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    RouterModule,
-    DropdownComponent,
-    DropdownOptionComponent,
-    ExportMenuComponent,
-    SimulatorFormModalComponent,
-    StationMntRecordsModalComponent,
-    StationDailyOpsComponent,
-    SimulatorWorkspaceComponent,
-    SlidingTabsDirective,
-    CountUpDirective,
-    UiRadialGaugeComponent,
-    MotionStaggerDirective,
-    MotionSpotlightDirective,
-    MotionTiltDirective,
-    MotionMagneticDirective
-  ],
-  templateUrl: './simulators.component.html',
-  styleUrls: ['./simulators.component.scss'],
-  animations: [expandCollapse],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-simulators',
+    imports: [
+        CommonModule,
+        FormsModule,
+        RouterModule,
+        DropdownComponent,
+        DropdownOptionComponent,
+        ReportButtonComponent,
+        SimulatorFormModalComponent,
+        StationMntRecordsModalComponent,
+        StationDailyOpsComponent,
+        SimulatorWorkspaceComponent,
+        SlidingTabsDirective,
+        CountUpDirective,
+        UiRadialGaugeComponent,
+        MotionStaggerDirective,
+        MotionSpotlightDirective,
+        MotionTiltDirective,
+        MotionMagneticDirective
+    ],
+    templateUrl: './simulators.component.html',
+    styleUrls: ['./simulators.component.scss'],
+    animations: [expandCollapse],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorsComponent implements OnInit, OnDestroy {
   @ViewChild('formModal') formModal?: SimulatorFormModalComponent;
@@ -117,8 +114,6 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     in_sortie_count: 0,
     degraded_count: 0,
     aog_or_maint_count: 0,
-    today_flight_hours: 0,
-    avg_dispatch_reliability_pct: 100,
     qtg_compliance_pct: 100,
     cert_expiring_count: 0,
     open_snags_count: 0
@@ -608,13 +603,6 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
       replaceUrl: true
     });
     this.loadData();
-  }
-
-  scheduleSortie(sim: Simulator, event?: Event): void {
-    event?.stopPropagation();
-    this.router.navigate(['/operations'], {
-      queryParams: { simulatorId: sim.id, action: 'new' }
-    });
   }
 
   quickChangeStatus(sim: Simulator, status: SimulatorStatus): void {

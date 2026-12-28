@@ -1,352 +1,420 @@
 <!-- ==========================================================================
-     task-list-view.component.html — Full-Width Task Table & Bulk Action Bar
-     ========================================================================== -->
+task-list-view.component.html — Full-Width Task Table & Bulk Action Bar
+========================================================================== -->
 
 <div class="list-view-wrap">
   <!-- ── Floating Bulk Action Bar ────────────────────────────────────────── -->
-  <div class="bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedCount > 0" [@islandPop]>
-    <div class="bulk-left">
-      <span class="bulk-count">{{selectedCount}} selected</span>
-      <button type="button" class="bulk-clear" (click)="clearSelection()" [disabled]="busyBulk">
-        Clear
-      </button>
-    </div>
-
-    <div class="bulk-actions">
-      <ng-container *ngIf="!archiveMode">
-        <app-dropdown class="bulk-dropdown"
-                      [ngModel]="bulkStatusVal"
-                      (ngModelChange)="onBulkSelect('status', $event)"
-                      [disabled]="busyBulk"
-                      placeholder="Set status…"
-                      ariaLabel="Bulk status">
-          <app-dropdown-option value="">Set status…</app-dropdown-option>
-          <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-        </app-dropdown>
-
-        <app-dropdown class="bulk-dropdown"
-                      [ngModel]="bulkPriorityVal"
-                      (ngModelChange)="onBulkSelect('priority', $event)"
-                      [disabled]="busyBulk"
-                      placeholder="Set priority…"
-                      ariaLabel="Bulk priority">
-          <app-dropdown-option value="">Set priority…</app-dropdown-option>
-          <app-dropdown-option *ngFor="let opt of priorityOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-        </app-dropdown>
-
-        <app-dropdown class="bulk-dropdown"
-                      [ngModel]="bulkAssignVal"
-                      (ngModelChange)="onBulkSelect('assign', $event)"
-                      [disabled]="busyBulk"
-                      placeholder="Reassign to…"
-                      ariaLabel="Bulk assign">
-          <app-dropdown-option value="">Reassign to…</app-dropdown-option>
-          <app-dropdown-option value="__unassigned__">— Unassigned —</app-dropdown-option>
-          <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
-        </app-dropdown>
-
-        <button type="button" class="btn-bulk-archive" (click)="onBulkArchive()" [disabled]="busyBulk">
-          <span class="mat-i">archive</span> Archive
+  @if (auth.canManage && selectedCount > 0) {
+    <div class="bulk-bar smart-floating-dock" [@islandPop]>
+      <div class="bulk-left">
+        <span class="bulk-count">{{selectedCount}} selected</span>
+        <button type="button" class="bulk-clear" (click)="clearSelection()" [disabled]="busyBulk">
+          Clear
         </button>
-      </ng-container>
-
-      <button *ngIf="archiveMode" type="button" class="btn-bulk-restore" (click)="onBulkUnarchive()" [disabled]="busyBulk">
-        <span class="mat-i">unarchive</span> Restore
-      </button>
-
-      <button type="button" class="btn-bulk-danger" (click)="onBulkDelete()" [disabled]="busyBulk">
-        <span class="mat-i">delete</span> Delete
-      </button>
+      </div>
+      <div class="bulk-actions">
+        @if (!archiveMode) {
+          <app-dropdown class="bulk-dropdown"
+            [ngModel]="bulkStatusVal"
+            (ngModelChange)="onBulkSelect('status', $event)"
+            [disabled]="busyBulk"
+            placeholder="Set status…"
+            ariaLabel="Bulk status">
+            <app-dropdown-option value="">Set status…</app-dropdown-option>
+            @for (opt of statusOptions; track opt) {
+              <app-dropdown-option [value]="opt.value">{{opt.label}}</app-dropdown-option>
+            }
+          </app-dropdown>
+          <app-dropdown class="bulk-dropdown"
+            [ngModel]="bulkPriorityVal"
+            (ngModelChange)="onBulkSelect('priority', $event)"
+            [disabled]="busyBulk"
+            placeholder="Set priority…"
+            ariaLabel="Bulk priority">
+            <app-dropdown-option value="">Set priority…</app-dropdown-option>
+            @for (opt of priorityOptions; track opt) {
+              <app-dropdown-option [value]="opt.value">{{opt.label}}</app-dropdown-option>
+            }
+          </app-dropdown>
+          <app-dropdown class="bulk-dropdown"
+            [ngModel]="bulkAssignVal"
+            (ngModelChange)="onBulkSelect('assign', $event)"
+            [disabled]="busyBulk"
+            placeholder="Reassign to…"
+            ariaLabel="Bulk assign">
+            <app-dropdown-option value="">Reassign to…</app-dropdown-option>
+            <app-dropdown-option value="__unassigned__">— Unassigned —</app-dropdown-option>
+            @for (u of assignees; track u) {
+              <app-dropdown-option [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
+            }
+          </app-dropdown>
+          <button type="button" class="btn-bulk-archive" (click)="onBulkArchive()" [disabled]="busyBulk">
+            <span class="mat-i">archive</span> Archive
+          </button>
+        }
+        @if (archiveMode) {
+          <button type="button" class="btn-bulk-restore" (click)="onBulkUnarchive()" [disabled]="busyBulk">
+            <span class="mat-i">unarchive</span> Restore
+          </button>
+        }
+        <button type="button" class="btn-bulk-danger" (click)="onBulkDelete()" [disabled]="busyBulk">
+          <span class="mat-i">delete</span> Delete
+        </button>
+      </div>
     </div>
-  </div>
+  }
 
   <!-- ── Table Container ────────────────────────────────────────────────── -->
   <div class="table-shell">
-    <table class="tasks-table m-hide-mobile" *ngIf="tasks.length; else emptyState">
-      <thead>
-        <tr>
-          <th class="col-check" *ngIf="auth.canManage">
-            <input type="checkbox"
-                   [checked]="allSelected"
-                   [indeterminate]="someSelected"
-                   (change)="toggleSelectAll($event)"
-                   aria-label="Select all visible tasks">
-          </th>
-          <th class="sortable col-title-th" (click)="sortChange.emit('title')">
-            <span>Task</span>
-            <span class="mat-i sort-ic" [class.active]="sortKey==='title'">{{sortArrow('title')}}</span>
-          </th>
-          <th>Status</th>
-          <th class="sortable" (click)="sortChange.emit('priority')">
-            <span>Priority</span>
-            <span class="mat-i sort-ic" [class.active]="sortKey==='priority'">{{sortArrow('priority')}}</span>
-          </th>
-          <th>Assignee</th>
-          <th>Subtasks</th>
-          <th>Hours</th>
-          <th class="sortable" (click)="sortChange.emit('due')">
-            <span>{{archiveMode ? 'Archived' : 'Due Date'}}</span>
-            <span class="mat-i sort-ic" [class.active]="sortKey==='due'">{{sortArrow('due')}}</span>
-          </th>
-          <th class="col-act">Actions</th>
-        </tr>
-      </thead>
-      <tbody appMotionStagger="tr" [motionStaggerStep]="18" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="sortKey + ':' + sortAsc + ':' + tasks.length">
-        <tr *ngFor="let task of tasks; trackBy: trackById"
-            [class.row-selected]="selectedIds.has(task.id)"
-            [class.row-overdue]="isOverdue(task)"
-            [class.row-done]="task.status==='DONE'"
-            (click)="taskClick.emit(task)">
-
-          <td class="col-check" *ngIf="auth.canManage" (click)="$event.stopPropagation()">
-            <input type="checkbox"
-                   [checked]="selectedIds.has(task.id)"
-                   (change)="toggleRow(task.id, $event)"
-                   [attr.aria-label]="'Select ' + task.title">
-          </td>
-
-          <td class="col-title-cell">
-            <div class="title-main">
-              <span class="pill-private" *ngIf="task.is_private" [title]="privateTooltip(task)">
-                <span class="mat-i">lock</span>{{privateBadgeLabel(task)}}
-              </span>
-              <span class="pill-bay" *ngIf="task.simulator?.bay_code || task.simulator?.code">{{task.simulator?.bay_code || task.simulator?.code}}</span>
-              <span class="title-text">{{task.title}}</span>
-              <span class="pill-interval">{{recurrenceBadge(task)}}</span>
-              <span class="pill-comments" *ngIf="task.comments_count" title="Comments">
-                <span class="mat-i">chat_bubble_outline</span>{{task.comments_count}}
-              </span>
-            </div>
-            <div class="title-sub" *ngIf="task.description || task.tags?.length">
-              <span class="sub-desc" *ngIf="task.description">{{task.description}}</span>
-              <span *ngFor="let tag of (task.tags || []).slice(0, 3)" class="sub-tag">#{{tag}}</span>
-            </div>
-          </td>
-
-          <td (click)="$event.stopPropagation()">
-            <ng-container *ngIf="!archiveMode; else archiveStatusPill">
-              <app-dropdown class="cell-dropdown status-pill"
-                            [disabled]="!auth.canWrite"
-                            [style.--pill-color]="statusColor(task.status)"
-                            [ngModel]="task.status"
-                            (ngModelChange)="onInlineStatus(task, $event)"
-                            ariaLabel="Task status">
-                <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-              </app-dropdown>
-            </ng-container>
-            <ng-template #archiveStatusPill>
-              <span class="static-pill" [style.--pill-color]="statusColor(task.status)">{{statusLabel(task.status)}}</span>
-            </ng-template>
-          </td>
-
-          <td (click)="$event.stopPropagation()">
-            <ng-container *ngIf="!archiveMode; else archivePrioPill">
-              <app-dropdown class="cell-dropdown prio-pill"
-                            [disabled]="!auth.canWrite"
-                            [style.--pill-color]="priorityColor(task.priority)"
-                            [ngModel]="task.priority"
-                            (ngModelChange)="onInlinePriority(task, $event)"
-                            ariaLabel="Task priority">
-                <app-dropdown-option *ngFor="let opt of priorityOptions" [value]="opt.value">{{opt.label}}</app-dropdown-option>
-              </app-dropdown>
-            </ng-container>
-            <ng-template #archivePrioPill>
-              <span class="static-pill" [style.--pill-color]="priorityColor(task.priority)">{{task.priority}}</span>
-            </ng-template>
-          </td>
-
-          <td (click)="$event.stopPropagation()">
-            <div class="assignee-cell">
-              <span *ngIf="task.assignee"
-                    class="mini-avatar"
-                    [style.background]="avatarColor(task.assignee)">
-                {{initials(task.assignee)}}
-              </span>
-              <span *ngIf="task.is_private && task.private_team" class="pill-private-team" [title]="privateTooltip(task)">
-                <span class="mat-i">groups</span> {{privateTeamLabel(task.private_team)}}
-              </span>
-              <ng-container *ngIf="!archiveMode && (!task.is_private || auth.isAdmin); else readonlyAssigneeTpl">
-                <app-dropdown class="cell-dropdown assignee-select"
-                              [disabled]="!auth.canWrite"
-                              [ngModel]="task.assigned_to ?? task.assignee?.id ?? ''"
-                              (ngModelChange)="onInlineAssignee(task, $event)"
-                              placeholder="Unassigned"
-                              ariaLabel="Task assignee">
-                  <app-dropdown-option value="">Unassigned</app-dropdown-option>
-                  <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
-                </app-dropdown>
-              </ng-container>
-              <ng-template #readonlyAssigneeTpl>
-                <span class="readonly-assignee" *ngIf="task.assignee; else noTeamAssignee">{{userName(task.assignee)}}</span>
-                <ng-template #noTeamAssignee>
-                  <span *ngIf="!task.private_team" class="text-muted">Personal</span>
-                </ng-template>
-              </ng-template>
-            </div>
-          </td>
-
-          <td>
-            <div class="sub-cell" *ngIf="task.subtasks?.length; else noSub">
-              <span class="sub-fraction">{{doneSubtasks(task)}}/{{task.subtasks!.length}}</span>
-              <div class="mini-bar">
-                <div class="mini-fill"
-                     [style.width.%]="(doneSubtasks(task) / task.subtasks!.length) * 100"
-                     [class.complete]="doneSubtasks(task) === task.subtasks!.length"></div>
-              </div>
-            </div>
-            <ng-template #noSub><span class="text-muted">—</span></ng-template>
-          </td>
-
-          <td>
-            <ng-container *ngIf="hoursProgress(task) as hp">
-              <span *ngIf="hp.estimated > 0 || hp.actual > 0; else noHours"
-                    class="hours-badge"
-                    [class.overrun]="hp.isOverrun"
-                    [class.warn]="hp.isWarning">
-                {{hp.actual}}h / {{hp.estimated || '—'}}h
-              </span>
-              <ng-template #noHours><span class="text-muted">—</span></ng-template>
-            </ng-container>
-          </td>
-
-          <td>
-            <span *ngIf="archiveMode; else duePillTpl" class="due-pill">
-              {{task.archived_at ? (task.archived_at | date:'mediumDate') : '—'}}
-            </span>
-            <ng-template #duePillTpl>
-              <span class="due-pill"
-                    [class.overdue]="isOverdue(task)"
-                    [class.soon]="isSoon(task)">
-                {{dueLabel(task)}}
-              </span>
-            </ng-template>
-          </td>
-
-          <td class="col-act" (click)="$event.stopPropagation()">
-            <div class="row-actions">
-              <button *ngIf="archiveMode && auth.canWrite"
-                      type="button"
-                      class="icon-btn restore"
-                      title="Restore to active board"
-                      (click)="unarchive.emit(task)">
-                <span class="mat-i">unarchive</span>
-              </button>
-              <button *ngIf="!archiveMode && task.status === 'DONE' && auth.canWrite"
-                      type="button"
-                      class="icon-btn archive"
-                      title="Archive task"
-                      (click)="archive.emit(task)">
-                <span class="mat-i">archive</span>
-              </button>
-              <button type="button" class="icon-btn" title="Open detail" (click)="taskClick.emit(task)">
-                <span class="mat-i">open_in_new</span>
-              </button>
-              <button *ngIf="!archiveMode && auth.canWrite" type="button" class="icon-btn" title="Duplicate" (click)="duplicate.emit(task)">
-                <span class="mat-i">content_copy</span>
-              </button>
-              <button *ngIf="auth.canManage" type="button" class="icon-btn danger" title="Delete" (click)="remove.emit(task)">
-                <span class="mat-i">delete</span>
-              </button>
-            </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="m-select-all-bar m-only-flex" *ngIf="auth.canManage && tasks.length">
-      <label class="m-select-all-lbl">
-        <input type="checkbox"
-               [checked]="allSelected"
-               [indeterminate]="someSelected"
-               (change)="toggleSelectAll($event)"
-               aria-label="Select all visible tasks">
-        <span>{{ allSelected ? 'Deselect all' : 'Select all (' + tasks.length + ')' }}</span>
-      </label>
-    </div>
-
-    <div class="m-card-feed m-only-flex" *ngIf="tasks.length">
-      <div *ngFor="let task of tasks; trackBy: trackById"
-           class="m-card has-accent is-clickable"
-           [class.row-selected]="selectedIds.has(task.id)"
-           [style.--m-accent]="isOverdue(task) ? '#DC2626' : priorityColor(task.priority)"
-           (click)="taskClick.emit(task)">
-        <div class="m-card-top">
-          <div class="m-card-badges">
-            <label class="m-check-hit" *ngIf="auth.canManage" (click)="$event.stopPropagation()">
-              <input type="checkbox"
-                     [checked]="selectedIds.has(task.id)"
-                     (change)="toggleRow(task.id, $event)"
-                     [attr.aria-label]="'Select ' + task.title">
-            </label>
-            <span class="pill-bay" *ngIf="task.simulator?.bay_code || task.simulator?.code">{{ task.simulator?.bay_code || task.simulator?.code }}</span>
-            <span class="pill-interval">{{ recurrenceBadge(task) }}</span>
-            <span class="pill-private" *ngIf="task.is_private"><span class="mat-i">lock</span>{{ privateBadgeLabel(task) }}</span>
-          </div>
-          <div class="m-card-badges">
-            <span class="static-pill" [style.--pill-color]="statusColor(task.status)">{{ statusLabel(task.status) }}</span>
-            <span class="static-pill" [style.--pill-color]="priorityColor(task.priority)">{{ task.priority }}</span>
-          </div>
-        </div>
-
-        <div>
-          <div class="m-card-title">{{ task.title }}</div>
-          <div class="m-card-sub" *ngIf="task.description">{{ task.description }}</div>
-        </div>
-
-        <div class="m-card-meta-grid">
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Assignee</span>
-            <span class="m-meta-val">{{ task.assignee ? userName(task.assignee) : (task.private_team ? privateTeamLabel(task.private_team) : 'Unassigned') }}</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">{{ archiveMode ? 'Archived' : 'Due Date' }}</span>
-            <span class="m-meta-val"
-                  [class.is-overdue]="!archiveMode && isOverdue(task)"
-                  [class.is-soon]="!archiveMode && !isOverdue(task) && isSoon(task)">
-              {{ archiveMode ? (task.archived_at ? (task.archived_at | date:'mediumDate') : '—') : dueLabel(task) }}
-            </span>
-          </div>
-          <div class="m-card-meta-item" *ngIf="task.subtasks?.length">
-            <span class="m-meta-lbl">Subtasks</span>
-            <span class="m-meta-val">{{ doneSubtasks(task) }} / {{ task.subtasks!.length }}</span>
-          </div>
-          <ng-container *ngIf="hoursProgress(task) as hp">
-            <div class="m-card-meta-item" *ngIf="hp.estimated > 0 || hp.actual > 0">
-              <span class="m-meta-lbl">Hours</span>
-              <span class="m-meta-val" [class.is-overdue]="hp.isOverrun">{{ hp.actual }}h / {{ hp.estimated || '—' }}h</span>
-            </div>
-          </ng-container>
-        </div>
-
-        <div class="m-card-actions" *ngIf="auth.canWrite || auth.canManage" (click)="$event.stopPropagation()">
-          <app-dropdown *ngIf="!archiveMode && auth.canWrite"
-                        class="form-control m-list-status-dd"
+    @if (tasks.length) {
+      <table class="tasks-table m-hide-mobile">
+        <thead>
+          <tr>
+            @if (auth.canManage) {
+              <th class="col-check">
+                <input type="checkbox"
+                  [checked]="allSelected"
+                  [indeterminate]="someSelected"
+                  (change)="toggleSelectAll($event)"
+                  aria-label="Select all visible tasks">
+                </th>
+              }
+              <th class="sortable col-title-th" (click)="sortChange.emit('title')">
+                <span>Task</span>
+                <span class="mat-i sort-ic" [class.active]="sortKey==='title'">{{sortArrow('title')}}</span>
+              </th>
+              <th>Status</th>
+              <th class="sortable" (click)="sortChange.emit('priority')">
+                <span>Priority</span>
+                <span class="mat-i sort-ic" [class.active]="sortKey==='priority'">{{sortArrow('priority')}}</span>
+              </th>
+              <th>Assignee</th>
+              <th>Subtasks</th>
+              <th>Hours</th>
+              <th class="sortable" (click)="sortChange.emit('due')">
+                <span>{{archiveMode ? 'Archived' : 'Due Date'}}</span>
+                <span class="mat-i sort-ic" [class.active]="sortKey==='due'">{{sortArrow('due')}}</span>
+              </th>
+              <th class="col-act">Actions</th>
+            </tr>
+          </thead>
+          <tbody appMotionStagger="tr" [motionStaggerStep]="18" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="sortKey + ':' + sortAsc + ':' + tasks.length">
+            @for (task of tasks; track trackById($index, task)) {
+              <tr
+                [class.row-selected]="selectedIds.has(task.id)"
+                [class.row-overdue]="isOverdue(task)"
+                [class.row-done]="task.status==='DONE'"
+                (click)="taskClick.emit(task)">
+                @if (auth.canManage) {
+                  <td class="col-check" (click)="$event.stopPropagation()">
+                    <input type="checkbox"
+                      [checked]="selectedIds.has(task.id)"
+                      (change)="toggleRow(task.id, $event)"
+                      [attr.aria-label]="'Select ' + task.title">
+                    </td>
+                  }
+                  <td class="col-title-cell">
+                    <div class="title-main">
+                      @if (task.is_private) {
+                        <span class="pill-private" [title]="privateTooltip(task)">
+                          <span class="mat-i">lock</span>{{privateBadgeLabel(task)}}
+                        </span>
+                      }
+                      @if (task.simulator?.bay_code || task.simulator?.code) {
+                        <span class="pill-bay">{{task.simulator?.bay_code || task.simulator?.code}}</span>
+                      }
+                      <span class="title-text">{{task.title}}</span>
+                      <span class="pill-interval">{{recurrenceBadge(task)}}</span>
+                      @if (task.comments_count) {
+                        <span class="pill-comments" title="Comments">
+                          <span class="mat-i">chat_bubble_outline</span>{{task.comments_count}}
+                        </span>
+                      }
+                    </div>
+                    @if (task.description || task.tags?.length) {
+                      <div class="title-sub">
+                        @if (task.description) {
+                          <span class="sub-desc">{{task.description}}</span>
+                        }
+                        @for (tag of (task.tags || []).slice(0, 3); track tag) {
+                          <span class="sub-tag">#{{tag}}</span>
+                        }
+                      </div>
+                    }
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    @if (!archiveMode) {
+                      <app-dropdown class="cell-dropdown status-pill"
+                        [disabled]="!auth.canWrite"
+                        [style.--pill-color]="statusColor(task.status)"
                         [ngModel]="task.status"
                         (ngModelChange)="onInlineStatus(task, $event)"
                         ariaLabel="Task status">
-            <app-dropdown-option *ngFor="let opt of statusOptions" [value]="opt.value">{{ opt.label }}</app-dropdown-option>
-          </app-dropdown>
-          <button *ngIf="archiveMode && auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="unarchive.emit(task)">
-            <span class="btn-icon">unarchive</span> Restore
-          </button>
-          <button *ngIf="!archiveMode && task.status === 'DONE' && auth.canWrite" type="button" class="btn btn-secondary btn-icon-only btn-sm" title="Archive task" (click)="archive.emit(task)">
-            <span class="btn-icon">inventory_2</span>
-          </button>
-          <button *ngIf="!archiveMode && auth.canWrite" type="button" class="btn btn-secondary btn-icon-only btn-sm" title="Duplicate" (click)="duplicate.emit(task)">
-            <span class="btn-icon">content_copy</span>
-          </button>
-          <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="remove.emit(task)" title="Delete">
-            <span class="btn-icon" style="color:#DC2626">delete</span>
-          </button>
-        </div>
-      </div>
-    </div>
+                        @for (opt of statusOptions; track opt) {
+                          <app-dropdown-option [value]="opt.value">{{opt.label}}</app-dropdown-option>
+                        }
+                      </app-dropdown>
+                    } @else {
+                      <span class="static-pill" [style.--pill-color]="statusColor(task.status)">{{statusLabel(task.status)}}</span>
+                    }
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    @if (!archiveMode) {
+                      <app-dropdown class="cell-dropdown prio-pill"
+                        [disabled]="!auth.canWrite"
+                        [style.--pill-color]="priorityColor(task.priority)"
+                        [ngModel]="task.priority"
+                        (ngModelChange)="onInlinePriority(task, $event)"
+                        ariaLabel="Task priority">
+                        @for (opt of priorityOptions; track opt) {
+                          <app-dropdown-option [value]="opt.value">{{opt.label}}</app-dropdown-option>
+                        }
+                      </app-dropdown>
+                    } @else {
+                      <span class="static-pill" [style.--pill-color]="priorityColor(task.priority)">{{task.priority}}</span>
+                    }
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    <div class="assignee-cell">
+                      @if (task.assignee) {
+                        <span
+                          class="mini-avatar"
+                          [style.background]="avatarColor(task.assignee)">
+                          {{initials(task.assignee)}}
+                        </span>
+                      }
+                      @if (task.is_private && task.private_team) {
+                        <span class="pill-private-team" [title]="privateTooltip(task)">
+                          <span class="mat-i">groups</span> {{privateTeamLabel(task.private_team)}}
+                        </span>
+                      }
+                      @if (!archiveMode && (!task.is_private || auth.isAdmin)) {
+                        <app-dropdown class="cell-dropdown assignee-select"
+                          [disabled]="!auth.canWrite"
+                          [ngModel]="task.assigned_to ?? task.assignee?.id ?? ''"
+                          (ngModelChange)="onInlineAssignee(task, $event)"
+                          placeholder="Unassigned"
+                          ariaLabel="Task assignee">
+                          <app-dropdown-option value="">Unassigned</app-dropdown-option>
+                          @for (u of assignees; track u) {
+                            <app-dropdown-option [value]="u.id" [label]="userName(u)">{{userName(u)}}</app-dropdown-option>
+                          }
+                        </app-dropdown>
+                      } @else {
+                        @if (task.assignee) {
+                          <span class="readonly-assignee">{{userName(task.assignee)}}</span>
+                        } @else {
+                          @if (!task.private_team) {
+                            <span class="text-muted">Personal</span>
+                          }
+                        }
+                      }
+                    </div>
+                  </td>
+                  <td>
+                    @if (task.subtasks?.length) {
+                      <div class="sub-cell">
+                        <span class="sub-fraction">{{doneSubtasks(task)}}/{{task.subtasks!.length}}</span>
+                        <div class="mini-bar">
+                          <div class="mini-fill"
+                            [style.width.%]="(doneSubtasks(task) / task.subtasks!.length) * 100"
+                          [class.complete]="doneSubtasks(task) === task.subtasks!.length"></div>
+                        </div>
+                      </div>
+                    } @else {
+                      <span class="text-muted">—</span>
+                    }
+                  </td>
+                  <td>
+                    @if (hoursProgress(task); as hp) {
+                      @if (hp.estimated > 0 || hp.actual > 0) {
+                        <span
+                          class="hours-badge"
+                          [class.overrun]="hp.isOverrun"
+                          [class.warn]="hp.isWarning">
+                          {{hp.actual}}h / {{hp.estimated || '—'}}h
+                        </span>
+                      } @else {
+                        <span class="text-muted">—</span>
+                      }
+                    }
+                  </td>
+                  <td>
+                    @if (archiveMode) {
+                      <span class="due-pill">
+                        {{task.archived_at ? (task.archived_at | date:'mediumDate') : '—'}}
+                      </span>
+                    } @else {
+                      <span class="due-pill"
+                        [class.overdue]="isOverdue(task)"
+                        [class.soon]="isSoon(task)">
+                        {{dueLabel(task)}}
+                      </span>
+                    }
+                  </td>
+                  <td class="col-act" (click)="$event.stopPropagation()">
+                    <div class="row-actions">
+                      @if (archiveMode && auth.canWrite) {
+                        <button
+                          type="button"
+                          class="icon-btn restore"
+                          title="Restore to active board"
+                          (click)="unarchive.emit(task)">
+                          <span class="mat-i">unarchive</span>
+                        </button>
+                      }
+                      @if (!archiveMode && task.status === 'DONE' && auth.canWrite) {
+                        <button
+                          type="button"
+                          class="icon-btn archive"
+                          title="Archive task"
+                          (click)="archive.emit(task)">
+                          <span class="mat-i">archive</span>
+                        </button>
+                      }
+                      <button type="button" class="icon-btn" title="Open detail" (click)="taskClick.emit(task)">
+                        <span class="mat-i">open_in_new</span>
+                      </button>
+                      @if (!archiveMode && auth.canWrite) {
+                        <button type="button" class="icon-btn" title="Duplicate" (click)="duplicate.emit(task)">
+                          <span class="mat-i">content_copy</span>
+                        </button>
+                      }
+                      @if (auth.canManage) {
+                        <button type="button" class="icon-btn danger" title="Delete" (click)="remove.emit(task)">
+                          <span class="mat-i">delete</span>
+                        </button>
+                      }
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        } @else {
+          <div class="list-empty">
+            <span class="mat-i">{{archiveMode ? 'inventory_2' : 'checklist_rtl'}}</span>
+            <p>{{archiveMode ? 'No archived tasks found.' : 'No tasks match the active filters.'}}</p>
+          </div>
+        }
 
-    <ng-template #emptyState>
-      <div class="list-empty">
-        <span class="mat-i">{{archiveMode ? 'inventory_2' : 'checklist_rtl'}}</span>
-        <p>{{archiveMode ? 'No archived tasks found.' : 'No tasks match the active filters.'}}</p>
-      </div>
-    </ng-template>
-  </div>
-</div>
+        @if (auth.canManage && tasks.length) {
+          <div class="m-select-all-bar m-only-flex">
+            <label class="m-select-all-lbl">
+              <input type="checkbox"
+                [checked]="allSelected"
+                [indeterminate]="someSelected"
+                (change)="toggleSelectAll($event)"
+                aria-label="Select all visible tasks">
+                <span>{{ allSelected ? 'Deselect all' : 'Select all (' + tasks.length + ')' }}</span>
+              </label>
+            </div>
+          }
+
+          @if (tasks.length) {
+            <div class="m-card-feed m-only-flex">
+              @for (task of tasks; track trackById($index, task)) {
+                <div
+                  class="m-card has-accent is-clickable"
+                  [class.row-selected]="selectedIds.has(task.id)"
+                  [style.--m-accent]="isOverdue(task) ? '#DC2626' : priorityColor(task.priority)"
+                  (click)="taskClick.emit(task)">
+                  <div class="m-card-top">
+                    <div class="m-card-badges">
+                      @if (auth.canManage) {
+                        <label class="m-check-hit" (click)="$event.stopPropagation()">
+                          <input type="checkbox"
+                            [checked]="selectedIds.has(task.id)"
+                            (change)="toggleRow(task.id, $event)"
+                            [attr.aria-label]="'Select ' + task.title">
+                          </label>
+                        }
+                        @if (task.simulator?.bay_code || task.simulator?.code) {
+                          <span class="pill-bay">{{ task.simulator?.bay_code || task.simulator?.code }}</span>
+                        }
+                        <span class="pill-interval">{{ recurrenceBadge(task) }}</span>
+                        @if (task.is_private) {
+                          <span class="pill-private"><span class="mat-i">lock</span>{{ privateBadgeLabel(task) }}</span>
+                        }
+                      </div>
+                      <div class="m-card-badges">
+                        <span class="static-pill" [style.--pill-color]="statusColor(task.status)">{{ statusLabel(task.status) }}</span>
+                        <span class="static-pill" [style.--pill-color]="priorityColor(task.priority)">{{ task.priority }}</span>
+                      </div>
+                    </div>
+                    <div>
+                      <div class="m-card-title">{{ task.title }}</div>
+                      @if (task.description) {
+                        <div class="m-card-sub">{{ task.description }}</div>
+                      }
+                    </div>
+                    <div class="m-card-meta-grid">
+                      <div class="m-card-meta-item">
+                        <span class="m-meta-lbl">Assignee</span>
+                        <span class="m-meta-val">{{ task.assignee ? userName(task.assignee) : (task.private_team ? privateTeamLabel(task.private_team) : 'Unassigned') }}</span>
+                      </div>
+                      <div class="m-card-meta-item">
+                        <span class="m-meta-lbl">{{ archiveMode ? 'Archived' : 'Due Date' }}</span>
+                        <span class="m-meta-val"
+                          [class.is-overdue]="!archiveMode && isOverdue(task)"
+                          [class.is-soon]="!archiveMode && !isOverdue(task) && isSoon(task)">
+                          {{ archiveMode ? (task.archived_at ? (task.archived_at | date:'mediumDate') : '—') : dueLabel(task) }}
+                        </span>
+                      </div>
+                      @if (task.subtasks?.length) {
+                        <div class="m-card-meta-item">
+                          <span class="m-meta-lbl">Subtasks</span>
+                          <span class="m-meta-val">{{ doneSubtasks(task) }} / {{ task.subtasks!.length }}</span>
+                        </div>
+                      }
+                      @if (hoursProgress(task); as hp) {
+                        @if (hp.estimated > 0 || hp.actual > 0) {
+                          <div class="m-card-meta-item">
+                            <span class="m-meta-lbl">Hours</span>
+                            <span class="m-meta-val" [class.is-overdue]="hp.isOverrun">{{ hp.actual }}h / {{ hp.estimated || '—' }}h</span>
+                          </div>
+                        }
+                      }
+                    </div>
+                    @if (auth.canWrite || auth.canManage) {
+                      <div class="m-card-actions" (click)="$event.stopPropagation()">
+                        @if (!archiveMode && auth.canWrite) {
+                          <app-dropdown
+                            class="form-control m-list-status-dd"
+                            [ngModel]="task.status"
+                            (ngModelChange)="onInlineStatus(task, $event)"
+                            ariaLabel="Task status">
+                            @for (opt of statusOptions; track opt) {
+                              <app-dropdown-option [value]="opt.value">{{ opt.label }}</app-dropdown-option>
+                            }
+                          </app-dropdown>
+                        }
+                        @if (archiveMode && auth.canWrite) {
+                          <button type="button" class="btn btn-secondary btn-sm" (click)="unarchive.emit(task)">
+                            <span class="btn-icon">unarchive</span> Restore
+                          </button>
+                        }
+                        @if (!archiveMode && task.status === 'DONE' && auth.canWrite) {
+                          <button type="button" class="btn btn-secondary btn-icon-only btn-sm" title="Archive task" (click)="archive.emit(task)">
+                            <span class="btn-icon">inventory_2</span>
+                          </button>
+                        }
+                        @if (!archiveMode && auth.canWrite) {
+                          <button type="button" class="btn btn-secondary btn-icon-only btn-sm" title="Duplicate" (click)="duplicate.emit(task)">
+                            <span class="btn-icon">content_copy</span>
+                          </button>
+                        }
+                        @if (auth.canManage) {
+                          <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="remove.emit(task)" title="Delete">
+                            <span class="btn-icon" style="color:#DC2626">delete</span>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
+
+          </div>
+        </div>

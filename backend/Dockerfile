@@ -4,8 +4,8 @@
 #            reuse; run as a non-root user in production.
 # =============================================================================
 
-# ── Base: Node 20 LTS on Alpine (tiny footprint ~50 MB vs ~900 MB on Debian) ──
-FROM node:20-alpine AS base
+# ── Base: Node 24 LTS on Alpine (tiny footprint ~50 MB vs ~900 MB on Debian) ──
+FROM node:24-alpine AS base
 
 # Install OS-level packages needed by some native npm modules.
 # Also install `dumb-init` — a tiny init system that properly forwards signals
@@ -34,15 +34,10 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 # =============================================================================
 # Stage: production — the final, minimal runtime image
 # =============================================================================
-FROM node:20-alpine AS production
-
-# Optional PDF tooling: keep backend build stable even when LibreOffice
-# is unavailable for the base image/repository.
-ARG INSTALL_LIBREOFFICE=false
+FROM node:24-alpine AS production
 
 # Re-install dumb-init in the final stage (base was an intermediate)
-RUN apk add --no-cache dumb-init \
-    && if [ "$INSTALL_LIBREOFFICE" = "true" ]; then apk add --no-cache libreoffice fontconfig; fi
+RUN apk add --no-cache dumb-init
 
 WORKDIR /app
 
@@ -57,13 +52,6 @@ COPY --from=deps --chown=node:node /app/node_modules ./node_modules
 # ── Copy application source code ─────────────────────────────────────────────
 COPY --chown=node:node src/ ./src/
 COPY --chown=node:node package.json ./
-
-RUN if [ "$INSTALL_LIBREOFFICE" = "true" ]; then \
-      mkdir -p /usr/share/fonts/truetype/redhat \
-      && cp ./src/exports/fonts/*.ttf /usr/share/fonts/truetype/redhat/ \
-      && chmod 644 /usr/share/fonts/truetype/redhat/*.ttf \
-      && fc-cache -f; \
-    fi
 
 # ── Switch to non-root user ───────────────────────────────────────────────────
 USER node

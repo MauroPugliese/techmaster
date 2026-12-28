@@ -2,7 +2,7 @@
 // shared/components/confirm/confirm.component.ts
 // =============================================================================
 import { Component, OnInit, OnDestroy, HostListener, ChangeDetectionStrategy, ChangeDetectorRef } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { A11yModule } from '@angular/cdk/a11y';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -12,48 +12,45 @@ import { MotionEnterDirective } from '../../animations';
 import { captureFocus, restoreFocus } from '../../utils/focus-restore.util';
 
 @Component({
-  selector: 'app-confirm',
-  standalone: true,
-  imports: [CommonModule, A11yModule, MotionEnterDirective],
-  animations: [overlayBackdropAnimation, modalPanelAnimation],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-<div class="modal-overlay confirm-overlay" *ngIf="current" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="answer(false)">
-  <div class="modal confirm-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" (click)="$event.stopPropagation()">
-
-    <div class="modal-header">
-      <div class="confirm-head-left">
-        <span class="confirm-icon-wrap" [class.is-danger]="current.danger" appMotionEnter="pop" motionSpring="bouncy" [motionScale]="0.8" aria-hidden="true">
-          {{current.danger ? 'warning' : 'help_outline'}}
-        </span>
-        <h3 id="confirm-dialog-title" class="confirm-title">{{current.title}}</h3>
+    selector: 'app-confirm',
+    imports: [A11yModule, MotionEnterDirective],
+    animations: [overlayBackdropAnimation, modalPanelAnimation],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
+@if (current) {
+  <div class="modal-overlay confirm-overlay" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="answer(false)">
+    <div class="modal confirm-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-labelledby="confirm-dialog-title" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div class="confirm-head-left">
+          <span class="confirm-icon-wrap" [class.is-danger]="current.danger" appMotionEnter="pop" motionSpring="bouncy" [motionScale]="0.8" aria-hidden="true">
+            {{current.danger ? 'warning' : 'help_outline'}}
+          </span>
+          <h3 id="confirm-dialog-title" class="confirm-title">{{current.title}}</h3>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon-only" aria-label="Close confirmation dialog" (click)="answer(false)">
+          <span class="btn-icon">close</span>
+        </button>
       </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" aria-label="Close confirmation dialog" (click)="answer(false)">
-        <span class="btn-icon">close</span>
-      </button>
+      <div class="modal-body">
+        <p class="confirm-message">{{current.message}}</p>
+      </div>
+      <div class="modal-footer confirm-footer">
+        <button type="button" class="btn btn-ghost" (click)="answer(false)">{{current.cancelLabel || 'Cancel'}}</button>
+        <button type="button"
+          class="btn btn-primary"
+          [class.confirm-btn-danger]="current.danger"
+          (click)="answer(true)">
+          <span class="confirm-btn-icon" aria-hidden="true">
+            {{current.confirmIcon || (current.danger ? 'delete' : 'check')}}
+          </span>
+          {{current.confirmLabel || (current.danger ? 'Yes, delete' : 'Confirm')}}
+        </button>
+      </div>
     </div>
-
-    <div class="modal-body">
-      <p class="confirm-message">{{current.message}}</p>
-    </div>
-
-    <div class="modal-footer confirm-footer">
-      <button type="button" class="btn btn-ghost" (click)="answer(false)">{{current.cancelLabel || 'Cancel'}}</button>
-      <button type="button"
-              class="btn btn-primary"
-              [class.confirm-btn-danger]="current.danger"
-              (click)="answer(true)">
-        <span class="confirm-btn-icon" aria-hidden="true">
-          {{current.confirmIcon || (current.danger ? 'delete' : 'check')}}
-        </span>
-        {{current.confirmLabel || (current.danger ? 'Yes, delete' : 'Confirm')}}
-      </button>
-    </div>
-
   </div>
-</div>
-  `,
-  styles: [`
+}
+`,
+    styles: [`
     .confirm-overlay {
       z-index: 3500;
     }
@@ -158,7 +155,7 @@ export class ConfirmComponent implements OnInit, OnDestroy {
   }
 
   @HostListener('document:keydown.escape', ['$event'])
-  onEscapeKey(event: KeyboardEvent): void {
+  onEscapeKey(event: Event): void {
     if (this.current) {
       event.preventDefault();
       event.stopPropagation();

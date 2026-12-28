@@ -1,125 +1,144 @@
 <!-- ==========================================================================
-     wiki-sidebar.component.html — Collapsible Nested Docs Category Rail
-     ========================================================================== -->
+wiki-sidebar.component.html — Collapsible Nested Docs Category Rail
+========================================================================== -->
 
 <aside class="wiki-rail" [class.collapsed]="collapsed">
   <div class="rail-header">
-    <span class="rail-title" *ngIf="!collapsed">Categories</span>
+    @if (!collapsed) {
+      <span class="rail-title">Categories</span>
+    }
 
     <div class="rail-head-actions">
-      <button *ngIf="!collapsed && canManageCategories"
-              type="button"
-              class="rail-icon-btn"
-              (click)="openCreateCategory(null)"
-              title="New category">
-        <span class="mat-i">create_new_folder</span>
-      </button>
+      @if (!collapsed && canManageCategories) {
+        <button
+          type="button"
+          class="rail-icon-btn"
+          (click)="openCreateCategory(null)"
+          title="New category">
+          <span class="mat-i">create_new_folder</span>
+        </button>
+      }
       <button type="button"
-              class="rail-icon-btn"
-              (click)="toggleCollapse.emit()"
-              [title]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'">
+        class="rail-icon-btn"
+        (click)="toggleCollapse.emit()"
+        [title]="collapsed ? 'Expand sidebar' : 'Collapse sidebar'">
         <span class="mat-i">{{collapsed ? 'chevron_right' : 'chevron_left'}}</span>
       </button>
     </div>
   </div>
 
   <!-- Expanded Tree -->
-  <div class="rail-body" *ngIf="!collapsed">
-    <button type="button"
-            class="cat-row all-row"
-            [class.active]="selectedCategoryId === null"
-            (click)="selectCategory.emit(null)">
-      <span class="mat-i cat-ic">apps</span>
-      <span class="cat-name">All Documents</span>
-      <span class="cat-count">{{totalArticles}}</span>
-    </button>
-
-    <div *ngFor="let cat of categories; trackBy: trackById" class="cat-branch">
-      <div class="cat-row"
-           [class.active]="selectedCategoryId === cat.id"
-           (click)="selectCategory.emit(cat.id)">
-        <button *ngIf="cat.children?.length; else leafSpacer"
+  @if (!collapsed) {
+    <div class="rail-body">
+      <button type="button"
+        class="cat-row all-row"
+        [class.active]="selectedCategoryId === null"
+        (click)="selectCategory.emit(null)">
+        <span class="mat-i cat-ic">apps</span>
+        <span class="cat-name">All Documents</span>
+        <span class="cat-count">{{totalArticles}}</span>
+      </button>
+      @for (cat of categories; track trackById($index, cat)) {
+        <div class="cat-branch">
+          <div class="cat-row"
+            [class.active]="selectedCategoryId === cat.id"
+            (click)="selectCategory.emit(cat.id)">
+            @if (cat.children?.length) {
+              <button
                 type="button"
                 class="expand-toggle"
                 (click)="toggleExpand(cat, $event)"
                 [title]="isExpanded(cat.id) ? 'Collapse' : 'Expand'">
-          <span class="mat-i">{{isExpanded(cat.id) ? 'expand_more' : 'chevron_right'}}</span>
-        </button>
-        <ng-template #leafSpacer><span class="leaf-spacer"></span></ng-template>
-
-        <span class="mat-i cat-ic">{{cat.icon || 'folder'}}</span>
-        <span class="cat-name">{{cat.name}}</span>
-
-        <div class="cat-row-tools" *ngIf="canManageCategories" (click)="$event.stopPropagation()">
-          <button type="button" class="tool-btn" (click)="openCreateCategory(cat.id, $event)" title="Add subcategory">
-            <span class="mat-i">add</span>
-          </button>
-          <button type="button" class="tool-btn" (click)="openEditCategory(cat, $event)" title="Edit category">
-            <span class="mat-i">edit</span>
-          </button>
-          <button type="button" class="tool-btn danger" (click)="removeCategory(cat, $event)" title="Delete category">
-            <span class="mat-i">delete</span>
-          </button>
-        </div>
-
-        <span class="cat-count">{{cat.total_count ?? cat.article_count ?? 0}}</span>
-      </div>
-
-      <!-- Nested Child Categories -->
-      <div class="cat-children" *ngIf="cat.children?.length && isExpanded(cat.id)">
-        <div *ngFor="let child of cat.children; trackBy: trackById"
-             class="cat-row child-row"
-             [class.active]="selectedCategoryId === child.id"
-             (click)="selectCategory.emit(child.id)">
-          <span class="mat-i cat-ic">{{child.icon || 'subdirectory_arrow_right'}}</span>
-          <span class="cat-name">{{child.name}}</span>
-
-          <div class="cat-row-tools" *ngIf="canManageCategories" (click)="$event.stopPropagation()">
-            <button type="button" class="tool-btn" (click)="openEditCategory(child, $event)" title="Edit">
-              <span class="mat-i">edit</span>
-            </button>
-            <button type="button" class="tool-btn danger" (click)="removeCategory(child, $event)" title="Delete">
-              <span class="mat-i">delete</span>
-            </button>
+                <span class="mat-i">{{isExpanded(cat.id) ? 'expand_more' : 'chevron_right'}}</span>
+              </button>
+            } @else {
+              <span class="leaf-spacer"></span>
+            }
+            <span class="mat-i cat-ic">{{cat.icon || 'folder'}}</span>
+            <span class="cat-name">{{cat.name}}</span>
+            @if (canManageCategories) {
+              <div class="cat-row-tools" (click)="$event.stopPropagation()">
+                <button type="button" class="tool-btn" (click)="openCreateCategory(cat.id, $event)" title="Add subcategory">
+                  <span class="mat-i">add</span>
+                </button>
+                <button type="button" class="tool-btn" (click)="openEditCategory(cat, $event)" title="Edit category">
+                  <span class="mat-i">edit</span>
+                </button>
+                <button type="button" class="tool-btn danger" (click)="removeCategory(cat, $event)" title="Delete category">
+                  <span class="mat-i">delete</span>
+                </button>
+              </div>
+            }
+            <span class="cat-count">{{cat.total_count ?? cat.article_count ?? 0}}</span>
           </div>
-
-          <span class="cat-count">{{child.article_count ?? 0}}</span>
+          <!-- Nested Child Categories -->
+          @if (cat.children?.length && isExpanded(cat.id)) {
+            <div class="cat-children">
+              @for (child of cat.children; track trackById($index, child)) {
+                <div
+                  class="cat-row child-row"
+                  [class.active]="selectedCategoryId === child.id"
+                  (click)="selectCategory.emit(child.id)">
+                  <span class="mat-i cat-ic">{{child.icon || 'subdirectory_arrow_right'}}</span>
+                  <span class="cat-name">{{child.name}}</span>
+                  @if (canManageCategories) {
+                    <div class="cat-row-tools" (click)="$event.stopPropagation()">
+                      <button type="button" class="tool-btn" (click)="openEditCategory(child, $event)" title="Edit">
+                        <span class="mat-i">edit</span>
+                      </button>
+                      <button type="button" class="tool-btn danger" (click)="removeCategory(child, $event)" title="Delete">
+                        <span class="mat-i">delete</span>
+                      </button>
+                    </div>
+                  }
+                  <span class="cat-count">{{child.article_count ?? 0}}</span>
+                </div>
+              }
+            </div>
+          }
         </div>
-      </div>
-    </div>
-
-    <!-- Pinned Quick Access -->
-    <div class="pinned-nav" *ngIf="pinnedArticles.length">
-      <div class="pinned-heading">Pinned</div>
-      <button *ngFor="let a of pinnedArticles.slice(0, 6); trackBy: trackById"
+      }
+      <!-- Pinned Quick Access -->
+      @if (pinnedArticles.length) {
+        <div class="pinned-nav">
+          <div class="pinned-heading">Pinned</div>
+          @for (a of pinnedArticles.slice(0, 6); track trackById($index, a)) {
+            <button
               type="button"
               class="pin-item"
               [class.active]="activeArticleSlug === a.slug"
               (click)="selectArticle.emit(a)">
-        <span class="mat-i">bookmark</span>
-        <span class="pin-title">{{a.title}}</span>
-      </button>
+              <span class="mat-i">bookmark</span>
+              <span class="pin-title">{{a.title}}</span>
+            </button>
+          }
+        </div>
+      }
     </div>
-  </div>
+  }
 
   <!-- Collapsed Icon Rail -->
-  <div class="rail-collapsed-icons" *ngIf="collapsed">
-    <button type="button"
-            class="collapsed-btn"
-            [class.active]="selectedCategoryId === null"
-            (click)="selectCategory.emit(null)"
-            title="All Documents">
-      <span class="mat-i">apps</span>
-    </button>
-    <button *ngFor="let cat of categories; trackBy: trackById"
-            type="button"
-            class="collapsed-btn"
-            [class.active]="selectedCategoryId === cat.id"
-            (click)="selectCategory.emit(cat.id)"
-            [title]="cat.name">
-      <span class="mat-i">{{cat.icon || 'folder'}}</span>
-    </button>
-  </div>
+  @if (collapsed) {
+    <div class="rail-collapsed-icons">
+      <button type="button"
+        class="collapsed-btn"
+        [class.active]="selectedCategoryId === null"
+        (click)="selectCategory.emit(null)"
+        title="All Documents">
+        <span class="mat-i">apps</span>
+      </button>
+      @for (cat of categories; track trackById($index, cat)) {
+        <button
+          type="button"
+          class="collapsed-btn"
+          [class.active]="selectedCategoryId === cat.id"
+          (click)="selectCategory.emit(cat.id)"
+          [title]="cat.name">
+          <span class="mat-i">{{cat.icon || 'folder'}}</span>
+        </button>
+      }
+    </div>
+  }
 </aside>
 
 <!-- ── Native Mobile/Tablet Category Chip Strip & Browse Drawer (<= 1024px) ── -->
@@ -127,180 +146,201 @@
   <div class="wiki-mobile-bar">
     <div class="m-chip-strip wiki-mobile-chips">
       <button type="button"
-              class="wiki-mchip"
-              [class.active]="selectedCategoryId === null"
-              (click)="selectCategory.emit(null); closeMobileDrawer()">
+        class="wiki-mchip"
+        [class.active]="selectedCategoryId === null"
+        (click)="selectCategory.emit(null); closeMobileDrawer()">
         <span>All</span>
         <span class="wiki-mchip-cnt">{{ totalArticles }}</span>
       </button>
-      <button *ngFor="let cat of categories; trackBy: trackById"
-              type="button"
-              class="wiki-mchip"
-              [class.active]="selectedCategoryId === cat.id || isParentOfSelected(cat)"
-              (click)="selectCategory.emit(cat.id); closeMobileDrawer()">
-        <span class="mat-i">{{ cat.icon || 'folder' }}</span>
-        <span>{{ cat.name }}</span>
-        <span class="wiki-mchip-cnt" *ngIf="(cat.total_count ?? cat.article_count ?? 0) > 0">{{ cat.total_count ?? cat.article_count ?? 0 }}</span>
-      </button>
+      @for (cat of categories; track trackById($index, cat)) {
+        <button
+          type="button"
+          class="wiki-mchip"
+          [class.active]="selectedCategoryId === cat.id || isParentOfSelected(cat)"
+          (click)="selectCategory.emit(cat.id); closeMobileDrawer()">
+          <span class="mat-i">{{ cat.icon || 'folder' }}</span>
+          <span>{{ cat.name }}</span>
+          @if ((cat.total_count ?? cat.article_count ?? 0) > 0) {
+            <span class="wiki-mchip-cnt">{{ cat.total_count ?? cat.article_count ?? 0 }}</span>
+          }
+        </button>
+      }
     </div>
 
     <div class="wiki-mobile-actions">
       <button type="button"
-              class="btn btn-secondary btn-sm wiki-browse-btn"
-              [class.active]="mobileDrawerOpen"
-              (click)="toggleMobileDrawer()">
+        class="btn btn-secondary btn-sm wiki-browse-btn"
+        [class.active]="mobileDrawerOpen"
+        (click)="toggleMobileDrawer()">
         <span class="btn-icon">{{ mobileDrawerOpen ? 'expand_less' : 'folder_open' }}</span>
         <span>Browse</span>
       </button>
-      <button *ngIf="canManageCategories"
-              type="button"
-              class="btn btn-primary btn-icon-only btn-sm"
-              (click)="openCreateCategory(null)"
-              title="New category">
-        <span class="btn-icon">create_new_folder</span>
-      </button>
+      @if (canManageCategories) {
+        <button
+          type="button"
+          class="btn btn-primary btn-icon-only btn-sm"
+          (click)="openCreateCategory(null)"
+          title="New category">
+          <span class="btn-icon">create_new_folder</span>
+        </button>
+      }
     </div>
   </div>
 
-  <div class="wiki-mdrawer-backdrop" *ngIf="mobileDrawerOpen" [@overlayBackdrop] (click)="closeMobileDrawer()">
-    <div class="wiki-mobile-drawer"
-         [@sheetSlide]
-         appSwipeDismiss
-         (dismissed)="closeMobileDrawer()"
-         role="dialog"
-         aria-modal="true"
-         aria-label="Browse Wiki Categories"
-         (click)="$event.stopPropagation()">
-      <div class="wiki-mdrawer-head">
-        <span class="wiki-mdrawer-head-title">Browse Knowledge Base</span>
-        <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="closeMobileDrawer()" aria-label="Close">
-          <span class="btn-icon">close</span>
-        </button>
-      </div>
-
-      <div class="wiki-mdrawer-sec">
-        <div class="wiki-mdrawer-title">Categories &amp; Subcategories</div>
-        <div class="wiki-mdrawer-list">
-          <div class="wiki-mdrawer-row" [class.active]="selectedCategoryId === null">
-            <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(null); closeMobileDrawer()">
-              <span class="mat-i">apps</span>
-              <span>All Documents</span>
-              <span class="wiki-mchip-cnt">{{ totalArticles }}</span>
-            </button>
-          </div>
-          <div *ngFor="let cat of categories; trackBy: trackById" class="wiki-mdrawer-group">
-            <div class="wiki-mdrawer-row" [class.active]="selectedCategoryId === cat.id">
-              <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(cat.id); closeMobileDrawer()">
-                <span class="mat-i">{{ cat.icon || 'folder' }}</span>
-                <span>{{ cat.name }}</span>
-                <span class="wiki-mchip-cnt">{{ cat.total_count ?? cat.article_count ?? 0 }}</span>
+  @if (mobileDrawerOpen) {
+    <div class="wiki-mdrawer-backdrop" [@overlayBackdrop] (click)="closeMobileDrawer()">
+      <div class="wiki-mobile-drawer"
+        [@sheetSlide]
+        appSwipeDismiss
+        (dismissed)="closeMobileDrawer()"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Browse Wiki Categories"
+        (click)="$event.stopPropagation()">
+        <div class="wiki-mdrawer-head">
+          <span class="wiki-mdrawer-head-title">Browse Knowledge Base</span>
+          <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="closeMobileDrawer()" aria-label="Close">
+            <span class="btn-icon">close</span>
+          </button>
+        </div>
+        <div class="wiki-mdrawer-sec">
+          <div class="wiki-mdrawer-title">Categories &amp; Subcategories</div>
+          <div class="wiki-mdrawer-list">
+            <div class="wiki-mdrawer-row" [class.active]="selectedCategoryId === null">
+              <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(null); closeMobileDrawer()">
+                <span class="mat-i">apps</span>
+                <span>All Documents</span>
+                <span class="wiki-mchip-cnt">{{ totalArticles }}</span>
               </button>
-              <div class="wiki-mdrawer-tools" *ngIf="canManageCategories">
-                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openCreateCategory(cat.id, $event)" title="Add Subcategory">
-                  <span class="btn-icon">add</span>
-                </button>
-                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(cat, $event)" title="Edit">
-                  <span class="btn-icon">edit</span>
-                </button>
-                <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(cat, $event)" title="Delete">
-                  <span class="btn-icon" style="color:#DC2626">delete</span>
-                </button>
-              </div>
             </div>
-
-            <div class="wiki-mdrawer-children" *ngIf="cat.children?.length">
-              <div *ngFor="let ch of cat.children; trackBy: trackById"
-                   class="wiki-mdrawer-row is-child"
-                   [class.active]="selectedCategoryId === ch.id">
-                <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(ch.id); closeMobileDrawer()">
-                  <span class="mat-i">subdirectory_arrow_right</span>
-                  <span>{{ ch.name }}</span>
-                  <span class="wiki-mchip-cnt">{{ ch.article_count || 0 }}</span>
-                </button>
-                <div class="wiki-mdrawer-tools" *ngIf="canManageCategories">
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(ch, $event)" title="Edit">
-                    <span class="btn-icon">edit</span>
+            @for (cat of categories; track trackById($index, cat)) {
+              <div class="wiki-mdrawer-group">
+                <div class="wiki-mdrawer-row" [class.active]="selectedCategoryId === cat.id">
+                  <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(cat.id); closeMobileDrawer()">
+                    <span class="mat-i">{{ cat.icon || 'folder' }}</span>
+                    <span>{{ cat.name }}</span>
+                    <span class="wiki-mchip-cnt">{{ cat.total_count ?? cat.article_count ?? 0 }}</span>
                   </button>
-                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(ch, $event)" title="Delete">
-                    <span class="btn-icon" style="color:#DC2626">delete</span>
-                  </button>
+                  @if (canManageCategories) {
+                    <div class="wiki-mdrawer-tools">
+                      <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openCreateCategory(cat.id, $event)" title="Add Subcategory">
+                        <span class="btn-icon">add</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(cat, $event)" title="Edit">
+                        <span class="btn-icon">edit</span>
+                      </button>
+                      <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(cat, $event)" title="Delete">
+                        <span class="btn-icon" style="color:#DC2626">delete</span>
+                      </button>
+                    </div>
+                  }
                 </div>
+                @if (cat.children?.length) {
+                  <div class="wiki-mdrawer-children">
+                    @for (ch of cat.children; track trackById($index, ch)) {
+                      <div
+                        class="wiki-mdrawer-row is-child"
+                        [class.active]="selectedCategoryId === ch.id">
+                        <button type="button" class="wiki-mdrawer-link" (click)="selectCategory.emit(ch.id); closeMobileDrawer()">
+                          <span class="mat-i">subdirectory_arrow_right</span>
+                          <span>{{ ch.name }}</span>
+                          <span class="wiki-mchip-cnt">{{ ch.article_count || 0 }}</span>
+                        </button>
+                        @if (canManageCategories) {
+                          <div class="wiki-mdrawer-tools">
+                            <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditCategory(ch, $event)" title="Edit">
+                              <span class="btn-icon">edit</span>
+                            </button>
+                            <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="removeCategory(ch, $event)" title="Delete">
+                              <span class="btn-icon" style="color:#DC2626">delete</span>
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
               </div>
-            </div>
+            }
           </div>
         </div>
-      </div>
-
-      <div class="wiki-mdrawer-sec" *ngIf="pinnedArticles.length > 0">
-        <div class="wiki-mdrawer-title">Pinned Documents</div>
-        <div class="wiki-mdrawer-pins">
-          <button *ngFor="let p of pinnedArticles.slice(0, 6)"
+        @if (pinnedArticles.length > 0) {
+          <div class="wiki-mdrawer-sec">
+            <div class="wiki-mdrawer-title">Pinned Documents</div>
+            <div class="wiki-mdrawer-pins">
+              @for (p of pinnedArticles.slice(0, 6); track p) {
+                <button
                   type="button"
                   class="wiki-mpin-btn"
                   [class.active]="activeArticleSlug === p.slug"
                   (click)="selectArticle.emit(p); closeMobileDrawer()">
-            <span class="mat-i">push_pin</span>
-            <span>{{ p.title }}</span>
-          </button>
-        </div>
+                  <span class="mat-i">push_pin</span>
+                  <span>{{ p.title }}</span>
+                </button>
+              }
+            </div>
+          </div>
+        }
       </div>
     </div>
-  </div>
+  }
 </div>
 
 <!-- ── Category Manager Modal ─────────────────────────────────────────────── -->
-<div class="modal-overlay" *ngIf="showCatModal" (click)="closeCatModal($event)">
-  <div class="modal cat-modal">
-    <div class="modal-header">
-      <h3>{{editingCat ? 'Edit Category' : 'New Wiki Category'}}</h3>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeCatModal()">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body cat-modal-body">
-      <div class="form-group">
-        <label class="form-label">Category Name *</label>
-        <input class="form-control" [(ngModel)]="catForm.name" placeholder="e.g. Standard Operating Procedures">
+@if (showCatModal) {
+  <div class="modal-overlay" (click)="closeCatModal($event)">
+    <div class="modal cat-modal">
+      <div class="modal-header">
+        <h3>{{editingCat ? 'Edit Category' : 'New Wiki Category'}}</h3>
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeCatModal()">
+          <span class="btn-icon">close</span>
+        </button>
       </div>
-
-      <div class="form-row-two">
+      <div class="modal-body cat-modal-body">
         <div class="form-group">
-          <label class="form-label">Parent Category</label>
-          <app-dropdown class="form-control" [(ngModel)]="catForm.parent_id" placeholder="— Root Category —">
-            <app-dropdown-option [ngValue]="null">— Root Category —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let c of rootCategoryOptions" [value]="c.id">{{c.name}}</app-dropdown-option>
-          </app-dropdown>
+          <label class="form-label">Category Name *</label>
+          <input class="form-control" [(ngModel)]="catForm.name" placeholder="e.g. Standard Operating Procedures">
+        </div>
+        <div class="form-row-two">
+          <div class="form-group">
+            <label class="form-label">Parent Category</label>
+            <app-dropdown class="form-control" [(ngModel)]="catForm.parent_id" placeholder="— Root Category —">
+              <app-dropdown-option [ngValue]="null">— Root Category —</app-dropdown-option>
+              @for (c of rootCategoryOptions; track c) {
+                <app-dropdown-option [value]="c.id">{{c.name}}</app-dropdown-option>
+              }
+            </app-dropdown>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Sort Order</label>
+            <input type="number" class="form-control" [(ngModel)]="catForm.sort_order" step="1">
+          </div>
         </div>
         <div class="form-group">
-          <label class="form-label">Sort Order</label>
-          <input type="number" class="form-control" [(ngModel)]="catForm.sort_order" step="1">
+          <label class="form-label">Icon</label>
+          <div class="icon-picker">
+            @for (ic of iconChoices; track ic) {
+              <button
+                type="button"
+                class="icon-choice"
+                [class.selected]="catForm.icon === ic"
+                (click)="catForm.icon = ic"
+                [title]="ic">
+                <span class="mat-i">{{ic}}</span>
+              </button>
+            }
+          </div>
         </div>
       </div>
-
-      <div class="form-group">
-        <label class="form-label">Icon</label>
-        <div class="icon-picker">
-          <button *ngFor="let ic of iconChoices"
-                  type="button"
-                  class="icon-choice"
-                  [class.selected]="catForm.icon === ic"
-                  (click)="catForm.icon = ic"
-                  [title]="ic">
-            <span class="mat-i">{{ic}}</span>
-          </button>
-        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="closeCatModal()">Cancel</button>
+        <button type="button"
+          class="btn btn-primary"
+          (click)="saveCategory()"
+          [disabled]="savingCat || !catForm.name.trim()">
+          {{savingCat ? 'Saving…' : (editingCat ? 'Update' : 'Create')}}
+        </button>
       </div>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="closeCatModal()">Cancel</button>
-      <button type="button"
-              class="btn btn-primary"
-              (click)="saveCategory()"
-              [disabled]="savingCat || !catForm.name.trim()">
-        {{savingCat ? 'Saving…' : (editingCat ? 'Update' : 'Create')}}
-      </button>
     </div>
   </div>
-</div>
+}

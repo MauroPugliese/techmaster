@@ -17,7 +17,7 @@ import {
   ViewChild,
   ViewContainerRef
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ConnectedPosition, Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
@@ -48,19 +48,18 @@ function parseHhMm(raw: unknown): { h: number; m: number } {
 }
 
 @Component({
-  selector: 'app-time-picker',
-  standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule, MotionEnterDirective],
-  templateUrl: './time-picker.component.html',
-  styleUrls: ['./time-picker.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => TimePickerComponent),
-      multi: true
-    }
-  ]
+    selector: 'app-time-picker',
+    imports: [FormsModule, OverlayModule, MotionEnterDirective],
+    templateUrl: './time-picker.component.html',
+    styleUrls: ['./time-picker.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => TimePickerComponent),
+            multi: true
+        }
+    ]
 })
 export class TimePickerComponent implements ControlValueAccessor, OnChanges, OnDestroy {
   @Input() compact = false;

@@ -9,84 +9,97 @@
 
   <!-- ── Left Grouped Navigation Sidebar ─────────────────────────────────── -->
   <aside class="card admin-sidebar"
-         appMotionStagger=".admin-nav-btn"
-         [motionStaggerStep]="24"
-         [motionStaggerDistance]="6"
-         appMotionActiveIndicator=".admin-nav-btn.active"
-         indicatorClass="admin-active-glide"
-         indicatorRadius="999px">
-    <div class="admin-nav-group" *ngFor="let group of navGroups">
-      <div class="admin-nav-heading">{{group.title}}</div>
-
-      <button type="button"
-              *ngFor="let item of group.items"
-              class="admin-nav-btn"
-              [class.active]="activeTab === item.id"
-              (click)="setTab(item.id)">
-        <span class="mat-i admin-nav-ic">{{item.icon}}</span>
-        <span class="admin-nav-lbl">{{item.label}}</span>
-        <span class="admin-nav-badge" *ngIf="getItemCount(item.countKey) !== null">
-          {{getItemCount(item.countKey)}}
-        </span>
-      </button>
-    </div>
+    appMotionStagger=".admin-nav-btn"
+    [motionStaggerStep]="24"
+    [motionStaggerDistance]="6"
+    appMotionActiveIndicator=".admin-nav-btn.active"
+    indicatorClass="admin-active-glide"
+    indicatorRadius="999px">
+    @for (group of navGroups; track group) {
+      <div class="admin-nav-group">
+        <div class="admin-nav-heading">{{group.title}}</div>
+        @for (item of group.items; track item) {
+          <button type="button"
+            class="admin-nav-btn"
+            [class.active]="activeTab === item.id"
+            (click)="setTab(item.id)">
+            <span class="mat-i admin-nav-ic">{{item.icon}}</span>
+            <span class="admin-nav-lbl">{{item.label}}</span>
+            @if (getItemCount(item.countKey) !== null) {
+              <span class="admin-nav-badge">
+                {{getItemCount(item.countKey)}}
+              </span>
+            }
+          </button>
+        }
+      </div>
+    }
   </aside>
 
   <!-- ── Active Admin Workspace ──────────────────────────────────────────── -->
   <section class="admin-main">
-    <app-admin-overview
-      class="tab-panel-enter"
-      *ngIf="activeTab === 'overview'"
-      [systemInfo]="systemInfo"
-      [loading]="overviewLoading"
-      (refreshRequested)="loadSystemInfo()"
-      (navigateTab)="setTab($event)"
-      (openRoleUsers)="onOpenUsersByRoleName($event)">
-    </app-admin-overview>
+    @if (activeTab === 'overview') {
+      <app-admin-overview
+        class="tab-panel-enter"
+        [systemInfo]="systemInfo"
+        [loading]="overviewLoading"
+        (refreshRequested)="loadSystemInfo()"
+        (navigateTab)="setTab($event)"
+        (openRoleUsers)="onOpenUsersByRoleName($event)">
+      </app-admin-overview>
+    }
 
-    <app-admin-audit-logs
-      class="tab-panel-enter"
-      *ngIf="activeTab === 'audit-logs'">
-    </app-admin-audit-logs>
+    @if (activeTab === 'audit-logs') {
+      <app-admin-audit-logs
+        class="tab-panel-enter"
+        >
+      </app-admin-audit-logs>
+    }
 
-    <app-admin-users
-      class="tab-panel-enter"
-      *ngIf="activeTab === 'users'"
-      [roles]="roles"
-      [initialRoleFilterId]="usersInitialRoleFilterId"
-      (usersChanged)="loadSystemInfo(); loadRoles()"
-      (manageSectionAccess)="onOpenUserSectionAccess($event)">
-    </app-admin-users>
+    @if (activeTab === 'users') {
+      <app-admin-users
+        class="tab-panel-enter"
+        [roles]="roles"
+        [initialRoleFilterId]="usersInitialRoleFilterId"
+        [initialStatusFilter]="usersInitialStatusFilter"
+        (usersChanged)="loadSystemInfo(); loadRoles()"
+        (manageSectionAccess)="onOpenUserSectionAccess($event)">
+      </app-admin-users>
+    }
 
-    <app-admin-roles
-      class="tab-panel-enter"
-      *ngIf="activeTab === 'roles'"
-      (viewRoleUsers)="onOpenUsersByRoleId($event)"
-      (configureSectionAccess)="onOpenRoleSectionAccess($event)">
-    </app-admin-roles>
+    @if (activeTab === 'roles') {
+      <app-admin-roles
+        class="tab-panel-enter"
+        (viewRoleUsers)="onOpenUsersByRoleId($event)"
+        (configureSectionAccess)="onOpenRoleSectionAccess($event)">
+      </app-admin-roles>
+    }
 
-    <app-section-access-manager
-      class="tab-panel-enter"
-      *ngIf="activeTab === 'section-access'"
-      [roles]="roles"
-      [initialTarget]="sectionAccessTarget"
-      [initialRole]="sectionAccessRole"
-      [initialUserId]="sectionAccessUserId">
-    </app-section-access-manager>
+    @if (activeTab === 'section-access') {
+      <app-section-access-manager
+        class="tab-panel-enter"
+        [roles]="roles"
+        [initialTarget]="sectionAccessTarget"
+        [initialRole]="sectionAccessRole"
+        [initialUserId]="sectionAccessUserId">
+      </app-section-access-manager>
+    }
 
-    <app-admin-catalogs
-      class="tab-panel-enter"
-      *ngIf="activeCatalogTab"
-      [activeTab]="activeCatalogTab"
-      [tabLabel]="activeTabLabel"
-      (catalogChanged)="loadSystemInfo()">
-    </app-admin-catalogs>
+    @if (activeCatalogTab) {
+      <app-admin-catalogs
+        class="tab-panel-enter"
+        [activeTab]="activeCatalogTab"
+        [tabLabel]="activeTabLabel"
+        (catalogChanged)="loadSystemInfo()">
+      </app-admin-catalogs>
+    }
 
-    <app-admin-customization
-      class="tab-panel-enter"
-      *ngIf="activeTab === 'customization'"
-      [roles]="roles">
-    </app-admin-customization>
+    @if (activeTab === 'customization') {
+      <app-admin-customization
+        class="tab-panel-enter"
+        [roles]="roles">
+      </app-admin-customization>
+    }
   </section>
 
 </div>

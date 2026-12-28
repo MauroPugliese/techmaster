@@ -1,6 +1,6 @@
 <!-- ==========================================================================
-     operations-analytics.component.html — Standalone Operations Deep-Dive Page
-     ========================================================================== -->
+operations-analytics.component.html — Standalone Operations Deep-Dive Page
+========================================================================== -->
 
 <div class="an-page fade-in">
 
@@ -12,30 +12,28 @@
 
     <div class="an-head-actions">
       <div class="an-seg-group" appSlidingTabs role="group" aria-label="Quick time window">
-        <button *ngFor="let opt of periodOptions"
-                type="button"
-                class="an-seg-btn"
-                [class.active]="period === opt.value"
-                (click)="selectPeriod(opt.value)">
-          {{opt.label}}
-        </button>
+        @for (opt of periodOptions; track opt) {
+          <button
+            type="button"
+            class="an-seg-btn"
+            [class.active]="period === opt.value"
+            (click)="selectPeriod(opt.value)">
+            {{opt.label}}
+          </button>
+        }
       </div>
 
       <a class="btn btn-secondary btn-sm" routerLink="/analytics">
         <span class="btn-icon">insights</span> All Analytics
       </a>
 
-      <app-export-menu endpoint="operations-analytics"
-                       filename="Test_Devices_Analytics"
-                       label="Export"
-                       [params]="exportMenuParams">
-      </app-export-menu>
+      <app-report-button report="test-operations" [params]="exportMenuParams" />
 
       <button type="button"
-              class="btn btn-secondary btn-sm"
-              [disabled]="!loadedPayload"
-              (click)="exportJson()"
-              title="Download raw JSON dataset">
+        class="btn btn-secondary btn-sm"
+        [disabled]="!loadedPayload"
+        (click)="exportJson()"
+        title="Download raw JSON dataset">
         <span class="btn-icon">download</span> JSON
       </button>
     </div>

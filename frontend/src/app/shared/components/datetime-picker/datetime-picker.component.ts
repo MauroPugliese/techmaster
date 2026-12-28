@@ -17,7 +17,7 @@ import {
   ViewChild,
   ViewContainerRef
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ConnectedPosition, Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
@@ -50,19 +50,18 @@ const OVERLAY_POSITIONS: ConnectedPosition[] = [
 ];
 
 @Component({
-  selector: 'app-datetime-picker',
-  standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule, MotionEnterDirective],
-  templateUrl: './datetime-picker.component.html',
-  styleUrls: ['./datetime-picker.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => DateTimePickerComponent),
-      multi: true
-    }
-  ]
+    selector: 'app-datetime-picker',
+    imports: [FormsModule, OverlayModule, MotionEnterDirective],
+    templateUrl: './datetime-picker.component.html',
+    styleUrls: ['./datetime-picker.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => DateTimePickerComponent),
+            multi: true
+        }
+    ]
 })
 export class DateTimePickerComponent implements ControlValueAccessor, OnChanges, OnDestroy {
   @Input() mode: DateTimePickerMode = 'datetime';

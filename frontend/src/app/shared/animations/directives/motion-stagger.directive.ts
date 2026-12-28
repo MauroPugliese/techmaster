@@ -32,9 +32,9 @@ export class MotionStaggerDirective implements OnChanges {
   /** Optional selector matching children to stagger; defaults to direct children. */
   @Input('appMotionStagger') childSelector = '';
   /** Delay step between consecutive elements in milliseconds. */
-  @Input() motionStaggerStep = MOTION_STAGGER.baseMs;
+  @Input() motionStaggerStep: number = MOTION_STAGGER.baseMs;
   /** Maximum number of visible items to stagger so large tables stay instant. */
-  @Input() motionStaggerMax = MOTION_STAGGER.maxItems;
+  @Input() motionStaggerMax: number = MOTION_STAGGER.maxItems;
   /** Initial delay before the first child animates (ms). */
   @Input() motionStaggerDelay = 0;
   /** Vertical offset in pixels. */

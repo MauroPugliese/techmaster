@@ -51,13 +51,12 @@ import {
 } from '../maintenance-helpers';
 
 @Component({
-  selector: 'app-maintenance-work-orders',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './maintenance-work-orders.component.html',
-  styleUrls: ['./maintenance-work-orders.component.scss'],
-  animations: [islandPop],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-maintenance-work-orders',
+    imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './maintenance-work-orders.component.html',
+    styleUrls: ['./maintenance-work-orders.component.scss'],
+    animations: [islandPop],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
@@ -76,7 +75,6 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
   @Output() statusChangeRequested = new EventEmitter<{ record: MaintenanceRecord; status: MaintenanceStatus }>();
   @Output() deleteRequested = new EventEmitter<MaintenanceRecord>();
   @Output() openAssetsTabRequested = new EventEmitter<void>();
-  @Output() exportParamsChange = new EventEmitter<Record<string, any>>();
   @Output() summaryChange = new EventEmitter<MaintenanceSummary | null>();
   @Output() mutated = new EventEmitter<void>();
 
@@ -265,6 +263,22 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
     });
   }
 
+  get exportParams(): Record<string, unknown> {
+    return {
+      status: this.statusFilter,
+      priority: this.priorityFilter,
+      type: this.typeFilter,
+      severity: this.severityFilter,
+      subsystem_code: this.subsystemFilter,
+      is_snag: this.snagsOnly ? 'true' : '',
+      mel_category: this.melActiveOnly ? 'ACTIVE' : '',
+      asset_id: this.assetFilter || '',
+      simulator_id: this.simulatorFilter || '',
+      station_kind: this.stationKindFilter !== 'ALL' ? this.stationKindFilter : '',
+      search: this.searchQuery.trim()
+    };
+  }
+
   load(): void {
     this.loading = true;
     this.openMenuRecordId = null;
@@ -287,20 +301,6 @@ export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDest
       page: this.page,
       limit: this.pageSize
     };
-
-    this.exportParamsChange.emit({
-      status: this.statusFilter,
-      priority: this.priorityFilter,
-      type: this.typeFilter,
-      severity: this.severityFilter,
-      subsystem_code: this.subsystemFilter,
-      is_snag: this.snagsOnly ? 'true' : '',
-      mel_category: this.melActiveOnly ? 'ACTIVE' : '',
-      asset_id: this.assetFilter || '',
-      simulator_id: this.simulatorFilter || '',
-      station_kind: this.stationKindFilter !== 'ALL' ? this.stationKindFilter : '',
-      search: this.searchQuery.trim()
-    });
 
     this.api.get<any>('/maintenance', params).pipe(takeUntil(this.destroy$)).subscribe({
       next: r => {

@@ -32,12 +32,11 @@ import {
 import { MotionStaggerDirective } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-warehouse-movements',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
-  templateUrl: './warehouse-movements.component.html',
-  styleUrls: ['./warehouse-movements.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-warehouse-movements',
+    imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
+    templateUrl: './warehouse-movements.component.html',
+    styleUrls: ['./warehouse-movements.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseMovementsComponent implements OnInit, OnChanges, OnDestroy {
   @Input() refreshTick = 0;

@@ -28,9 +28,11 @@
       <div class="search-bar">
         <span class="search-icon">search</span>
         <input [ngModel]="search" (ngModelChange)="onSearchChange($event)" placeholder="Filter queue by item, SKU, supplier, location…">
-        <button *ngIf="search" type="button" class="wh-search-clear" (click)="clearSearch()" title="Clear">
-          <span class="mat-i" style="font-size:16px">close</span>
-        </button>
+        @if (search) {
+          <button type="button" class="wh-search-clear" (click)="clearSearch()" title="Clear">
+            <span class="mat-i" style="font-size:16px">close</span>
+          </button>
+        }
       </div>
     </div>
 
@@ -46,267 +48,315 @@
 </div>
 
 <!-- ── Urgency Flat Table View (6 Clean Columns) ───────────────────────── -->
-<div class="table-container wh-table-wrap" *ngIf="viewMode === 'urgency'">
-  <table class="data-table wh-table m-hide-mobile">
-    <thead>
-      <tr>
-        <th>Urgency</th>
-        <th>Item</th>
-        <th>Stock</th>
-        <th>To Order</th>
-        <th class="wh-col-num">Est. Cost</th>
-        <th *ngIf="auth.canWrite" class="wh-col-actions" style="width:170px">Actions</th>
-      </tr>
-    </thead>
-    <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="viewMode + ':' + filteredItems.length">
-      <tr *ngFor="let item of filteredItems; trackBy: trackByItemId" class="row-clickable" (click)="detailRequested.emit(item)">
-        <td>
-          <span class="badge"
-                [style.background]="urgencyBg(item.reorder_metrics.urgency)"
-                [style.color]="urgencyColor(item.reorder_metrics.urgency)">
-            {{item.reorder_metrics.urgency}}
-          </span>
-        </td>
-        <td>
-          <div class="wh-item-name">
-            {{item.name}}
-            <span class="badge"
-                  *ngIf="item.on_order_qty && item.on_order_qty > 0"
-                  style="margin-left:6px;background:#E0F2FE;color:#0369A1;font-size:0.68rem">
-              +{{item.on_order_qty}} On Order<ng-container *ngIf="item.expected_delivery_date"> · ETA {{item.expected_delivery_date | date:'dd MMM'}}</ng-container>
-            </span>
-          </div>
-          <div class="wh-subtext">
-            {{item.sku}}
-            <ng-container *ngIf="item.location"> · {{item.location.code}} ({{item.location.name}})</ng-container>
-            <ng-container *ngIf="item.supplier"> · {{item.supplier}}</ng-container>
-          </div>
-        </td>
-        <td class="wh-num" style="white-space:nowrap">
-          <span class="font-bold" [style.color]="item.quantity <= 0 ? '#DC2626' : '#D97706'">{{item.quantity}}</span>
-          <span class="text-muted"> / {{item.reorder_metrics.target_qty}} {{item.unit}}</span>
-        </td>
-        <td class="wh-num font-bold text-primary" style="white-space:nowrap">
-          +{{item.reorder_metrics.deficit}} {{item.unit}}
-        </td>
-        <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost, item.currency)}}</td>
-        <td *ngIf="auth.canWrite" class="wh-col-actions" (click)="$event.stopPropagation()">
-          <div class="wh-row-actions">
-            <button *ngIf="item.on_order_qty && item.on_order_qty > 0"
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    style="border-color:#0288D1;color:#0369A1"
-                    [disabled]="receivingPoIds.has(item.id)"
-                    (click)="receivePo(item)"
-                    title="Receive inbound PO units into stock">
-              <span class="btn-icon">inventory</span>
-              {{receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty)}}
-            </button>
-            <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
-              <span class="btn-icon">add_shopping_cart</span> Restock
-            </button>
-            <button type="button"
-                    class="btn btn-secondary btn-sm"
-                    [disabled]="creatingTaskIds.has(item.id)"
-                    (click)="createRestockTask(item)">
-              <span class="btn-icon">{{createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add'}}</span>
-              {{createdTaskIds.has(item.id) ? 'Created' : 'Task'}}
-            </button>
-          </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
-
-  <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
-    <div class="sk-card" style="height:104px;"></div>
-    <div class="sk-card" style="height:104px;"></div>
-  </div>
-
-  <div class="m-card-feed m-only-flex" *ngIf="!loading && filteredItems.length > 0">
-    <div *ngFor="let item of filteredItems"
-         class="m-card has-accent is-clickable"
-         [style.--m-accent]="urgencyColor(item.reorder_metrics.urgency)"
-         (click)="detailRequested.emit(item)">
-      <div class="m-card-top">
-        <div class="m-card-badges">
-          <span class="badge"
-                [style.background]="urgencyBg(item.reorder_metrics.urgency)"
-                [style.color]="urgencyColor(item.reorder_metrics.urgency)">
-            {{ item.reorder_metrics.urgency }}
-          </span>
-          <span class="badge"
-                *ngIf="item.on_order_qty && item.on_order_qty > 0"
-                style="background:#E0F2FE;color:#0369A1">
-            +{{ item.on_order_qty }} On Order<ng-container *ngIf="item.expected_delivery_date"> · ETA {{ item.expected_delivery_date | date:'dd MMM' }}</ng-container>
-          </span>
-        </div>
-        <span class="wh-primary-val font-bold">{{ money(item.reorder_metrics.estimated_cost, item.currency) }}</span>
-      </div>
-
-      <div>
-        <div class="m-card-title">{{ item.name }}</div>
-        <div class="m-card-sub">
-          {{ item.sku }}
-          <ng-container *ngIf="item.location"> · {{ item.location.code }}</ng-container>
-          <ng-container *ngIf="item.supplier"> · {{ item.supplier }}</ng-container>
-        </div>
-      </div>
-
-      <div class="m-card-meta-grid">
-        <div class="m-card-meta-item">
-          <span class="m-meta-lbl">Stock / Target</span>
-          <span class="m-meta-val" [style.color]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
-            {{ item.quantity }} / {{ item.reorder_metrics.target_qty }} {{ item.unit }}
-          </span>
-        </div>
-        <div class="m-card-meta-item">
-          <span class="m-meta-lbl">Deficit</span>
-          <span class="m-meta-val text-primary">+{{ item.reorder_metrics.deficit }} {{ item.unit }}</span>
-        </div>
-      </div>
-
-      <div class="m-card-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
-        <button *ngIf="item.on_order_qty && item.on_order_qty > 0"
-                type="button"
-                class="btn btn-secondary btn-sm"
-                [disabled]="receivingPoIds.has(item.id)"
-                (click)="receivePo(item)">
-          <span class="btn-icon">inventory</span>
-          {{ receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty) }}
-        </button>
-        <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
-          <span class="btn-icon">add_shopping_cart</span> Restock
-        </button>
-        <button type="button"
-                class="btn btn-secondary btn-sm"
-                [disabled]="creatingTaskIds.has(item.id)"
-                (click)="createRestockTask(item)">
-          <span class="btn-icon">{{ createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add' }}</span>
-          {{ createdTaskIds.has(item.id) ? 'Created' : 'Task' }}
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div class="empty-state" *ngIf="!filteredItems.length && !loading">
-    <span class="empty-icon">check_circle</span>
-    <h3>All inventory items are above reorder thresholds</h3>
-    <p>Items whose stock reaches their min stock or reorder point appear here automatically.</p>
-  </div>
-</div>
-
-<!-- ── Grouped by Supplier View (6 Clean Columns) ──────────────────────── -->
-<ng-container *ngIf="viewMode === 'supplier'">
-  <div class="wh-supplier-card" *ngFor="let group of supplierGroups">
-    <div class="wh-supplier-head">
-      <h4>
-        <span class="mat-i text-primary">local_shipping</span>
-        <span>{{group.supplier}}</span>
-        <span class="wh-tab-pill">{{group.items.length}} SKUs</span>
-      </h4>
-      <div class="wh-head-actions text-sm">
-        <span class="text-muted">Total Deficit:</span>
-        <strong class="wh-num">{{group.totalDeficit}} units</strong>
-        <span class="text-muted">· Est. Spend:</span>
-        <strong class="wh-num text-primary">{{money(group.totalEstimatedCost)}}</strong>
-      </div>
-    </div>
-
-    <div class="wh-table-wrap">
-      <table class="data-table wh-table m-hide-mobile">
-        <thead>
-          <tr>
-            <th>Urgency</th>
-            <th>Item</th>
-            <th>Stock</th>
-            <th>To Order</th>
-            <th class="wh-col-num">Est. Cost</th>
-            <th *ngIf="auth.canWrite" class="wh-col-actions" style="width:170px">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let item of group.items" class="row-clickable" (click)="detailRequested.emit(item)">
+@if (viewMode === 'urgency') {
+  <div class="table-container wh-table-wrap">
+    <table class="data-table wh-table m-hide-mobile">
+      <thead>
+        <tr>
+          <th>Urgency</th>
+          <th>Item</th>
+          <th>Stock</th>
+          <th>To Order</th>
+          <th class="wh-col-num">Est. Cost</th>
+          @if (auth.canWrite) {
+            <th class="wh-col-actions" style="width:170px">Actions</th>
+          }
+        </tr>
+      </thead>
+      <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="viewMode + ':' + filteredItems.length">
+        @for (item of filteredItems; track trackByItemId($index, item)) {
+          <tr class="row-clickable" (click)="detailRequested.emit(item)">
             <td>
               <span class="badge"
-                    [style.background]="urgencyBg(item.reorder_metrics.urgency)"
-                    [style.color]="urgencyColor(item.reorder_metrics.urgency)">
+                [style.background]="urgencyBg(item.reorder_metrics.urgency)"
+                [style.color]="urgencyColor(item.reorder_metrics.urgency)">
                 {{item.reorder_metrics.urgency}}
               </span>
             </td>
             <td>
               <div class="wh-item-name">
                 {{item.name}}
-                <span class="badge"
-                      *ngIf="item.on_order_qty && item.on_order_qty > 0"
-                      style="margin-left:6px;background:#E0F2FE;color:#0369A1;font-size:0.68rem">
-                  +{{item.on_order_qty}} On Order<ng-container *ngIf="item.expected_delivery_date"> · ETA {{item.expected_delivery_date | date:'dd MMM'}}</ng-container>
+                @if (item.on_order_qty && item.on_order_qty > 0) {
+                  <span class="badge"
+                    style="margin-left:6px;background:#E0F2FE;color:#0369A1;font-size:0.68rem">
+                    +{{item.on_order_qty}} On Order@if (item.expected_delivery_date) {
+                    · ETA {{item.expected_delivery_date | date:'dd MMM'}}
+                  }
                 </span>
-              </div>
-              <div class="wh-subtext">
-                {{item.sku}}
-                <ng-container *ngIf="item.location"> · {{item.location.code}} ({{item.location.name}})</ng-container>
-              </div>
-            </td>
-            <td class="wh-num" style="white-space:nowrap">
-              <span class="font-bold">{{item.quantity}}</span>
-              <span class="text-muted"> / {{item.reorder_metrics.target_qty}} {{item.unit}}</span>
-            </td>
-            <td class="wh-num font-bold text-primary" style="white-space:nowrap">
-              +{{item.reorder_metrics.deficit}} {{item.unit}}
-            </td>
-            <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost, item.currency)}}</td>
-            <td *ngIf="auth.canWrite" class="wh-col-actions" (click)="$event.stopPropagation()">
+              }
+            </div>
+            <div class="wh-subtext">
+              {{item.sku}}
+              @if (item.location) {
+                · {{item.location.code}} ({{item.location.name}})
+              }
+              @if (item.supplier) {
+                · {{item.supplier}}
+              }
+            </div>
+          </td>
+          <td class="wh-num" style="white-space:nowrap">
+            <span class="font-bold" [style.color]="item.quantity <= 0 ? '#DC2626' : '#D97706'">{{item.quantity}}</span>
+            <span class="text-muted"> / {{item.reorder_metrics.target_qty}} {{item.unit}}</span>
+          </td>
+          <td class="wh-num font-bold text-primary" style="white-space:nowrap">
+            +{{item.reorder_metrics.deficit}} {{item.unit}}
+          </td>
+          <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost, item.currency)}}</td>
+          @if (auth.canWrite) {
+            <td class="wh-col-actions" (click)="$event.stopPropagation()">
               <div class="wh-row-actions">
-                <button *ngIf="item.on_order_qty && item.on_order_qty > 0"
+                @if (item.on_order_qty && item.on_order_qty > 0) {
+                  <button
+                    type="button"
+                    class="btn btn-secondary btn-sm"
+                    style="border-color:#0288D1;color:#0369A1"
+                    [disabled]="receivingPoIds.has(item.id)"
+                    (click)="receivePo(item)"
+                    title="Receive inbound PO units into stock">
+                    <span class="btn-icon">inventory</span>
+                    {{receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty)}}
+                  </button>
+                }
+                <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
+                  <span class="btn-icon">add_shopping_cart</span> Restock
+                </button>
+                <button type="button"
+                  class="btn btn-secondary btn-sm"
+                  [disabled]="creatingTaskIds.has(item.id)"
+                  (click)="createRestockTask(item)">
+                  <span class="btn-icon">{{createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add'}}</span>
+                  {{createdTaskIds.has(item.id) ? 'Created' : 'Task'}}
+                </button>
+              </div>
+            </td>
+          }
+        </tr>
+      }
+    </tbody>
+  </table>
+  @if (loading) {
+    <div class="sk-list m-only-flex" style="padding:8px 0;">
+      <div class="sk-card" style="height:104px;"></div>
+      <div class="sk-card" style="height:104px;"></div>
+    </div>
+  }
+  @if (!loading && filteredItems.length > 0) {
+    <div class="m-card-feed m-only-flex">
+      @for (item of filteredItems; track item) {
+        <div
+          class="m-card has-accent is-clickable"
+          [style.--m-accent]="urgencyColor(item.reorder_metrics.urgency)"
+          (click)="detailRequested.emit(item)">
+          <div class="m-card-top">
+            <div class="m-card-badges">
+              <span class="badge"
+                [style.background]="urgencyBg(item.reorder_metrics.urgency)"
+                [style.color]="urgencyColor(item.reorder_metrics.urgency)">
+                {{ item.reorder_metrics.urgency }}
+              </span>
+              @if (item.on_order_qty && item.on_order_qty > 0) {
+                <span class="badge"
+                  style="background:#E0F2FE;color:#0369A1">
+                  +{{ item.on_order_qty }} On Order@if (item.expected_delivery_date) {
+                  · ETA {{ item.expected_delivery_date | date:'dd MMM' }}
+                }
+              </span>
+            }
+          </div>
+          <span class="wh-primary-val font-bold">{{ money(item.reorder_metrics.estimated_cost, item.currency) }}</span>
+        </div>
+        <div>
+          <div class="m-card-title">{{ item.name }}</div>
+          <div class="m-card-sub">
+            {{ item.sku }}
+            @if (item.location) {
+              · {{ item.location.code }}
+            }
+            @if (item.supplier) {
+              · {{ item.supplier }}
+            }
+          </div>
+        </div>
+        <div class="m-card-meta-grid">
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Stock / Target</span>
+            <span class="m-meta-val" [style.color]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
+              {{ item.quantity }} / {{ item.reorder_metrics.target_qty }} {{ item.unit }}
+            </span>
+          </div>
+          <div class="m-card-meta-item">
+            <span class="m-meta-lbl">Deficit</span>
+            <span class="m-meta-val text-primary">+{{ item.reorder_metrics.deficit }} {{ item.unit }}</span>
+          </div>
+        </div>
+        @if (auth.canWrite) {
+          <div class="m-card-actions" (click)="$event.stopPropagation()">
+            @if (item.on_order_qty && item.on_order_qty > 0) {
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                [disabled]="receivingPoIds.has(item.id)"
+                (click)="receivePo(item)">
+                <span class="btn-icon">inventory</span>
+                {{ receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty) }}
+              </button>
+            }
+            <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
+              <span class="btn-icon">add_shopping_cart</span> Restock
+            </button>
+            <button type="button"
+              class="btn btn-secondary btn-sm"
+              [disabled]="creatingTaskIds.has(item.id)"
+              (click)="createRestockTask(item)">
+              <span class="btn-icon">{{ createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add' }}</span>
+              {{ createdTaskIds.has(item.id) ? 'Created' : 'Task' }}
+            </button>
+          </div>
+        }
+      </div>
+    }
+  </div>
+}
+@if (!filteredItems.length && !loading) {
+  <div class="empty-state">
+    <span class="empty-icon">check_circle</span>
+    <h3>All inventory items are above reorder thresholds</h3>
+    <p>Items whose stock reaches their min stock or reorder point appear here automatically.</p>
+  </div>
+}
+</div>
+}
+
+<!-- ── Grouped by Supplier View (6 Clean Columns) ──────────────────────── -->
+@if (viewMode === 'supplier') {
+  @for (group of supplierGroups; track group) {
+    <div class="wh-supplier-card">
+      <div class="wh-supplier-head">
+        <h4>
+          <span class="mat-i text-primary">local_shipping</span>
+          <span>{{group.supplier}}</span>
+          <span class="wh-tab-pill">{{group.items.length}} SKUs</span>
+        </h4>
+        <div class="wh-head-actions text-sm">
+          <span class="text-muted">Total Deficit:</span>
+          <strong class="wh-num">{{group.totalDeficit}} units</strong>
+          <span class="text-muted">· Est. Spend:</span>
+          <strong class="wh-num text-primary">{{money(group.totalEstimatedCost)}}</strong>
+        </div>
+      </div>
+      <div class="wh-table-wrap">
+        <table class="data-table wh-table m-hide-mobile">
+          <thead>
+            <tr>
+              <th>Urgency</th>
+              <th>Item</th>
+              <th>Stock</th>
+              <th>To Order</th>
+              <th class="wh-col-num">Est. Cost</th>
+              @if (auth.canWrite) {
+                <th class="wh-col-actions" style="width:170px">Actions</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (item of group.items; track item) {
+              <tr class="row-clickable" (click)="detailRequested.emit(item)">
+                <td>
+                  <span class="badge"
+                    [style.background]="urgencyBg(item.reorder_metrics.urgency)"
+                    [style.color]="urgencyColor(item.reorder_metrics.urgency)">
+                    {{item.reorder_metrics.urgency}}
+                  </span>
+                </td>
+                <td>
+                  <div class="wh-item-name">
+                    {{item.name}}
+                    @if (item.on_order_qty && item.on_order_qty > 0) {
+                      <span class="badge"
+                        style="margin-left:6px;background:#E0F2FE;color:#0369A1;font-size:0.68rem">
+                        +{{item.on_order_qty}} On Order@if (item.expected_delivery_date) {
+                        · ETA {{item.expected_delivery_date | date:'dd MMM'}}
+                      }
+                    </span>
+                  }
+                </div>
+                <div class="wh-subtext">
+                  {{item.sku}}
+                  @if (item.location) {
+                    · {{item.location.code}} ({{item.location.name}})
+                  }
+                </div>
+              </td>
+              <td class="wh-num" style="white-space:nowrap">
+                <span class="font-bold">{{item.quantity}}</span>
+                <span class="text-muted"> / {{item.reorder_metrics.target_qty}} {{item.unit}}</span>
+              </td>
+              <td class="wh-num font-bold text-primary" style="white-space:nowrap">
+                +{{item.reorder_metrics.deficit}} {{item.unit}}
+              </td>
+              <td class="wh-col-num wh-primary-val">{{money(item.reorder_metrics.estimated_cost, item.currency)}}</td>
+              @if (auth.canWrite) {
+                <td class="wh-col-actions" (click)="$event.stopPropagation()">
+                  <div class="wh-row-actions">
+                    @if (item.on_order_qty && item.on_order_qty > 0) {
+                      <button
                         type="button"
                         class="btn btn-secondary btn-sm"
                         style="border-color:#0288D1;color:#0369A1"
                         [disabled]="receivingPoIds.has(item.id)"
                         (click)="receivePo(item)"
                         title="Receive inbound PO units into stock">
-                  <span class="btn-icon">inventory</span>
-                  {{receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty)}}
-                </button>
-                <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
-                  <span class="btn-icon">add_shopping_cart</span> Restock
-                </button>
-                <button type="button"
-                        class="btn btn-secondary btn-sm"
-                        [disabled]="creatingTaskIds.has(item.id)"
-                        (click)="createRestockTask(item)">
-                  <span class="btn-icon">{{createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add'}}</span>
-                  {{createdTaskIds.has(item.id) ? 'Created' : 'Task'}}
-                </button>
-              </div>
-            </td>
-          </tr>
+                        <span class="btn-icon">inventory</span>
+                        {{receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty)}}
+                      </button>
+                    }
+                    <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
+                      <span class="btn-icon">add_shopping_cart</span> Restock
+                    </button>
+                    <button type="button"
+                      class="btn btn-secondary btn-sm"
+                      [disabled]="creatingTaskIds.has(item.id)"
+                      (click)="createRestockTask(item)">
+                      <span class="btn-icon">{{createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add'}}</span>
+                      {{createdTaskIds.has(item.id) ? 'Created' : 'Task'}}
+                    </button>
+                  </div>
+                </td>
+              }
+            </tr>
+          }
         </tbody>
       </table>
-
       <div class="m-card-feed m-only-flex" style="padding:10px 12px">
-        <div *ngFor="let item of group.items"
-             class="m-card has-accent is-clickable"
-             [style.--m-accent]="urgencyColor(item.reorder_metrics.urgency)"
-             (click)="detailRequested.emit(item)">
-          <div class="m-card-top">
-            <div class="m-card-badges">
-              <span class="badge"
-                    [style.background]="urgencyBg(item.reorder_metrics.urgency)"
-                    [style.color]="urgencyColor(item.reorder_metrics.urgency)">
-                {{ item.reorder_metrics.urgency }}
-              </span>
-              <span class="badge"
-                    *ngIf="item.on_order_qty && item.on_order_qty > 0"
+        @for (item of group.items; track item) {
+          <div
+            class="m-card has-accent is-clickable"
+            [style.--m-accent]="urgencyColor(item.reorder_metrics.urgency)"
+            (click)="detailRequested.emit(item)">
+            <div class="m-card-top">
+              <div class="m-card-badges">
+                <span class="badge"
+                  [style.background]="urgencyBg(item.reorder_metrics.urgency)"
+                  [style.color]="urgencyColor(item.reorder_metrics.urgency)">
+                  {{ item.reorder_metrics.urgency }}
+                </span>
+                @if (item.on_order_qty && item.on_order_qty > 0) {
+                  <span class="badge"
                     style="background:#E0F2FE;color:#0369A1">
-                +{{ item.on_order_qty }} On Order<ng-container *ngIf="item.expected_delivery_date"> · ETA {{ item.expected_delivery_date | date:'dd MMM' }}</ng-container>
-              </span>
+                    +{{ item.on_order_qty }} On Order@if (item.expected_delivery_date) {
+                    · ETA {{ item.expected_delivery_date | date:'dd MMM' }}
+                  }
+                </span>
+              }
             </div>
             <span class="wh-primary-val font-bold">{{ money(item.reorder_metrics.estimated_cost, item.currency) }}</span>
           </div>
           <div>
             <div class="m-card-title">{{ item.name }}</div>
-            <div class="m-card-sub">{{ item.sku }}<ng-container *ngIf="item.location"> · {{ item.location.code }}</ng-container></div>
+            <div class="m-card-sub">{{ item.sku }}@if (item.location) {
+              · {{ item.location.code }}
+            }</div>
           </div>
           <div class="m-card-meta-grid">
             <div class="m-card-meta-item">
@@ -320,34 +370,41 @@
               <span class="m-meta-val text-primary">+{{ item.reorder_metrics.deficit }} {{ item.unit }}</span>
             </div>
           </div>
-          <div class="m-card-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
-            <button *ngIf="item.on_order_qty && item.on_order_qty > 0"
-                    type="button"
-                    class="btn btn-secondary btn-sm"
-                    style="border-color:#0288D1;color:#0369A1"
-                    [disabled]="receivingPoIds.has(item.id)"
-                    (click)="receivePo(item)">
-              <span class="btn-icon">inventory</span>
-              {{ receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty) }}
-            </button>
-            <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
-              <span class="btn-icon">add_shopping_cart</span> Restock
-            </button>
-            <button type="button" class="btn btn-secondary btn-sm" [disabled]="creatingTaskIds.has(item.id)" (click)="createRestockTask(item)">
-              <span class="btn-icon">{{ createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add' }}</span>
-              {{ createdTaskIds.has(item.id) ? 'Created' : 'Task' }}
-            </button>
-          </div>
+          @if (auth.canWrite) {
+            <div class="m-card-actions" (click)="$event.stopPropagation()">
+              @if (item.on_order_qty && item.on_order_qty > 0) {
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  style="border-color:#0288D1;color:#0369A1"
+                  [disabled]="receivingPoIds.has(item.id)"
+                  (click)="receivePo(item)">
+                  <span class="btn-icon">inventory</span>
+                  {{ receivingPoIds.has(item.id) ? 'Receiving…' : ('Receive +' + item.on_order_qty) }}
+                </button>
+              }
+              <button type="button" class="btn btn-primary btn-sm" (click)="quickRestock(item)">
+                <span class="btn-icon">add_shopping_cart</span> Restock
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm" [disabled]="creatingTaskIds.has(item.id)" (click)="createRestockTask(item)">
+                <span class="btn-icon">{{ createdTaskIds.has(item.id) ? 'task_alt' : 'assignment_add' }}</span>
+                {{ createdTaskIds.has(item.id) ? 'Created' : 'Task' }}
+              </button>
+            </div>
+          }
         </div>
-      </div>
+      }
     </div>
   </div>
-
-  <div class="table-container" *ngIf="!supplierGroups.length && !loading">
+</div>
+}
+@if (!supplierGroups.length && !loading) {
+  <div class="table-container">
     <div class="empty-state">
       <span class="empty-icon">check_circle</span>
       <h3>All inventory items are above reorder thresholds</h3>
       <p>Items whose stock reaches their min stock or reorder point appear here automatically.</p>
     </div>
   </div>
-</ng-container>
+}
+}

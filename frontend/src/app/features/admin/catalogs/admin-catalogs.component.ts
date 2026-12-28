@@ -5,7 +5,7 @@ import {
   Component, OnChanges, OnDestroy, SimpleChanges, Input, Output, EventEmitter,
   ChangeDetectionStrategy, ChangeDetectorRef, HostListener
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -31,13 +31,12 @@ export type CatalogTab =
   | 'warehouse-locations';
 
 @Component({
-  selector: 'app-admin-catalogs',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
-  templateUrl: './admin-catalogs.component.html',
-  styleUrls: ['./admin-catalogs.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-catalogs',
+    imports: [FormsModule, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
+    templateUrl: './admin-catalogs.component.html',
+    styleUrls: ['./admin-catalogs.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminCatalogsComponent implements OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();

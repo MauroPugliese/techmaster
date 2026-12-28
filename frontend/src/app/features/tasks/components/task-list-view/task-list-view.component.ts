@@ -39,13 +39,12 @@ export interface BulkTaskCommand {
 }
 
 @Component({
-  selector: 'app-task-list-view',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
-  templateUrl: './task-list-view.component.html',
-  styleUrls: ['./task-list-view.component.scss'],
-  animations: [islandPop],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-task-list-view',
+    imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
+    templateUrl: './task-list-view.component.html',
+    styleUrls: ['./task-list-view.component.scss'],
+    animations: [islandPop],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TaskListViewComponent implements OnChanges {
   @Input() tasks: Task[] = [];

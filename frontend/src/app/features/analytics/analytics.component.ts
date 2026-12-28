@@ -13,7 +13,7 @@ import { ApiService } from '../../core/services/api.service';
 import { DateFilterService } from '../../core/services/date-filter.service';
 import { ToastService } from '../../core/services/toast.service';
 import { UiCustomizationService, UiSectionPreferences } from '../../core/services/ui-customization.service';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { MotionCountUpDirective, MotionSpotlightDirective, MotionStaggerDirective } from '../../shared/animations';
@@ -32,31 +32,31 @@ import {
   AnalyticsTab,
   OperationsMetricsPayload,
   formatCurrency,
+  reportPeriod,
   formatDelta,
   formatDowntimeHours
 } from './analytics-helpers';
 import { DeviceClassFilter } from '../simulators/simulator-helpers';
 
 @Component({
-  selector: 'app-analytics',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ExportMenuComponent,
-    ExecutiveOverviewChartsComponent,
-    OperationsDeepDiveComponent,
-    MaintenanceAnalyticsComponent,
-    WorkforceWarehouseAnalyticsComponent,
-    ReportsCenterComponent,
-    CountUpDirective,
-    SlidingTabsDirective,
-    MotionStaggerDirective,
-    MotionSpotlightDirective,
-    MotionCountUpDirective
-  ],
-  templateUrl: './analytics.component.html',
-  styleUrls: ['./analytics.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-analytics',
+    imports: [
+        CommonModule,
+        ReportButtonComponent,
+        ExecutiveOverviewChartsComponent,
+        OperationsDeepDiveComponent,
+        MaintenanceAnalyticsComponent,
+        WorkforceWarehouseAnalyticsComponent,
+        ReportsCenterComponent,
+        CountUpDirective,
+        SlidingTabsDirective,
+        MotionStaggerDirective,
+        MotionSpotlightDirective,
+        MotionCountUpDirective
+    ],
+    templateUrl: './analytics.component.html',
+    styleUrls: ['./analytics.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AnalyticsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -74,7 +74,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
   private cachedOpsKey = '';
   opsGranularity: AnalyticsGranularity = 'day';
   readonly emptyArr: any[] = [];
-  exportMenuParams: Record<string, string | number | boolean | null | undefined> = {};
+  exportMenuParams: Record<string, string> = {};
 
   readonly deviceClassOptions: Array<{ value: DeviceClassFilter; label: string }> = [
     { value: 'ALL', label: 'All Devices' },
@@ -125,10 +125,7 @@ export class AnalyticsComponent implements OnInit, OnDestroy {
         switchMap(() => {
           this.loading = true;
           this.dateLabel = this.buildScopeLabel();
-          const menuParams: Record<string, string | number | boolean | null | undefined> = {};
-          if (this.period !== 'all' && this.period !== 'custom') menuParams['period'] = this.period;
-          if (this.stationKind !== 'ALL') menuParams['station_kind'] = this.stationKind;
-          this.exportMenuParams = menuParams;
+          this.exportMenuParams = { ...reportPeriod(this.period), ...(this.stationKind === 'ALL' ? {} : { station_kind: this.stationKind }) };
           this.cdr.markForCheck();
 
           const apiPeriod = this.period === 'custom' ? 'all' : this.period;

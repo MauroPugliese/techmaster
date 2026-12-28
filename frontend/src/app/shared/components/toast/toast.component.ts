@@ -22,83 +22,83 @@ interface DisplayToast {
 }
 
 @Component({
-  selector: 'app-toast',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [
-    trigger('toastMotion', [
-      transition(':enter', [
-        style({ opacity: 0, transform: 'translate3d(24px, 0, 0) scale(0.95)' }),
-        animate('260ms cubic-bezier(0.22, 1.16, 0.36, 1)', style({ opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }))
-      ]),
-      transition(':leave', [
-        animate('160ms cubic-bezier(0.4, 0, 1, 1)', style({ opacity: 0, transform: 'translate3d(28px, 0, 0) scale(0.95)' }))
-      ])
-    ])
-  ],
-  template: `
+    selector: 'app-toast',
+    imports: [CommonModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [
+        trigger('toastMotion', [
+            transition(':enter', [
+                style({ opacity: 0, transform: 'translate3d(24px, 0, 0) scale(0.95)' }),
+                animate('260ms cubic-bezier(0.22, 1.16, 0.36, 1)', style({ opacity: 1, transform: 'translate3d(0, 0, 0) scale(1)' }))
+            ]),
+            transition(':leave', [
+                animate('160ms cubic-bezier(0.4, 0, 1, 1)', style({ opacity: 0, transform: 'translate3d(28px, 0, 0) scale(0.95)' }))
+            ])
+        ])
+    ],
+    template: `
 <div role="region"
-     aria-live="polite"
-     aria-label="Notifications"
-     class="toast-stack"
-     [@.disabled]="reduceMotion">
+  aria-live="polite"
+  aria-label="Notifications"
+  class="toast-stack"
+  [@.disabled]="reduceMotion">
 
-  <button *ngIf="toasts.length >= 2"
-          type="button"
-          class="toast-clear-all"
-          (click)="dismissAll()">
-    <span class="toast-clear-ico" aria-hidden="true">done_all</span>
-    <span>Clear all ({{ toasts.length }})</span>
-  </button>
+  @if (toasts.length >= 2) {
+    <button
+      type="button"
+      class="toast-clear-all"
+      (click)="dismissAll()">
+      <span class="toast-clear-ico" aria-hidden="true">done_all</span>
+      <span>Clear all ({{ toasts.length }})</span>
+    </button>
+  }
 
-  <div *ngFor="let t of toasts; trackBy: trackById"
-       @toastMotion
-       [attr.role]="t.type === 'error' ? 'alert' : 'status'"
-       class="toast-card"
-       [class.is-paused]="t.paused"
-       [ngClass]="'toast-' + t.type"
-       (mouseenter)="onPause(t)"
-       (mouseleave)="onResume(t)"
-       (focusin)="onPause(t)"
-       (focusout)="onResume(t)">
-
-    <span aria-hidden="true" class="toast-orb">
-      {{ icon(t) }}
-    </span>
-
-    <div class="toast-body">
-      <div class="toast-tag-row">
-        <span class="toast-tag">
-          <span class="toast-tag-dot" aria-hidden="true"></span>
-          {{ actionTag(t) }}
-        </span>
+  @for (t of toasts; track trackById($index, t)) {
+    <div
+      @toastMotion
+      [attr.role]="t.type === 'error' ? 'alert' : 'status'"
+      class="toast-card"
+      [class.is-paused]="t.paused"
+      [ngClass]="'toast-' + t.type"
+      (mouseenter)="onPause(t)"
+      (mouseleave)="onResume(t)"
+      (focusin)="onPause(t)"
+      (focusout)="onResume(t)">
+      <span aria-hidden="true" class="toast-orb">
+        {{ icon(t) }}
+      </span>
+      <div class="toast-body">
+        <div class="toast-tag-row">
+          <span class="toast-tag">
+            <span class="toast-tag-dot" aria-hidden="true"></span>
+            {{ actionTag(t) }}
+          </span>
+        </div>
+        <div class="toast-msg">{{ t.message }}</div>
       </div>
-      <div class="toast-msg">{{ t.message }}</div>
+      @if (t.actionLabel) {
+        <button
+          type="button"
+          class="toast-action-btn"
+          (click)="runAction(t)">
+          {{ t.actionLabel }}
+        </button>
+      }
+      <button type="button"
+        aria-label="Dismiss notification"
+        class="toast-close"
+        (click)="dismiss(t)">
+        close
+      </button>
+      <div class="toast-progress-track" aria-hidden="true">
+        <span class="toast-progress" [style.animation-duration.ms]="t.durationMs"></span>
+      </div>
     </div>
-
-    <button *ngIf="t.actionLabel"
-            type="button"
-            class="toast-action-btn"
-            (click)="runAction(t)">
-      {{ t.actionLabel }}
-    </button>
-
-    <button type="button"
-            aria-label="Dismiss notification"
-            class="toast-close"
-            (click)="dismiss(t)">
-      close
-    </button>
-
-    <div class="toast-progress-track" aria-hidden="true">
-      <span class="toast-progress" [style.animation-duration.ms]="t.durationMs"></span>
-    </div>
-  </div>
+  }
 
 </div>
-  `,
-  styles: [`
+`,
+    styles: [`
     .toast-stack {
       position: fixed;
       bottom: 20px;

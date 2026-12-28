@@ -6,13 +6,11 @@ const cors         = require('cors');
 const helmet       = require('helmet');
 const compression  = require('compression');
 const morgan       = require('morgan');
-const rateLimit    = require('express-rate-limit');
 
 // Route imports
 const authRoutes              = require('./routes/auth.routes');
 const userRoutes              = require('./routes/user.routes');
 const dashboardRoutes         = require('./routes/dashboard.routes');
-const operationRoutes         = require('./routes/operation.routes');
 const maintenanceRoutes       = require('./routes/maintenance.routes');
 const plannedMaintenanceRoutes = require('./routes/planned-maintenance.routes');
 const warehouseRoutes         = require('./routes/warehouse.routes');
@@ -22,7 +20,7 @@ const wikiRoutes              = require('./routes/wiki.routes');
 const analyticsRoutes         = require('./routes/analytics.routes');
 const adminRoutes             = require('./routes/admin.routes');
 const notificationRoutes      = require('./routes/notification.routes');
-const exportRoutes            = require('./routes/export.routes');
+const reportRoutes            = require('./routes/report.routes');
 const uiRoutes                = require('./routes/ui.routes');
 const searchRoutes            = require('./routes/search.routes');
 const simulatorRoutes         = require('./routes/simulator.routes');
@@ -31,6 +29,7 @@ const { errorHandler } = require('./middleware/error.middleware');
 const { authenticate, authorize } = require('./middleware/auth.middleware');
 const { requireSectionAccess } = require('./middleware/section-access.middleware');
 const { auditLog } = require('./middleware/audit.middleware');
+const { apiLimiter, loginLimiter, registerLimiter, refreshLimiter } = require('./middleware/rate-limit.middleware');
 
 const app = express();
 const isProd = process.env.NODE_ENV === 'production';
@@ -88,22 +87,7 @@ app.use(cors({
 }));
 
 // ── Rate Limiting ─────────────────────────────────────────────────────────────
-const globalLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 500,
-  message: { success: false, message: 'Too many requests from this IP, please try again later.' }
-});
-const authLimiter   = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 10,
-  message: { success: false, message: 'Too many login attempts. Please try again after 15 minutes.' }
-});
-const refreshLimiter = rateLimit({
-  windowMs: 15 * 60 * 1000,
-  max: 120,
-  message: { success: false, message: 'Too many session refresh requests. Please try again shortly.' }
-});
-app.use('/api/', globalLimiter);
+app.use('/api/', apiLimiter);
 
 // ── Body Parsing ──────────────────────────────────────────────────────────────
 app.use(express.json({ limit: '10mb' }));
@@ -114,8 +98,8 @@ app.use(morgan('combined'));
 app.use(auditLog);
 
 // ── Public Routes ─────────────────────────────────────────────────────────────
-app.post('/api/auth/login', authLimiter);
-app.post('/api/auth/register', authLimiter);
+app.post('/api/auth/login', loginLimiter);
+app.post('/api/auth/register', registerLimiter);
 app.post('/api/auth/refresh', refreshLimiter);
 app.use('/api/auth', authRoutes);
 
@@ -123,7 +107,6 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users',       authenticate, userRoutes);
 app.use('/api/dashboard',   authenticate, requireSectionAccess('dashboard'), dashboardRoutes);
 app.use('/api/simulators',  authenticate, requireSectionAccess('simulators'), simulatorRoutes);
-app.use('/api/operations',  authenticate, requireSectionAccess('operations'), operationRoutes);
 app.use('/api/maintenance/planned', authenticate, requireSectionAccess('maintenance'), plannedMaintenanceRoutes);
 app.use('/api/maintenance', authenticate, requireSectionAccess('maintenance'), maintenanceRoutes);
 app.use('/api/warehouse',   authenticate, requireSectionAccess('warehouse'), warehouseRoutes);
@@ -132,7 +115,7 @@ app.use('/api/tasks',       authenticate, requireSectionAccess('tasks'), taskRou
 app.use('/api/wiki',        authenticate, requireSectionAccess('wiki'), wikiRoutes);
 app.use('/api/analytics',   authenticate, requireSectionAccess('analytics'), analyticsRoutes);
 app.use('/api/notifications', authenticate, notificationRoutes);
-app.use('/api/export',        authenticate, exportRoutes);
+app.use('/api/reports',       authenticate, reportRoutes);
 app.use('/api/admin', authenticate, authorize('admin'), requireSectionAccess('admin'), adminRoutes);
 app.use('/api/ui', authenticate, uiRoutes);
 app.use('/api/search', authenticate, searchRoutes);

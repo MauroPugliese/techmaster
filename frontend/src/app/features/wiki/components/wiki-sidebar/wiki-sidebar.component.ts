@@ -5,7 +5,7 @@ import {
   Component, Input, Output, EventEmitter, OnChanges, SimpleChanges,
   OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef, HostListener
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -19,13 +19,12 @@ import { overlayBackdropAnimation, sheetSlideAnimation } from '../../../../share
 import { SwipeDismissDirective } from '../../../../shared/directives/swipe-dismiss.directive';
 
 @Component({
-  selector: 'app-wiki-sidebar',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, SwipeDismissDirective],
-  templateUrl: './wiki-sidebar.component.html',
-  styleUrls: ['./wiki-sidebar.component.scss'],
-  animations: [overlayBackdropAnimation, sheetSlideAnimation],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-wiki-sidebar',
+    imports: [FormsModule, DropdownComponent, DropdownOptionComponent, SwipeDismissDirective],
+    templateUrl: './wiki-sidebar.component.html',
+    styleUrls: ['./wiki-sidebar.component.scss'],
+    animations: [overlayBackdropAnimation, sheetSlideAnimation],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiSidebarComponent implements OnChanges, OnDestroy {
   @Input() categories: WikiCategory[] = [];

@@ -6,7 +6,7 @@ import {
 } from '@angular/core';
 import { CommonModule, DatePipe, DecimalPipe, TitleCasePipe } from '@angular/common';
 import { Router } from '@angular/router';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import {
   AdminTab,
   formatUptimeDetailed,
@@ -21,12 +21,11 @@ import {
 } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-admin-overview',
-  standalone: true,
-  imports: [CommonModule, DatePipe, DecimalPipe, TitleCasePipe, ExportMenuComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './admin-overview.component.html',
-  styleUrls: ['./admin-overview.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-overview',
+    imports: [CommonModule, DatePipe, DecimalPipe, TitleCasePipe, ReportButtonComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './admin-overview.component.html',
+    styleUrls: ['./admin-overview.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminOverviewComponent {
   @Input() systemInfo: any = null;

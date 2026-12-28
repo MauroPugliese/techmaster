@@ -30,12 +30,11 @@ export interface ReorderSupplierGroup {
 }
 
 @Component({
-  selector: 'app-warehouse-reorder',
-  standalone: true,
-  imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionCountUpDirective],
-  templateUrl: './warehouse-reorder.component.html',
-  styleUrls: ['./warehouse-reorder.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-warehouse-reorder',
+    imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionCountUpDirective],
+    templateUrl: './warehouse-reorder.component.html',
+    styleUrls: ['./warehouse-reorder.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseReorderComponent implements OnInit, OnChanges, OnDestroy {
   @Input() refreshTick = 0;

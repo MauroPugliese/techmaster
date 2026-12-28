@@ -6,7 +6,7 @@ import {
   OnInit,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, filter, takeUntil } from 'rxjs/operators';
@@ -21,7 +21,7 @@ import {
   WarehouseStockStatus,
   WarehouseSummary
 } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import {
@@ -42,11 +42,9 @@ import { sortByDeviceClass } from '../simulators/simulator-helpers';
 export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
 
 @Component({
-  selector: 'app-warehouse',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ExportMenuComponent,
+    selector: 'app-warehouse',
+    imports: [
+    ReportButtonComponent,
     WarehouseInventoryComponent,
     WarehouseMovementsComponent,
     WarehouseReorderComponent,
@@ -58,10 +56,10 @@ export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
     MotionCountUpDirective,
     MotionEnterDirective,
     MotionMagneticDirective
-  ],
-  templateUrl: './warehouse.component.html',
-  styleUrls: ['./warehouse.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+],
+    templateUrl: './warehouse.component.html',
+    styleUrls: ['./warehouse.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseComponent implements OnInit, OnDestroy {
   @ViewChild(WarehouseModalsComponent) modals?: WarehouseModalsComponent;

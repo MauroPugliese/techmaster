@@ -5,6 +5,9 @@ const { sequelize, Sequelize } = require('./database');
 const logger = require('./logger');
 const { STANDARD_LEAVE_TYPES } = require('../services/shift-schedule.service');
 
+// Hash of the default administrator password seeded by database/schema.sql
+const SEEDED_ADMIN_PASSWORD_HASH = '$2a$10$rZUO5AEvFPhymrjKuac.QuNWfwqgfzJ6UHc8m3q.Y/bIOsymF8z7u';
+
 const MIGRATIONS = [
   {
     name: '001_baseline_schema',
@@ -980,7 +983,7 @@ const MIGRATIONS = [
   {
     name: '015_test_place_schedule_plans',
     description: 'Create test_place_daily_plans table for imported Test Place Excel/CSV schedules',
-    up: async (queryInterface, Sequelize) => {
+    up: async () => {
       await sequelize.query(`
         CREATE TABLE IF NOT EXISTS test_place_daily_plans (
           id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
@@ -1082,6 +1085,50 @@ const MIGRATIONS = [
           }
         }
       }
+    }
+  },
+  {
+    name: '018_refresh_token_sessions',
+    description: 'Track login sessions on refresh tokens so one device can be signed out on its own',
+    up: async (queryInterface) => {
+      const cols = await queryInterface.describeTable('refresh_tokens');
+      if (!cols.session_id) {
+        await queryInterface.addColumn('refresh_tokens', 'session_id', {
+          type: Sequelize.STRING(64),
+          allowNull: true,
+          after: 'user_id'
+        });
+      }
+      if (!cols.rotated_at) {
+        await queryInterface.addColumn('refresh_tokens', 'rotated_at', {
+          type: Sequelize.DATE,
+          allowNull: true,
+          after: 'is_revoked'
+        });
+      }
+      try {
+        await sequelize.query('CREATE INDEX idx_rt_session ON refresh_tokens (session_id, is_revoked);');
+      } catch (e) {
+        if (!String(e?.message || '').includes('Duplicate key name')) throw e;
+      }
+    }
+  },
+  {
+    name: '019_force_default_password_change',
+    description: 'Require a new password on accounts still using the one published in schema.sql',
+    up: async (queryInterface) => {
+      const cols = await queryInterface.describeTable('users');
+      if (!cols.must_change_password) {
+        await queryInterface.addColumn('users', 'must_change_password', {
+          type: Sequelize.BOOLEAN,
+          allowNull: false,
+          defaultValue: false,
+          after: 'is_active'
+        });
+      }
+      await sequelize.query('UPDATE users SET must_change_password = 1 WHERE password_hash = ?;', {
+        replacements: [SEEDED_ADMIN_PASSWORD_HASH]
+      });
     }
   }
 ];

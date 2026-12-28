@@ -6,7 +6,6 @@ const {
   SimulatorDailyShift,
   SimulatorShiftEntry,
   Shift,
-  Operation,
   MaintenanceRecord,
   Asset,
   InventoryItem,
@@ -24,6 +23,58 @@ const {
 const { getTasksForDate } = require('../services/planned-recurrence.service');
 const { getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
 const { buildTaskVisibilityWhere } = require('../services/task-payload.service');
+
+const OWN_FIELDS = [
+  'test_program', 'test_leader_name', 'mission_name', 'instructor_name',
+  'pilot_name', 'copilot_name', 'scenario_code', 'notes'
+];
+
+/**
+ * Latest test shifts matching the text. The daily sheet creates a READY row for every
+ * device and shift, so those match only on what was written in them, not on the device.
+ */
+function findTestShifts(pattern, limit) {
+  const like = { [Op.like]: pattern };
+  return SimulatorShiftEntry.findAll({
+    where: {
+      [Op.or]: [
+        ...OWN_FIELDS.map((field) => ({ [field]: like })),
+        {
+          usage_status: { [Op.ne]: 'READY' },
+          [Op.or]: [
+            { '$shift.shift_name$': like },
+            { '$simulator.code$': like },
+            { '$simulator.bay_code$': like },
+            { '$simulator.name$': like }
+          ]
+        }
+      ]
+    },
+    include: [
+      {
+        model: SimulatorDailyShift,
+        as: 'shift',
+        required: true,
+        attributes: ['id', 'shift_number', 'shift_name'],
+        include: [{
+          model: SimulatorDailyLog,
+          as: 'dailyLog',
+          required: true,
+          attributes: ['id', 'log_date'],
+          where: { station_kind: { [Op.ne]: 'FFS_BAY' } }
+        }]
+      },
+      { model: Simulator, as: 'simulator', required: true, attributes: ['id', 'code', 'bay_code', 'name'] }
+    ],
+    order: [
+      [col('shift.dailyLog.log_date'), 'DESC'],
+      [col('shift.shift_number'), 'DESC'],
+      ['id', 'ASC']
+    ],
+    subQuery: false,
+    limit
+  });
+}
 
 // GET /api/search?q=...
 router.get('/', async (req, res, next) => {
@@ -45,7 +96,7 @@ router.get('/', async (req, res, next) => {
 
     const taskVisibilityWhere = buildTaskVisibilityWhere(req.user);
 
-    const [simulators, operations, maintenance, assets, inventory, tasks, wiki] = await Promise.all([
+    const [simulators, testShifts, maintenance, assets, inventory, tasks, wiki] = await Promise.all([
       canSee('simulators') ? Simulator.findAll({
         where: {
           station_kind: { [Op.ne]: 'FFS_BAY' },
@@ -63,7 +114,7 @@ router.get('/', async (req, res, next) => {
         order: [['bay_code', 'ASC']],
         limit
       }) : Promise.resolve([]),
-      Promise.resolve([]),
+      canSee('operations') ? findTestShifts(pattern, limit) : Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
         where: {
           [Op.or]: [
@@ -142,7 +193,7 @@ router.get('/', async (req, res, next) => {
 
     const groups = buildSearchGroups({
       simulators: simulators.map((r) => r.get({ plain: true })),
-      operations: operations.map((r) => r.get({ plain: true })),
+      testShifts: testShifts.map((r) => r.get({ plain: true })),
       maintenance: maintenance.map((r) => r.get({ plain: true })),
       assets: assets.map((r) => r.get({ plain: true })),
       inventory: inventory.map((r) => r.get({ plain: true })),

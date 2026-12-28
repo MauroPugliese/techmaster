@@ -1,12 +1,12 @@
 <!-- ── Compact DB KPI Strip (Clickable Quick Filters) ──────────────────── -->
 <div class="mnt-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
   <button type="button"
-          class="kpi-card mnt-kpi-card mnt-kpi-clickable"
-          appMotionSpotlight="dark"
-          [motionBorderGlow]="true"
-          [class.active]="statusFilter === 'SCHEDULED'"
-          style="--kpi-color:#2563EB"
-          (click)="filterByKpi('SCHEDULED')">
+    class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+    appMotionSpotlight="dark"
+    [motionBorderGlow]="true"
+    [class.active]="statusFilter === 'SCHEDULED'"
+    style="--kpi-color:#2563EB"
+    (click)="filterByKpi('SCHEDULED')">
     <div class="kpi-icon-wrap">event</div>
     <div class="mnt-kpi-body">
       <div class="mnt-kpi-value" [appMotionCountUp]="summary?.scheduled_count ?? 0">{{summary?.scheduled_count ?? 0}}</div>
@@ -15,12 +15,12 @@
   </button>
 
   <button type="button"
-          class="kpi-card mnt-kpi-card mnt-kpi-clickable"
-          appMotionSpotlight="light"
-          [motionBorderGlow]="true"
-          [class.active]="statusFilter === 'IN_PROGRESS'"
-          style="--kpi-color:#0288D1"
-          (click)="filterByKpi('IN_PROGRESS')">
+    class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+    appMotionSpotlight="light"
+    [motionBorderGlow]="true"
+    [class.active]="statusFilter === 'IN_PROGRESS'"
+    style="--kpi-color:#0288D1"
+    (click)="filterByKpi('IN_PROGRESS')">
     <div class="kpi-icon-wrap">pending_actions</div>
     <div class="mnt-kpi-body">
       <div class="mnt-kpi-value" [appMotionCountUp]="summary?.in_progress_count ?? 0">{{summary?.in_progress_count ?? 0}}</div>
@@ -29,12 +29,12 @@
   </button>
 
   <button type="button"
-          class="kpi-card mnt-kpi-card mnt-kpi-clickable"
-          appMotionSpotlight="light"
-          [motionBorderGlow]="true"
-          [class.active]="statusFilter === 'OVERDUE'"
-          style="--kpi-color:#DC2626"
-          (click)="filterByKpi('OVERDUE')">
+    class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+    appMotionSpotlight="light"
+    [motionBorderGlow]="true"
+    [class.active]="statusFilter === 'OVERDUE'"
+    style="--kpi-color:#DC2626"
+    (click)="filterByKpi('OVERDUE')">
     <div class="kpi-icon-wrap">error_outline</div>
     <div class="mnt-kpi-body">
       <div class="mnt-kpi-value" [appMotionCountUp]="summary?.overdue_count ?? 0">{{summary?.overdue_count ?? 0}}</div>
@@ -43,12 +43,12 @@
   </button>
 
   <button type="button"
-          class="kpi-card mnt-kpi-card mnt-kpi-clickable"
-          appMotionSpotlight="light"
-          [motionBorderGlow]="true"
-          [class.active]="statusFilter === 'COMPLETED'"
-          style="--kpi-color:#16A34A"
-          (click)="filterByKpi('COMPLETED')">
+    class="kpi-card mnt-kpi-card mnt-kpi-clickable"
+    appMotionSpotlight="light"
+    [motionBorderGlow]="true"
+    [class.active]="statusFilter === 'COMPLETED'"
+    style="--kpi-color:#16A34A"
+    (click)="filterByKpi('COMPLETED')">
     <div class="kpi-icon-wrap">check_circle</div>
     <div class="mnt-kpi-body">
       <div class="mnt-kpi-value" [appMotionCountUp]="summary?.completed_count ?? 0">{{summary?.completed_count ?? 0}}</div>
@@ -66,15 +66,17 @@
 </div>
 
 <!-- ── No Assets Prompt ────────────────────────────────────────────────── -->
-<div class="mnt-warn-banner" *ngIf="!loading && assets.length === 0 && simulators.length === 0">
-  <div class="mnt-head-actions">
-    <span class="mat-i" style="color:#D97706">warning</span>
-    <span>No active simulators or assets found. Add an asset in the Assets Registry before logging work orders.</span>
+@if (!loading && assets.length === 0 && simulators.length === 0) {
+  <div class="mnt-warn-banner">
+    <div class="mnt-head-actions">
+      <span class="mat-i" style="color:#D97706">warning</span>
+      <span>No active simulators or assets found. Add an asset in the Assets Registry before logging work orders.</span>
+    </div>
+    <button type="button" class="btn btn-secondary btn-sm" (click)="openAssetsTabRequested.emit()">
+      <span class="btn-icon">devices</span> Manage Assets
+    </button>
   </div>
-  <button type="button" class="btn btn-secondary btn-sm" (click)="openAssetsTabRequested.emit()">
-    <span class="btn-icon">devices</span> Manage Assets
-  </button>
-</div>
+}
 
 <!-- ── Device Class Filter Bar (Test Places / IOS Consoles / Proc. Devices) ─ -->
 <div class="mnt-kind-filter-wrap">
@@ -105,477 +107,572 @@
       <div class="search-bar">
         <span class="search-icon">search</span>
         <input #searchInput
-               [ngModel]="searchQuery"
-               (ngModelChange)="onSearchModelChange($event)"
-               placeholder="Search title, asset, P/N, broken/new S/N… ( / )"
-               aria-label="Search work orders">
-        <button *ngIf="searchQuery"
-                type="button"
-                class="mnt-search-clear"
-                (click)="clearSearch()"
-                title="Clear search">
-          <span class="mat-i" style="font-size:16px">close</span>
-        </button>
+          [ngModel]="searchQuery"
+          (ngModelChange)="onSearchModelChange($event)"
+          placeholder="Search title, asset, P/N, broken/new S/N… ( / )"
+          aria-label="Search work orders">
+          @if (searchQuery) {
+            <button
+              type="button"
+              class="mnt-search-clear"
+              (click)="clearSearch()"
+              title="Clear search">
+              <span class="mat-i" style="font-size:16px">close</span>
+            </button>
+          }
+        </div>
       </div>
-    </div>
 
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="statusFilter" (change)="applyFilters()" placeholder="All Statuses">
-      <app-dropdown-option value="">All Statuses</app-dropdown-option>
-      <app-dropdown-option value="OVERDUE">Overdue</app-dropdown-option>
-      <app-dropdown-option value="SCHEDULED">Scheduled</app-dropdown-option>
-      <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
-      <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
-      <app-dropdown-option value="FAILED">Failed</app-dropdown-option>
-      <app-dropdown-option value="DEFERRED">Deferred</app-dropdown-option>
-    </app-dropdown>
-
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Test Devices">
-      <app-dropdown-option [ngValue]="''">All {{stationKindFilter === 'ALL' ? 'Test Devices' : (stationKindFilter === 'TEST_PLACE' ? 'Test Places' : (stationKindFilter === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}}</app-dropdown-option>
-      <app-dropdown-option *ngFor="let s of scopedSimulators" [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
-    </app-dropdown>
-
-    <button type="button"
-            class="ux-filter-toggle"
-            [class.active]="showAdvancedFilters"
-            [class.has-active]="advancedFilterCount > 0"
-            [attr.aria-expanded]="showAdvancedFilters"
-            (click)="showAdvancedFilters = !showAdvancedFilters">
-      <span class="mat-i">tune</span>
-      <span>Filters</span>
-      <span class="ux-count-pill" *ngIf="advancedFilterCount > 0">{{advancedFilterCount}}</span>
-    </button>
-
-    <button *ngIf="hasActiveFilters" type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
-      <span class="btn-icon">filter_alt_off</span> Reset
-    </button>
-  </div>
-
-  <!-- Removable Active Filter Chips -->
-  <div class="filter-chip-bar" *ngIf="searchQuery || statusFilter || simulatorFilter || priorityFilter || typeFilter || severityFilter" aria-label="Active maintenance filters">
-    <span class="filter-chip" *ngIf="searchQuery">
-      Search: {{searchQuery}}
-      <button type="button" class="filter-chip-rm" (click)="clearSearch()" aria-label="Remove search filter">close</button>
-    </span>
-    <span class="filter-chip" *ngIf="statusFilter">
-      Status: {{statusFilter}}
-      <button type="button" class="filter-chip-rm" (click)="statusFilter = ''; applyFilters()" aria-label="Remove status filter">close</button>
-    </span>
-    <span class="filter-chip" *ngIf="simulatorFilter">
-      Device filtered
-      <button type="button" class="filter-chip-rm" (click)="simulatorFilter = ''; applyFilters()" aria-label="Remove device filter">close</button>
-    </span>
-    <span class="filter-chip" *ngIf="priorityFilter">
-      Priority: {{priorityFilter}}
-      <button type="button" class="filter-chip-rm" (click)="priorityFilter = ''; applyFilters()" aria-label="Remove priority filter">close</button>
-    </span>
-    <span class="filter-chip" *ngIf="typeFilter">
-      Type: {{typeFilter}}
-      <button type="button" class="filter-chip-rm" (click)="typeFilter = ''; applyFilters()" aria-label="Remove type filter">close</button>
-    </span>
-    <span class="filter-chip" *ngIf="severityFilter">
-      Severity: {{severityFilter}}
-      <button type="button" class="filter-chip-rm" (click)="severityFilter = ''; applyFilters()" aria-label="Remove severity filter">close</button>
-    </span>
-  </div>
-
-  <!-- Collapsible Secondary Maintenance Filters -->
-  <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters">
-    <span class="ux-drawer-label">More Filters</span>
-
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="priorityFilter" (change)="applyFilters()" placeholder="All Priorities">
-      <app-dropdown-option value="">All Priorities</app-dropdown-option>
-      <app-dropdown-option value="LOW">Low</app-dropdown-option>
-      <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
-      <app-dropdown-option value="HIGH">High</app-dropdown-option>
-      <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
-    </app-dropdown>
-
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="typeFilter" (change)="applyFilters()" placeholder="All Types">
-      <app-dropdown-option value="">All Types</app-dropdown-option>
-      <app-dropdown-option value="PREVENTIVE">Preventive</app-dropdown-option>
-      <app-dropdown-option value="CORRECTIVE">Corrective</app-dropdown-option>
-      <app-dropdown-option value="PREDICTIVE">Predictive</app-dropdown-option>
-      <app-dropdown-option value="UPGRADE">Upgrade</app-dropdown-option>
-      <app-dropdown-option value="INSPECTION">Inspection</app-dropdown-option>
-    </app-dropdown>
-
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="severityFilter" (change)="applyFilters()" placeholder="All Severities">
-      <app-dropdown-option value="">All Severities</app-dropdown-option>
-      <app-dropdown-option value="AOG">AOG (Down)</app-dropdown-option>
-      <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
-      <app-dropdown-option value="MINOR">Minor</app-dropdown-option>
-    </app-dropdown>
-
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="subsystemFilter" (change)="applyFilters()" placeholder="All Subsystems">
-      <app-dropdown-option value="">All Subsystems</app-dropdown-option>
-      <app-dropdown-option *ngFor="let sub of subsystemOptions" [value]="sub.code">{{sub.label}}</app-dropdown-option>
-    </app-dropdown>
-
-    <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="assetFilter" (change)="applyFilters()" placeholder="All Assets">
-      <app-dropdown-option [ngValue]="''">All Assets</app-dropdown-option>
-      <app-dropdown-option *ngFor="let a of assets" [ngValue]="a.id">{{a.name}}</app-dropdown-option>
-    </app-dropdown>
-
-    <button type="button"
-            class="btn btn-sm mnt-pill-toggle"
-            [class.active]="snagsOnly"
-            (click)="toggleSnagsOnly()"
-            title="Show only Discrepancy Reports (Snags)">
-      <span class="mat-i" style="font-size:15px">report_problem</span>
-      Snags (DR)
-    </button>
-
-    <button type="button"
-            class="btn btn-sm mnt-pill-toggle is-mel"
-            [class.active]="melActiveOnly"
-            (click)="toggleMelOnly()"
-            title="Show only Active MEL / Deferred Defects">
-      <span class="mat-i" style="font-size:15px">pending_actions</span>
-      MEL Active
-    </button>
-  </div>
-</div>
-
-<!-- ── Contextual Bulk Action Bar ──────────────────────────────────────── -->
-<div class="mnt-bulk-bar smart-floating-dock" *ngIf="auth.canManage && selectedIds.size > 0" [@islandPop]>
-  <div class="mnt-head-actions">
-    <span class="mat-i">checklist</span>
-    <strong>{{selectedIds.size}} record{{selectedIds.size > 1 ? 's' : ''}} selected</strong>
-  </div>
-
-  <div class="mnt-bulk-controls">
-    <div class="mnt-bulk-pair">
-      <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkStatus" placeholder="Set status…">
-        <app-dropdown-option value="">Set status…</app-dropdown-option>
+      <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="statusFilter" (change)="applyFilters()" placeholder="All Statuses">
+        <app-dropdown-option value="">All Statuses</app-dropdown-option>
+        <app-dropdown-option value="OVERDUE">Overdue</app-dropdown-option>
+        <app-dropdown-option value="SCHEDULED">Scheduled</app-dropdown-option>
         <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
         <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
+        <app-dropdown-option value="FAILED">Failed</app-dropdown-option>
         <app-dropdown-option value="DEFERRED">Deferred</app-dropdown-option>
       </app-dropdown>
-      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkStatus || bulkBusy" (click)="applyBulkStatus()">
-        Apply
-      </button>
-    </div>
 
-    <div class="mnt-bulk-pair">
-      <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkPriority" placeholder="Set priority…">
-        <app-dropdown-option value="">Set priority…</app-dropdown-option>
-        <app-dropdown-option value="LOW">Low</app-dropdown-option>
-        <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
-        <app-dropdown-option value="HIGH">High</app-dropdown-option>
-        <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
+      <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Test Devices">
+        <app-dropdown-option [ngValue]="''">All {{stationKindFilter === 'ALL' ? 'Test Devices' : (stationKindFilter === 'TEST_PLACE' ? 'Test Places' : (stationKindFilter === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}}</app-dropdown-option>
+        @for (s of scopedSimulators; track s) {
+          <app-dropdown-option [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
+        }
       </app-dropdown>
-      <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkPriority || bulkBusy" (click)="applyBulkPriority()">
-        Apply
+
+      <button type="button"
+        class="ux-filter-toggle"
+        [class.active]="showAdvancedFilters"
+        [class.has-active]="advancedFilterCount > 0"
+        [attr.aria-expanded]="showAdvancedFilters"
+        (click)="showAdvancedFilters = !showAdvancedFilters">
+        <span class="mat-i">tune</span>
+        <span>Filters</span>
+        @if (advancedFilterCount > 0) {
+          <span class="ux-count-pill">{{advancedFilterCount}}</span>
+        }
       </button>
+
+      @if (hasActiveFilters) {
+        <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
+          <span class="btn-icon">filter_alt_off</span> Reset
+        </button>
+      }
     </div>
 
-    <button type="button" class="btn btn-danger btn-sm" [disabled]="bulkBusy" (click)="applyBulkDelete()">
-      <span class="btn-icon">delete</span> Delete
-    </button>
+    <!-- Removable Active Filter Chips -->
+    @if (searchQuery || statusFilter || simulatorFilter || priorityFilter || typeFilter || severityFilter) {
+      <div class="filter-chip-bar" aria-label="Active maintenance filters">
+        @if (searchQuery) {
+          <span class="filter-chip">
+            Search: {{searchQuery}}
+            <button type="button" class="filter-chip-rm" (click)="clearSearch()" aria-label="Remove search filter">close</button>
+          </span>
+        }
+        @if (statusFilter) {
+          <span class="filter-chip">
+            Status: {{statusFilter}}
+            <button type="button" class="filter-chip-rm" (click)="statusFilter = ''; applyFilters()" aria-label="Remove status filter">close</button>
+          </span>
+        }
+        @if (simulatorFilter) {
+          <span class="filter-chip">
+            Device filtered
+            <button type="button" class="filter-chip-rm" (click)="simulatorFilter = ''; applyFilters()" aria-label="Remove device filter">close</button>
+          </span>
+        }
+        @if (priorityFilter) {
+          <span class="filter-chip">
+            Priority: {{priorityFilter}}
+            <button type="button" class="filter-chip-rm" (click)="priorityFilter = ''; applyFilters()" aria-label="Remove priority filter">close</button>
+          </span>
+        }
+        @if (typeFilter) {
+          <span class="filter-chip">
+            Type: {{typeFilter}}
+            <button type="button" class="filter-chip-rm" (click)="typeFilter = ''; applyFilters()" aria-label="Remove type filter">close</button>
+          </span>
+        }
+        @if (severityFilter) {
+          <span class="filter-chip">
+            Severity: {{severityFilter}}
+            <button type="button" class="filter-chip-rm" (click)="severityFilter = ''; applyFilters()" aria-label="Remove severity filter">close</button>
+          </span>
+        }
+      </div>
+    }
 
-    <button type="button" class="btn btn-ghost btn-sm" style="color:#fff" (click)="clearSelection()">
-      Clear
-    </button>
+    <!-- Collapsible Secondary Maintenance Filters -->
+    @if (showAdvancedFilters) {
+      <div class="ux-advanced-drawer">
+        <span class="ux-drawer-label">More Filters</span>
+        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="priorityFilter" (change)="applyFilters()" placeholder="All Priorities">
+          <app-dropdown-option value="">All Priorities</app-dropdown-option>
+          <app-dropdown-option value="LOW">Low</app-dropdown-option>
+          <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
+          <app-dropdown-option value="HIGH">High</app-dropdown-option>
+          <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
+        </app-dropdown>
+        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="typeFilter" (change)="applyFilters()" placeholder="All Types">
+          <app-dropdown-option value="">All Types</app-dropdown-option>
+          <app-dropdown-option value="PREVENTIVE">Preventive</app-dropdown-option>
+          <app-dropdown-option value="CORRECTIVE">Corrective</app-dropdown-option>
+          <app-dropdown-option value="PREDICTIVE">Predictive</app-dropdown-option>
+          <app-dropdown-option value="UPGRADE">Upgrade</app-dropdown-option>
+          <app-dropdown-option value="INSPECTION">Inspection</app-dropdown-option>
+        </app-dropdown>
+        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="severityFilter" (change)="applyFilters()" placeholder="All Severities">
+          <app-dropdown-option value="">All Severities</app-dropdown-option>
+          <app-dropdown-option value="AOG">AOG (Down)</app-dropdown-option>
+          <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
+          <app-dropdown-option value="MINOR">Minor</app-dropdown-option>
+        </app-dropdown>
+        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="subsystemFilter" (change)="applyFilters()" placeholder="All Subsystems">
+          <app-dropdown-option value="">All Subsystems</app-dropdown-option>
+          @for (sub of subsystemOptions; track sub) {
+            <app-dropdown-option [value]="sub.code">{{sub.label}}</app-dropdown-option>
+          }
+        </app-dropdown>
+        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="assetFilter" (change)="applyFilters()" placeholder="All Assets">
+          <app-dropdown-option [ngValue]="''">All Assets</app-dropdown-option>
+          @for (a of assets; track a) {
+            <app-dropdown-option [ngValue]="a.id">{{a.name}}</app-dropdown-option>
+          }
+        </app-dropdown>
+        <button type="button"
+          class="btn btn-sm mnt-pill-toggle"
+          [class.active]="snagsOnly"
+          (click)="toggleSnagsOnly()"
+          title="Show only Discrepancy Reports (Snags)">
+          <span class="mat-i" style="font-size:15px">report_problem</span>
+          Snags (DR)
+        </button>
+        <button type="button"
+          class="btn btn-sm mnt-pill-toggle is-mel"
+          [class.active]="melActiveOnly"
+          (click)="toggleMelOnly()"
+          title="Show only Active MEL / Deferred Defects">
+          <span class="mat-i" style="font-size:15px">pending_actions</span>
+          MEL Active
+        </button>
+      </div>
+    }
   </div>
-</div>
 
-<!-- ── Consolidated Work Orders Table (7 Clean Columns) ────────────────── -->
-<div class="table-container mnt-table-wrap">
-  <table class="data-table mnt-table m-hide-mobile">
-    <thead>
-      <tr>
-        <th style="width:36px" *ngIf="auth.canManage">
-          <input type="checkbox"
-                 class="mnt-checkbox"
-                 [checked]="allVisibleSelected"
-                 (change)="toggleSelectAll($any($event.target).checked)"
-                 aria-label="Select all records on page">
-        </th>
-
-        <th *ngIf="showTableField('title') || showTableField('asset') || showTableField('type')">
-          <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'title'" (click)="toggleSort('title')">
-            <span>{{fieldLabel('table','title','Work Order')}}</span>
-            <span class="mat-i">{{sortIcon('title')}}</span>
+  <!-- ── Contextual Bulk Action Bar ──────────────────────────────────────── -->
+  @if (auth.canManage && selectedIds.size > 0) {
+    <div class="mnt-bulk-bar smart-floating-dock" [@islandPop]>
+      <div class="mnt-head-actions">
+        <span class="mat-i">checklist</span>
+        <strong>{{selectedIds.size}} record{{selectedIds.size > 1 ? 's' : ''}} selected</strong>
+      </div>
+      <div class="mnt-bulk-controls">
+        <div class="mnt-bulk-pair">
+          <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkStatus" placeholder="Set status…">
+            <app-dropdown-option value="">Set status…</app-dropdown-option>
+            <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
+            <app-dropdown-option value="COMPLETED">Completed</app-dropdown-option>
+            <app-dropdown-option value="DEFERRED">Deferred</app-dropdown-option>
+          </app-dropdown>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkStatus || bulkBusy" (click)="applyBulkStatus()">
+            Apply
           </button>
-        </th>
-
-        <th *ngIf="showTableField('priority')">
-          <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'priority'" (click)="toggleSort('priority')">
-            <span>{{fieldLabel('table','priority','Priority')}}</span>
-            <span class="mat-i">{{sortIcon('priority')}}</span>
+        </div>
+        <div class="mnt-bulk-pair">
+          <app-dropdown class="form-control mnt-bulk-select" [(ngModel)]="bulkPriority" placeholder="Set priority…">
+            <app-dropdown-option value="">Set priority…</app-dropdown-option>
+            <app-dropdown-option value="LOW">Low</app-dropdown-option>
+            <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
+            <app-dropdown-option value="HIGH">High</app-dropdown-option>
+            <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
+          </app-dropdown>
+          <button type="button" class="btn btn-secondary btn-sm" [disabled]="!bulkPriority || bulkBusy" (click)="applyBulkPriority()">
+            Apply
           </button>
-        </th>
+        </div>
+        <button type="button" class="btn btn-danger btn-sm" [disabled]="bulkBusy" (click)="applyBulkDelete()">
+          <span class="btn-icon">delete</span> Delete
+        </button>
+        <button type="button" class="btn btn-ghost btn-sm" style="color:#fff" (click)="clearSelection()">
+          Clear
+        </button>
+      </div>
+    </div>
+  }
 
-        <th *ngIf="showTableField('status')">
-          <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'status'" (click)="toggleSort('status')">
-            <span>{{fieldLabel('table','status','Status')}}</span>
-            <span class="mat-i">{{sortIcon('status')}}</span>
-          </button>
-        </th>
+  <!-- ── Consolidated Work Orders Table (7 Clean Columns) ────────────────── -->
+  <div class="table-container mnt-table-wrap">
+    <table class="data-table mnt-table m-hide-mobile">
+      <thead>
+        <tr>
+          @if (auth.canManage) {
+            <th style="width:36px">
+              <input type="checkbox"
+                class="mnt-checkbox"
+                [checked]="allVisibleSelected"
+                (change)="toggleSelectAll($any($event.target).checked)"
+                aria-label="Select all records on page">
+              </th>
+            }
 
-        <th *ngIf="showTableField('scheduled_date') || showTableField('technician')">
-          <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'scheduled_date'" (click)="toggleSort('scheduled_date')">
-            <span>{{fieldLabel('table','scheduled_date','Scheduled')}}</span>
-            <span class="mat-i">{{sortIcon('scheduled_date')}}</span>
-          </button>
-        </th>
-
-        <th class="mnt-col-num" *ngIf="showTableField('cost')">
-          <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'cost'" (click)="toggleSort('cost')">
-            <span>{{fieldLabel('table','cost','Cost / Downtime')}}</span>
-            <span class="mat-i">{{sortIcon('cost')}}</span>
-          </button>
-        </th>
-
-        <th class="mnt-col-actions">Actions</th>
-      </tr>
-    </thead>
-    <tbody>
-      <tr *ngFor="let r of records; let idx = index; trackBy: trackByRecordId"
-          class="row-clickable"
-          (click)="detailRequested.emit(r)">
-        <td *ngIf="auth.canManage" (click)="$event.stopPropagation()">
-          <input type="checkbox"
-                 class="mnt-checkbox"
-                 [checked]="selectedIds.has(r.id)"
-                 (change)="toggleSelection(r, $any($event.target).checked)"
-                 [attr.aria-label]="'Select ' + r.title">
-        </td>
-
-        <td *ngIf="showTableField('title') || showTableField('asset') || showTableField('type')">
-          <div class="mnt-title-badges" *ngIf="showTableField('title')">
-            <span class="mnt-bay-pill" *ngIf="r.simulator?.bay_code">{{r.simulator?.bay_code}}</span>
-            <span class="mnt-title-main">{{r.title}}</span>
-          </div>
-          <div class="mnt-subtext" *ngIf="recordSubline(r)">{{recordSubline(r)}}</div>
-        </td>
-
-        <td *ngIf="showTableField('priority')">
-          <span class="badge" [ngClass]="priorityBadge(r.priority)">{{label(r.priority)}}</span>
-        </td>
-
-        <td *ngIf="showTableField('status')">
-          <div class="mnt-status-stack">
-            <span class="badge" [ngClass]="statusBadge(r.status)">{{label(r.status)}}</span>
-            <span class="mnt-overdue-tag" *ngIf="overdue(r)">Overdue</span>
-          </div>
-        </td>
-
-        <td *ngIf="showTableField('scheduled_date') || showTableField('technician')">
-          <div class="mnt-num" *ngIf="showTableField('scheduled_date')">{{r.scheduled_date | date:'MMM d, y'}}</div>
-          <div class="mnt-subtext" *ngIf="showTableField('technician')">{{techName(r)}}</div>
-        </td>
-
-        <td class="mnt-col-num" *ngIf="showTableField('cost')">
-          <div class="mnt-primary-val">{{money(r.cost, r.currency)}}</div>
-          <div class="mnt-subtext">{{downtime(r.downtime_hours)}}</div>
-        </td>
-
-        <td class="mnt-col-actions" (click)="$event.stopPropagation()">
-          <div class="mnt-row-actions">
-            <button *ngIf="auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'DEFERRED')"
-                    type="button"
-                    class="btn btn-ghost btn-icon-only btn-sm"
-                    (click)="statusChangeRequested.emit({ record: r, status: 'IN_PROGRESS' })"
-                    title="Start Work">
-              <span class="btn-icon text-primary">play_circle</span>
-            </button>
-            <button *ngIf="auth.canWrite && r.status === 'IN_PROGRESS'"
-                    type="button"
-                    class="btn btn-ghost btn-icon-only btn-sm"
-                    (click)="statusChangeRequested.emit({ record: r, status: 'COMPLETED' })"
-                    title="Mark Completed">
-              <span class="btn-icon" style="color:#16A34A">check_circle</span>
-            </button>
-
-            <button *ngIf="auth.canWrite"
-                    type="button"
-                    class="btn btn-ghost btn-icon-only btn-sm"
-                    (click)="editWorkOrderRequested.emit(r)"
-                    title="Edit">
-              <span class="btn-icon">edit</span>
-            </button>
-
-            <div class="mnt-menu-wrap">
-              <button type="button"
-                      class="btn btn-ghost btn-icon-only btn-sm"
-                      [attr.aria-expanded]="openMenuRecordId === r.id"
-                      (click)="toggleRowMenu(r.id, $event)"
-                      title="More actions">
-                <span class="btn-icon">more_vert</span>
-              </button>
-
-              <div class="mnt-row-menu"
-                   *ngIf="openMenuRecordId === r.id"
-                   [class.open-up]="records.length > 2 && idx >= records.length - 2"
-                   (click)="$event.stopPropagation()">
-                <button type="button" class="mnt-menu-item" (click)="closeRowMenu(); detailRequested.emit(r)">
-                  <span class="mat-i text-muted">visibility</span>
-                  <span>View Details</span>
+            @if (showTableField('title') || showTableField('asset') || showTableField('type')) {
+              <th>
+                <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'title'" (click)="toggleSort('title')">
+                  <span>{{fieldLabel('table','title','Work Order')}}</span>
+                  <span class="mat-i">{{sortIcon('title')}}</span>
                 </button>
-                <button *ngIf="auth.canWrite && r.status !== 'COMPLETED' && r.status !== 'FAILED'"
+              </th>
+            }
+
+            @if (showTableField('priority')) {
+              <th>
+                <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'priority'" (click)="toggleSort('priority')">
+                  <span>{{fieldLabel('table','priority','Priority')}}</span>
+                  <span class="mat-i">{{sortIcon('priority')}}</span>
+                </button>
+              </th>
+            }
+
+            @if (showTableField('status')) {
+              <th>
+                <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'status'" (click)="toggleSort('status')">
+                  <span>{{fieldLabel('table','status','Status')}}</span>
+                  <span class="mat-i">{{sortIcon('status')}}</span>
+                </button>
+              </th>
+            }
+
+            @if (showTableField('scheduled_date') || showTableField('technician')) {
+              <th>
+                <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'scheduled_date'" (click)="toggleSort('scheduled_date')">
+                  <span>{{fieldLabel('table','scheduled_date','Scheduled')}}</span>
+                  <span class="mat-i">{{sortIcon('scheduled_date')}}</span>
+                </button>
+              </th>
+            }
+
+            @if (showTableField('cost')) {
+              <th class="mnt-col-num">
+                <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'cost'" (click)="toggleSort('cost')">
+                  <span>{{fieldLabel('table','cost','Cost / Downtime')}}</span>
+                  <span class="mat-i">{{sortIcon('cost')}}</span>
+                </button>
+              </th>
+            }
+
+            <th class="mnt-col-actions">Actions</th>
+          </tr>
+        </thead>
+        <tbody>
+          @for (r of records; track trackByRecordId(idx, r); let idx = $index) {
+            <tr
+              class="row-clickable"
+              (click)="detailRequested.emit(r)">
+              @if (auth.canManage) {
+                <td (click)="$event.stopPropagation()">
+                  <input type="checkbox"
+                    class="mnt-checkbox"
+                    [checked]="selectedIds.has(r.id)"
+                    (change)="toggleSelection(r, $any($event.target).checked)"
+                    [attr.aria-label]="'Select ' + r.title">
+                  </td>
+                }
+                @if (showTableField('title') || showTableField('asset') || showTableField('type')) {
+                  <td>
+                    @if (showTableField('title')) {
+                      <div class="mnt-title-badges">
+                        @if (r.simulator?.bay_code) {
+                          <span class="mnt-bay-pill">{{r.simulator?.bay_code}}</span>
+                        }
+                        <span class="mnt-title-main">{{r.title}}</span>
+                      </div>
+                    }
+                    @if (recordSubline(r)) {
+                      <div class="mnt-subtext">{{recordSubline(r)}}</div>
+                    }
+                  </td>
+                }
+                @if (showTableField('priority')) {
+                  <td>
+                    <span class="badge" [ngClass]="priorityBadge(r.priority)">{{label(r.priority)}}</span>
+                  </td>
+                }
+                @if (showTableField('status')) {
+                  <td>
+                    <div class="mnt-status-stack">
+                      <span class="badge" [ngClass]="statusBadge(r.status)">{{label(r.status)}}</span>
+                      @if (overdue(r)) {
+                        <span class="mnt-overdue-tag">Overdue</span>
+                      }
+                    </div>
+                  </td>
+                }
+                @if (showTableField('scheduled_date') || showTableField('technician')) {
+                  <td>
+                    @if (showTableField('scheduled_date')) {
+                      <div class="mnt-num">{{r.scheduled_date | date:'MMM d, y'}}</div>
+                    }
+                    @if (showTableField('technician')) {
+                      <div class="mnt-subtext">{{techName(r)}}</div>
+                    }
+                  </td>
+                }
+                @if (showTableField('cost')) {
+                  <td class="mnt-col-num">
+                    <div class="mnt-primary-val">{{money(r.cost, r.currency)}}</div>
+                    <div class="mnt-subtext">{{downtime(r.downtime_hours)}}</div>
+                  </td>
+                }
+                <td class="mnt-col-actions" (click)="$event.stopPropagation()">
+                  <div class="mnt-row-actions">
+                    @if (auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'DEFERRED')) {
+                      <button
                         type="button"
-                        class="mnt-menu-item"
-                        (click)="closeRowMenu(); statusChangeRequested.emit({ record: r, status: 'COMPLETED' })">
-                  <span class="mat-i" style="color:#16A34A">check_circle</span>
-                  <span>Mark Complete</span>
-                </button>
-                <button *ngIf="auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'IN_PROGRESS')"
+                        class="btn btn-ghost btn-icon-only btn-sm"
+                        (click)="statusChangeRequested.emit({ record: r, status: 'IN_PROGRESS' })"
+                        title="Start Work">
+                        <span class="btn-icon text-primary">play_circle</span>
+                      </button>
+                    }
+                    @if (auth.canWrite && r.status === 'IN_PROGRESS') {
+                      <button
                         type="button"
-                        class="mnt-menu-item"
-                        (click)="closeRowMenu(); statusChangeRequested.emit({ record: r, status: 'DEFERRED' })">
-                  <span class="mat-i" style="color:#D97706">schedule</span>
-                  <span>Defer Work Order</span>
-                </button>
-                <ng-container *ngIf="auth.canManage">
-                  <div class="mnt-menu-divider"></div>
-                  <button type="button" class="mnt-menu-item danger" (click)="closeRowMenu(); deleteRequested.emit(r)">
-                    <span class="mat-i">delete</span>
-                    <span>Delete</span>
-                  </button>
-                </ng-container>
-              </div>
+                        class="btn btn-ghost btn-icon-only btn-sm"
+                        (click)="statusChangeRequested.emit({ record: r, status: 'COMPLETED' })"
+                        title="Mark Completed">
+                        <span class="btn-icon" style="color:#16A34A">check_circle</span>
+                      </button>
+                    }
+                    @if (auth.canWrite) {
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-icon-only btn-sm"
+                        (click)="editWorkOrderRequested.emit(r)"
+                        title="Edit">
+                        <span class="btn-icon">edit</span>
+                      </button>
+                    }
+                    <div class="mnt-menu-wrap">
+                      <button type="button"
+                        class="btn btn-ghost btn-icon-only btn-sm"
+                        [attr.aria-expanded]="openMenuRecordId === r.id"
+                        (click)="toggleRowMenu(r.id, $event)"
+                        title="More actions">
+                        <span class="btn-icon">more_vert</span>
+                      </button>
+                      @if (openMenuRecordId === r.id) {
+                        <div class="mnt-row-menu"
+                          [class.open-up]="records.length > 2 && idx >= records.length - 2"
+                          (click)="$event.stopPropagation()">
+                          <button type="button" class="mnt-menu-item" (click)="closeRowMenu(); detailRequested.emit(r)">
+                            <span class="mat-i text-muted">visibility</span>
+                            <span>View Details</span>
+                          </button>
+                          @if (auth.canWrite && r.status !== 'COMPLETED' && r.status !== 'FAILED') {
+                            <button
+                              type="button"
+                              class="mnt-menu-item"
+                              (click)="closeRowMenu(); statusChangeRequested.emit({ record: r, status: 'COMPLETED' })">
+                              <span class="mat-i" style="color:#16A34A">check_circle</span>
+                              <span>Mark Complete</span>
+                            </button>
+                          }
+                          @if (auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'IN_PROGRESS')) {
+                            <button
+                              type="button"
+                              class="mnt-menu-item"
+                              (click)="closeRowMenu(); statusChangeRequested.emit({ record: r, status: 'DEFERRED' })">
+                              <span class="mat-i" style="color:#D97706">schedule</span>
+                              <span>Defer Work Order</span>
+                            </button>
+                          }
+                          @if (auth.canManage) {
+                            <div class="mnt-menu-divider"></div>
+                            <button type="button" class="mnt-menu-item danger" (click)="closeRowMenu(); deleteRequested.emit(r)">
+                              <span class="mat-i">delete</span>
+                              <span>Delete</span>
+                            </button>
+                          }
+                        </div>
+                      }
+                    </div>
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+
+        @if (loading) {
+          <div class="sk-list m-only-flex" style="padding:8px 0;">
+            <div class="sk-card" style="height:104px;"></div>
+            <div class="sk-card" style="height:104px;"></div>
+            <div class="sk-card" style="height:104px;"></div>
+          </div>
+        }
+
+        @if (!loading && auth.canManage && records.length > 0) {
+          <div class="mnt-m-select-bar m-only-flex">
+            <label class="mnt-m-select-lbl">
+              <input type="checkbox"
+                class="mnt-checkbox"
+                [checked]="allVisibleSelected"
+                (change)="toggleSelectAll($any($event.target).checked)"
+                aria-label="Select all records on page">
+                <span>{{ allVisibleSelected ? 'Deselect all' : 'Select all on page (' + records.length + ')' }}</span>
+              </label>
             </div>
-          </div>
-        </td>
-      </tr>
-    </tbody>
-  </table>
+          }
 
-  <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
-    <div class="sk-card" style="height:104px;"></div>
-    <div class="sk-card" style="height:104px;"></div>
-    <div class="sk-card" style="height:104px;"></div>
-  </div>
+          @if (!loading && records.length > 0) {
+            <div class="m-card-feed m-only-flex">
+              @for (r of records; track trackByRecordId($index, r)) {
+                <div
+                  class="m-card has-accent is-clickable"
+                  [class.is-selected]="selectedIds.has(r.id)"
+                  [style.--m-accent]="r.priority === 'CRITICAL' ? '#9D174D' : (r.priority === 'HIGH' ? '#DC2626' : (r.priority === 'MEDIUM' ? '#D97706' : '#2563EB'))"
+                  (click)="detailRequested.emit(r)">
+                  <div class="m-card-top">
+                    <div class="m-card-badges">
+                      @if (auth.canManage) {
+                        <label class="m-check-hit" (click)="$event.stopPropagation()">
+                          <input type="checkbox"
+                            class="mnt-checkbox"
+                            [checked]="selectedIds.has(r.id)"
+                            (change)="toggleSelection(r, $any($event.target).checked)"
+                            [attr.aria-label]="'Select ' + r.title">
+                          </label>
+                        }
+                        @if (r.simulator?.bay_code) {
+                          <span class="mnt-bay-pill">{{ r.simulator?.bay_code }}</span>
+                        }
+                        <span class="badge" [ngClass]="priorityBadge(r.priority)">{{ label(r.priority) }}</span>
+                      </div>
+                      <div class="m-card-badges">
+                        <span class="badge" [ngClass]="statusBadge(r.status)">{{ label(r.status) }}</span>
+                        @if (overdue(r)) {
+                          <span class="mnt-overdue-tag">Overdue</span>
+                        }
+                      </div>
+                    </div>
+                    <div>
+                      <div class="m-card-title">{{ r.title }}</div>
+                      @if (recordSubline(r)) {
+                        <div class="m-card-sub">{{ recordSubline(r) }}</div>
+                      }
+                    </div>
+                    <div class="m-card-meta-grid">
+                      <div class="m-card-meta-item">
+                        <span class="m-meta-lbl">Scheduled</span>
+                        <span class="m-meta-val">{{ r.scheduled_date | date:'MMM d, y' }}</span>
+                      </div>
+                      <div class="m-card-meta-item">
+                        <span class="m-meta-lbl">Technician</span>
+                        <span class="m-meta-val">{{ techName(r) }}</span>
+                      </div>
+                      <div class="m-card-meta-item">
+                        <span class="m-meta-lbl">Cost</span>
+                        <span class="m-meta-val">{{ money(r.cost, r.currency) }}</span>
+                      </div>
+                      <div class="m-card-meta-item">
+                        <span class="m-meta-lbl">Downtime</span>
+                        <span class="m-meta-val">{{ downtime(r.downtime_hours) }}</span>
+                      </div>
+                    </div>
+                    @if (auth.canWrite || auth.canManage) {
+                      <div class="m-card-actions" (click)="$event.stopPropagation()">
+                        @if (auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'DEFERRED')) {
+                          <button
+                            type="button"
+                            class="btn btn-primary btn-sm"
+                            (click)="statusChangeRequested.emit({ record: r, status: 'IN_PROGRESS' })">
+                            <span class="btn-icon">play_circle</span> Start
+                          </button>
+                        }
+                        @if (auth.canWrite && r.status === 'IN_PROGRESS') {
+                          <button
+                            type="button"
+                            class="btn btn-primary btn-sm"
+                            (click)="statusChangeRequested.emit({ record: r, status: 'COMPLETED' })">
+                            <span class="btn-icon">check_circle</span> Complete
+                          </button>
+                        }
+                        @if (auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'IN_PROGRESS')) {
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            (click)="statusChangeRequested.emit({ record: r, status: 'DEFERRED' })">
+                            <span class="btn-icon">schedule</span> Defer
+                          </button>
+                        }
+                        @if (auth.canWrite) {
+                          <button
+                            type="button"
+                            class="btn btn-secondary btn-sm"
+                            (click)="editWorkOrderRequested.emit(r)">
+                            <span class="btn-icon">edit</span> Edit
+                          </button>
+                        }
+                        @if (auth.canManage) {
+                          <button
+                            type="button"
+                            class="btn btn-ghost btn-icon-only btn-sm"
+                            (click)="deleteRequested.emit(r)"
+                            title="Delete">
+                            <span class="btn-icon" style="color:#DC2626">delete</span>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </div>
+                }
+              </div>
+            }
 
-  <div class="mnt-m-select-bar m-only-flex" *ngIf="!loading && auth.canManage && records.length > 0">
-    <label class="mnt-m-select-lbl">
-      <input type="checkbox"
-             class="mnt-checkbox"
-             [checked]="allVisibleSelected"
-             (change)="toggleSelectAll($any($event.target).checked)"
-             aria-label="Select all records on page">
-      <span>{{ allVisibleSelected ? 'Deselect all' : 'Select all on page (' + records.length + ')' }}</span>
-    </label>
-  </div>
+            @if (!records.length && !loading) {
+              <div class="empty-state">
+                <span class="empty-icon">build_circle</span>
+                <h3>No matching work orders</h3>
+                @if (hasActiveFilters) {
+                  <p>Try clearing one or more filters to view all maintenance records.</p>
+                }
+                @if (!hasActiveFilters && auth.canWrite) {
+                  <button type="button" class="btn btn-primary" (click)="logWorkOrderRequested.emit()">
+                    Log First Work Order
+                  </button>
+                }
+                @if (hasActiveFilters) {
+                  <button type="button" class="btn btn-secondary" (click)="resetFilters()">
+                    Reset Filters
+                  </button>
+                }
+              </div>
+            }
 
-  <div class="m-card-feed m-only-flex" *ngIf="!loading && records.length > 0">
-    <div *ngFor="let r of records; trackBy: trackByRecordId"
-         class="m-card has-accent is-clickable"
-         [class.is-selected]="selectedIds.has(r.id)"
-         [style.--m-accent]="r.priority === 'CRITICAL' ? '#9D174D' : (r.priority === 'HIGH' ? '#DC2626' : (r.priority === 'MEDIUM' ? '#D97706' : '#2563EB'))"
-         (click)="detailRequested.emit(r)">
-      <div class="m-card-top">
-        <div class="m-card-badges">
-          <label class="m-check-hit" *ngIf="auth.canManage" (click)="$event.stopPropagation()">
-            <input type="checkbox"
-                   class="mnt-checkbox"
-                   [checked]="selectedIds.has(r.id)"
-                   (change)="toggleSelection(r, $any($event.target).checked)"
-                   [attr.aria-label]="'Select ' + r.title">
-          </label>
-          <span class="mnt-bay-pill" *ngIf="r.simulator?.bay_code">{{ r.simulator?.bay_code }}</span>
-          <span class="badge" [ngClass]="priorityBadge(r.priority)">{{ label(r.priority) }}</span>
-        </div>
-        <div class="m-card-badges">
-          <span class="badge" [ngClass]="statusBadge(r.status)">{{ label(r.status) }}</span>
-          <span class="mnt-overdue-tag" *ngIf="overdue(r)">Overdue</span>
-        </div>
-      </div>
-
-      <div>
-        <div class="m-card-title">{{ r.title }}</div>
-        <div class="m-card-sub" *ngIf="recordSubline(r)">{{ recordSubline(r) }}</div>
-      </div>
-
-      <div class="m-card-meta-grid">
-        <div class="m-card-meta-item">
-          <span class="m-meta-lbl">Scheduled</span>
-          <span class="m-meta-val">{{ r.scheduled_date | date:'MMM d, y' }}</span>
-        </div>
-        <div class="m-card-meta-item">
-          <span class="m-meta-lbl">Technician</span>
-          <span class="m-meta-val">{{ techName(r) }}</span>
-        </div>
-        <div class="m-card-meta-item">
-          <span class="m-meta-lbl">Cost</span>
-          <span class="m-meta-val">{{ money(r.cost, r.currency) }}</span>
-        </div>
-        <div class="m-card-meta-item">
-          <span class="m-meta-lbl">Downtime</span>
-          <span class="m-meta-val">{{ downtime(r.downtime_hours) }}</span>
-        </div>
-      </div>
-
-      <div class="m-card-actions" *ngIf="auth.canWrite || auth.canManage" (click)="$event.stopPropagation()">
-        <button *ngIf="auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'DEFERRED')"
-                type="button"
-                class="btn btn-primary btn-sm"
-                (click)="statusChangeRequested.emit({ record: r, status: 'IN_PROGRESS' })">
-          <span class="btn-icon">play_circle</span> Start
-        </button>
-        <button *ngIf="auth.canWrite && r.status === 'IN_PROGRESS'"
-                type="button"
-                class="btn btn-primary btn-sm"
-                (click)="statusChangeRequested.emit({ record: r, status: 'COMPLETED' })">
-          <span class="btn-icon">check_circle</span> Complete
-        </button>
-        <button *ngIf="auth.canWrite && (r.status === 'SCHEDULED' || r.status === 'IN_PROGRESS')"
-                type="button"
-                class="btn btn-secondary btn-sm"
-                (click)="statusChangeRequested.emit({ record: r, status: 'DEFERRED' })">
-          <span class="btn-icon">schedule</span> Defer
-        </button>
-        <button *ngIf="auth.canWrite"
-                type="button"
-                class="btn btn-secondary btn-sm"
-                (click)="editWorkOrderRequested.emit(r)">
-          <span class="btn-icon">edit</span> Edit
-        </button>
-        <button *ngIf="auth.canManage"
-                type="button"
-                class="btn btn-ghost btn-icon-only btn-sm"
-                (click)="deleteRequested.emit(r)"
-                title="Delete">
-          <span class="btn-icon" style="color:#DC2626">delete</span>
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <div class="empty-state" *ngIf="!records.length && !loading">
-    <span class="empty-icon">build_circle</span>
-    <h3>No matching work orders</h3>
-    <p *ngIf="hasActiveFilters">Try clearing one or more filters to view all maintenance records.</p>
-    <button *ngIf="!hasActiveFilters && auth.canWrite" type="button" class="btn btn-primary" (click)="logWorkOrderRequested.emit()">
-      Log First Work Order
-    </button>
-    <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary" (click)="resetFilters()">
-      Reset Filters
-    </button>
-  </div>
-
-  <div class="mnt-pagination-bar" *ngIf="total > 0">
-    <div class="table-page-size-control">
-      <span class="text-sm text-muted mnt-num">
-        Showing {{(page - 1) * pageSize + 1}}–{{Math.min(page * pageSize, total)}} of {{total}}
-      </span>
-      <app-dropdown class="form-control table-page-size-select"
+            @if (total > 0) {
+              <div class="mnt-pagination-bar">
+                <div class="table-page-size-control">
+                  <span class="text-sm text-muted mnt-num">
+                    Showing {{(page - 1) * pageSize + 1}}–{{Math.min(page * pageSize, total)}} of {{total}}
+                  </span>
+                  <app-dropdown class="form-control table-page-size-select"
                     [(ngModel)]="pageSize"
                     (change)="onPageSizeChange()"
                     ariaLabel="Rows per page">
-        <app-dropdown-option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-      </app-dropdown>
-    </div>
-
-    <div class="flex items-center gap-2">
-      <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
-        <span class="btn-icon">chevron_left</span>
-      </button>
-      <span class="mnt-page-indicator">{{page}} / {{totalPages}}</span>
-      <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
-        <span class="btn-icon">chevron_right</span>
-      </button>
-    </div>
-  </div>
-</div>
+                    @for (size of pageSizeOptions; track size) {
+                      <app-dropdown-option [ngValue]="size">{{size}}</app-dropdown-option>
+                    }
+                  </app-dropdown>
+                </div>
+                <div class="flex items-center gap-2">
+                  <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
+                    <span class="btn-icon">chevron_left</span>
+                  </button>
+                  <span class="mnt-page-indicator">{{page}} / {{totalPages}}</span>
+                  <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
+                    <span class="btn-icon">chevron_right</span>
+                  </button>
+                </div>
+              </div>
+            }
+          </div>

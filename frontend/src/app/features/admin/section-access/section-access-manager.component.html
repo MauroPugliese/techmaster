@@ -15,15 +15,15 @@
 
     <div class="header-actions">
       <button class="btn btn-secondary btn-sm"
-              [disabled]="loading || saving || (target==='user' && !selectedUserId)"
-              (click)="resetAll()"
-              title="Reset configuration to defaults">
+        [disabled]="loading || saving || (target==='user' && !selectedUserId)"
+        (click)="resetAll()"
+        title="Reset configuration to defaults">
         <span class="material-icons-round btn-icon">restart_alt</span>
         Reset to Defaults
       </button>
       <button class="btn btn-primary btn-sm"
-              [disabled]="loading || saving || (target==='user' && !selectedUserId)"
-              (click)="save()">
+        [disabled]="loading || saving || (target==='user' && !selectedUserId)"
+        (click)="save()">
         <span class="material-icons-round btn-icon">{{ saving ? 'hourglass_top' : 'save' }}</span>
         {{ saving ? 'Saving...' : 'Save Changes' }}
       </button>
@@ -34,8 +34,8 @@
   <div class="target-card">
     <div class="target-tabs">
       <button class="target-tab"
-              [class.active]="target === 'global'"
-              (click)="setTarget('global')">
+        [class.active]="target === 'global'"
+        (click)="setTarget('global')">
         <span class="material-icons-round">public</span>
         <div class="tab-text">
           <span class="tab-title">All Users (Default)</span>
@@ -44,8 +44,8 @@
       </button>
 
       <button class="target-tab"
-              [class.active]="target === 'role'"
-              (click)="setTarget('role')">
+        [class.active]="target === 'role'"
+        (click)="setTarget('role')">
         <span class="material-icons-round">badge</span>
         <div class="tab-text">
           <span class="tab-title">By Role</span>
@@ -54,8 +54,8 @@
       </button>
 
       <button class="target-tab"
-              [class.active]="target === 'user'"
-              (click)="setTarget('user')">
+        [class.active]="target === 'user'"
+        (click)="setTarget('user')">
         <span class="material-icons-round">person_search</span>
         <div class="tab-text">
           <span class="tab-title">By Specific User</span>
@@ -65,232 +65,263 @@
     </div>
 
     <!-- Sub-selector for Role -->
-    <div class="subtarget-area" *ngIf="target === 'role'" [@expandCollapse]>
-      <span class="subtarget-label">Select Role:</span>
-      <div class="role-chips">
-        <button *ngFor="let r of roles"
-                class="role-chip"
-                [class.active]="selectedRole === r.name"
-                (click)="onRoleChange(r.name)">
-          <span class="role-dot" [style.background]="getRoleBadgeColor(r.name)"></span>
-          {{ r.name | titlecase }}
-        </button>
+    @if (target === 'role') {
+      <div class="subtarget-area" [@expandCollapse]>
+        <span class="subtarget-label">Select Role:</span>
+        <div class="role-chips">
+          @for (r of roles; track r) {
+            <button
+              class="role-chip"
+              [class.active]="selectedRole === r.name"
+              (click)="onRoleChange(r.name)">
+              <span class="role-dot" [style.background]="getRoleBadgeColor(r.name)"></span>
+              {{ r.name | titlecase }}
+            </button>
+          }
+        </div>
       </div>
-    </div>
+    }
 
     <!-- Sub-selector for User -->
-    <div class="subtarget-area user-selector-area" *ngIf="target === 'user'" [@expandCollapse]>
-      <div class="user-search-wrapper">
-        <span class="material-icons-round search-icon">search</span>
-        <input class="form-control user-search-input"
-               [(ngModel)]="userSearch"
-               placeholder="Search user by name, username or role..." />
+    @if (target === 'user') {
+      <div class="subtarget-area user-selector-area" [@expandCollapse]>
+        <div class="user-search-wrapper">
+          <span class="material-icons-round search-icon">search</span>
+          <input class="form-control user-search-input"
+            [(ngModel)]="userSearch"
+            placeholder="Search user by name, username or role..." />
+          </div>
+          <div class="user-dropdown-wrapper">
+            <app-dropdown class="form-control"
+              [ngModel]="selectedUserId"
+              (change)="selectUser($any($event))"
+              placeholder="-- Select a user --">
+              <app-dropdown-option [ngValue]="null">-- Select a user --</app-dropdown-option>
+              @for (u of filteredUsers; track u) {
+                <app-dropdown-option [ngValue]="u.id">
+                  {{ u.first_name }} {{ u.last_name }} ({{ u.username }} &middot; {{ u.role?.name | titlecase }})
+                </app-dropdown-option>
+              }
+            </app-dropdown>
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ── Selected User Identity Card (if user target) ───────────────────────── -->
+    @if (target === 'user' && selectedUser) {
+      <div class="user-profile-banner">
+        <div class="user-avatar-badge" [style.background]="getRoleBadgeColor(selectedUser.role?.name)">
+          {{ getUserInitials(selectedUser) }}
+        </div>
+        <div class="user-banner-info">
+          <div class="user-banner-name">
+            {{ selectedUser.first_name }} {{ selectedUser.last_name }}
+            <span class="user-banner-username">&#64;{{ selectedUser.username }}</span>
+          </div>
+          <div class="user-banner-meta">
+            <span class="role-pill" [style.background]="getRoleBadgeColor(selectedUser.role?.name)">
+              {{ selectedUser.role?.name | titlecase }}
+            </span>
+            @if (selectedUser.email) {
+              <span class="email-text">{{ selectedUser.email }}</span>
+            }
+            <span class="inheritance-hint">Inherits baseline from <strong>{{ selectedUser.role?.name | titlecase }}</strong> role</span>
+          </div>
+        </div>
       </div>
+    }
 
-      <div class="user-dropdown-wrapper">
-        <app-dropdown class="form-control"
-                      [ngModel]="selectedUserId"
-                      (change)="selectUser($event)"
-                      placeholder="-- Select a user --">
-          <app-dropdown-option [ngValue]="null">-- Select a user --</app-dropdown-option>
-          <app-dropdown-option *ngFor="let u of filteredUsers" [ngValue]="u.id">
-            {{ u.first_name }} {{ u.last_name }} ({{ u.username }} &middot; {{ u.role?.name | titlecase }})
-          </app-dropdown-option>
-        </app-dropdown>
+    <!-- ── Status & Metrics Bar ──────────────────────────────────────────────── -->
+    @if (sections.length) {
+      <div class="metrics-bar">
+        <div class="metrics-summary">
+          @for (item of summary; track item) {
+            <span class="metric-pill"
+              [style.background]="item.color"
+              [style.color]="item.textColor">
+              <span class="metric-value">{{ item.value }}</span> {{ item.label }}
+            </span>
+          }
+        </div>
+        <div class="bulk-actions">
+          <button class="bulk-btn" (click)="setAllVisibility(true)" title="Show all sections">
+            <span class="material-icons-round">visibility</span> Show All
+          </button>
+          <button class="bulk-btn" (click)="setAllVisibility(false)" title="Hide all sections">
+            <span class="material-icons-round">visibility_off</span> Hide All
+          </button>
+          <button class="bulk-btn" (click)="invertVisibility()" title="Invert current visibility">
+            <span class="material-icons-round">swap_horiz</span> Invert
+          </button>
+        </div>
       </div>
-    </div>
-  </div>
+    }
 
-  <!-- ── Selected User Identity Card (if user target) ───────────────────────── -->
-  <div class="user-profile-banner" *ngIf="target === 'user' && selectedUser">
-    <div class="user-avatar-badge" [style.background]="getRoleBadgeColor(selectedUser.role?.name)">
-      {{ getUserInitials(selectedUser) }}
-    </div>
-    <div class="user-banner-info">
-      <div class="user-banner-name">
-        {{ selectedUser.first_name }} {{ selectedUser.last_name }}
-        <span class="user-banner-username">&#64;{{ selectedUser.username }}</span>
+    <!-- ── Safety Warning if Admin section hidden ───────────────────────────── -->
+    @if (isAdminSectionHidden) {
+      <div class="safety-alert">
+        <span class="material-icons-round alert-icon">warning</span>
+        <div class="alert-content">
+          <strong>Warning: Admin Settings Section is currently Hidden</strong>
+          <p>Hiding the Admin Settings section will prevent users with this configuration from accessing the administration panel.</p>
+        </div>
+        <button class="btn btn-secondary btn-sm" (click)="toggleSection('admin')">
+          Make Admin Visible
+        </button>
       </div>
-      <div class="user-banner-meta">
-        <span class="role-pill" [style.background]="getRoleBadgeColor(selectedUser.role?.name)">
-          {{ selectedUser.role?.name | titlecase }}
-        </span>
-        <span class="email-text" *ngIf="selectedUser.email">{{ selectedUser.email }}</span>
-        <span class="inheritance-hint">Inherits baseline from <strong>{{ selectedUser.role?.name | titlecase }}</strong> role</span>
-      </div>
-    </div>
-  </div>
+    }
 
-  <!-- ── Status & Metrics Bar ──────────────────────────────────────────────── -->
-  <div class="metrics-bar" *ngIf="sections.length">
-    <div class="metrics-summary">
-      <span class="metric-pill"
-            *ngFor="let item of summary"
-            [style.background]="item.color"
-            [style.color]="item.textColor">
-        <span class="metric-value">{{ item.value }}</span> {{ item.label }}
-      </span>
-    </div>
-
-    <div class="bulk-actions">
-      <button class="bulk-btn" (click)="setAllVisibility(true)" title="Show all sections">
-        <span class="material-icons-round">visibility</span> Show All
-      </button>
-      <button class="bulk-btn" (click)="setAllVisibility(false)" title="Hide all sections">
-        <span class="material-icons-round">visibility_off</span> Hide All
-      </button>
-      <button class="bulk-btn" (click)="invertVisibility()" title="Invert current visibility">
-        <span class="material-icons-round">swap_horiz</span> Invert
-      </button>
-    </div>
-  </div>
-
-  <!-- ── Safety Warning if Admin section hidden ───────────────────────────── -->
-  <div class="safety-alert" *ngIf="isAdminSectionHidden">
-    <span class="material-icons-round alert-icon">warning</span>
-    <div class="alert-content">
-      <strong>Warning: Admin Settings Section is currently Hidden</strong>
-      <p>Hiding the Admin Settings section will prevent users with this configuration from accessing the administration panel.</p>
-    </div>
-    <button class="btn btn-secondary btn-sm" (click)="toggleSection('admin')">
-      Make Admin Visible
-    </button>
-  </div>
-
-  <!-- ── Filters & Search Toolbar ─────────────────────────────────────────── -->
-  <div class="toolbar-card" *ngIf="sections.length">
-    <div class="search-box">
-      <span class="material-icons-round search-icon">search</span>
-      <input class="form-control"
-             [(ngModel)]="sectionSearch"
-             placeholder="Filter sections by name, path or group..." />
-      <button class="clear-btn" *ngIf="sectionSearch" (click)="sectionSearch=''">
-        <span class="material-icons-round">close</span>
-      </button>
-    </div>
-
-    <div class="filter-group">
-      <label class="filter-label">Group:</label>
-      <div class="chip-group">
-        <button class="chip"
+    <!-- ── Filters & Search Toolbar ─────────────────────────────────────────── -->
+    @if (sections.length) {
+      <div class="toolbar-card">
+        <div class="search-box">
+          <span class="material-icons-round search-icon">search</span>
+          <input class="form-control"
+            [(ngModel)]="sectionSearch"
+            placeholder="Filter sections by name, path or group..." />
+            @if (sectionSearch) {
+              <button class="clear-btn" (click)="sectionSearch=''">
+                <span class="material-icons-round">close</span>
+              </button>
+            }
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Group:</label>
+            <div class="chip-group">
+              <button class="chip"
                 [class.active]="selectedGroupFilter === 'ALL'"
                 (click)="selectedGroupFilter = 'ALL'">
-          All
-        </button>
-        <button class="chip"
-                *ngFor="let grp of availableGroups"
-                [class.active]="selectedGroupFilter === grp"
-                (click)="selectedGroupFilter = grp">
-          {{ grp }}
-        </button>
-      </div>
-    </div>
-
-    <div class="filter-group">
-      <label class="filter-label">Status:</label>
-      <div class="chip-group">
-        <button class="chip"
+                All
+              </button>
+              @for (grp of availableGroups; track grp) {
+                <button class="chip"
+                  [class.active]="selectedGroupFilter === grp"
+                  (click)="selectedGroupFilter = grp">
+                  {{ grp }}
+                </button>
+              }
+            </div>
+          </div>
+          <div class="filter-group">
+            <label class="filter-label">Status:</label>
+            <div class="chip-group">
+              <button class="chip"
                 [class.active]="selectedStatusFilter === 'all'"
                 (click)="selectedStatusFilter = 'all'">
-          All
-        </button>
-        <button class="chip"
+                All
+              </button>
+              <button class="chip"
                 [class.active]="selectedStatusFilter === 'visible'"
                 (click)="selectedStatusFilter = 'visible'">
-          Visible
-        </button>
-        <button class="chip"
+                Visible
+              </button>
+              <button class="chip"
                 [class.active]="selectedStatusFilter === 'hidden'"
                 (click)="selectedStatusFilter = 'hidden'">
-          Hidden
-        </button>
-        <button class="chip"
-                *ngIf="target !== 'global'"
-                [class.active]="selectedStatusFilter === 'overridden'"
-                (click)="selectedStatusFilter = 'overridden'">
-          Overridden
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Sections Grid ────────────────────────────────────────────────────── -->
-  <div class="sk-grid-3" *ngIf="loading" aria-busy="true" aria-label="Loading section configuration">
-    <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]">
-      <div class="sk-row-between">
-        <span class="sk-bone sk-circle" style="width:36px;height:36px"></span>
-        <span class="sk-bone sk-pill" style="width:52px"></span>
-      </div>
-      <span class="sk-bone sk-line" style="width:68%"></span>
-      <span class="sk-bone sk-line-sm" style="width:82%"></span>
-    </div>
-  </div>
-
-  <div class="sections-grid" *ngIf="!loading && filteredSections.length">
-    <div *ngFor="let s of filteredSections"
-         class="section-card"
-         [class.is-hidden]="!s.is_visible"
-         [class.is-overridden]="s.source === 'user' || (target === 'role' && s.source === 'role')">
-
-      <div class="card-left">
-        <div class="section-icon-wrap" [class.icon-hidden]="!s.is_visible">
-          <span class="material-icons-round">{{ s.icon }}</span>
-        </div>
-
-        <div class="section-info">
-          <div class="section-title-row">
-            <h4 class="section-name">{{ s.label }}</h4>
-            <span class="group-tag">{{ s.group }}</span>
-          </div>
-
-          <div class="section-path-row">
-            <span class="path-code">{{ s.path }}</span>
-            <span class="source-badge" [ngClass]="getSourceBadgeClass(s.source)">
-              {{ getSourceLabel(s.source) }}
-            </span>
+                Hidden
+              </button>
+              @if (target !== 'global') {
+                <button class="chip"
+                  [class.active]="selectedStatusFilter === 'overridden'"
+                  (click)="selectedStatusFilter = 'overridden'">
+                  Overridden
+                </button>
+              }
+            </div>
           </div>
         </div>
+      }
+
+      <!-- ── Sections Grid ────────────────────────────────────────────────────── -->
+      @if (loading) {
+        <div class="sk-grid-3" aria-busy="true" aria-label="Loading section configuration">
+          @for (i of [1,2,3,4,5,6]; track i) {
+            <div class="sk-card">
+              <div class="sk-row-between">
+                <span class="sk-bone sk-circle" style="width:36px;height:36px"></span>
+                <span class="sk-bone sk-pill" style="width:52px"></span>
+              </div>
+              <span class="sk-bone sk-line" style="width:68%"></span>
+              <span class="sk-bone sk-line-sm" style="width:82%"></span>
+            </div>
+          }
+        </div>
+      }
+
+      @if (!loading && filteredSections.length) {
+        <div class="sections-grid">
+          @for (s of filteredSections; track s) {
+            <div
+              class="section-card"
+              [class.is-hidden]="!s.is_visible"
+              [class.is-overridden]="s.source === 'user' || (target === 'role' && s.source === 'role')">
+              <div class="card-left">
+                <div class="section-icon-wrap" [class.icon-hidden]="!s.is_visible">
+                  <span class="material-icons-round">{{ s.icon }}</span>
+                </div>
+                <div class="section-info">
+                  <div class="section-title-row">
+                    <h4 class="section-name">{{ s.label }}</h4>
+                    <span class="group-tag">{{ s.group }}</span>
+                  </div>
+                  <div class="section-path-row">
+                    <span class="path-code">{{ s.path }}</span>
+                    <span class="source-badge" [ngClass]="getSourceBadgeClass(s.source)">
+                      {{ getSourceLabel(s.source) }}
+                    </span>
+                  </div>
+                </div>
+              </div>
+              <div class="card-right">
+                <!-- Granular revert button for single section if custom override exists -->
+                @if (canRevertSection(s)) {
+                  <button
+                    class="revert-btn"
+                    (click)="revertSingleSection(s.section_key, $event)"
+                    title="Revert to inherited default">
+                    <span class="material-icons-round">undo</span>
+                    Revert
+                  </button>
+                }
+                <!-- Toggle switch -->
+                <label class="switch-toggle" [title]="s.is_visible ? 'Visible in navigation' : 'Hidden from navigation'">
+                  <input type="checkbox"
+                    [checked]="s.is_visible"
+                    (change)="toggleSection(s.section_key)" />
+                    <span class="slider"></span>
+                  </label>
+                  <span class="status-indicator-text" [class.status-hidden]="!s.is_visible">
+                    @if (s.is_visible) {
+                      Visible
+                    }
+                    @if (!s.is_visible) {
+                      Hidden
+                    }
+                  </span>
+                </div>
+              </div>
+            }
+          </div>
+        }
+
+        <!-- ── Empty States ──────────────────────────────────────────────────────── -->
+        @if (!loading && target === 'user' && !selectedUserId) {
+          <div class="empty-state">
+            <span class="material-icons-round empty-icon">person_search</span>
+            <h3>Select a user to manage section access</h3>
+            <p class="text-muted">Choose a user from the dropdown above or search by name to configure custom visibility rules.</p>
+          </div>
+        }
+
+        @if (!loading && sections.length && !filteredSections.length) {
+          <div class="empty-state">
+            <span class="material-icons-round empty-icon">filter_list_off</span>
+            <h3>No sections match your filter criteria</h3>
+            <p class="text-muted">Try clearing the search query or resetting the group / status filters.</p>
+            <button class="btn btn-secondary btn-sm" (click)="sectionSearch=''; selectedGroupFilter='ALL'; selectedStatusFilter='all'">
+              Clear Filters
+            </button>
+          </div>
+        }
       </div>
-
-      <div class="card-right">
-        <!-- Granular revert button for single section if custom override exists -->
-        <button *ngIf="canRevertSection(s)"
-                class="revert-btn"
-                (click)="revertSingleSection(s.section_key, $event)"
-                title="Revert to inherited default">
-          <span class="material-icons-round">undo</span>
-          Revert
-        </button>
-
-        <!-- Toggle switch -->
-        <label class="switch-toggle" [title]="s.is_visible ? 'Visible in navigation' : 'Hidden from navigation'">
-          <input type="checkbox"
-                 [checked]="s.is_visible"
-                 (change)="toggleSection(s.section_key)" />
-          <span class="slider"></span>
-        </label>
-
-        <span class="status-indicator-text" [class.status-hidden]="!s.is_visible">
-          <ng-container *ngIf="s.is_visible">Visible</ng-container>
-          <ng-container *ngIf="!s.is_visible">Hidden</ng-container>
-        </span>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── Empty States ──────────────────────────────────────────────────────── -->
-  <div class="empty-state" *ngIf="!loading && target === 'user' && !selectedUserId">
-    <span class="material-icons-round empty-icon">person_search</span>
-    <h3>Select a user to manage section access</h3>
-    <p class="text-muted">Choose a user from the dropdown above or search by name to configure custom visibility rules.</p>
-  </div>
-
-  <div class="empty-state" *ngIf="!loading && sections.length && !filteredSections.length">
-    <span class="material-icons-round empty-icon">filter_list_off</span>
-    <h3>No sections match your filter criteria</h3>
-    <p class="text-muted">Try clearing the search query or resetting the group / status filters.</p>
-    <button class="btn btn-secondary btn-sm" (click)="sectionSearch=''; selectedGroupFilter='ALL'; selectedStatusFilter='all'">
-      Clear Filters
-    </button>
-  </div>
-</div>

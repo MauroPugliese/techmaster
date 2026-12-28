@@ -822,8 +822,9 @@ CREATE TABLE IF NOT EXISTS ui_table_column_preferences (
 -- SEED DATA - Minimal System Lookups & Default Admin Account ONLY (Zero Demo Data)
 -- =============================================================================
 
--- Schema migrations tracking baseline (all 8 migrations marked applied so
--- backend/src/config/migrate.js will NOT auto-seed demo simulators/sorties)
+-- Schema migrations tracking baseline (migrations 1-12 marked applied so
+-- backend/src/config/migrate.js will NOT auto-seed demo simulators/sorties;
+-- the later ones run when the backend starts)
 INSERT IGNORE INTO schema_migrations (id, name) VALUES
 (1, '001_baseline_schema'),
 (2, '002_add_part_number_to_inventory_items'),
@@ -909,8 +910,8 @@ INSERT IGNORE INTO item_categories (id, name, description, color) VALUES
 (6, 'Calibrated Tooling',        'Photometers, torque wrenches and optical calibration rigs', '#37474F');
 
 -- Default Administrator account ONLY
--- Login:    admin  (or admin@smart.local)
--- Password: Admin@1234  (verified bcrypt hash)
+-- Login:    admin@smart.local
+-- Password: Admin@1234  (must be changed at the first sign-in)
 INSERT IGNORE INTO users (id, role_id, username, email, password_hash, first_name, last_name, department, job_title, is_active) VALUES
 (1, 1, 'admin', 'admin@smart.local',
  '$2a$10$rZUO5AEvFPhymrjKuac.QuNWfwqgfzJ6UHc8m3q.Y/bIOsymF8z7u',

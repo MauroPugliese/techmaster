@@ -16,7 +16,8 @@ import {
   ViewChild,
   ViewContainerRef,
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
+import { NgTemplateOutlet } from '@angular/common';
 import { ControlValueAccessor, FormsModule, NG_VALUE_ACCESSOR } from '@angular/forms';
 import { ConnectedPosition, Overlay, OverlayModule, OverlayRef } from '@angular/cdk/overlay';
 import { TemplatePortal } from '@angular/cdk/portal';
@@ -38,6 +39,7 @@ const DROPDOWN_POSITIONS: ConnectedPosition[] = [
 @Component({
   selector: 'app-dropdown-option',
   standalone: true,
+  changeDetection: ChangeDetectionStrategy.Eager,
   template: `<ng-template><ng-content></ng-content></ng-template>`,
 })
 export class DropdownOptionComponent implements OnChanges, OnDestroy {
@@ -118,17 +120,16 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
 }
 
 @Component({
-  selector: 'app-dropdown',
-  standalone: true,
-  imports: [CommonModule, FormsModule, OverlayModule, MotionEnterDirective],
-  providers: [
-    {
-      provide: NG_VALUE_ACCESSOR,
-      useExisting: forwardRef(() => DropdownComponent),
-      multi: true,
-    },
-  ],
-  template: `
+    selector: 'app-dropdown',
+    imports: [FormsModule, NgTemplateOutlet, OverlayModule, MotionEnterDirective],
+    providers: [
+        {
+            provide: NG_VALUE_ACCESSOR,
+            useExisting: forwardRef(() => DropdownComponent),
+            multi: true,
+        },
+    ],
+    template: `
     <div class="dropdown-shell" [class.open]="open" [class.disabled]="disabled">
       <button
         #triggerOrigin
@@ -147,7 +148,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
         <span class="dropdown-icon">expand_more</span>
       </button>
     </div>
-
+    
     <ng-template #panelTpl>
       <div
         class="dropdown-overlay-panel"
@@ -158,105 +159,120 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
         [style.minWidth.px]="panelMinWidth"
         (click)="$event.stopPropagation()"
         (keydown)="handlePanelKeydown($event)">
-
+    
         <!-- Live Search Bar -->
-        <div class="dropdown-search-wrap" *ngIf="showSearchBar">
-          <span class="dropdown-search-ico">search</span>
-          <input
-            #searchInput
-            type="text"
-            class="dropdown-search-input"
-            [(ngModel)]="searchQuery"
-            (ngModelChange)="onSearchChange()"
-            [placeholder]="searchPlaceholder"
-            aria-label="Filter dropdown options" />
-          <button
-            *ngIf="searchQuery"
-            type="button"
-            class="dropdown-search-clear"
-            (click)="clearSearch()"
-            title="Clear search">
-            <span>close</span>
-          </button>
-        </div>
-
-        <!-- Option List -->
-        <div class="dropdown-options-scroll">
-          <button
-            type="button"
-            class="dropdown-item"
-            *ngFor="let option of filteredOptions; let index = index; trackBy: trackByOption"
-            [class.selected]="isSelected(option.actualValue)"
-            [class.active]="index === activeIndex"
-            [disabled]="option.disabled"
-            (click)="selectOption(option, $event)"
-            (mouseenter)="activeIndex = index">
-            <span class="dropdown-item-label">
-              <ng-container [ngTemplateOutlet]="option.templateRef"></ng-container>
-            </span>
-            <span class="dropdown-item-check" *ngIf="isSelected(option.actualValue)">check</span>
-          </button>
-
-          <!-- Locally Created Custom Options -->
-          <button
-            type="button"
-            class="dropdown-item dropdown-item-custom"
-            *ngFor="let custom of filteredCustomOptions; let ci = index; trackBy: trackByCustom"
-            [class.selected]="isSelected(custom.value)"
-            [class.active]="(filteredOptions.length + ci) === activeIndex"
-            (click)="selectCustomOption(custom, $event)"
-            (mouseenter)="activeIndex = filteredOptions.length + ci">
-            <span class="dropdown-item-label">{{ custom.label }}</span>
-            <span class="dropdown-item-check" *ngIf="isSelected(custom.value)">check</span>
-          </button>
-
-          <div class="dropdown-empty" *ngIf="filteredOptions.length === 0 && filteredCustomOptions.length === 0">
-            No matching items found.
-          </div>
-        </div>
-
-        <!-- Inline "+ Create New" Footer -->
-        <div class="dropdown-create-footer" *ngIf="creatable">
-          <button
-            *ngIf="canQuickCreateFromSearch && !showInlineCreate"
-            type="button"
-            class="dropdown-create-quick-btn"
-            (click)="commitCreate(searchQuery)">
-            <span class="dropdown-create-ico">add_circle</span>
-            <span class="dropdown-create-txt">{{ createLabel }}: <strong>"{{ searchQuery.trim() }}"</strong></span>
-          </button>
-
-          <button
-            *ngIf="!canQuickCreateFromSearch && !showInlineCreate"
-            type="button"
-            class="dropdown-create-trigger-btn"
-            (click)="openInlineCreate($event)">
-            <span class="dropdown-create-ico">add</span>
-            <span>{{ createLabel }}</span>
-          </button>
-
-          <div class="dropdown-create-form" *ngIf="showInlineCreate">
+        @if (showSearchBar) {
+          <div class="dropdown-search-wrap">
+            <span class="dropdown-search-ico">search</span>
             <input
-              #createInput
+              #searchInput
               type="text"
-              class="dropdown-create-input"
-              [(ngModel)]="newOptionDraft"
-              [placeholder]="createPlaceholder"
-              (keydown.enter)="$event.preventDefault(); commitCreate(newOptionDraft)"
-              (keydown.escape)="$event.stopPropagation(); showInlineCreate = false" />
-            <button
-              type="button"
-              class="dropdown-create-save"
-              [disabled]="!newOptionDraft.trim()"
-              (click)="commitCreate(newOptionDraft)">
-              Add
-            </button>
+              class="dropdown-search-input"
+              [(ngModel)]="searchQuery"
+              (ngModelChange)="onSearchChange()"
+              [placeholder]="searchPlaceholder"
+              aria-label="Filter dropdown options" />
+              @if (searchQuery) {
+                <button
+                  type="button"
+                  class="dropdown-search-clear"
+                  (click)="clearSearch()"
+                  title="Clear search">
+                  <span>close</span>
+                </button>
+              }
+            </div>
+          }
+    
+          <!-- Option List -->
+          <div class="dropdown-options-scroll">
+            @for (option of filteredOptions; track trackByOption(index, option); let index = $index) {
+              <button
+                type="button"
+                class="dropdown-item"
+                [class.selected]="isSelected(option.actualValue)"
+                [class.active]="index === activeIndex"
+                [disabled]="option.disabled"
+                (click)="selectOption(option, $event)"
+                (mouseenter)="activeIndex = index">
+                <span class="dropdown-item-label">
+                  <ng-container [ngTemplateOutlet]="option.templateRef"></ng-container>
+                </span>
+                @if (isSelected(option.actualValue)) {
+                  <span class="dropdown-item-check">check</span>
+                }
+              </button>
+            }
+    
+            <!-- Locally Created Custom Options -->
+            @for (custom of filteredCustomOptions; track trackByCustom(ci, custom); let ci = $index) {
+              <button
+                type="button"
+                class="dropdown-item dropdown-item-custom"
+                [class.selected]="isSelected(custom.value)"
+                [class.active]="(filteredOptions.length + ci) === activeIndex"
+                (click)="selectCustomOption(custom, $event)"
+                (mouseenter)="activeIndex = filteredOptions.length + ci">
+                <span class="dropdown-item-label">{{ custom.label }}</span>
+                @if (isSelected(custom.value)) {
+                  <span class="dropdown-item-check">check</span>
+                }
+              </button>
+            }
+    
+            @if (filteredOptions.length === 0 && filteredCustomOptions.length === 0) {
+              <div class="dropdown-empty">
+                No matching items found.
+              </div>
+            }
           </div>
-        </div>
-      </div>
-    </ng-template>
-  `,
-  styles: [`
+    
+          <!-- Inline "+ Create New" Footer -->
+          @if (creatable) {
+            <div class="dropdown-create-footer">
+              @if (canQuickCreateFromSearch && !showInlineCreate) {
+                <button
+                  type="button"
+                  class="dropdown-create-quick-btn"
+                  (click)="commitCreate(searchQuery)">
+                  <span class="dropdown-create-ico">add_circle</span>
+                  <span class="dropdown-create-txt">{{ createLabel }}: <strong>"{{ searchQuery.trim() }}"</strong></span>
+                </button>
+              }
+              @if (!canQuickCreateFromSearch && !showInlineCreate) {
+                <button
+                  type="button"
+                  class="dropdown-create-trigger-btn"
+                  (click)="openInlineCreate($event)">
+                  <span class="dropdown-create-ico">add</span>
+                  <span>{{ createLabel }}</span>
+                </button>
+              }
+              @if (showInlineCreate) {
+                <div class="dropdown-create-form">
+                  <input
+                    #createInput
+                    type="text"
+                    class="dropdown-create-input"
+                    [(ngModel)]="newOptionDraft"
+                    [placeholder]="createPlaceholder"
+                    (keydown.enter)="$event.preventDefault(); commitCreate(newOptionDraft)"
+                    (keydown.escape)="$event.stopPropagation(); showInlineCreate = false" />
+                    <button
+                      type="button"
+                      class="dropdown-create-save"
+                      [disabled]="!newOptionDraft.trim()"
+                      (click)="commitCreate(newOptionDraft)">
+                      Add
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        </ng-template>
+    `,
+    styles: [`
     :host {
       display: block;
       width: 100%;
@@ -661,7 +677,7 @@ export class DropdownOptionComponent implements OnChanges, OnDestroy {
       }
     }
   `],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DropdownComponent implements ControlValueAccessor, AfterContentInit, OnDestroy {
   @Input() placeholder = 'Select an option';

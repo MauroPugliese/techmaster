@@ -8,7 +8,7 @@ import {
   OnDestroy,
   Output
 } from '@angular/core';
-import { CommonModule, DecimalPipe } from '@angular/common';
+import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -60,13 +60,12 @@ export interface MovementPreset {
 }
 
 @Component({
-  selector: 'app-warehouse-modals',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DecimalPipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
-  templateUrl: './warehouse-modals.component.html',
-  styleUrls: ['./warehouse-modals.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-warehouse-modals',
+    imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
+    templateUrl: './warehouse-modals.component.html',
+    styleUrls: ['./warehouse-modals.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseModalsComponent implements OnDestroy {
   private readonly destroy$ = new Subject<void>();

@@ -1,192 +1,49 @@
-<div class="an-reports-center">
-
-  <!-- ── Reports Controls Bar ────────────────────────────────────────────── -->
-  <div class="card an-reports-toolbar">
-    <div class="an-reports-toolbar-top">
-      <div>
-        <h3>Executive Report Hub</h3>
-        <p class="an-num">
-          Official vector PDF, Excel (with formulas), Word, and PowerPoint decks · Active scope: <strong>{{cadenceWindowLabel}}</strong>
-        </p>
-      </div>
-
-      <button type="button"
-              class="btn btn-secondary btn-sm"
-              [disabled]="!overview"
-              (click)="exportJsonRequested.emit()">
-        <span class="btn-icon">data_object</span> Raw Dataset JSON
-      </button>
+<div class="rc">
+  <div class="card rc-toolbar">
+    <div class="rc-intro">
+      <h3>Reports</h3>
+      <p>Open a report to see its pages, choose the period and what to include, then save it.</p>
     </div>
-
-    <!-- ── Universal Report Periodicity Bar (Weekly / Monthly / Custom) ─── -->
-    <div class="an-cadence-bar">
-      <div class="an-cadence-left">
-        <span class="an-cadence-lbl">Report Period</span>
-        <div class="an-seg-group" appSlidingTabs role="radiogroup" aria-label="Report period cadence">
-          <button type="button" class="an-seg-btn" [class.active]="cadence === 'global'" (click)="setCadence('global')">
-            Global Scope
-          </button>
-          <button type="button" class="an-seg-btn" [class.active]="cadence === 'weekly'" (click)="setCadence('weekly')">
-            Weekly Report
-          </button>
-          <button type="button" class="an-seg-btn" [class.active]="cadence === 'monthly'" (click)="setCadence('monthly')">
-            Monthly Report
-          </button>
-          <button type="button" class="an-seg-btn" [class.active]="cadence === 'custom'" (click)="setCadence('custom')">
-            Custom Range
-          </button>
-        </div>
-      </div>
-
-      <div class="an-cadence-nav" *ngIf="cadence === 'weekly' || cadence === 'monthly'">
-        <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="stepCadence(-1)"
-                [title]="cadence === 'weekly' ? 'Previous week' : 'Previous month'">
-          <span class="btn-icon">chevron_left</span>
-        </button>
-        <span class="an-cadence-window an-num">{{cadenceWindowLabel}}</span>
-        <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="stepCadence(1)"
-                [title]="cadence === 'weekly' ? 'Next week' : 'Next month'">
-          <span class="btn-icon">chevron_right</span>
-        </button>
-      </div>
-
-      <div class="an-cadence-custom" *ngIf="cadence === 'custom'">
-        <div class="an-cadence-date-field">
-          <span class="an-cadence-sub">From</span>
-          <app-datetime-picker
-            class="form-control"
-            mode="date"
-            [clearable]="false"
-            ariaLabel="Custom report start date"
-            [(ngModel)]="customFrom">
-          </app-datetime-picker>
-        </div>
-        <div class="an-cadence-date-field">
-          <span class="an-cadence-sub">To</span>
-          <app-datetime-picker
-            class="form-control"
-            mode="date"
-            [clearable]="false"
-            ariaLabel="Custom report end date"
-            [(ngModel)]="customTo">
-          </app-datetime-picker>
-        </div>
-      </div>
+    <div class="search-bar rc-search">
+      <span class="search-icon" aria-hidden="true">search</span>
+      <input type="search" [(ngModel)]="search" placeholder="Search reports" aria-label="Search reports">
     </div>
-
-    <div class="an-reports-filters">
-      <div class="an-search-wrap">
-        <span class="mat-i an-search-icon">search</span>
-        <input type="text"
-               class="form-control an-search-input"
-               [(ngModel)]="searchQuery"
-               placeholder="Search report name or doc code…">
-        <button *ngIf="searchQuery"
-                type="button"
-                class="an-search-clear"
-                (click)="searchQuery = ''"
-                title="Clear search">
-          <span class="mat-i">close</span>
-        </button>
-      </div>
-
-      <div class="an-seg-group" appSlidingTabs role="tablist" aria-label="Filter report category">
-        <button *ngFor="let cat of categories"
-                type="button"
-                class="an-seg-btn"
-                [class.active]="activeCategory === cat"
-                (click)="activeCategory = cat">
-          {{cat === 'ALL' ? 'All Categories' : (cat | titlecase)}}
-        </button>
-      </div>
-
-      <div class="an-seg-group" appSlidingTabs role="radiogroup" aria-label="Filter exports by device class">
-        <button *ngFor="let opt of deviceClassOptions"
-                type="button"
-                class="an-seg-btn"
-                [class.active]="dailyOpsStationKind === opt.value"
-                (click)="setDeviceClassFilter(opt.value)">
-          {{opt.label}}
-        </button>
-      </div>
-    </div>
+    <button type="button" class="btn btn-ghost btn-sm" [disabled]="!jsonReady" title="The figures of the Analytics page as a JSON file, for other programs" (click)="exportJsonRequested.emit()">
+      <span class="btn-icon" aria-hidden="true">data_object</span> Analytics data (JSON)
+    </button>
   </div>
 
-  <!-- ── Loading Skeleton ────────────────────────────────────────────────── -->
-  <div *ngIf="loading" class="sk-grid-3" aria-busy="true" aria-label="Loading export catalog">
-    <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]">
-      <div class="sk-row-between">
-        <span class="sk-bone sk-pill" style="width:74px"></span>
-        <span class="sk-bone sk-line-sm" style="width:28%"></span>
-      </div>
-      <span class="sk-bone sk-line-lg" style="width:76%"></span>
-      <span class="sk-bone sk-line"></span>
-      <span class="sk-bone sk-line-sm" style="width:58%"></span>
-    </div>
-  </div>
-
-  <!-- ── Catalog Grid ────────────────────────────────────────────────────── -->
-  <div class="an-reports-grid" *ngIf="!loading && filteredModules.length > 0" appMotionStagger=".an-report-card" [motionStaggerStep]="30" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="activeCategory + ':' + filteredModules.length">
-    <div *ngFor="let mod of filteredModules" class="card an-report-card" appMotionSpotlight="light" [motionBorderGlow]="true">
-      <div class="an-report-head">
-        <span class="an-badge-pill an-num">{{mod.docCode}}</span>
-        <span class="an-report-cat">{{mod.category}}</span>
-      </div>
-
-      <div class="an-report-body">
-        <h4>{{mod.title}}</h4>
-        <p>{{mod.subtitle}}</p>
-
-        <!-- Contextual Scope Selector for Daily Station Operations -->
-        <div class="an-card-scope" *ngIf="mod.key === 'daily-station-ops'">
-          <label class="an-scope-lbl">Station Scope</label>
-          <app-dropdown class="form-control an-scope-dd" [(ngModel)]="dailyOpsStationKind" ariaLabel="Station scope">
-            <app-dropdown-option value="ALL">All Test Places, IOS Consoles &amp; Proc. Devices</app-dropdown-option>
-            <app-dropdown-option value="TEST_PLACE">Test Places Only</app-dropdown-option>
-            <app-dropdown-option value="IOS_CONSOLE">IOS Consoles Only</app-dropdown-option>
-            <app-dropdown-option value="PROC_DEVICE">Proc. Devices Only</app-dropdown-option>
-          </app-dropdown>
+  @if (loading) {
+    <div class="rc-grid" aria-busy="true" aria-label="Loading the reports">
+      @for (i of [1, 2, 3, 4, 5, 6]; track i) {
+        <div class="sk-card">
+          <span class="sk-bone sk-line-lg" style="width:60%"></span>
+          <span class="sk-bone sk-line"></span>
+          <span class="sk-bone sk-line-sm" style="width:30%"></span>
         </div>
-
-        <!-- Contextual Scope Selector for Flight Simulators Fleet / Single Dossier -->
-        <div class="an-card-scope" *ngIf="mod.key === 'simulators' && simulators.length > 0">
-          <label class="an-scope-lbl">Fleet / Station Dossier</label>
-          <div class="an-scope-row">
-            <app-dropdown class="form-control an-scope-dd" [(ngModel)]="selectedSimulatorScope" ariaLabel="Simulator scope">
-              <app-dropdown-option [ngValue]="'ALL'">All {{dailyOpsStationKind === 'ALL' ? 'Fleet' : (dailyOpsStationKind === 'TEST_PLACE' ? 'Test Places' : (dailyOpsStationKind === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}} ({{scopedSimulators.length}} stations)</app-dropdown-option>
-              <app-dropdown-option *ngFor="let s of scopedSimulators" [ngValue]="s.id">
-                {{s.bay_code || s.code}} · {{s.name}}
-              </app-dropdown-option>
-            </app-dropdown>
-            <app-dropdown *ngIf="selectedSimulatorScope !== 'ALL' && cadence === 'global'"
-                          class="form-control an-scope-year"
-                          [(ngModel)]="selectedSimulatorYear"
-                          ariaLabel="Dossier year">
-              <app-dropdown-option *ngFor="let yr of yearOptions" [ngValue]="yr">
-                {{yr === 'ALL' ? 'All Years' : yr}}
-              </app-dropdown-option>
-            </app-dropdown>
-          </div>
-        </div>
-      </div>
-
-      <div class="an-report-actions">
-        <button *ngFor="let item of formatMeta"
-                type="button"
-                class="btn btn-secondary btn-sm an-fmt-btn"
-                [ngClass]="'fmt-' + item.fmt"
-                [disabled]="busyKey !== null"
-                (click)="downloadModule(mod, item.fmt)">
-          <span>{{isBusy(mod.key, item.fmt) ? '…' : item.label}}</span>
-        </button>
-      </div>
+      }
     </div>
-  </div>
-
-  <div class="card an-empty-box" *ngIf="!loading && !filteredModules.length">
-    <span class="mat-i">folder_off</span>
-    <h3>No Matching Reports</h3>
-    <p>Try clearing your search or selecting All Categories.</p>
-  </div>
-
+  } @else if (failed) {
+    <div class="card rc-empty" role="alert">
+      <p>The list of reports could not be loaded.</p>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="load()">Try again</button>
+    </div>
+  } @else {
+    @for (group of groups; track group.name) {
+      <section class="rc-group" [attr.aria-labelledby]="'reports-' + $index">
+        <h4 [id]="'reports-' + $index">{{ group.name }}</h4>
+        <div class="rc-grid">
+          @for (report of group.reports; track report.id) {
+            <button type="button" class="rc-report" aria-haspopup="dialog" (click)="open(report)">
+              <span class="rc-title">{{ report.title }}</span>
+              <span class="rc-text">{{ report.description }}</span>
+              <span class="rc-formats">{{ formatsOf(report) }}</span>
+            </button>
+          }
+        </div>
+      </section>
+    } @empty {
+      <div class="card rc-empty"><p>No report matches “{{ search }}”.</p></div>
+    }
+  }
 </div>

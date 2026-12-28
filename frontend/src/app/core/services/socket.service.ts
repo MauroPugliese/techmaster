@@ -26,6 +26,7 @@ export class SocketService {
   domainUpdates$ = this.domainUpdatesSubject.asObservable();
 
   private refreshingForSocket = false;
+  private presentedToken: string | null = null;
   private authRetryCount = 0;
   private readonly MAX_AUTH_RETRIES = 2;
 
@@ -42,18 +43,16 @@ export class SocketService {
     }
 
     const apiUrl = environment.apiUrl || '';
-    let socketBaseUrl = '';
+    // Absolute API URL (https://api.example.com/api): same host. Relative (/api): this page's host.
+    const socketBaseUrl = /^https?:\/\//i.test(apiUrl)
+      ? apiUrl.replace(/\/api$/, '')
+      : window.location.origin;
 
-    // Absolute API URL (e.g. http://localhost:3000/api)
-    if (/^https?:\/\//i.test(apiUrl)) {
-      socketBaseUrl = apiUrl.endsWith('/api') ? apiUrl.slice(0, -4) : apiUrl;
-    } else {
-      // Relative API URL (/api) or unresolved placeholder: use same-origin host.
-      socketBaseUrl = window.location.origin;
-    }
-
-    this.socket = io(socketBaseUrl || undefined, {
-      auth: (cb) => cb({ token: resolveToken() }),
+    this.socket = io(socketBaseUrl, {
+      auth: (cb) => {
+        this.presentedToken = resolveToken();
+        cb({ token: this.presentedToken });
+      },
       transports: ['websocket', 'polling'],
       reconnectionDelay: 2000,
       reconnectionDelayMax: 15000
@@ -85,7 +84,7 @@ export class SocketService {
       this.refreshingForSocket = true;
       this.authRetryCount += 1;
       const auth = this.injector.get(AuthService);
-      auth.refreshToken().subscribe({
+      auth.refreshToken(this.presentedToken).subscribe({
         next: () => {
           this.refreshingForSocket = false;
         },

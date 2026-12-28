@@ -1,337 +1,128 @@
-# SMaRT — Docker Containerisation Guide
+# SMaRT with Docker
 
-## Container Architecture
+For a Synology NAS, follow [docs/synology-ds224-install.md](docs/synology-ds224-install.md).
 
-```
-┌─────────────────────────────────────────────────────────────────────┐
-│                     Docker Host (your machine)                       │
-│                                                                      │
-│   Host Port 4200          Host Port 3000        Host Port 3306*     │
-│        │                       │                      │             │
-│  ┌─────▼──────────────────┐    │    ┌──────────────────▼──────────┐ │
-│  │   smart_frontend │    │    │      smart_db          │ │
-│  │   (nginx:1.27-alpine)  │    │    │      (mysql:8.0)             │ │
-│  │                        │    │    │                              │ │
-│  │  /usr/share/nginx/html │    │    │  /var/lib/mysql              │ │
-│  │  ← Angular SPA bundle  │    │    │  ← mysql-data volume         │ │
-│  │                        │    │    │                              │ │
-│  │  /api/* ──────────────────┐ │    │  /docker-entrypoint-initdb.d │ │
-│  │  proxy_pass to backend │  │ │    │  ← 01-schema.sql (auto-init) │ │
-│  └────────────────────────┘  │ │    └──────────────────────────────┘ │
-│                               │ │                  │                  │
-│  ┌────────────────────────────▼─▼────────────────┐ │                  │
-│  │           smart_backend                  │ │                  │
-│  │           (node:20-alpine)                     │ │                  │
-│  │                                                │ │                  │
-│  │  src/server.js → Express API                   │ │                  │
-│  │  PORT 3000                                     │ │                  │
-│  │  Connects to db:3306 via Docker DNS ───────────┼─┘                  │
-│  └────────────────────────────────────────────────┘                    │
-│                                                                         │
-│  ┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄┄  smart-net (bridge 172.30.0.0/24) ┄┄┄┄┄┄┄┄ │
-└─────────────────────────────────────────────────────────────────────────┘
+## Containers
 
-* DB port only exposed on 127.0.0.1 by default (configurable via .env)
-```
+| Service | Image | Address on the host | Role |
+|---|---|---|---|
+| `frontend` | Nginx (unprivileged) with the compiled Angular app | `4200` → container `8080` | Serves the pages and forwards `/api` and `/socket.io` to the backend |
+| `backend` | Node.js 24 | `127.0.0.1:3000` | API, live updates, exports |
+| `db` | MySQL 8.0 | `127.0.0.1:3306` | Data, kept in the `smart_mysql_data` volume |
+| `adminer` | Adminer (optional) | `127.0.0.1:8081` | Database browser |
 
----
+People only need the frontend address. The backend and the database are reachable from the host itself, not from the network.
 
-## ⚡ One-Command Quickstart
+They start in order: the backend waits for MySQL to be healthy, the frontend waits for the backend.
 
-For Synology NAS deployment, use the dedicated guide: [docs/synology-ds224-install.md](docs/synology-ds224-install.md).
+## First start
 
 ```bash
-# 1. Clone / enter the project
-cd smart
-
-# 2. Create your .env from the template (REQUIRED)
-cp .env.example .env
-#    → Edit .env: set real JWT_SECRET values at minimum
-
-# 3. Build all images and start the stack
-docker-compose up --build
-
-# That's it. Open http://localhost:4200
-# Default admin login:  admin@smart.local / Admin@1234
+cp .env.example .env      # then set the passwords and the two JWT secrets
+docker compose up -d --build
+docker compose ps         # all services should become "healthy"
 ```
 
----
+Generate each JWT secret with `openssl rand -hex 32`. The backend refuses to start in production with a missing, short or placeholder secret, or with two identical ones.
 
-## 📁 Docker File Structure
+Open http://localhost:4200 and sign in with `admin@smart.local` / `Admin@1234`. The platform asks for a new password before anything else.
 
-```
-SMaRT/
-├── docker-compose.yml           ← Main stack definition
-├── docker-compose.override.yml  ← Dev overrides (auto-merged locally)
-├── docker-compose.prod.yml      ← Production hardening
-├── .env.example                 ← Template — copy to .env
-├── .dockerignore                ← Root-level ignore
-│
-├── frontend/
-│   ├── Dockerfile               ← Stage 1: Node build → Stage 2: Nginx serve
-│   ├── nginx.conf               ← SPA routing + /api proxy + gzip + security headers
-│   ├── .dockerignore
-│   ├── proxy.conf.json          ← Used by ng serve (no Docker)
-│   └── src/
-│       └── environments/
-│           ├── environment.ts       ← Development (localhost:3000)
-│           └── environment.prod.ts  ← Production (placeholder replaced by Dockerfile)
-│
-├── backend/
-│   ├── Dockerfile               ← Multi-stage: deps → production (non-root)
-│   └── .dockerignore
-│
-└── docker/
-    └── mysql/
-        ├── init/
-        │   └── 01-schema.sql    ← Auto-executed on first DB start
-        └── conf/
-            └── my.cnf           ← Custom MySQL 8 config
-```
+## Which files to combine
 
----
+| Purpose | Command |
+|---|---|
+| Normal use | `docker compose up -d --build` |
+| Development with live reload | `docker compose -f docker-compose.yml -f docker-compose.dev.yml up --build --watch` |
+| Production: memory limits, read-only containers | `docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build` |
+| Frontend already compiled on a PC (`build-for-nas.ps1`) | `docker compose -f docker-compose.yml -f docker-compose.prebuilt.yml up -d --build` |
 
-## 🏗️ Dockerfile Details
+These share the same containers and database, so run one at a time. After development, go back with the normal command.
 
-### Frontend (2-stage build)
+## Settings (`.env`)
 
-```
-Stage 1: builder (node:20-alpine)          Stage 2: production (nginx:1.27-alpine)
-────────────────────────────────           ────────────────────────────────────────
-COPY package*.json                         COPY --from=builder /app/dist/smart
-npm ci                          ───────►   COPY nginx.conf
-COPY src/                                  EXPOSE 80
-sed inject API_URL placeholder             CMD nginx -g "daemon off;"
-ng build --configuration production
-
-Final image size: ~1.1 GB (builder)        Final image size: ~25 MB ✓
-```
-
-**The `sed` injection trick:**
-```bash
-# In environment.prod.ts:
-apiUrl: '__API_URL__',      ← placeholder
-
-# Dockerfile runs before ng build:
-RUN sed -i "s|__API_URL__|${API_URL}|g" src/environments/environment.prod.ts
-
-# Result baked into the bundle:
-apiUrl: '/api',             ← replaced at build time
-```
-
-### Backend (multi-stage for layer caching)
-
-```
-Stage: deps                                Stage: production
-────────────────────────────────           ────────────────────────────────
-COPY package*.json                         COPY --from=deps node_modules/
-npm ci --omit=dev            ───────►      COPY src/
-                                           USER node (non-root)
-                                           HEALTHCHECK wget /api/health
-                                           ENTRYPOINT dumb-init --
-                                           CMD node src/server.js
-
-Rebuilds node_modules only when            Source changes → fast rebuild ✓
-package.json changes          
-```
-
----
-
-## 🌐 Networking
-
-All containers share the `smart-net` bridge network (`172.30.0.0/24`).
-Docker's internal DNS lets containers reference each other **by service name**:
-
-| From         | To         | Resolves to   | Port |
-|--------------|------------|---------------|------|
-| `backend`    | `db`       | `db`          | 3306 |
-| `frontend`   | `backend`  | `backend`     | 3000 |
-| Your browser | `frontend` | `localhost`   | 4200 |
-| Your browser | `backend`  | `localhost`   | 3000 |
-
-**Why the Nginx proxy matters:**
-The browser calls `/api/users` → Nginx on port 80 receives it → proxies to `http://backend:3000/api/users` internally. The browser never sees the backend port. No CORS headers needed in production.
-
----
-
-## 🔒 Healthcheck Chain
-
-```
-docker-compose up --build
-         │
-         ▼
-   [db] starts MySQL
-         │
-         ├─ healthcheck: mysqladmin ping every 15s
-         │  start_period=30s  retries=8
-         │
-         ▼  (condition: service_healthy)
-   [backend] starts Node.js
-         │
-         ├─ healthcheck: wget /api/health every 20s
-         │  start_period=20s  retries=5
-         │
-         ▼  (condition: service_healthy)
-   [frontend] starts Nginx
-         │
-         └─ healthcheck: wget /health every 30s
-```
-
-This guarantees:
-1. MySQL is **accepting connections** before Node.js tries to connect
-2. The API is **responding** before Nginx starts serving
-3. No "connection refused" race conditions on cold start
-
----
-
-## ⚙️ Environment Variables Reference
-
-| Variable               | Used by          | Description                              | Default                |
-|------------------------|------------------|------------------------------------------|------------------------|
-| `MYSQL_ROOT_PASSWORD`  | db               | MySQL root password                      | —                      |
-| `MYSQL_DATABASE`       | db, backend      | Database name                            | `smart`          |
-| `MYSQL_USER`           | db, backend      | App DB user                              | `smart`          |
-| `MYSQL_PASSWORD`       | db, backend      | App DB password                          | —                      |
-| `DB_HOST_PORT`         | db (host)        | Host binding for MySQL port              | `127.0.0.1:3306`       |
-| `NODE_ENV`             | backend          | Node environment                         | `production`           |
-| `BACKEND_PORT`         | backend (host)   | Host port for API                        | `3000`                 |
-| `JWT_SECRET`           | backend          | Access token signing key                 | **must set**           |
-| `JWT_REFRESH_SECRET`   | backend          | Refresh token signing key                | **must set**           |
-| `JWT_EXPIRES_IN`       | backend          | Access token lifespan                    | `15m`                  |
-| `LOG_LEVEL`            | backend          | Winston log verbosity                    | `info`                 |
-| `FRONTEND_ORIGIN`      | backend          | CORS allowed origin                      | `http://localhost:4200`|
-| `FRONTEND_API_URL`     | frontend (build) | API URL baked into Angular bundle        | `/api`                 |
-| `FRONTEND_PORT`        | frontend (host)  | Host port for UI                         | `4200`                 |
-| `IMAGE_TAG`            | compose          | Docker image tag                         | `latest`               |
-
----
-
-## 🛠️ Common Commands
-
-```bash
-# ── Start / Stop ──────────────────────────────────────────────────────────────
-
-# Start everything (build if not built)
-docker-compose up --build
-
-# Start in background (detached)
-docker-compose up --build -d
-
-# Stop all containers (keep volumes)
-docker-compose down
-
-# Stop and DELETE all data volumes (fresh start)
-docker-compose down -v
-
-# ── Logs ──────────────────────────────────────────────────────────────────────
-
-# Follow all logs
-docker-compose logs -f
-
-# Follow only backend
-docker-compose logs -f backend
-
-# Follow only DB (useful for init debugging)
-docker-compose logs -f db
-
-# ── Rebuild single service ────────────────────────────────────────────────────
-
-# Rebuild only the frontend image (e.g. after code change)
-docker-compose build frontend
-docker-compose up -d --no-deps frontend
-
-# ── Shell access ──────────────────────────────────────────────────────────────
-
-# Open a shell in the backend container
-docker exec -it smart_backend sh
-
-# MySQL client inside the db container
-docker exec -it smart_db mysql -u SMaRT -p SMaRT
-
-# ── Health status ──────────────────────────────────────────────────────────────
-docker-compose ps
-
-# ── Production deployment ─────────────────────────────────────────────────────
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up -d
-```
-
----
-
-## 🗂️ Visual Database UI (Adminer)
-
-An optional Adminer service is included in [docker-compose.yml](docker-compose.yml) under the `tools` profile.
-
-Start Adminer:
-
-```bash
-docker compose --profile tools up -d adminer
-```
-
-Open in browser:
-
-- URL: `http://localhost:8081`
-- System: `MySQL`
-- Server: `db`
-- Username: value of `MYSQL_USER` from `.env`
-- Password: value of `MYSQL_PASSWORD` from `.env`
-- Database: value of `MYSQL_DATABASE` from `.env`
-
-Stop Adminer:
-
-```bash
-docker compose --profile tools stop adminer
-```
-
----
-
-## 🔄 Database Init Explained
-
-MySQL's entrypoint runs all files in `/docker-entrypoint-initdb.d/` **only when the data directory is empty** (i.e. first container start with a fresh volume).
-
-```
-Volume empty?
-     YES → Run 01-schema.sql → Create tables → Insert seed data → Start MySQL
-     NO  → Skip initdb entirely → Start MySQL (your existing data is safe)
-```
-
-To **force a re-init** (destroys all data):
-```bash
-docker-compose down -v          # Delete the mysql-data volume
-docker-compose up --build db    # Recreate and re-run 01-schema.sql
-```
-
----
-
-## 🏭 Production Checklist
-
-```bash
-# Generate secure JWT secrets
-openssl rand -hex 64   # Copy output → JWT_SECRET in .env
-openssl rand -hex 64   # Copy output → JWT_REFRESH_SECRET in .env
-
-# Set strong DB passwords in .env
-
-# Set FRONTEND_API_URL to your real domain
-FRONTEND_API_URL=https://api.yourdomain.com/api
-
-# Build with production compose override
-docker-compose -f docker-compose.yml -f docker-compose.prod.yml up --build -d
-
-# Verify all services are healthy
-docker-compose ps
-```
-
----
-
-## 🐛 Troubleshooting
-
-| Symptom | Cause | Fix |
+| Variable | Description | Default |
 |---|---|---|
-| `backend` exits immediately | DB not ready yet | Normal — Compose retries. Check `docker-compose logs db` |
-| `Access denied for user` | Wrong credentials in .env | Ensure `MYSQL_USER/PASSWORD` match `DB_USER/PASSWORD` |
-| `ng build` fails in Docker | Missing `package-lock.json` | Run `npm install` locally first to generate it |
-| `404` on Angular routes | Nginx missing try_files | Ensure `nginx.conf` is copied correctly into the image |
-| API returns CORS error | `FRONTEND_ORIGIN` mismatch | Set it to the exact origin the browser uses |
-| DB data lost on restart | Volume not created | Check `docker volume ls` — ensure `smart_mysql_data` exists |
+| `MYSQL_ROOT_PASSWORD` | MySQL root password | **must set** |
+| `MYSQL_DATABASE`, `MYSQL_USER` | Database and user of the application | `smart` in `.env.example` |
+| `MYSQL_PASSWORD` | Password of that user | **must set** |
+| `DB_HOST_PORT` | Where MySQL is reachable on the host | `127.0.0.1:3306` |
+| `NODE_ENV` | Backend mode | `production` |
+| `BACKEND_PORT` | Host port of the API | `3000` |
+| `BACKEND_BIND_HOST` | Host address of the API | `127.0.0.1` |
+| `JWT_SECRET`, `JWT_REFRESH_SECRET` | Keys that sign the sessions, different from each other | **must set** |
+| `JWT_EXPIRES_IN` | Life of an access token | `15m` |
+| `LOG_LEVEL` | Backend log detail | `info` |
+| `FRONTEND_PORT` | Host port of the web interface | `4200` |
+| `FRONTEND_ORIGIN` | Address people type in the browser | `http://localhost:4200` |
+| `CORS_ORIGINS` | Several addresses, separated by commas (replaces `FRONTEND_ORIGIN`) | empty |
+| `FRONTEND_API_URL` | API address compiled into the frontend | `/api` |
+| `TRUST_PROXY_HOPS` | `1` behind the bundled Nginx, `2` with another proxy in front | `1` |
+| `ENABLE_HSTS` | `true` only when the site is served over HTTPS | `false` |
+| `ALLOW_SELF_REGISTRATION` | "Create account" on the sign-in page; an administrator activates each account | `true` |
+| `API_RATE_LIMIT` | API requests per signed-in user every 15 minutes | `1500` |
+| `LOGIN_RATE_LIMIT` | Failed logins per IP address every 15 minutes | `50` |
+| `ADMINER_PORT` | Host port of Adminer | `8081` |
+| `IMAGE_TAG` | Tag of the built images | `latest` |
 
+After a change, run `docker compose up -d`. Add `--build` for `FRONTEND_API_URL`, which is part of the image.
 
+## Common commands
+
+```bash
+docker compose logs -f backend            # follow the API log
+docker compose up -d --build backend      # rebuild one service
+docker compose down                       # stop everything, keep the data
+docker compose --profile tools up -d adminer   # database browser on http://localhost:8081
+```
+
+In Adminer use server `db` and the `MYSQL_USER`, `MYSQL_PASSWORD` and `MYSQL_DATABASE` values of `.env`.
+
+### Backup and restore
+
+```bash
+./setup.sh backup-db backups/smart.sql
+./setup.sh restore-db backups/smart.sql    # overwrites the current data
+```
+
+On Windows use `.\setup.bat` with the same arguments.
+
+### Update
+
+Back up first, then:
+
+```bash
+git pull
+docker compose up -d --build
+```
+
+The backend applies the new database migrations when it starts.
+
+### Start again from an empty database
+
+**This deletes all the data.** MySQL reads `docker/mysql/init/01-schema.sql` only when its volume is empty.
+
+```bash
+docker compose down -v
+docker compose up -d --build
+```
+
+## Production checklist
+
+- [ ] Strong, different values for the two MySQL passwords and the two JWT secrets
+- [ ] `FRONTEND_ORIGIN` set to the exact address people use, with `https://` if there is one
+- [ ] `TRUST_PROXY_HOPS=2` when another proxy (for example Synology's) is in front, `ENABLE_HSTS=true` once HTTPS works
+- [ ] `ALLOW_SELF_REGISTRATION=false` if people should not request accounts
+- [ ] Default administrator password changed
+- [ ] MySQL and the API still bound to `127.0.0.1`
+- [ ] A scheduled backup, restored at least once as a test
+
+## Troubleshooting
+
+| Symptom | What to do |
+|---|---|
+| `port is already allocated` | Another program uses the port: change `FRONTEND_PORT`, `BACKEND_PORT` or `DB_HOST_PORT` |
+| `backend` keeps restarting | Read `docker compose logs backend`; it names the setting that is missing or too weak |
+| `Access denied for user` | The MySQL passwords were changed in `.env` after the first start. The volume keeps the old ones: put them back or change them in MySQL too |
+| The page opens but sign-in fails with a CORS error | `FRONTEND_ORIGIN` must match the address in the browser, port included |
+| Sign-in answers "Too many…" | Too many failed logins from that network: wait 15 minutes |
+| `World-writable config file … is ignored` in the MySQL log | Happens when the project is on a Windows disk. MySQL runs with its default memory settings, which is fine on a development PC |

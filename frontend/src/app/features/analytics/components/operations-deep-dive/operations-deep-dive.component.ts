@@ -14,7 +14,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, switchMap, takeUntil, timeout } from 'rxjs/operators';
 import { Chart } from 'chart.js';
@@ -55,12 +55,11 @@ import { MotionCountUpDirective, MotionSpotlightDirective, MotionStaggerDirectiv
 registerSmartCharts();
 
 @Component({
-  selector: 'app-operations-deep-dive',
-  standalone: true,
-  imports: [CommonModule, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './operations-deep-dive.component.html',
-  styleUrls: ['./operations-deep-dive.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-operations-deep-dive',
+    imports: [SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './operations-deep-dive.component.html',
+    styleUrls: ['./operations-deep-dive.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('trendCanvas') trendCanvas?: ElementRef<HTMLCanvasElement>;
@@ -286,20 +285,12 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
     return Math.round((this.distActualTotal / this.distScheduledTotal) * 100);
   }
 
-  get metrics() {
-    return this.payload?.metrics;
-  }
-
   get testingMetrics() {
     return this.payload?.testingMetrics;
   }
 
   get testingCharts() {
     return this.payload?.testingCharts;
-  }
-
-  get insights() {
-    return this.payload?.insights;
   }
 
   get simulatorMetrics(): {
@@ -312,9 +303,6 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
       scheduling_mode?: string;
       aircraft_type: string;
       bay_status: string;
-      sortie_count: number;
-      scheduled_hours: number;
-      actual_hours: number;
       shift_hours?: number;
       scheduled_testing_hours?: number;
       actual_testing_hours?: number;
@@ -322,8 +310,6 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
       sessions_count?: number;
       downtime_hours?: number;
       availability_pct?: number;
-      lost_minutes: number;
-      reliability_pct: number;
     }>;
     totalShiftHours?: number;
     totalScheduledHours?: number;
@@ -337,9 +323,8 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
       melExpiringSoonCount: number;
     };
     snagsBySubsystem: Array<{ subsystem: string; count: number; aog_count: number; lost_hours: number }>;
-    hoursByCustomer: Array<{ customer: string; sorties: number; scheduled_hours: number; lost_minutes: number }>;
   } {
-    const raw = (this.payload as any)?.simulatorMetrics || { bySimulator: [], snagsBySubsystem: [], hoursByCustomer: [] };
+    const raw = (this.payload as any)?.simulatorMetrics || { bySimulator: [], snagsBySubsystem: [] };
     const filteredSims = (raw.bySimulator || []).filter((r: any) => {
       const kind = r.station_kind || 'TEST_PLACE';
       if (kind === 'FFS_BAY') return false;
@@ -375,16 +360,6 @@ export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnCha
 
   dur(mins?: number | null): string {
     return formatDurationMinutes(mins);
-  }
-
-  get totalTimeLabel(): string {
-    if (!this.metrics) return '0m';
-    return formatDurationMinutes(this.metrics.totalMinutes);
-  }
-
-  get rangeSpanLabel(): string {
-    if (!this.metrics) return '—';
-    return `${formatDurationMinutes(this.metrics.minDuration)} – ${formatDurationMinutes(this.metrics.maxDuration)}`;
   }
 
   private initCharts(): void {

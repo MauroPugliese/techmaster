@@ -27,7 +27,7 @@ export class MotionCountUpDirective implements OnChanges {
   @Input() motionPrefix = '';
   @Input() motionSuffix = '';
   @Input() motionDecimals = 0;
-  @Input() motionDuration = MOTION_DURATIONS_S.countUp; // seconds
+  @Input() motionDuration: number = MOTION_DURATIONS_S.countUp; // seconds
   @Input() motionPlaceholder = '—';
   @Input() motionSigned = false;
   @Input() motionLocale: boolean | string = 'en-US';

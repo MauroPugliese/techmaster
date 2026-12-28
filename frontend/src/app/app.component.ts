@@ -1,4 +1,4 @@
-import { Component, HostListener } from '@angular/core';
+import { Component, HostListener, ChangeDetectionStrategy } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 
 const TEXT_ENTRY_SELECTOR =
@@ -8,10 +8,10 @@ const NON_SELECT_CONTROL_SELECTOR =
   'button, select, summary, a.btn, a.nav-item, [role="button"], [role="tab"], [role="option"], [role="menuitem"], [role="switch"], [role="checkbox"], [role="radio"], .dropdown-trigger, .dropdown-option, .tp-trigger, .dtp-trigger, label';
 
 @Component({
-  selector: 'app-root',
-  standalone: true,
-  imports: [RouterOutlet],
-  template: '<router-outlet />'
+    selector: 'app-root',
+    imports: [RouterOutlet],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: '<router-outlet />'
 })
 export class AppComponent {
   /** Block Chromium multi-click text-selection expansion on buttons, selects, and UI controls. */

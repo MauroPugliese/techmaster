@@ -3,12 +3,12 @@
   <!-- KPI Strip (Matches SMaRT Horizontal KPI Cards) -->
   <div class="qtg-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button"
-            class="kpi-card qtg-kpi-card"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="statusFilter === 'ALL'"
-            style="--kpi-color:#2563EB"
-            (click)="statusFilter = 'ALL'; applyFilters()">
+      class="kpi-card qtg-kpi-card"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="statusFilter === 'ALL'"
+      style="--kpi-color:#2563EB"
+      (click)="statusFilter = 'ALL'; applyFilters()">
       <div class="kpi-icon-wrap">fact_check</div>
       <div class="qtg-kpi-body">
         <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.total">{{ kpis.total }}</div>
@@ -17,12 +17,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card qtg-kpi-card"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="statusFilter === 'PASSED'"
-            style="--kpi-color:#16A34A"
-            (click)="statusFilter = statusFilter === 'PASSED' ? 'ALL' : 'PASSED'; applyFilters()">
+      class="kpi-card qtg-kpi-card"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="statusFilter === 'PASSED'"
+      style="--kpi-color:#16A34A"
+      (click)="statusFilter = statusFilter === 'PASSED' ? 'ALL' : 'PASSED'; applyFilters()">
       <div class="kpi-icon-wrap">check_circle</div>
       <div class="qtg-kpi-body">
         <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.passed">{{ kpis.passed }}</div>
@@ -31,12 +31,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card qtg-kpi-card"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="statusFilter === 'PENDING'"
-            style="--kpi-color:#5C6BC0"
-            (click)="statusFilter = statusFilter === 'PENDING' ? 'ALL' : 'PENDING'; applyFilters()">
+      class="kpi-card qtg-kpi-card"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="statusFilter === 'PENDING'"
+      style="--kpi-color:#5C6BC0"
+      (click)="statusFilter = statusFilter === 'PENDING' ? 'ALL' : 'PENDING'; applyFilters()">
       <div class="kpi-icon-wrap">pending_actions</div>
       <div class="qtg-kpi-body">
         <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.pending">{{ kpis.pending }}</div>
@@ -45,12 +45,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card qtg-kpi-card"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="statusFilter === 'FAILED' || statusFilter === 'TOLERANCE_WARN'"
-            style="--kpi-color:#D97706"
-            (click)="statusFilter = statusFilter === 'FAILED' ? 'TOLERANCE_WARN' : (statusFilter === 'TOLERANCE_WARN' ? 'ALL' : 'FAILED'); applyFilters()">
+      class="kpi-card qtg-kpi-card"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="statusFilter === 'FAILED' || statusFilter === 'TOLERANCE_WARN'"
+      style="--kpi-color:#D97706"
+      (click)="statusFilter = statusFilter === 'FAILED' ? 'TOLERANCE_WARN' : (statusFilter === 'TOLERANCE_WARN' ? 'ALL' : 'FAILED'); applyFilters()">
       <div class="kpi-icon-wrap">warning_amber</div>
       <div class="qtg-kpi-body">
         <div class="qtg-kpi-val qtg-num" [appMotionCountUp]="kpis.issues">{{ kpis.issues }}</div>
@@ -66,207 +66,241 @@
         <div class="search-bar">
           <span class="search-icon">search</span>
           <input type="text"
-                 [(ngModel)]="searchQuery"
-                 (ngModelChange)="applyFilters()"
-                 placeholder="Search QTG code, test name, simulator bay…" />
+            [(ngModel)]="searchQuery"
+            (ngModelChange)="applyFilters()"
+            placeholder="Search QTG code, test name, simulator bay…" />
+          </div>
         </div>
-      </div>
 
-      <app-dropdown class="form-control qtg-filter-select" [(ngModel)]="simulatorFilter" (ngModelChange)="applyFilters()" placeholder="All Bays">
-        <app-dropdown-option [ngValue]="''">All Simulators</app-dropdown-option>
-        <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">{{ s.bay_code }} · {{ s.code }}</app-dropdown-option>
-      </app-dropdown>
+        <app-dropdown class="form-control qtg-filter-select" [(ngModel)]="simulatorFilter" (ngModelChange)="applyFilters()" placeholder="All Bays">
+          <app-dropdown-option [ngValue]="''">All Simulators</app-dropdown-option>
+          @for (s of simulators; track s) {
+            <app-dropdown-option [ngValue]="s.id">{{ s.bay_code }} · {{ s.code }}</app-dropdown-option>
+          }
+        </app-dropdown>
 
-      <app-dropdown class="form-control qtg-filter-select" [(ngModel)]="quarterFilter" (ngModelChange)="applyFilters()" placeholder="Quarter">
-        <app-dropdown-option value="ALL">All Quarters</app-dropdown-option>
-        <app-dropdown-option value="Q1">Q1</app-dropdown-option>
-        <app-dropdown-option value="Q2">Q2</app-dropdown-option>
-        <app-dropdown-option value="Q3">Q3</app-dropdown-option>
-        <app-dropdown-option value="Q4">Q4</app-dropdown-option>
-      </app-dropdown>
+        <app-dropdown class="form-control qtg-filter-select" [(ngModel)]="quarterFilter" (ngModelChange)="applyFilters()" placeholder="Quarter">
+          <app-dropdown-option value="ALL">All Quarters</app-dropdown-option>
+          <app-dropdown-option value="Q1">Q1</app-dropdown-option>
+          <app-dropdown-option value="Q2">Q2</app-dropdown-option>
+          <app-dropdown-option value="Q3">Q3</app-dropdown-option>
+          <app-dropdown-option value="Q4">Q4</app-dropdown-option>
+        </app-dropdown>
 
-      <app-dropdown class="form-control qtg-filter-select" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()" placeholder="Status">
-        <app-dropdown-option value="ALL">All Statuses</app-dropdown-option>
-        <app-dropdown-option value="PENDING">Pending</app-dropdown-option>
-        <app-dropdown-option value="PASSED">Passed</app-dropdown-option>
-        <app-dropdown-option value="TOLERANCE_WARN">Tolerance Warn</app-dropdown-option>
-        <app-dropdown-option value="FAILED">Failed</app-dropdown-option>
-      </app-dropdown>
+        <app-dropdown class="form-control qtg-filter-select" [(ngModel)]="statusFilter" (ngModelChange)="applyFilters()" placeholder="Status">
+          <app-dropdown-option value="ALL">All Statuses</app-dropdown-option>
+          <app-dropdown-option value="PENDING">Pending</app-dropdown-option>
+          <app-dropdown-option value="PASSED">Passed</app-dropdown-option>
+          <app-dropdown-option value="TOLERANCE_WARN">Tolerance Warn</app-dropdown-option>
+          <app-dropdown-option value="FAILED">Failed</app-dropdown-option>
+        </app-dropdown>
 
-      <button type="button" class="btn btn-ghost btn-sm" *ngIf="simulatorFilter !== '' || quarterFilter !== 'ALL' || statusFilter !== 'ALL' || searchQuery" (click)="resetFilters()">
-        <span class="btn-icon">filter_alt_off</span> Reset
-      </button>
-    </div>
-  </div>
-
-  <!-- Table -->
-  <div class="table-container">
-    <div *ngIf="loading" class="sk-table" style="border:none;box-shadow:none" aria-busy="true" aria-label="Loading QTG compliance records">
-      <div class="sk-table-row" *ngFor="let i of [1,2,3,4,5]">
-        <span class="sk-bone sk-line" style="width:72%"></span>
-        <span class="sk-bone sk-line" style="width:85%"></span>
-        <span class="sk-bone sk-pill"></span>
-        <span class="sk-bone sk-line-sm" style="width:65%"></span>
+        @if (simulatorFilter !== '' || quarterFilter !== 'ALL' || statusFilter !== 'ALL' || searchQuery) {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
+            <span class="btn-icon">filter_alt_off</span> Reset
+          </button>
+        }
       </div>
     </div>
 
-    <table class="data-table qtg-table m-hide-mobile" *ngIf="!loading && filteredRecords.length > 0">
-      <thead>
-        <tr>
-          <th>Simulator Bay</th>
-          <th>QTG Code</th>
-          <th>Test Description</th>
-          <th>Quarter / Mode</th>
-          <th>Measured Delta</th>
-          <th>Due / Executed</th>
-          <th>Status</th>
-          <th *ngIf="auth.canWrite" class="text-right">Quick Verify</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let r of filteredRecords; trackBy: trackById">
-          <td>
-            <a class="bay-link" routerLink="/simulators" [queryParams]="{ id: r.simulator_id, tab: 'qtg' }">
-              <span class="bay-pill qtg-num">{{ r.simulator?.bay_code || ('BAY-' + r.simulator_id) }}</span>
-              <span class="sim-code qtg-num">{{ r.simulator?.code || '' }}</span>
-            </a>
-          </td>
-          <td class="qtg-num font-bold">{{ r.test_code }}</td>
-          <td>
-            <div class="font-bold">{{ r.title }}</div>
-            <div class="sub-line">{{ r.category }}</div>
-          </td>
-          <td class="qtg-num">{{ r.quarter }} {{ r.year }} · {{ r.mode }}</td>
-          <td class="qtg-num">{{ r.measured_delta || '—' }}</td>
-          <td class="qtg-num">
-            <div *ngIf="r.executed_at">Exec: {{ r.executed_at | date:'MMM d, y' }}</div>
-            <div class="sub-line" *ngIf="r.due_date">Due: {{ r.due_date | date:'MMM d, y' }}</div>
-          </td>
-          <td>
-            <span
-              class="qtg-status-pill"
-              [style.background]="statusMeta(r.status).bg"
-              [style.color]="statusMeta(r.status).color">
-              {{ statusMeta(r.status).label }}
-            </span>
-          </td>
-          <td *ngIf="auth.canWrite" class="text-right">
-            <div class="qtg-actions">
-              <button
-                type="button"
-                class="btn btn-secondary btn-sm"
-                [disabled]="updatingId === r.id || r.status === 'PASSED'"
-                (click)="setStatus(r, 'PASSED')"
-                title="Mark QTG Passed">
-                Pass
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm"
-                [disabled]="updatingId === r.id || r.status === 'TOLERANCE_WARN'"
-                (click)="setStatus(r, 'TOLERANCE_WARN')"
-                title="Flag Tolerance Warning">
-                Warn
-              </button>
-              <button
-                type="button"
-                class="btn btn-ghost btn-sm text-danger"
-                [disabled]="updatingId === r.id || r.status === 'FAILED'"
-                (click)="setStatus(r, 'FAILED')"
-                title="Mark Failed">
-                Fail
-              </button>
-              <button
-                *ngIf="r.status === 'FAILED'"
-                type="button"
-                class="btn btn-secondary btn-sm"
-                style="color:#B91C1C;border-color:#FCA5A5;background:#FEF2F2"
-                (click)="createWorkOrderRequested.emit(r)"
-                title="Open Corrective Maintenance Work Order from Failed QTG">
-                Open WO
-              </button>
+    <!-- Table -->
+    <div class="table-container">
+      @if (loading) {
+        <div class="sk-table" style="border:none;box-shadow:none" aria-busy="true" aria-label="Loading QTG compliance records">
+          @for (i of [1,2,3,4,5]; track i) {
+            <div class="sk-table-row">
+              <span class="sk-bone sk-line" style="width:72%"></span>
+              <span class="sk-bone sk-line" style="width:85%"></span>
+              <span class="sk-bone sk-pill"></span>
+              <span class="sk-bone sk-line-sm" style="width:65%"></span>
             </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="m-card-feed m-only-flex" *ngIf="!loading && filteredRecords.length > 0">
-      <div *ngFor="let r of filteredRecords; trackBy: trackById"
-           class="m-card has-accent"
-           [style.--m-accent]="statusMeta(r.status).color">
-        <div class="m-card-top">
-          <div class="m-card-badges">
-            <a class="bay-link" routerLink="/simulators" [queryParams]="{ id: r.simulator_id, tab: 'qtg' }">
-              <span class="bay-pill qtg-num">{{ r.simulator?.bay_code || ('BAY-' + r.simulator_id) }}</span>
-            </a>
-            <span class="badge badge-info">{{ r.test_code }}</span>
-          </div>
-          <span class="qtg-status-pill"
-                [style.background]="statusMeta(r.status).bg"
-                [style.color]="statusMeta(r.status).color">
-            {{ statusMeta(r.status).label }}
-          </span>
+          }
         </div>
+      }
 
-        <div>
-          <div class="m-card-title">{{ r.title }}</div>
-          <div class="m-card-sub">
-            {{ r.category }}<ng-container *ngIf="r.simulator?.code"> · {{ r.simulator?.code }}</ng-container>
-          </div>
-        </div>
+      @if (!loading && filteredRecords.length > 0) {
+        <table class="data-table qtg-table m-hide-mobile">
+          <thead>
+            <tr>
+              <th>Simulator Bay</th>
+              <th>QTG Code</th>
+              <th>Test Description</th>
+              <th>Quarter / Mode</th>
+              <th>Measured Delta</th>
+              <th>Due / Executed</th>
+              <th>Status</th>
+              @if (auth.canWrite) {
+                <th class="text-right">Quick Verify</th>
+              }
+            </tr>
+          </thead>
+          <tbody>
+            @for (r of filteredRecords; track trackById($index, r)) {
+              <tr>
+                <td>
+                  <a class="bay-link" routerLink="/simulators" [queryParams]="{ id: r.simulator_id, tab: 'qtg' }">
+                    <span class="bay-pill qtg-num">{{ r.simulator?.bay_code || ('BAY-' + r.simulator_id) }}</span>
+                    <span class="sim-code qtg-num">{{ r.simulator?.code || '' }}</span>
+                  </a>
+                </td>
+                <td class="qtg-num font-bold">{{ r.test_code }}</td>
+                <td>
+                  <div class="font-bold">{{ r.title }}</div>
+                  <div class="sub-line">{{ r.category }}</div>
+                </td>
+                <td class="qtg-num">{{ r.quarter }} {{ r.year }} · {{ r.mode }}</td>
+                <td class="qtg-num">{{ r.measured_delta || '—' }}</td>
+                <td class="qtg-num">
+                  @if (r.executed_at) {
+                    <div>Exec: {{ r.executed_at | date:'MMM d, y' }}</div>
+                  }
+                  @if (r.due_date) {
+                    <div class="sub-line">Due: {{ r.due_date | date:'MMM d, y' }}</div>
+                  }
+                </td>
+                <td>
+                  <span
+                    class="qtg-status-pill"
+                    [style.background]="statusMeta(r.status).bg"
+                    [style.color]="statusMeta(r.status).color">
+                    {{ statusMeta(r.status).label }}
+                  </span>
+                </td>
+                @if (auth.canWrite) {
+                  <td class="text-right">
+                    <div class="qtg-actions">
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        [disabled]="updatingId === r.id || r.status === 'PASSED'"
+                        (click)="setStatus(r, 'PASSED')"
+                        title="Mark QTG Passed">
+                        Pass
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        [disabled]="updatingId === r.id || r.status === 'TOLERANCE_WARN'"
+                        (click)="setStatus(r, 'TOLERANCE_WARN')"
+                        title="Flag Tolerance Warning">
+                        Warn
+                      </button>
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm text-danger"
+                        [disabled]="updatingId === r.id || r.status === 'FAILED'"
+                        (click)="setStatus(r, 'FAILED')"
+                        title="Mark Failed">
+                        Fail
+                      </button>
+                      @if (r.status === 'FAILED') {
+                        <button
+                          type="button"
+                          class="btn btn-secondary btn-sm"
+                          style="color:#B91C1C;border-color:#FCA5A5;background:#FEF2F2"
+                          (click)="createWorkOrderRequested.emit(r)"
+                          title="Open Corrective Maintenance Work Order from Failed QTG">
+                          Open WO
+                        </button>
+                      }
+                    </div>
+                  </td>
+                }
+              </tr>
+            }
+          </tbody>
+        </table>
+      }
 
-        <div class="m-card-meta-grid">
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Quarter / Mode</span>
-            <span class="m-meta-val">{{ r.quarter }} {{ r.year }} · {{ r.mode }}</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Measured Delta</span>
-            <span class="m-meta-val">{{ r.measured_delta || '—' }}</span>
-          </div>
-          <div class="m-card-meta-item" *ngIf="r.executed_at">
-            <span class="m-meta-lbl">Executed</span>
-            <span class="m-meta-val">{{ r.executed_at | date:'MMM d, y' }}</span>
-          </div>
-          <div class="m-card-meta-item" *ngIf="r.due_date">
-            <span class="m-meta-lbl">Due</span>
-            <span class="m-meta-val">{{ r.due_date | date:'MMM d, y' }}</span>
-          </div>
-        </div>
-
-        <div class="m-card-actions qtg-m-actions" *ngIf="auth.canWrite">
-          <button type="button"
+      @if (!loading && filteredRecords.length > 0) {
+        <div class="m-card-feed m-only-flex">
+          @for (r of filteredRecords; track trackById($index, r)) {
+            <div
+              class="m-card has-accent"
+              [style.--m-accent]="statusMeta(r.status).color">
+              <div class="m-card-top">
+                <div class="m-card-badges">
+                  <a class="bay-link" routerLink="/simulators" [queryParams]="{ id: r.simulator_id, tab: 'qtg' }">
+                    <span class="bay-pill qtg-num">{{ r.simulator?.bay_code || ('BAY-' + r.simulator_id) }}</span>
+                  </a>
+                  <span class="badge badge-info">{{ r.test_code }}</span>
+                </div>
+                <span class="qtg-status-pill"
+                  [style.background]="statusMeta(r.status).bg"
+                  [style.color]="statusMeta(r.status).color">
+                  {{ statusMeta(r.status).label }}
+                </span>
+              </div>
+              <div>
+                <div class="m-card-title">{{ r.title }}</div>
+                <div class="m-card-sub">
+                  {{ r.category }}@if (r.simulator?.code) {
+                  · {{ r.simulator?.code }}
+                }
+              </div>
+            </div>
+            <div class="m-card-meta-grid">
+              <div class="m-card-meta-item">
+                <span class="m-meta-lbl">Quarter / Mode</span>
+                <span class="m-meta-val">{{ r.quarter }} {{ r.year }} · {{ r.mode }}</span>
+              </div>
+              <div class="m-card-meta-item">
+                <span class="m-meta-lbl">Measured Delta</span>
+                <span class="m-meta-val">{{ r.measured_delta || '—' }}</span>
+              </div>
+              @if (r.executed_at) {
+                <div class="m-card-meta-item">
+                  <span class="m-meta-lbl">Executed</span>
+                  <span class="m-meta-val">{{ r.executed_at | date:'MMM d, y' }}</span>
+                </div>
+              }
+              @if (r.due_date) {
+                <div class="m-card-meta-item">
+                  <span class="m-meta-lbl">Due</span>
+                  <span class="m-meta-val">{{ r.due_date | date:'MMM d, y' }}</span>
+                </div>
+              }
+            </div>
+            @if (auth.canWrite) {
+              <div class="m-card-actions qtg-m-actions">
+                <button type="button"
                   class="btn btn-secondary btn-sm qtg-btn-pass"
                   [disabled]="updatingId === r.id || r.status === 'PASSED'"
                   (click)="setStatus(r, 'PASSED')">
-            Pass
-          </button>
-          <button type="button"
+                  Pass
+                </button>
+                <button type="button"
                   class="btn btn-secondary btn-sm qtg-btn-warn"
                   [disabled]="updatingId === r.id || r.status === 'TOLERANCE_WARN'"
                   (click)="setStatus(r, 'TOLERANCE_WARN')">
-            Warn
-          </button>
-          <button type="button"
+                  Warn
+                </button>
+                <button type="button"
                   class="btn btn-secondary btn-sm qtg-btn-fail text-danger"
                   [disabled]="updatingId === r.id || r.status === 'FAILED'"
                   (click)="setStatus(r, 'FAILED')">
-            Fail
-          </button>
-          <button *ngIf="r.status === 'FAILED'"
-                  type="button"
-                  class="btn btn-danger btn-sm qtg-btn-wo"
-                  (click)="createWorkOrderRequested.emit(r)">
-            Open WO
-          </button>
-        </div>
+                  Fail
+                </button>
+                @if (r.status === 'FAILED') {
+                  <button
+                    type="button"
+                    class="btn btn-danger btn-sm qtg-btn-wo"
+                    (click)="createWorkOrderRequested.emit(r)">
+                    Open WO
+                  </button>
+                }
+              </div>
+            }
+          </div>
+        }
       </div>
-    </div>
+    }
 
-    <div *ngIf="!loading && filteredRecords.length === 0" style="padding:36px;text-align:center;color:var(--text-muted)">
-      No QTG test records match your filter criteria.
-    </div>
+    @if (!loading && filteredRecords.length === 0) {
+      <div style="padding:36px;text-align:center;color:var(--text-muted)">
+        No QTG test records match your filter criteria.
+      </div>
+    }
   </div>
 
 </div>

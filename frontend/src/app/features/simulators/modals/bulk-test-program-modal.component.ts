@@ -6,7 +6,7 @@ import {
   HostListener,
   Output
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ApiService, ToastService } from '../../../core/services/services';
 import { SimulatorDailyShift, SimulatorShiftEntry } from '../../../core/models/interfaces';
@@ -15,121 +15,120 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
 import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-bulk-test-program-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [overlayBackdrop, modalPanel],
-  template: `
-    <div class="modal-overlay" *ngIf="visible && shift" [@overlayBackdrop] (click)="onBackdropClick($event)">
-      <div class="modal bulk-prog-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Bulk Test Program Assignment" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div>
-            <h3>Bulk Test Program · {{ shift.shift_name }}</h3>
-            <p class="bp-sub">Apply the same Test Program across multiple {{ stationLabel }}s or customize individually later</p>
+    selector: 'app-bulk-test-program-modal',
+    imports: [FormsModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [overlayBackdrop, modalPanel],
+    template: `
+    @if (visible && shift) {
+      <div class="modal-overlay" [@overlayBackdrop] (click)="onBackdropClick($event)">
+        <div class="modal bulk-prog-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Bulk Test Program Assignment" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <h3>Bulk Test Program · {{ shift.shift_name }}</h3>
+              <p class="bp-sub">Apply the same Test Program across multiple {{ stationLabel }}s or customize individually later</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon-only" (click)="close()" title="Close" aria-label="Close">
+              <span class="btn-icon">close</span>
+            </button>
           </div>
-          <button type="button" class="btn btn-ghost btn-icon-only" (click)="close()" title="Close" aria-label="Close">
-            <span class="btn-icon">close</span>
-          </button>
-        </div>
-
-        <div class="modal-body">
-          <div class="bp-program-card">
-            <div class="form-group">
-              <label class="form-label">Test Program</label>
-              <div class="bp-input-row">
-                <input
-                  type="text"
-                  class="form-control"
-                  [(ngModel)]="selectedProgram"
-                  placeholder="Select below or type a program (e.g. Full, PMT, SMT)..."
-                  maxlength="80" />
+          <div class="modal-body">
+            <div class="bp-program-card">
+              <div class="form-group">
+                <label class="form-label">Test Program</label>
+                <div class="bp-input-row">
+                  <input
+                    type="text"
+                    class="form-control"
+                    [(ngModel)]="selectedProgram"
+                    placeholder="Select below or type a program (e.g. Full, PMT, SMT)..."
+                    maxlength="80" />
+                    @if (selectedProgram) {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        (click)="selectedProgram = ''"
+                        title="Clear selection (set to None)">
+                        Clear (None)
+                      </button>
+                    }
+                  </div>
+                </div>
+                <div class="bp-presets">
+                  <span class="bp-preset-lbl">Quick programs:</span>
+                  @for (prog of presetPrograms; track trackByString($index, prog)) {
+                    <button
+                      type="button"
+                      class="bp-preset-chip"
+                      [class.active]="selectedProgram.trim().toLowerCase() === prog.toLowerCase()"
+                      (click)="selectedProgram = prog">
+                      {{ prog }}
+                    </button>
+                  }
+                  <button
+                    type="button"
+                    class="bp-preset-chip is-clear"
+                    [class.active]="!selectedProgram.trim()"
+                    (click)="selectedProgram = ''">
+                    None
+                  </button>
+                </div>
+              </div>
+              <div class="bp-station-sec">
+                <div class="bp-sec-head">
+                  <strong>Select Target Stations ({{ selectedIds.size }} / {{ shift.entries.length }})</strong>
+                  <div class="bp-sel-btns">
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="selectAvailable()">Ready / In Use Only</button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="selectAll()">All</button>
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="clearAll()">Clear</button>
+                  </div>
+                </div>
+                <div class="bp-check-grid">
+                  @for (entry of shift.entries; track trackByEntryId($index, entry)) {
+                    <label
+                      class="bp-check-tile"
+                      [class.checked]="isChecked(entry.simulator_id)"
+                      [class.is-na]="entry.usage_status === 'NA'">
+                      <input
+                        type="checkbox"
+                        [checked]="isChecked(entry.simulator_id)"
+                        (change)="toggleStation(entry.simulator_id)" />
+                        <div class="bp-tile-body">
+                          <div class="bp-tile-top">
+                            <span class="bp-tile-code bp-num">{{ entry.station?.name || entry.station?.code || ('ST-' + entry.simulator_id) }}</span>
+                            <span
+                              class="bp-st-dot-pill"
+                              [style.background]="statusMeta(entry.usage_status).bg"
+                              [style.color]="statusMeta(entry.usage_status).color">
+                              {{ statusMeta(entry.usage_status).label }}
+                            </span>
+                          </div>
+                          <div class="bp-tile-prog">
+                            Current:
+                            <strong [class.has-prog]="!!entry.test_program">{{ entry.test_program || 'None' }}</strong>
+                          </div>
+                        </div>
+                      </label>
+                    }
+                  </div>
+                </div>
+              </div>
+              <div class="modal-footer">
+                <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
                 <button
                   type="button"
-                  class="btn btn-secondary btn-sm"
-                  *ngIf="selectedProgram"
-                  (click)="selectedProgram = ''"
-                  title="Clear selection (set to None)">
-                  Clear (None)
+                  class="btn btn-primary"
+                  [disabled]="saving || selectedIds.size === 0"
+                  (click)="applyBulk()">
+                  <span class="btn-icon">done_all</span>
+                  {{ saving ? 'Applying…' : (selectedProgram.trim() ? ('Apply "' + selectedProgram.trim() + '" to ' + selectedIds.size + ' Stations') : ('Clear Program on ' + selectedIds.size + ' Stations')) }}
                 </button>
               </div>
             </div>
-
-            <div class="bp-presets">
-              <span class="bp-preset-lbl">Quick programs:</span>
-              <button
-                *ngFor="let prog of presetPrograms; trackBy: trackByString"
-                type="button"
-                class="bp-preset-chip"
-                [class.active]="selectedProgram.trim().toLowerCase() === prog.toLowerCase()"
-                (click)="selectedProgram = prog">
-                {{ prog }}
-              </button>
-              <button
-                type="button"
-                class="bp-preset-chip is-clear"
-                [class.active]="!selectedProgram.trim()"
-                (click)="selectedProgram = ''">
-                None
-              </button>
-            </div>
           </div>
-
-          <div class="bp-station-sec">
-            <div class="bp-sec-head">
-              <strong>Select Target Stations ({{ selectedIds.size }} / {{ shift.entries.length }})</strong>
-              <div class="bp-sel-btns">
-                <button type="button" class="btn btn-ghost btn-sm" (click)="selectAvailable()">Ready / In Use Only</button>
-                <button type="button" class="btn btn-ghost btn-sm" (click)="selectAll()">All</button>
-                <button type="button" class="btn btn-ghost btn-sm" (click)="clearAll()">Clear</button>
-              </div>
-            </div>
-
-            <div class="bp-check-grid">
-              <label
-                *ngFor="let entry of shift.entries; trackBy: trackByEntryId"
-                class="bp-check-tile"
-                [class.checked]="isChecked(entry.simulator_id)"
-                [class.is-na]="entry.usage_status === 'NA'">
-                <input
-                  type="checkbox"
-                  [checked]="isChecked(entry.simulator_id)"
-                  (change)="toggleStation(entry.simulator_id)" />
-                <div class="bp-tile-body">
-                  <div class="bp-tile-top">
-                    <span class="bp-tile-code bp-num">{{ entry.station?.name || entry.station?.code || ('ST-' + entry.simulator_id) }}</span>
-                    <span
-                      class="bp-st-dot-pill"
-                      [style.background]="statusMeta(entry.usage_status).bg"
-                      [style.color]="statusMeta(entry.usage_status).color">
-                      {{ statusMeta(entry.usage_status).label }}
-                    </span>
-                  </div>
-                  <div class="bp-tile-prog">
-                    Current:
-                    <strong [class.has-prog]="!!entry.test_program">{{ entry.test_program || 'None' }}</strong>
-                  </div>
-                </div>
-              </label>
-            </div>
-          </div>
-        </div>
-
-        <div class="modal-footer">
-          <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
-          <button
-            type="button"
-            class="btn btn-primary"
-            [disabled]="saving || selectedIds.size === 0"
-            (click)="applyBulk()">
-            <span class="btn-icon">done_all</span>
-            {{ saving ? 'Applying…' : (selectedProgram.trim() ? ('Apply "' + selectedProgram.trim() + '" to ' + selectedIds.size + ' Stations') : ('Clear Program on ' + selectedIds.size + ' Stations')) }}
-          </button>
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [`
+        }
+    `,
+    styles: [`
     .bulk-prog-modal { max-width: 700px; width: 95vw; font-family: var(--font-sans); }
     .bp-num { font-variant-numeric: tabular-nums; }
     .bp-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted); }

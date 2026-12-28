@@ -4,7 +4,7 @@
 import {
   Component, ElementRef, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -38,10 +38,8 @@ const CATALOG_TABS = new Set<string>([
 ]);
 
 @Component({
-  selector: 'app-admin',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-admin',
+    imports: [
     AdminOverviewComponent,
     AdminAuditLogsComponent,
     AdminUsersComponent,
@@ -51,11 +49,11 @@ const CATALOG_TABS = new Set<string>([
     AdminCustomizationComponent,
     MotionEnterDirective,
     MotionStaggerDirective,
-    MotionActiveIndicatorDirective,
-  ],
-  templateUrl: './admin.component.html',
-  styleUrls: ['./admin.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    MotionActiveIndicatorDirective
+],
+    templateUrl: './admin.component.html',
+    styleUrls: ['./admin.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
@@ -72,6 +70,7 @@ export class AdminComponent implements OnInit, OnDestroy {
 
   // Cross-tab deep-link state
   usersInitialRoleFilterId: number | null = null;
+  usersInitialStatusFilter: '' | 'active' | 'inactive' = '';
   sectionAccessTarget: AccessTarget | null = null;
   sectionAccessRole: string | null = null;
   sectionAccessUserId: number | null = null;
@@ -97,6 +96,8 @@ export class AdminComponent implements OnInit, OnDestroy {
     this.route.queryParams
       .pipe(takeUntil(this.destroy$))
       .subscribe(params => {
+        const status = params['status'];
+        this.usersInitialStatusFilter = status === 'active' || status === 'inactive' ? status : '';
         const requested = String(params['tab'] || '').trim();
         if (requested && this.validTabs.has(requested) && requested !== this.activeTab) {
           this.activeTab = requested as AdminTab;
@@ -126,7 +127,7 @@ export class AdminComponent implements OnInit, OnDestroy {
     }
     this.router.navigate([], {
       relativeTo: this.route,
-      queryParams: { tab },
+      queryParams: { tab, status: null },
       queryParamsHandling: 'merge',
     });
     if (tab === 'overview') {

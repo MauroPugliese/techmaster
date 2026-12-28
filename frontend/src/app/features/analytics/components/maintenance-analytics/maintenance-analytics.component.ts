@@ -49,12 +49,11 @@ registerSmartCharts();
 type MaintSortCol = 'type' | 'count' | 'avg_downtime' | 'total_cost' | 'completion_rate';
 
 @Component({
-  selector: 'app-maintenance-analytics',
-  standalone: true,
-  imports: [CommonModule, MotionSpotlightDirective],
-  templateUrl: './maintenance-analytics.component.html',
-  styleUrls: ['./maintenance-analytics.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-maintenance-analytics',
+    imports: [CommonModule, MotionSpotlightDirective],
+    templateUrl: './maintenance-analytics.component.html',
+    styleUrls: ['./maintenance-analytics.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceAnalyticsComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('costDowntimeCanvas') costDowntimeCanvas?: ElementRef<HTMLCanvasElement>;

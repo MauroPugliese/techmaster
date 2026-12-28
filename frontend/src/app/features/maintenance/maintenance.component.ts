@@ -6,7 +6,7 @@ import {
   OnInit,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -20,7 +20,7 @@ import {
   MaintenanceSummary,
   Simulator
 } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { MotionEnterDirective, MotionMagneticDirective } from '../../shared/animations';
 import { MaintenanceWorkOrdersComponent } from './work-orders/maintenance-work-orders.component';
@@ -32,11 +32,9 @@ import { sortByDeviceClass } from '../simulators/simulator-helpers';
 export type MaintenanceTab = 'work-orders' | 'assets' | 'qtg';
 
 @Component({
-  selector: 'app-maintenance',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ExportMenuComponent,
+    selector: 'app-maintenance',
+    imports: [
+    ReportButtonComponent,
     MaintenanceWorkOrdersComponent,
     MaintenanceAssetsComponent,
     MaintenanceQtgComponent,
@@ -44,10 +42,10 @@ export type MaintenanceTab = 'work-orders' | 'assets' | 'qtg';
     SlidingTabsDirective,
     MotionEnterDirective,
     MotionMagneticDirective
-  ],
-  templateUrl: './maintenance.component.html',
-  styleUrls: ['./maintenance.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+],
+    templateUrl: './maintenance.component.html',
+    styleUrls: ['./maintenance.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceComponent implements OnInit, OnDestroy {
   @ViewChild(MaintenanceModalsComponent) modals?: MaintenanceModalsComponent;
@@ -64,7 +62,11 @@ export class MaintenanceComponent implements OnInit, OnDestroy {
   uiPrefs: UiSectionPreferences | null = null;
 
   maintSummary: MaintenanceSummary | null = null;
-  workOrdersExportParams: Record<string, any> = {};
+  @ViewChild(MaintenanceWorkOrdersComponent) private workOrdersTab?: MaintenanceWorkOrdersComponent;
+  @ViewChild(MaintenanceAssetsComponent) private assetsTab?: MaintenanceAssetsComponent;
+  @ViewChild(MaintenanceQtgComponent) private qtgTab?: MaintenanceQtgComponent;
+  /** Filters of the open tab. The tabs have the same names as their reports. */
+  readonly exportParams = (): Record<string, unknown> => (this.workOrdersTab ?? this.assetsTab ?? this.qtgTab)?.exportParams ?? {};
   externalStatusFilter = '';
   externalSearch = '';
   externalSimulatorId: number | null = null;

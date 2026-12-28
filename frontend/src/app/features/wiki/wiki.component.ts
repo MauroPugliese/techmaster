@@ -16,7 +16,7 @@ import {
   UiCustomizationService, UiSectionPreferences
 } from '../../core/services/services';
 import { WikiArticle, WikiCategory } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
@@ -44,29 +44,28 @@ const LS_VIEW_MODE = 'wiki.viewMode.v1';
 const LS_SIDEBAR   = 'wiki.sidebarCollapsed.v1';
 
 @Component({
-  selector: 'app-wiki',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DatePipe,
-    ExportMenuComponent,
-    DropdownComponent,
-    DropdownOptionComponent,
-    WikiSidebarComponent,
-    WikiArticleViewerComponent,
-    WikiEditorComponent,
-    HairlineFigureComponent,
-    SlidingTabsDirective,
-    MotionMagneticDirective,
-    MotionStaggerDirective,
-    MotionSpotlightDirective,
-    MotionHoverDirective
-  ],
-  templateUrl: './wiki.component.html',
-  styleUrls:   ['./wiki.component.scss'],
-  animations:  [popover],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-wiki',
+    imports: [
+        CommonModule,
+        FormsModule,
+        DatePipe,
+        ReportButtonComponent,
+        DropdownComponent,
+        DropdownOptionComponent,
+        WikiSidebarComponent,
+        WikiArticleViewerComponent,
+        WikiEditorComponent,
+        HairlineFigureComponent,
+        SlidingTabsDirective,
+        MotionMagneticDirective,
+        MotionStaggerDirective,
+        MotionSpotlightDirective,
+        MotionHoverDirective
+    ],
+    templateUrl: './wiki.component.html',
+    styleUrls: ['./wiki.component.scss'],
+    animations: [popover],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiComponent implements OnInit, OnDestroy {
   @ViewChild('wikiHost') wikiHostRef?: ElementRef<HTMLDivElement>;

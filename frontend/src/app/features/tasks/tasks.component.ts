@@ -23,7 +23,7 @@ import {
 import {
   IntervalType, Priority, Simulator, Task, TaskAssignee, TaskStatus, User
 } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { ToastActionService } from '../../shared/services/toast-action.service';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import {
@@ -78,26 +78,25 @@ const LS_VIEW     = 'tasks.viewMode.v1';
 const LS_SWIMLANE = 'tasks.swimlaneBy.v1';
 
 @Component({
-  selector: 'app-tasks',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DragDropModule,
-    SlidingTabsDirective,
-    HairlineFigureComponent,
-    ExportMenuComponent,
-    DropdownComponent,
-    DropdownOptionComponent,
-    TaskListViewComponent,
-    TaskDetailDrawerComponent,
-    MotionEnterDirective,
-    MotionMagneticDirective
-  ],
-  templateUrl: './tasks.component.html',
-  styleUrls:   ['./tasks.component.scss'],
-  animations:  [expandCollapse, chipPop],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-tasks',
+    imports: [
+        CommonModule,
+        FormsModule,
+        DragDropModule,
+        SlidingTabsDirective,
+        HairlineFigureComponent,
+        ReportButtonComponent,
+        DropdownComponent,
+        DropdownOptionComponent,
+        TaskListViewComponent,
+        TaskDetailDrawerComponent,
+        MotionEnterDirective,
+        MotionMagneticDirective
+    ],
+    templateUrl: './tasks.component.html',
+    styleUrls: ['./tasks.component.scss'],
+    animations: [expandCollapse, chipPop],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TasksComponent implements OnInit, OnDestroy {
   @ViewChild('kanbanBoardEl') kanbanBoardRef?: ElementRef<HTMLDivElement>;
@@ -243,8 +242,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     }
     for (const task of this.filteredTasks) {
       const colStatus = resolveDisplayColumn(task);
-      if (!colMap[colStatus]) colMap[colStatus] = [];
-      colMap[colStatus].push(task);
+      if (colStatus) (colMap[colStatus] ??= []).push(task);
     }
     for (const col of this.columns) {
       hoursMap[col.status] = sumEstimatedHours(colMap[col.status] || []);
@@ -259,8 +257,7 @@ export class TasksComponent implements OnInit, OnDestroy {
       for (const col of this.columns) bucket[col.status] = [];
       for (const t of lane.tasks) {
         const colStatus = resolveDisplayColumn(t);
-        if (!bucket[colStatus]) bucket[colStatus] = [];
-        bucket[colStatus].push(t);
+        if (colStatus) (bucket[colStatus] ??= []).push(t);
       }
       laneColMap[lane.key] = bucket;
       laneHours[lane.key] = sumEstimatedHours(lane.tasks);

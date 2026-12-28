@@ -1,6 +1,6 @@
 <!-- ==========================================================================
-     analytics.component.html — Unified Operational Intelligence & Reports
-     ========================================================================== -->
+analytics.component.html — Unified Operational Intelligence & Reports
+========================================================================== -->
 
 <div class="an-page fade-in">
 
@@ -16,249 +16,255 @@
 
     <div class="an-head-actions">
       <div class="an-seg-group" appSlidingTabs role="radiogroup" aria-label="Filter analytics by device class">
-        <button *ngFor="let opt of deviceClassOptions"
-                type="button"
-                class="an-seg-btn"
-                [class.active]="stationKind === opt.value"
-                (click)="selectStationKind(opt.value)">
-          {{opt.label}}
-        </button>
+        @for (opt of deviceClassOptions; track opt) {
+          <button
+            type="button"
+            class="an-seg-btn"
+            [class.active]="stationKind === opt.value"
+            (click)="selectStationKind(opt.value)">
+            {{opt.label}}
+          </button>
+        }
       </div>
-      <app-export-menu endpoint="analytics"
-                       filename="Analytics_Intelligence"
-                       label="Export Report"
-                       [showJsonOption]="true"
-                       (jsonExportRequested)="exportJson()"
-                       [params]="exportMenuParams">
-      </app-export-menu>
+      <app-report-button report="performance" [params]="exportMenuParams" />
     </div>
   </div>
 
   <!-- ── Transient Load Error Banner ──────────────────────────────────────── -->
-  <div *ngIf="loadError" class="an-error-banner" role="alert">
-    <div class="an-error-banner-left">
-      <span class="mat-i">cloud_off</span>
-      <span>Unable to load analytics data. {{overview ? 'Showing last loaded snapshot.' : 'Check your connection or retry.'}}</span>
+  @if (loadError) {
+    <div class="an-error-banner" role="alert">
+      <div class="an-error-banner-left">
+        <span class="mat-i">cloud_off</span>
+        <span>Unable to load analytics data. {{overview ? 'Showing last loaded snapshot.' : 'Check your connection or retry.'}}</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()" [disabled]="loading">
+        <span class="btn-icon">refresh</span> Retry
+      </button>
     </div>
-    <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()" [disabled]="loading">
-      <span class="btn-icon">refresh</span> Retry
-    </button>
-  </div>
+  }
 
   <!-- ── 5-Tab Intelligence Switcher ─────────────────────────────────────── -->
   <div class="an-tab-bar" appSlidingTabs role="tablist" aria-label="Analytics domains">
     <button type="button"
-            role="tab"
-            class="an-tab-btn"
-            [class.active]="activeTab === 'overview'"
-            [attr.aria-selected]="activeTab === 'overview'"
-            (click)="selectTab('overview')">
+      role="tab"
+      class="an-tab-btn"
+      [class.active]="activeTab === 'overview'"
+      [attr.aria-selected]="activeTab === 'overview'"
+      (click)="selectTab('overview')">
       <span class="mat-i">insights</span>
       <span>Executive Overview</span>
     </button>
 
     <button type="button"
-            role="tab"
-            class="an-tab-btn"
-            [class.active]="activeTab === 'operations'"
-            [attr.aria-selected]="activeTab === 'operations'"
-            (click)="selectTab('operations')">
+      role="tab"
+      class="an-tab-btn"
+      [class.active]="activeTab === 'operations'"
+      [attr.aria-selected]="activeTab === 'operations'"
+      (click)="selectTab('operations')">
       <span class="mat-i">devices</span>
       <span>Test Devices &amp; Shifts</span>
       <span class="an-tab-pill">{{kpis?.actualTestingHours ?? 0}}h</span>
     </button>
 
     <button type="button"
-            role="tab"
-            class="an-tab-btn"
-            [class.active]="activeTab === 'maintenance'"
-            [attr.aria-selected]="activeTab === 'maintenance'"
-            (click)="selectTab('maintenance')">
+      role="tab"
+      class="an-tab-btn"
+      [class.active]="activeTab === 'maintenance'"
+      [attr.aria-selected]="activeTab === 'maintenance'"
+      (click)="selectTab('maintenance')">
       <span class="mat-i">build_circle</span>
       <span>Maintenance &amp; Assets</span>
       <span class="an-tab-pill">{{kpis?.totalMaintenanceRecords ?? 0}}</span>
     </button>
 
     <button type="button"
-            role="tab"
-            class="an-tab-btn"
-            [class.active]="activeTab === 'workforce'"
-            [attr.aria-selected]="activeTab === 'workforce'"
-            (click)="selectTab('workforce')">
+      role="tab"
+      class="an-tab-btn"
+      [class.active]="activeTab === 'workforce'"
+      [attr.aria-selected]="activeTab === 'workforce'"
+      (click)="selectTab('workforce')">
       <span class="mat-i">groups</span>
       <span>Stock &amp; Workforce</span>
       <span class="an-tab-pill">{{kpis?.totalMovements ?? 0}}</span>
     </button>
 
     <button type="button"
-            role="tab"
-            class="an-tab-btn"
-            [class.active]="activeTab === 'reports'"
-            [attr.aria-selected]="activeTab === 'reports'"
-            (click)="selectTab('reports')">
+      role="tab"
+      class="an-tab-btn"
+      [class.active]="activeTab === 'reports'"
+      [attr.aria-selected]="activeTab === 'reports'"
+      (click)="selectTab('reports')">
       <span class="mat-i">summarize</span>
       <span>Reports Center</span>
     </button>
   </div>
 
   <!-- ── Tab 1: Executive Overview ───────────────────────────────────────── -->
-  <div class="an-page tab-panel-enter" *ngIf="activeTab === 'overview'">
-
-    <!-- 6 Horizontal KPIs with Period Deltas -->
-    <div class="an-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
-      <div class="kpi-card an-kpi-card" appMotionSpotlight="dark" [motionBorderGlow]="true" style="--kpi-color: #2563EB">
-        <div class="kpi-icon-wrap">schedule</div>
-        <div class="an-kpi-body">
-          <div class="an-kpi-top">
-            <span class="an-kpi-value an-num" [appCountUp]="kpis ? (kpis.actualTestingHours ?? 0) : null" [countUpDecimals]="1" countUpSuffix="h">{{kpis ? ((kpis.actualTestingHours ?? 0) + 'h') : '—'}}</span>
-            <span *ngIf="overview?.hasComparison && deltas?.actualTestingHours !== null && deltas?.actualTestingHours !== undefined"
+  @if (activeTab === 'overview') {
+    <div class="an-page tab-panel-enter">
+      <!-- 6 Horizontal KPIs with Period Deltas -->
+      <div class="an-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
+        <div class="kpi-card an-kpi-card" appMotionSpotlight="dark" [motionBorderGlow]="true" style="--kpi-color: #2563EB">
+          <div class="kpi-icon-wrap">schedule</div>
+          <div class="an-kpi-body">
+            <div class="an-kpi-top">
+              <span class="an-kpi-value an-num" [appCountUp]="kpis ? (kpis.actualTestingHours ?? 0) : null" [countUpDecimals]="1" countUpSuffix="h">{{kpis ? ((kpis.actualTestingHours ?? 0) + 'h') : '—'}}</span>
+              @if (overview?.hasComparison && deltas?.actualTestingHours != null) {
+                <span
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.actualTestingHours)">
-              {{deltaLabel(deltas?.actualTestingHours)}}
-            </span>
+                  {{deltaLabel(deltas?.actualTestingHours)}}
+                </span>
+              }
+            </div>
+            <div class="an-kpi-title">Actual Testing Hours</div>
+            <div class="an-kpi-sub an-num">Scheduled: {{kpis?.scheduledTestingHours ?? 0}}h · {{kpis?.testingUtilizationPct ?? 0}}% util</div>
           </div>
-          <div class="an-kpi-title">Actual Testing Hours</div>
-          <div class="an-kpi-sub an-num">Scheduled: {{kpis?.scheduledTestingHours ?? 0}}h · {{kpis?.testingUtilizationPct ?? 0}}% util</div>
         </div>
-      </div>
-
-      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--warning)">
-        <div class="kpi-icon-wrap">build_circle</div>
-        <div class="an-kpi-body">
-          <div class="an-kpi-top">
-            <span class="an-kpi-value" [appMotionCountUp]="kpis ? kpis.totalMaintenanceCost : null" motionPrefix="€" [motionDecimals]="kpis && (kpis.totalMaintenanceCost >= 1000 || kpis.totalMaintenanceCost % 1 === 0) ? 0 : 2">{{kpis ? money(kpis.totalMaintenanceCost) : '—'}}</span>
-            <span *ngIf="overview?.hasComparison && deltas?.totalMaintenanceCost !== null"
+        <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--warning)">
+          <div class="kpi-icon-wrap">build_circle</div>
+          <div class="an-kpi-body">
+            <div class="an-kpi-top">
+              <span class="an-kpi-value" [appMotionCountUp]="kpis ? kpis.totalMaintenanceCost : null" motionPrefix="€" [motionDecimals]="kpis && (kpis.totalMaintenanceCost >= 1000 || kpis.totalMaintenanceCost % 1 === 0) ? 0 : 2">{{kpis ? money(kpis.totalMaintenanceCost) : '—'}}</span>
+              @if (overview?.hasComparison && deltas?.totalMaintenanceCost != null) {
+                <span
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.totalMaintenanceCost, true)">
-              {{deltaLabel(deltas?.totalMaintenanceCost)}}
-            </span>
+                  {{deltaLabel(deltas?.totalMaintenanceCost)}}
+                </span>
+              }
+            </div>
+            <div class="an-kpi-title">Maintenance Spend</div>
+            <div class="an-kpi-sub">{{kpis ? (downtimeLabel(kpis.totalDowntimeHours) + ' total down') : 'No data'}}</div>
           </div>
-          <div class="an-kpi-title">Maintenance Spend</div>
-          <div class="an-kpi-sub">{{kpis ? (downtimeLabel(kpis.totalDowntimeHours) + ' total down') : 'No data'}}</div>
         </div>
-      </div>
-
-      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--success)">
-        <div class="kpi-icon-wrap">precision_manufacturing</div>
-        <div class="an-kpi-body">
-          <div class="an-kpi-top">
-            <span class="an-kpi-value" [appCountUp]="kpis ? kpis.fleetReadinessPct : null" countUpSuffix="%">{{kpis ? (kpis.fleetReadinessPct + '%') : '—'}}</span>
+        <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--success)">
+          <div class="kpi-icon-wrap">precision_manufacturing</div>
+          <div class="an-kpi-body">
+            <div class="an-kpi-top">
+              <span class="an-kpi-value" [appCountUp]="kpis ? kpis.fleetReadinessPct : null" countUpSuffix="%">{{kpis ? (kpis.fleetReadinessPct + '%') : '—'}}</span>
+            </div>
+            <div class="an-kpi-title">Fleet Availability</div>
+            <div class="an-kpi-sub">{{kpis?.activeAssets ?? 0}} / {{kpis?.totalAssets ?? 0}} active assets</div>
           </div>
-          <div class="an-kpi-title">Fleet Availability</div>
-          <div class="an-kpi-sub">{{kpis?.activeAssets ?? 0}} / {{kpis?.totalAssets ?? 0}} active assets</div>
         </div>
-      </div>
-
-      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--info)">
-        <div class="kpi-icon-wrap">inventory_2</div>
-        <div class="an-kpi-body">
-          <div class="an-kpi-top">
-            <span class="an-kpi-value an-num" [appCountUp]="kpis ? kpis.netStockFlow : null" [countUpSigned]="true">
-              {{kpis ? (((kpis.netStockFlow >= 0) ? '+' : '') + kpis.netStockFlow) : '—'}}
-            </span>
+        <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--info)">
+          <div class="kpi-icon-wrap">inventory_2</div>
+          <div class="an-kpi-body">
+            <div class="an-kpi-top">
+              <span class="an-kpi-value an-num" [appCountUp]="kpis ? kpis.netStockFlow : null" [countUpSigned]="true">
+                {{kpis ? (((kpis.netStockFlow >= 0) ? '+' : '') + kpis.netStockFlow) : '—'}}
+              </span>
+            </div>
+            <div class="an-kpi-title">Net Stock Flow</div>
+            <div class="an-kpi-sub">+{{kpis?.stockIn ?? 0}} in / -{{kpis?.stockOut ?? 0}} out</div>
           </div>
-          <div class="an-kpi-title">Net Stock Flow</div>
-          <div class="an-kpi-sub">+{{kpis?.stockIn ?? 0}} in / -{{kpis?.stockOut ?? 0}} out</div>
         </div>
-      </div>
-
-      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
-        <div class="kpi-icon-wrap">task_alt</div>
-        <div class="an-kpi-body">
-          <div class="an-kpi-top">
-            <span class="an-kpi-value" [appCountUp]="kpis ? kpis.taskCompletionRate : null" countUpSuffix="%">{{kpis ? (kpis.taskCompletionRate + '%') : '—'}}</span>
-            <span *ngIf="overview?.hasComparison && deltas?.taskCompletionRate !== null"
+        <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--primary)">
+          <div class="kpi-icon-wrap">task_alt</div>
+          <div class="an-kpi-body">
+            <div class="an-kpi-top">
+              <span class="an-kpi-value" [appCountUp]="kpis ? kpis.taskCompletionRate : null" countUpSuffix="%">{{kpis ? (kpis.taskCompletionRate + '%') : '—'}}</span>
+              @if (overview?.hasComparison && deltas?.taskCompletionRate != null) {
+                <span
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.taskCompletionRate)">
-              {{deltaLabel(deltas?.taskCompletionRate, 'pp')}}
-            </span>
+                  {{deltaLabel(deltas?.taskCompletionRate, 'pp')}}
+                </span>
+              }
+            </div>
+            <div class="an-kpi-title">Task Completion</div>
+            <div class="an-kpi-sub">{{kpis?.completedTasks ?? 0}} / {{kpis?.totalTasks ?? 0}} fulfilled</div>
           </div>
-          <div class="an-kpi-title">Task Completion</div>
-          <div class="an-kpi-sub">{{kpis?.completedTasks ?? 0}} / {{kpis?.totalTasks ?? 0}} fulfilled</div>
         </div>
-      </div>
-
-      <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--success)">
-        <div class="kpi-icon-wrap">groups</div>
-        <div class="an-kpi-body">
-          <div class="an-kpi-top">
-            <span class="an-kpi-value an-num" [appCountUp]="kpis ? kpis.shiftAttendanceRate : null" countUpSuffix="%">{{kpis ? (kpis.shiftAttendanceRate + '%') : '—'}}</span>
-            <span *ngIf="overview?.hasComparison && deltas?.shiftAttendanceRate !== null"
+        <div class="kpi-card an-kpi-card" appMotionSpotlight="light" [motionBorderGlow]="true" style="--kpi-color: var(--success)">
+          <div class="kpi-icon-wrap">groups</div>
+          <div class="an-kpi-body">
+            <div class="an-kpi-top">
+              <span class="an-kpi-value an-num" [appCountUp]="kpis ? kpis.shiftAttendanceRate : null" countUpSuffix="%">{{kpis ? (kpis.shiftAttendanceRate + '%') : '—'}}</span>
+              @if (overview?.hasComparison && deltas?.shiftAttendanceRate != null) {
+                <span
                   class="an-delta-pill"
                   [ngClass]="deltaClass(deltas?.shiftAttendanceRate)">
-              {{deltaLabel(deltas?.shiftAttendanceRate, 'pp')}}
-            </span>
+                  {{deltaLabel(deltas?.shiftAttendanceRate, 'pp')}}
+                </span>
+              }
+            </div>
+            <div class="an-kpi-title">Shift Attendance</div>
+            <div class="an-kpi-sub">{{kpis?.workShifts ?? 0}} shifts · {{kpis?.totalAbsences ?? 0}} absences</div>
           </div>
-          <div class="an-kpi-title">Shift Attendance</div>
-          <div class="an-kpi-sub">{{kpis?.workShifts ?? 0}} shifts · {{kpis?.totalAbsences ?? 0}} absences</div>
         </div>
       </div>
+      <!-- Automated Executive Insights -->
+      @if (overview?.insights?.length) {
+        <div class="an-insights-grid" appMotionStagger=".an-insight-card" [motionStaggerStep]="36" [motionStaggerDistance]="10">
+          @for (ins of overview?.insights; track ins) {
+            <div
+              class="an-insight-card"
+              [ngClass]="'tone-' + ins.tone">
+              <div class="an-insight-domain">{{ins.domain}} · {{ins.title}}</div>
+              <div class="an-insight-val">{{ins.value}}</div>
+              <div class="an-insight-detail">{{ins.detail}}</div>
+            </div>
+          }
+        </div>
+      }
+      <!-- Executive Overview Charts -->
+      <app-executive-overview-charts
+        [activityTrend]="overview?.activityTrend ?? null"
+        [testingHoursTrend]="overview?.testingHoursTrend ?? null"
+        [testingHoursByKind]="overview?.testingHoursByKind ?? emptyArr"
+        [shiftUsageBreakdown]="overview?.shiftUsageBreakdown ?? emptyArr"
+        [loading]="loading">
+      </app-executive-overview-charts>
     </div>
-
-    <!-- Automated Executive Insights -->
-    <div class="an-insights-grid" *ngIf="overview?.insights?.length" appMotionStagger=".an-insight-card" [motionStaggerStep]="36" [motionStaggerDistance]="10">
-      <div *ngFor="let ins of overview?.insights"
-           class="an-insight-card"
-           [ngClass]="'tone-' + ins.tone">
-        <div class="an-insight-domain">{{ins.domain}} · {{ins.title}}</div>
-        <div class="an-insight-val">{{ins.value}}</div>
-        <div class="an-insight-detail">{{ins.detail}}</div>
-      </div>
-    </div>
-
-    <!-- Executive Overview Charts -->
-    <app-executive-overview-charts
-      [activityTrend]="overview?.activityTrend ?? null"
-      [testingHoursTrend]="overview?.testingHoursTrend ?? null"
-      [testingHoursByKind]="overview?.testingHoursByKind ?? emptyArr"
-      [shiftUsageBreakdown]="overview?.shiftUsageBreakdown ?? emptyArr"
-      [loading]="loading">
-    </app-executive-overview-charts>
-
-  </div>
+  }
 
   <!-- ── Tab 2: Operations Deep-Dive ─────────────────────────────────────── -->
-  <app-operations-deep-dive
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'operations'"
-    [period]="period"
-    [stationKind]="stationKind"
-    [embedded]="true"
-    [initialPayload]="activeCachedOpsPayload"
-    [initialGranularity]="opsGranularity"
-    (payloadLoaded)="onOpsPayloadLoaded($event)"
-    (granularityChange)="onOpsGranularityChange($event)">
-  </app-operations-deep-dive>
+  @if (activeTab === 'operations') {
+    <app-operations-deep-dive
+      class="tab-panel-enter"
+      [period]="period"
+      [stationKind]="stationKind"
+      [embedded]="true"
+      [initialPayload]="activeCachedOpsPayload"
+      [initialGranularity]="opsGranularity"
+      (payloadLoaded)="onOpsPayloadLoaded($event)"
+      (granularityChange)="onOpsGranularityChange($event)">
+    </app-operations-deep-dive>
+  }
 
   <!-- ── Tab 3: Maintenance & Assets ─────────────────────────────────────── -->
-  <app-maintenance-analytics
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'maintenance'"
-    [maintSummary]="overview?.maintSummary ?? emptyArr"
-    [topAssets]="overview?.topAssets ?? emptyArr"
-    [uiPrefs]="uiPrefs"
-    [loading]="loading">
-  </app-maintenance-analytics>
+  @if (activeTab === 'maintenance') {
+    <app-maintenance-analytics
+      class="tab-panel-enter"
+      [maintSummary]="overview?.maintSummary ?? emptyArr"
+      [topAssets]="overview?.topAssets ?? emptyArr"
+      [uiPrefs]="uiPrefs"
+      [loading]="loading">
+    </app-maintenance-analytics>
+  }
 
   <!-- ── Tab 4: Stock & Workforce ────────────────────────────────────────── -->
-  <app-workforce-warehouse-analytics
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'workforce'"
-    [stockFlow]="overview?.stockFlow ?? null"
-    [stockByType]="overview?.stockByType ?? emptyArr"
-    [taskCadence]="overview?.taskCadence ?? emptyArr"
-    [shiftCoverage]="overview?.shiftCoverage ?? null"
-    [loading]="loading">
-  </app-workforce-warehouse-analytics>
+  @if (activeTab === 'workforce') {
+    <app-workforce-warehouse-analytics
+      class="tab-panel-enter"
+      [stockFlow]="overview?.stockFlow ?? null"
+      [stockByType]="overview?.stockByType ?? emptyArr"
+      [taskCadence]="overview?.taskCadence ?? emptyArr"
+      [shiftCoverage]="overview?.shiftCoverage ?? null"
+      [loading]="loading">
+    </app-workforce-warehouse-analytics>
+  }
 
   <!-- ── Tab 5: Reports Center ───────────────────────────────────────────── -->
-  <app-reports-center
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'reports'"
-    [dateLabel]="dateLabel"
-    [overview]="overview"
-    [stationKind]="stationKind"
-    (exportJsonRequested)="exportJson()">
-  </app-reports-center>
+  @if (activeTab === 'reports') {
+    <app-reports-center
+      class="tab-panel-enter"
+      [params]="exportMenuParams"
+      [jsonReady]="overview !== null"
+      (exportJsonRequested)="exportJson()">
+    </app-reports-center>
+  }
 
 </div>

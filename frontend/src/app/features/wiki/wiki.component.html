@@ -1,6 +1,6 @@
 <!-- ==========================================================================
-     wiki.component.html — Full-Width Knowledge Workspace
-     ========================================================================== -->
+wiki.component.html — Full-Width Knowledge Workspace
+========================================================================== -->
 
 <div #wikiHost class="wiki-workspace fade-in">
 
@@ -23,347 +23,428 @@
   <main class="wiki-main">
 
     <!-- Explorer Controls (shown when browsing list/cards) -->
-    <ng-container *ngIf="!viewingArticle">
+    @if (!viewingArticle) {
       <div class="explorer-toolbar">
         <div class="search-bar explorer-search">
           <span class="search-icon">search</span>
           <input type="text"
-                 placeholder="Search titles, content, tags…"
-                 [(ngModel)]="searchQuery"
-                 (input)="onSearch()">
-          <button *ngIf="searchQuery" type="button" class="clear-search" (click)="searchQuery=''; onSearch()" title="Clear search">
-            <span class="mat-i">close</span>
-          </button>
-        </div>
-
-        <div class="toolbar-controls">
-          <app-dropdown *ngIf="!auth.isViewer"
-                        class="form-control ctrl-sm"
-                        [ngModel]="statusFilter"
-                        (ngModelChange)="onStatusChange($event)">
-            <app-dropdown-option value="ALL">All Status</app-dropdown-option>
-            <app-dropdown-option value="PUBLISHED">Published</app-dropdown-option>
-            <app-dropdown-option value="REVIEW">In Review</app-dropdown-option>
-            <app-dropdown-option value="DRAFT">Drafts</app-dropdown-option>
-            <app-dropdown-option value="ARCHIVED">Archived</app-dropdown-option>
-          </app-dropdown>
-
-          <app-dropdown class="form-control ctrl-sort"
-                        [ngModel]="sortBy"
-                        (ngModelChange)="onSortChange($event)">
-            <app-dropdown-option value="recent">Recently Updated</app-dropdown-option>
-            <app-dropdown-option value="views">Most Viewed</app-dropdown-option>
-            <app-dropdown-option value="title">Title A–Z</app-dropdown-option>
-            <app-dropdown-option value="oldest">Oldest First</app-dropdown-option>
-          </app-dropdown>
-
-          <div class="view-toggle" appSlidingTabs role="group" aria-label="Explorer layout">
-            <button type="button" class="vt-btn" [class.active]="viewMode==='cards'" (click)="setViewMode('cards')" title="Cards Grid">
-              <span class="mat-i">grid_view</span>
-            </button>
-            <button type="button" class="vt-btn" [class.active]="viewMode==='table'" (click)="setViewMode('table')" title="Table List">
-              <span class="mat-i">table_rows</span>
-            </button>
+            placeholder="Search titles, content, tags…"
+            [(ngModel)]="searchQuery"
+            (input)="onSearch()">
+            @if (searchQuery) {
+              <button type="button" class="clear-search" (click)="searchQuery=''; onSearch()" title="Clear search">
+                <span class="mat-i">close</span>
+              </button>
+            }
           </div>
-
-          <app-export-menu endpoint="wiki" filename="Wiki_Articles" label="Export" [includeDateRange]="false"
-                           [params]="{ status: statusFilter==='ALL' ? '' : statusFilter, category_id: selectedCategory, tag: selectedTag, search: searchQuery }">
-          </app-export-menu>
-
-          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openEditor(null)">
-            <span class="btn-icon">add</span> New Article
-          </button>
+          <div class="toolbar-controls">
+            @if (!auth.isViewer) {
+              <app-dropdown
+                class="form-control ctrl-sm"
+                [ngModel]="statusFilter"
+                (ngModelChange)="onStatusChange($event)">
+                <app-dropdown-option value="ALL">All Status</app-dropdown-option>
+                <app-dropdown-option value="PUBLISHED">Published</app-dropdown-option>
+                <app-dropdown-option value="REVIEW">In Review</app-dropdown-option>
+                <app-dropdown-option value="DRAFT">Drafts</app-dropdown-option>
+                <app-dropdown-option value="ARCHIVED">Archived</app-dropdown-option>
+              </app-dropdown>
+            }
+            <app-dropdown class="form-control ctrl-sort"
+              [ngModel]="sortBy"
+              (ngModelChange)="onSortChange($event)">
+              <app-dropdown-option value="recent">Recently Updated</app-dropdown-option>
+              <app-dropdown-option value="views">Most Viewed</app-dropdown-option>
+              <app-dropdown-option value="title">Title A–Z</app-dropdown-option>
+              <app-dropdown-option value="oldest">Oldest First</app-dropdown-option>
+            </app-dropdown>
+            <div class="view-toggle" appSlidingTabs role="group" aria-label="Explorer layout">
+              <button type="button" class="vt-btn" [class.active]="viewMode==='cards'" (click)="setViewMode('cards')" title="Cards Grid">
+                <span class="mat-i">grid_view</span>
+              </button>
+              <button type="button" class="vt-btn" [class.active]="viewMode==='table'" (click)="setViewMode('table')" title="Table List">
+                <span class="mat-i">table_rows</span>
+              </button>
+            </div>
+            <app-report-button report="wiki-index"
+              [params]="{ status: statusFilter === 'ALL' ? '' : statusFilter, category_id: selectedCategory, tag: selectedTag, search: searchQuery }" />
+            @if (auth.canWrite) {
+              <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openEditor(null)">
+                <span class="btn-icon">add</span> New Article
+              </button>
+            }
+          </div>
         </div>
-      </div>
-
-      <!-- Compact Single-Row Tag Bar + Searchable Picker -->
-      <div class="tags-bar" *ngIf="availableTags.length || hasActiveFilters">
-        <div class="tags-bar-left" *ngIf="availableTags.length">
-          <div #tagPickerWrap class="tag-picker-wrap" *ngIf="availableTags.length > maxQuickTags; else simpleTagsLabel">
-            <button type="button"
-                    class="tag-picker-trigger"
-                    [class.open]="showTagPicker"
-                    [class.has-selection]="!!selectedTag"
-                    (click)="toggleTagPicker($event)"
-                    [attr.aria-expanded]="showTagPicker"
-                    aria-haspopup="listbox">
-              <span class="mat-i">label</span>
-              <span>Tags</span>
-              <span class="trigger-count">{{availableTags.length}}</span>
-              <span class="mat-i caret">expand_more</span>
-            </button>
-
-            <div class="tag-picker-popover" *ngIf="showTagPicker" [@popover] (click)="$event.stopPropagation()">
-              <div class="picker-search">
-                <span class="mat-i">search</span>
-                <input type="text"
-                       [(ngModel)]="tagPickerQuery"
-                       placeholder="Filter tags…"
-                       aria-label="Filter tags">
-                <button *ngIf="tagPickerQuery"
+        <!-- Compact Single-Row Tag Bar + Searchable Picker -->
+        @if (availableTags.length || hasActiveFilters) {
+          <div class="tags-bar">
+            @if (availableTags.length) {
+              <div class="tags-bar-left">
+                @if (availableTags.length > maxQuickTags) {
+                  <div #tagPickerWrap class="tag-picker-wrap">
+                    <button type="button"
+                      class="tag-picker-trigger"
+                      [class.open]="showTagPicker"
+                      [class.has-selection]="!!selectedTag"
+                      (click)="toggleTagPicker($event)"
+                      [attr.aria-expanded]="showTagPicker"
+                      aria-haspopup="listbox">
+                      <span class="mat-i">label</span>
+                      <span>Tags</span>
+                      <span class="trigger-count">{{availableTags.length}}</span>
+                      <span class="mat-i caret">expand_more</span>
+                    </button>
+                    @if (showTagPicker) {
+                      <div class="tag-picker-popover" [@popover] (click)="$event.stopPropagation()">
+                        <div class="picker-search">
+                          <span class="mat-i">search</span>
+                          <input type="text"
+                            [(ngModel)]="tagPickerQuery"
+                            placeholder="Filter tags…"
+                            aria-label="Filter tags">
+                            @if (tagPickerQuery) {
+                              <button
+                                type="button"
+                                class="picker-clear"
+                                (click)="tagPickerQuery=''"
+                                title="Clear">
+                                <span class="mat-i">close</span>
+                              </button>
+                            }
+                          </div>
+                          @if (filteredPickerTags.length) {
+                            <div class="picker-list" role="listbox">
+                              @for (item of filteredPickerTags; track item) {
+                                <button
+                                  type="button"
+                                  role="option"
+                                  class="picker-item"
+                                  [class.active]="selectedTag === item.tag"
+                                  [attr.aria-selected]="selectedTag === item.tag"
+                                  (click)="selectTagFromPicker(item.tag)">
+                                  <span class="picker-item-name">{{item.tag}}</span>
+                                  <span class="picker-item-right">
+                                    <span class="picker-item-count">{{item.count}}</span>
+                                    @if (selectedTag === item.tag) {
+                                      <span class="mat-i check-ic">check</span>
+                                    }
+                                  </span>
+                                </button>
+                              }
+                            </div>
+                          } @else {
+                            <div class="picker-empty">No matching tags</div>
+                          }
+                          @if (selectedTag) {
+                            <div class="picker-foot">
+                              <button type="button" class="picker-reset" (click)="selectTagFromPicker(null)">
+                                Clear selected tag
+                              </button>
+                            </div>
+                          }
+                        </div>
+                      }
+                    </div>
+                  } @else {
+                    <span class="tags-label"><span class="mat-i">label</span> Tags</span>
+                  }
+                  @if (selectedTag) {
+                    <button
+                      type="button"
+                      class="facet-tag active"
+                      (click)="filterByTag(selectedTag)"
+                      title="Remove tag filter">
+                      <span class="tag-text">{{selectedTag}}</span>
+                      <span class="mat-i tag-x">close</span>
+                    </button>
+                  }
+                  <div class="tags-rail">
+                    @for (item of quickTags; track item) {
+                      <button
                         type="button"
-                        class="picker-clear"
-                        (click)="tagPickerQuery=''"
-                        title="Clear">
-                  <span class="mat-i">close</span>
-                </button>
-              </div>
-
-              <div class="picker-list" role="listbox" *ngIf="filteredPickerTags.length; else noPickerTags">
-                <button *ngFor="let item of filteredPickerTags"
+                        class="facet-tag"
+                        (click)="filterByTag(item.tag)">
+                        <span class="tag-text">{{item.tag}}</span>
+                        <span class="cnt">{{item.count}}</span>
+                      </button>
+                    }
+                    @if (hiddenTagsCount > 0) {
+                      <button
                         type="button"
-                        role="option"
-                        class="picker-item"
-                        [class.active]="selectedTag === item.tag"
-                        [attr.aria-selected]="selectedTag === item.tag"
-                        (click)="selectTagFromPicker(item.tag)">
-                  <span class="picker-item-name">{{item.tag}}</span>
-                  <span class="picker-item-right">
-                    <span class="picker-item-count">{{item.count}}</span>
-                    <span *ngIf="selectedTag === item.tag" class="mat-i check-ic">check</span>
-                  </span>
-                </button>
-              </div>
-              <ng-template #noPickerTags>
-                <div class="picker-empty">No matching tags</div>
-              </ng-template>
-
-              <div class="picker-foot" *ngIf="selectedTag">
-                <button type="button" class="picker-reset" (click)="selectTagFromPicker(null)">
-                  Clear selected tag
-                </button>
-              </div>
-            </div>
-          </div>
-
-          <ng-template #simpleTagsLabel>
-            <span class="tags-label"><span class="mat-i">label</span> Tags</span>
-          </ng-template>
-
-          <button *ngIf="selectedTag"
-                  type="button"
-                  class="facet-tag active"
-                  (click)="filterByTag(selectedTag)"
-                  title="Remove tag filter">
-            <span class="tag-text">{{selectedTag}}</span>
-            <span class="mat-i tag-x">close</span>
-          </button>
-
-          <div class="tags-rail">
-            <button *ngFor="let item of quickTags"
-                    type="button"
-                    class="facet-tag"
-                    (click)="filterByTag(item.tag)">
-              <span class="tag-text">{{item.tag}}</span>
-              <span class="cnt">{{item.count}}</span>
-            </button>
-
-            <button *ngIf="hiddenTagsCount > 0"
-                    type="button"
-                    class="facet-tag more-pill"
-                    (click)="toggleTagPicker($event)">
-              +{{hiddenTagsCount}} more
-            </button>
-          </div>
-        </div>
-
-        <button *ngIf="hasActiveFilters" type="button" class="btn-reset-filters" (click)="clearAllFilters()">
-          <span class="mat-i">close</span> Reset filters
-        </button>
-      </div>
-
-      <!-- Loading Skeleton -->
-      <div *ngIf="loading" class="sk-grid-3" aria-busy="true" aria-label="Loading articles">
-        <div class="sk-card" *ngFor="let i of [1,2,3,4,5,6]">
-          <div class="sk-row-between">
-            <span class="sk-bone sk-pill"></span>
-            <span class="sk-bone sk-line-sm" style="width:24%"></span>
-          </div>
-          <span class="sk-bone sk-line-lg" style="width:78%"></span>
-          <span class="sk-bone sk-line"></span>
-          <span class="sk-bone sk-line-sm" style="width:64%"></span>
-        </div>
-      </div>
-
-      <!-- CARDS GRID VIEW -->
-      <section *ngIf="!loading && articles.length" class="cards-grid" [class.m-only-grid]="viewMode === 'table'" appMotionStagger=".doc-card" [motionStaggerStep]="26" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="selectedCategory + ':' + selectedTag + ':' + statusFilter + ':' + articles.length">
-        <article *ngFor="let a of articles; trackBy: trackById"
-                 class="doc-card"
-                 appMotionSpotlight="light"
-                 [motionBorderGlow]="true"
-                 appMotionHover
-                 [motionHoverY]="-3"
-                 [motionHoverScale]="1.01"
-                 [class.is-pinned]="a.is_pinned"
-                 (click)="viewArticle(a)">
-          <div class="card-top">
-            <span *ngIf="a.category" class="cat-badge">
-              <span class="mat-i">{{a.category.icon || 'folder'}}</span> {{a.category.name}}
-            </span>
-            <span *ngIf="!a.category" class="cat-badge muted">Uncategorized</span>
-
-            <span class="badge" [ngClass]="statusBadge(a.status)">{{statusLabel(a.status)}}</span>
-          </div>
-
-          <h3 class="doc-card-title">
-            <span *ngIf="a.is_pinned" class="mat-i pin-inline" title="Pinned">bookmark</span>
-            <span>{{a.title}}</span>
-          </h3>
-
-          <p class="doc-card-excerpt">{{a.excerpt || 'No summary excerpt available.'}}</p>
-
-          <div class="doc-card-tags" *ngIf="a.tags?.length" (click)="$event.stopPropagation()">
-            <button *ngFor="let t of a.tags!.slice(0, 3)"
-                    type="button"
-                    class="tag-mini"
-                    [class.active]="selectedTag === t"
-                    [title]="t"
-                    (click)="filterByTag(t)">
-              {{t}}
-            </button>
-            <span *ngIf="a.tags!.length > 3"
-                  class="tag-more"
-                  [title]="a.tags!.slice(3).join(', ')">
-              +{{a.tags!.length - 3}}
-            </span>
-          </div>
-
-          <footer class="doc-card-foot">
-            <div class="foot-info">
-              <span class="foot-author">{{a.author?.first_name}} {{a.author?.last_name}}</span>
-              <span class="foot-dot">·</span>
-              <span>v{{a.version}}</span>
-              <span class="foot-dot">·</span>
-              <span>{{readingMinutes(a.content)}}m</span>
-              <span class="foot-dot">·</span>
-              <span class="foot-views"><span class="mat-i">visibility</span> {{a.view_count}}</span>
-            </div>
-
-            <div class="hover-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
-              <button type="button" class="act-btn" (click)="openEditor(a)" title="Edit">
-                <span class="mat-i">edit</span>
-              </button>
-              <button *ngIf="auth.canManage" type="button" class="act-btn pin" (click)="togglePin(a, $event)" [title]="a.is_pinned ? 'Unpin' : 'Pin'">
-                <span class="mat-i">{{a.is_pinned ? 'bookmark' : 'bookmark_border'}}</span>
-              </button>
-              <button *ngIf="auth.canManage" type="button" class="act-btn danger" (click)="deleteArticle(a, $event)" title="Delete">
-                <span class="mat-i">delete</span>
-              </button>
-            </div>
-          </footer>
-        </article>
-      </section>
-
-      <!-- TABLE LIST VIEW -->
-      <section *ngIf="!loading && viewMode === 'table' && articles.length" class="table-container m-hide-mobile">
-        <div class="table-head-bar">
-          <span class="text-sm text-muted">{{total}} documents</span>
-        </div>
-        <table class="data-table">
-          <thead><tr>
-            <th *ngIf="showTableField('title')">{{fieldLabel('table','title','Title')}}</th>
-            <th *ngIf="showTableField('category')">{{fieldLabel('table','category','Category')}}</th>
-            <th *ngIf="showTableField('status')">{{fieldLabel('table','status','Status')}}</th>
-            <th *ngIf="showTableField('author')">{{fieldLabel('table','author','Author')}}</th>
-            <th *ngIf="showTableField('views')">{{fieldLabel('table','views','Views')}}</th>
-            <th *ngIf="showTableField('updated_at')">{{fieldLabel('table','updated_at','Last Updated')}}</th>
-            <th *ngIf="auth.canWrite">Actions</th>
-          </tr></thead>
-          <tbody>
-            <tr *ngFor="let a of articles; trackBy: trackById" class="row-clickable" (click)="viewArticle(a)">
-              <td *ngIf="showTableField('title')">
-                <div class="tbl-title-cell">
-                  <span *ngIf="a.is_pinned" class="mat-i pin-inline" title="Pinned">bookmark</span>
-                  <div>
-                    <div class="font-bold">{{a.title}}</div>
-                    <div class="text-sm text-muted">v{{a.version}} · {{readingMinutes(a.content)}} min read</div>
+                        class="facet-tag more-pill"
+                        (click)="toggleTagPicker($event)">
+                        +{{hiddenTagsCount}} more
+                      </button>
+                    }
                   </div>
                 </div>
-              </td>
-              <td class="text-sm" *ngIf="showTableField('category')">{{a.category?.name || '—'}}</td>
-              <td *ngIf="showTableField('status')">
-                <span class="badge" [ngClass]="statusBadge(a.status)">{{statusLabel(a.status)}}</span>
-              </td>
-              <td class="text-sm" *ngIf="showTableField('author')">{{a.author?.first_name}} {{a.author?.last_name}}</td>
-              <td *ngIf="showTableField('views')">
-                <span class="views-cell"><span class="mat-i">visibility</span> {{a.view_count}}</span>
-              </td>
-              <td class="text-sm text-muted" *ngIf="showTableField('updated_at')">{{a.updated_at | date:'MMM d, y'}}</td>
-              <td *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
-                <div class="tbl-actions">
-                  <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditor(a)" title="Edit">
-                    <span class="btn-icon">edit</span>
-                  </button>
-                  <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="togglePin(a, $event)" [title]="a.is_pinned ? 'Unpin' : 'Pin'">
-                    <span class="btn-icon pin-amber">{{a.is_pinned ? 'bookmark' : 'bookmark_border'}}</span>
-                  </button>
-                  <button *ngIf="auth.canManage" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="deleteArticle(a, $event)" title="Delete">
-                    <span class="btn-icon del-red">delete</span>
-                  </button>
+              }
+              @if (hasActiveFilters) {
+                <button type="button" class="btn-reset-filters" (click)="clearAllFilters()">
+                  <span class="mat-i">close</span> Reset filters
+                </button>
+              }
+            </div>
+          }
+          <!-- Loading Skeleton -->
+          @if (loading) {
+            <div class="sk-grid-3" aria-busy="true" aria-label="Loading articles">
+              @for (i of [1,2,3,4,5,6]; track i) {
+                <div class="sk-card">
+                  <div class="sk-row-between">
+                    <span class="sk-bone sk-pill"></span>
+                    <span class="sk-bone sk-line-sm" style="width:24%"></span>
+                  </div>
+                  <span class="sk-bone sk-line-lg" style="width:78%"></span>
+                  <span class="sk-bone sk-line"></span>
+                  <span class="sk-bone sk-line-sm" style="width:64%"></span>
                 </div>
-              </td>
-            </tr>
-          </tbody>
-        </table>
-      </section>
+              }
+            </div>
+          }
+          <!-- CARDS GRID VIEW -->
+          @if (!loading && articles.length) {
+            <section class="cards-grid" [class.m-only-grid]="viewMode === 'table'" appMotionStagger=".doc-card" [motionStaggerStep]="26" [motionStaggerMax]="14" [motionStaggerDistance]="10" [motionStaggerKey]="selectedCategory + ':' + selectedTag + ':' + statusFilter + ':' + articles.length">
+              @for (a of articles; track trackById($index, a)) {
+                <article
+                  class="doc-card"
+                  appMotionSpotlight="light"
+                  [motionBorderGlow]="true"
+                  appMotionHover
+                  [motionHoverY]="-3"
+                  [motionHoverScale]="1.01"
+                  [class.is-pinned]="a.is_pinned"
+                  (click)="viewArticle(a)">
+                  <div class="card-top">
+                    @if (a.category) {
+                      <span class="cat-badge">
+                        <span class="mat-i">{{a.category.icon || 'folder'}}</span> {{a.category.name}}
+                      </span>
+                    }
+                    @if (!a.category) {
+                      <span class="cat-badge muted">Uncategorized</span>
+                    }
+                    <span class="badge" [ngClass]="statusBadge(a.status)">{{statusLabel(a.status)}}</span>
+                  </div>
+                  <h3 class="doc-card-title">
+                    @if (a.is_pinned) {
+                      <span class="mat-i pin-inline" title="Pinned">bookmark</span>
+                    }
+                    <span>{{a.title}}</span>
+                  </h3>
+                  <p class="doc-card-excerpt">{{a.excerpt || 'No summary excerpt available.'}}</p>
+                  @if (a.tags?.length) {
+                    <div class="doc-card-tags" (click)="$event.stopPropagation()">
+                      @for (t of a.tags!.slice(0, 3); track t) {
+                        <button
+                          type="button"
+                          class="tag-mini"
+                          [class.active]="selectedTag === t"
+                          [title]="t"
+                          (click)="filterByTag(t)">
+                          {{t}}
+                        </button>
+                      }
+                      @if (a.tags!.length > 3) {
+                        <span
+                          class="tag-more"
+                          [title]="a.tags!.slice(3).join(', ')">
+                          +{{a.tags!.length - 3}}
+                        </span>
+                      }
+                    </div>
+                  }
+                  <footer class="doc-card-foot">
+                    <div class="foot-info">
+                      <span class="foot-author">{{a.author?.first_name}} {{a.author?.last_name}}</span>
+                      <span class="foot-dot">·</span>
+                      <span>v{{a.version}}</span>
+                      <span class="foot-dot">·</span>
+                      <span>{{readingMinutes(a.content)}}m</span>
+                      <span class="foot-dot">·</span>
+                      <span class="foot-views"><span class="mat-i">visibility</span> {{a.view_count}}</span>
+                    </div>
+                    @if (auth.canWrite) {
+                      <div class="hover-actions" (click)="$event.stopPropagation()">
+                        <button type="button" class="act-btn" (click)="openEditor(a)" title="Edit">
+                          <span class="mat-i">edit</span>
+                        </button>
+                        @if (auth.canManage) {
+                          <button type="button" class="act-btn pin" (click)="togglePin(a, $event)" [title]="a.is_pinned ? 'Unpin' : 'Pin'">
+                            <span class="mat-i">{{a.is_pinned ? 'bookmark' : 'bookmark_border'}}</span>
+                          </button>
+                        }
+                        @if (auth.canManage) {
+                          <button type="button" class="act-btn danger" (click)="deleteArticle(a, $event)" title="Delete">
+                            <span class="mat-i">delete</span>
+                          </button>
+                        }
+                      </div>
+                    }
+                  </footer>
+                </article>
+              }
+            </section>
+          }
+          <!-- TABLE LIST VIEW -->
+          @if (!loading && viewMode === 'table' && articles.length) {
+            <section class="table-container m-hide-mobile">
+              <div class="table-head-bar">
+                <span class="text-sm text-muted">{{total}} documents</span>
+              </div>
+              <table class="data-table">
+                <thead><tr>
+                  @if (showTableField('title')) {
+                    <th>{{fieldLabel('table','title','Title')}}</th>
+                  }
+                  @if (showTableField('category')) {
+                    <th>{{fieldLabel('table','category','Category')}}</th>
+                  }
+                  @if (showTableField('status')) {
+                    <th>{{fieldLabel('table','status','Status')}}</th>
+                  }
+                  @if (showTableField('author')) {
+                    <th>{{fieldLabel('table','author','Author')}}</th>
+                  }
+                  @if (showTableField('views')) {
+                    <th>{{fieldLabel('table','views','Views')}}</th>
+                  }
+                  @if (showTableField('updated_at')) {
+                    <th>{{fieldLabel('table','updated_at','Last Updated')}}</th>
+                  }
+                  @if (auth.canWrite) {
+                    <th>Actions</th>
+                  }
+                </tr></thead>
+                <tbody>
+                  @for (a of articles; track trackById($index, a)) {
+                    <tr class="row-clickable" (click)="viewArticle(a)">
+                      @if (showTableField('title')) {
+                        <td>
+                          <div class="tbl-title-cell">
+                            @if (a.is_pinned) {
+                              <span class="mat-i pin-inline" title="Pinned">bookmark</span>
+                            }
+                            <div>
+                              <div class="font-bold">{{a.title}}</div>
+                              <div class="text-sm text-muted">v{{a.version}} · {{readingMinutes(a.content)}} min read</div>
+                            </div>
+                          </div>
+                        </td>
+                      }
+                      @if (showTableField('category')) {
+                        <td class="text-sm">{{a.category?.name || '—'}}</td>
+                      }
+                      @if (showTableField('status')) {
+                        <td>
+                          <span class="badge" [ngClass]="statusBadge(a.status)">{{statusLabel(a.status)}}</span>
+                        </td>
+                      }
+                      @if (showTableField('author')) {
+                        <td class="text-sm">{{a.author?.first_name}} {{a.author?.last_name}}</td>
+                      }
+                      @if (showTableField('views')) {
+                        <td>
+                          <span class="views-cell"><span class="mat-i">visibility</span> {{a.view_count}}</span>
+                        </td>
+                      }
+                      @if (showTableField('updated_at')) {
+                        <td class="text-sm text-muted">{{a.updated_at | date:'MMM d, y'}}</td>
+                      }
+                      @if (auth.canWrite) {
+                        <td (click)="$event.stopPropagation()">
+                          <div class="tbl-actions">
+                            @if (auth.canWrite) {
+                              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openEditor(a)" title="Edit">
+                                <span class="btn-icon">edit</span>
+                              </button>
+                            }
+                            @if (auth.canManage) {
+                              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="togglePin(a, $event)" [title]="a.is_pinned ? 'Unpin' : 'Pin'">
+                                <span class="btn-icon pin-amber">{{a.is_pinned ? 'bookmark' : 'bookmark_border'}}</span>
+                              </button>
+                            }
+                            @if (auth.canManage) {
+                              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="deleteArticle(a, $event)" title="Delete">
+                                <span class="btn-icon del-red">delete</span>
+                              </button>
+                            }
+                          </div>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </section>
+          }
+          <!-- Empty State -->
+          @if (!loading && !articles.length) {
+            <div class="empty-state card">
+              <app-hairline-figure variant="blueprint-doc" tone="light" [size]="112"></app-hairline-figure>
+              <h3>No documentation found</h3>
+              <p>{{hasActiveFilters ? 'Try clearing some filters or search terms.' : 'Create your first SOP or technical guide from a template.'}}</p>
+              <div class="empty-actions">
+                @if (hasActiveFilters) {
+                  <button type="button" class="btn btn-secondary" (click)="clearAllFilters()">
+                    Clear Filters
+                  </button>
+                }
+                @if (auth.canWrite) {
+                  <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openEditor(null)">
+                    <span class="btn-icon">add</span> Create Document
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          <!-- Pagination -->
+          @if (!loading && total > 0) {
+            <div class="pagination-bar">
+              <div class="table-page-size-control">
+                <span class="text-sm text-muted">Showing {{(page-1)*pageSize+1}}–{{Math.min(page*pageSize, total)}} of {{total}}</span>
+                <app-dropdown class="form-control table-page-size-select" [(ngModel)]="pageSize" (change)="onPageSizeChange()" ariaLabel="Rows per page">
+                  @for (size of pageSizeOptions; track size) {
+                    <app-dropdown-option [ngValue]="size">{{size}}</app-dropdown-option>
+                  }
+                </app-dropdown>
+              </div>
+              <div class="pager-btns">
+                <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
+                  <span class="btn-icon">chevron_left</span>
+                </button>
+                <span class="page-indicator">{{page}} / {{totalPages}}</span>
+                <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
+                  <span class="btn-icon">chevron_right</span>
+                </button>
+              </div>
+            </div>
+          }
+        }
 
-      <!-- Empty State -->
-      <div class="empty-state card" *ngIf="!loading && !articles.length">
-        <app-hairline-figure variant="blueprint-doc" tone="light" [size]="112"></app-hairline-figure>
-        <h3>No documentation found</h3>
-        <p>{{hasActiveFilters ? 'Try clearing some filters or search terms.' : 'Create your first SOP or technical guide from a template.'}}</p>
-        <div class="empty-actions">
-          <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary" (click)="clearAllFilters()">
-            Clear Filters
-          </button>
-          <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openEditor(null)">
-            <span class="btn-icon">add</span> Create Document
-          </button>
-        </div>
-      </div>
+        <!-- ── Rich Full-Width Documentation Reader ─────────────────────────────── -->
+        @if (viewingArticle) {
+          <app-wiki-article-viewer
+            [article]="viewingArticle"
+            (back)="closeArticleView()"
+            (edit)="openEditor($event)"
+            (togglePin)="togglePin($event)"
+            (remove)="deleteArticle($event)"
+            (tagClick)="filterByTag($event)"
+            (categoryClick)="selectCategoryFromRail($event)">
+          </app-wiki-article-viewer>
+        }
+      </main>
+    </div>
 
-      <!-- Pagination -->
-      <div class="pagination-bar" *ngIf="!loading && total > 0">
-        <div class="table-page-size-control">
-          <span class="text-sm text-muted">Showing {{(page-1)*pageSize+1}}–{{Math.min(page*pageSize, total)}} of {{total}}</span>
-          <app-dropdown class="form-control table-page-size-select" [(ngModel)]="pageSize" (change)="onPageSizeChange()" ariaLabel="Rows per page">
-            <app-dropdown-option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-          </app-dropdown>
-        </div>
-        <div class="pager-btns">
-          <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
-            <span class="btn-icon">chevron_left</span>
-          </button>
-          <span class="page-indicator">{{page}} / {{totalPages}}</span>
-          <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
-            <span class="btn-icon">chevron_right</span>
-          </button>
-        </div>
-      </div>
-    </ng-container>
-
-    <!-- ── Rich Full-Width Documentation Reader ─────────────────────────────── -->
-    <app-wiki-article-viewer
-      *ngIf="viewingArticle"
-      [article]="viewingArticle"
-      (back)="closeArticleView()"
-      (edit)="openEditor($event)"
-      (togglePin)="togglePin($event)"
-      (remove)="deleteArticle($event)"
-      (tagClick)="filterByTag($event)"
-      (categoryClick)="selectCategoryFromRail($event)">
-    </app-wiki-article-viewer>
-  </main>
-</div>
-
-<!-- ── Full-Screen Dual-Mode Visual / Markdown Editor ───────────────────────── -->
-<app-wiki-editor
-  [open]="showEditor"
-  [article]="editingArticle"
-  [categories]="categories"
-  [uiPrefs]="uiPrefs"
-  [saving]="saving"
-  (close)="showEditor=false"
-  (save)="onEditorSave($event)"
-  (categoriesChanged)="loadCategories()">
-</app-wiki-editor>
+    <!-- ── Full-Screen Dual-Mode Visual / Markdown Editor ───────────────────────── -->
+    <app-wiki-editor
+      [open]="showEditor"
+      [article]="editingArticle"
+      [categories]="categories"
+      [uiPrefs]="uiPrefs"
+      [saving]="saving"
+      (close)="showEditor=false"
+      (save)="onEditorSave($event)"
+      (categoriesChanged)="loadCategories()">
+    </app-wiki-editor>

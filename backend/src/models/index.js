@@ -26,6 +26,7 @@ const User = sequelize.define('User', {
   job_title:     { type: DataTypes.STRING(100) },
   phone:         { type: DataTypes.STRING(30) },
   is_active:     { type: DataTypes.BOOLEAN, defaultValue: true },
+  must_change_password: { type: DataTypes.BOOLEAN, allowNull: false, defaultValue: false },
   certifications:{ type: DataTypes.JSON },
   last_login:    { type: DataTypes.DATE }
 }, { tableName: 'users' });
@@ -164,62 +165,6 @@ const TestPlaceDailyPlan = sequelize.define('TestPlaceDailyPlan', {
   imported_by:        { type: DataTypes.INTEGER.UNSIGNED }
 }, { tableName: 'test_place_daily_plans' });
 
-// ── Operation ────────────────────────────────────────────────────────────────
-const OperationType = sequelize.define('OperationType', {
-  id:          { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
-  name:        { type: DataTypes.STRING(100), allowNull: false },
-  color:       { type: DataTypes.STRING(7), defaultValue: '#1565C0' },
-  icon:        { type: DataTypes.STRING(50) },
-  description: { type: DataTypes.TEXT }
-}, { tableName: 'operation_types', timestamps: false });
-
-const Operation = sequelize.define('Operation', {
-  id:                    { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
-  sortie_code:           { type: DataTypes.STRING(50) },
-  type_id:               { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-  simulator_id:          { type: DataTypes.INTEGER.UNSIGNED },
-  created_by:            { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-  title:                 { type: DataTypes.STRING(200), allowNull: false },
-  mission_name:          { type: DataTypes.STRING(160) },
-  instructor_name:       { type: DataTypes.STRING(120) },
-  pilot_name:            { type: DataTypes.STRING(120) },
-  copilot_name:          { type: DataTypes.STRING(120) },
-  customer_operator:     { type: DataTypes.STRING(120) },
-  scenario_code:         { type: DataTypes.STRING(120) },
-  weather_profile:       { type: DataTypes.STRING(80) },
-  motion_required:       { type: DataTypes.BOOLEAN, defaultValue: true },
-  scheduled_hours:       { type: DataTypes.DECIMAL(5,2) },
-  actual_flight_hours:   { type: DataTypes.DECIMAL(5,2) },
-  lost_training_minutes: { type: DataTypes.INTEGER, defaultValue: 0 },
-  outcome:               { type: DataTypes.ENUM('PENDING','CLEAN','COMPLETED_WITH_SNAGS','INTERRUPTED_TECH','NO_SHOW','CANCELLED'), defaultValue: 'PENDING' },
-  snag_summary:          { type: DataTypes.TEXT },
-  description:           { type: DataTypes.TEXT },
-  status:                { type: DataTypes.ENUM('PLANNED','IN_PROGRESS','COMPLETED','CANCELLED','ON_HOLD'), defaultValue: 'PLANNED' },
-  priority:              { type: DataTypes.ENUM('LOW','MEDIUM','HIGH','CRITICAL'), defaultValue: 'MEDIUM' },
-  location:              { type: DataTypes.STRING(200) },
-  start_date:            { type: DataTypes.DATE, allowNull: false },
-  end_date:              { type: DataTypes.DATE },
-  actual_end_date:       { type: DataTypes.DATE },
-  notes:                 { type: DataTypes.TEXT },
-  metadata:              { type: DataTypes.JSON }
-}, { tableName: 'operations' });
-
-const OperationMember = sequelize.define('OperationMember', {
-  operation_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true },
-  user_id:      { type: DataTypes.INTEGER.UNSIGNED, allowNull: false, primaryKey: true },
-  role_in_op:   { type: DataTypes.STRING(100) },
-  joined_at:    { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
-}, { tableName: 'operation_members', timestamps: false });
-
-const OperationLog = sequelize.define('OperationLog', {
-  id:           { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
-  operation_id: { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-  user_id:      { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
-  action:       { type: DataTypes.STRING(200), allowNull: false },
-  details:      { type: DataTypes.TEXT },
-  logged_at:    { type: DataTypes.DATE, defaultValue: DataTypes.NOW }
-}, { tableName: 'operation_logs', timestamps: false });
-
 // ── Asset / Maintenance ──────────────────────────────────────────────────────
 const AssetCategory = sequelize.define('AssetCategory', {
   id:          { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
@@ -248,7 +193,6 @@ const MaintenanceRecord = sequelize.define('MaintenanceRecord', {
   id:                  { type: DataTypes.INTEGER.UNSIGNED, autoIncrement: true, primaryKey: true },
   asset_id:            { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
   simulator_id:        { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
-  sortie_id:           { type: DataTypes.INTEGER.UNSIGNED, allowNull: true },
   subsystem_code:      { type: DataTypes.STRING(60) },
   severity:            { type: DataTypes.ENUM('MINOR','DEGRADED','AOG'), defaultValue: 'MINOR' },
   lost_training_hours: { type: DataTypes.DECIMAL(5,2), defaultValue: 0 },
@@ -507,6 +451,8 @@ const RefreshToken = sequelize.define('RefreshToken', {
   user_id:     { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   token:       { type: DataTypes.TEXT, allowNull: false },
   expires_at:  { type: DataTypes.DATE, allowNull: false },
+  session_id:  { type: DataTypes.STRING(64) },
+  rotated_at:  { type: DataTypes.DATE },
   is_revoked:  { type: DataTypes.BOOLEAN, defaultValue: false }
 }, { tableName: 'refresh_tokens' });
 
@@ -537,17 +483,6 @@ const AuditLog = sequelize.define('AuditLog', {
 User.belongsTo(Role, { foreignKey: 'role_id', as: 'role' });
 Role.hasMany(User, { foreignKey: 'role_id' });
 
-Operation.belongsTo(OperationType, { foreignKey: 'type_id', as: 'type' });
-Operation.belongsTo(Simulator, { foreignKey: 'simulator_id', as: 'simulator' });
-Simulator.hasMany(Operation, { foreignKey: 'simulator_id', as: 'sorties' });
-Operation.belongsTo(User, { foreignKey: 'created_by', as: 'creator' });
-Operation.hasMany(OperationMember, { foreignKey: 'operation_id', as: 'members', onDelete: 'CASCADE' });
-OperationMember.belongsTo(Operation, { foreignKey: 'operation_id', as: 'operation' });
-OperationMember.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
-Operation.hasMany(OperationLog, { foreignKey: 'operation_id', as: 'logs', onDelete: 'CASCADE' });
-OperationLog.belongsTo(Operation, { foreignKey: 'operation_id', as: 'operation' });
-OperationLog.belongsTo(User, { foreignKey: 'user_id', as: 'user' });
-
 Simulator.belongsTo(Asset, { foreignKey: 'asset_id', as: 'asset' });
 Simulator.hasMany(SimulatorSubsystem, { foreignKey: 'simulator_id', as: 'subsystems', onDelete: 'CASCADE' });
 SimulatorSubsystem.belongsTo(Simulator, { foreignKey: 'simulator_id', as: 'simulator' });
@@ -573,7 +508,6 @@ Asset.belongsTo(User, { foreignKey: 'assigned_to', as: 'assignedUser' });
 MaintenanceRecord.belongsTo(Asset, { foreignKey: 'asset_id', as: 'asset' });
 MaintenanceRecord.belongsTo(Simulator, { foreignKey: 'simulator_id', as: 'simulator' });
 Simulator.hasMany(MaintenanceRecord, { foreignKey: 'simulator_id', as: 'maintenanceRecords' });
-MaintenanceRecord.belongsTo(Operation, { foreignKey: 'sortie_id', as: 'sortie' });
 MaintenanceRecord.belongsTo(User, { foreignKey: 'performed_by', as: 'technician' });
 MaintenanceRecord.belongsTo(WikiArticle, { foreignKey: 'wiki_article_id', as: 'wikiArticle' });
 
@@ -629,7 +563,6 @@ module.exports = {
   Simulator, SimulatorSubsystem, SimulatorQtgRecord,
   SimulatorDailyLog, SimulatorDailyShift, SimulatorShiftEntry,
   TestPlaceDailyPlan,
-  Operation, OperationType, OperationMember, OperationLog,
   Asset, AssetCategory, MaintenanceRecord,
   PlannedMaintenanceTask, PlannedMaintenanceTaskInstance,
   WarehouseLocation, ItemCategory, InventoryItem, StockMovement,

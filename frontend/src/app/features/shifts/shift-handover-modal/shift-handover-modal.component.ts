@@ -34,190 +34,207 @@ const SHIFT_CODE_LABELS: Record<string, string> = {
 };
 
 @Component({
-  selector: 'app-shift-handover-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [overlayBackdrop, modalPanel],
-  template: `
-    <div class="modal-overlay" *ngIf="visible" [@overlayBackdrop] (click)="onBackdropClick($event)">
-      <div class="modal handover-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Shift Handover Log" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div>
-            <h3>Shift Handover Log</h3>
-            <p class="ho-sub">Test Devices status, open faults, actions for next shift or day &amp; safety notes</p>
+    selector: 'app-shift-handover-modal',
+    imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [overlayBackdrop, modalPanel],
+    template: `
+    @if (visible) {
+      <div class="modal-overlay" [@overlayBackdrop] (click)="onBackdropClick($event)">
+        <div class="modal handover-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Shift Handover Log" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <h3>Shift Handover Log</h3>
+              <p class="ho-sub">Test Devices status, open faults, actions for next shift or day &amp; safety notes</p>
+            </div>
+            <button type="button" class="btn btn-ghost btn-icon-only" (click)="closed.emit()" title="Close">
+              <span class="btn-icon">close</span>
+            </button>
           </div>
-          <button type="button" class="btn btn-ghost btn-icon-only" (click)="closed.emit()" title="Close">
-            <span class="btn-icon">close</span>
-          </button>
-        </div>
-
-        <div class="modal-body">
-          <div class="ho-form-card" *ngIf="auth.canWrite">
-            <div class="ho-form-head">
-              <strong>New Handover Entry</strong>
-              <div class="ho-head-btns">
-                <button type="button"
+          <div class="modal-body">
+            @if (auth.canWrite) {
+              <div class="ho-form-card">
+                <div class="ho-form-head">
+                  <strong>New Handover Entry</strong>
+                  <div class="ho-head-btns">
+                    @if (showForm) {
+                      <button type="button"
                         class="btn btn-secondary btn-sm"
-                        *ngIf="showForm"
                         [disabled]="prefilling"
                         (click)="prefillFromLiveStatus()"
                         title="Pull live Test Devices status and open maintenance faults">
-                  <span class="btn-icon">sync</span>
-                  {{ prefilling ? 'Loading…' : 'Auto-fill Live Status' }}
-                </button>
-                <button type="button" class="btn btn-ghost btn-sm" (click)="showForm = !showForm">
-                  {{ showForm ? 'Hide Form' : 'New Entry' }}
-                </button>
-              </div>
-            </div>
-
-            <div class="ho-form-grid" *ngIf="showForm">
-              <div class="form-row ho-shift-row">
-                <div class="form-group">
-                  <label class="form-label">Date</label>
-                  <app-datetime-picker
-                    class="form-control ho-num"
-                    mode="date"
-                    [clearable]="false"
-                    ariaLabel="Handover Date"
-                    [(ngModel)]="shiftDateObj">
-                  </app-datetime-picker>
+                        <span class="btn-icon">sync</span>
+                        {{ prefilling ? 'Loading…' : 'Auto-fill Live Status' }}
+                      </button>
+                    }
+                    <button type="button" class="btn btn-ghost btn-sm" (click)="showForm = !showForm">
+                      {{ showForm ? 'Hide Form' : 'New Entry' }}
+                    </button>
+                  </div>
                 </div>
-                <div class="form-group">
-                  <label class="form-label">From</label>
-                  <app-dropdown class="form-control" [(ngModel)]="form.from_shift_code" ariaLabel="From Shift">
-                    <app-dropdown-option value="SHIFT_1">Shift 1</app-dropdown-option>
-                    <app-dropdown-option value="SHIFT_2">Shift 2</app-dropdown-option>
-                    <app-dropdown-option value="DAY">Day Shift</app-dropdown-option>
-                    <app-dropdown-option value="NIGHT">Night Shift</app-dropdown-option>
-                  </app-dropdown>
-                </div>
-                <div class="form-group">
-                  <label class="form-label">To</label>
-                  <app-dropdown class="form-control" [(ngModel)]="form.to_shift_code" ariaLabel="To Next Shift or Day">
-                    <app-dropdown-option value="SHIFT_2">Shift 2</app-dropdown-option>
-                    <app-dropdown-option value="NEXT_DAY">Next Day</app-dropdown-option>
-                    <app-dropdown-option value="SHIFT_1">Shift 1</app-dropdown-option>
-                    <app-dropdown-option value="NIGHT">Night Shift</app-dropdown-option>
-                  </app-dropdown>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label">Test Devices Status</label>
-                  <textarea class="form-control"
-                            rows="2"
-                            [(ngModel)]="form.simulators_status_summary"
-                            placeholder="e.g. TP-01 to TP-10 operational; TP-04 powered off for PoE swap"></textarea>
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Open Faults / Issues</label>
-                  <textarea class="form-control"
-                            rows="2"
-                            [(ngModel)]="form.open_drs_summary"
-                            placeholder="e.g. TP-07 camera PSU intermittent (WO #14 in progress)"></textarea>
-                </div>
-              </div>
-
-              <div class="form-row">
-                <div class="form-group">
-                  <label class="form-label">Actions for Next Shift / Day</label>
-                  <textarea class="form-control"
-                            rows="2"
-                            [(ngModel)]="form.pending_actions"
-                            placeholder="e.g. Verify TP-04 camera feed before 07:00 testing start"></textarea>
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Safety &amp; Power Notes</label>
-                  <textarea class="form-control"
-                            rows="2"
-                            [(ngModel)]="form.safety_loto_notes"
-                            placeholder="e.g. TP-04 rack unplugged during PSU swap — keep powered off"></textarea>
-                </div>
-              </div>
-
-              <div class="ho-form-actions">
-                <button type="button"
+                @if (showForm) {
+                  <div class="ho-form-grid">
+                    <div class="form-row ho-shift-row">
+                      <div class="form-group">
+                        <label class="form-label">Date</label>
+                        <app-datetime-picker
+                          class="form-control ho-num"
+                          mode="date"
+                          [clearable]="false"
+                          ariaLabel="Handover Date"
+                          [(ngModel)]="shiftDateObj">
+                        </app-datetime-picker>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">From</label>
+                        <app-dropdown class="form-control" [(ngModel)]="form.from_shift_code" ariaLabel="From Shift">
+                          <app-dropdown-option value="SHIFT_1">Shift 1</app-dropdown-option>
+                          <app-dropdown-option value="SHIFT_2">Shift 2</app-dropdown-option>
+                          <app-dropdown-option value="DAY">Day Shift</app-dropdown-option>
+                          <app-dropdown-option value="NIGHT">Night Shift</app-dropdown-option>
+                        </app-dropdown>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">To</label>
+                        <app-dropdown class="form-control" [(ngModel)]="form.to_shift_code" ariaLabel="To Next Shift or Day">
+                          <app-dropdown-option value="SHIFT_2">Shift 2</app-dropdown-option>
+                          <app-dropdown-option value="NEXT_DAY">Next Day</app-dropdown-option>
+                          <app-dropdown-option value="SHIFT_1">Shift 1</app-dropdown-option>
+                          <app-dropdown-option value="NIGHT">Night Shift</app-dropdown-option>
+                        </app-dropdown>
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Test Devices Status</label>
+                        <textarea class="form-control"
+                          rows="2"
+                          [(ngModel)]="form.simulators_status_summary"
+                        placeholder="e.g. TP-01 to TP-10 operational; TP-04 powered off for PoE swap"></textarea>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Open Faults / Issues</label>
+                        <textarea class="form-control"
+                          rows="2"
+                          [(ngModel)]="form.open_drs_summary"
+                        placeholder="e.g. TP-07 camera PSU intermittent (WO #14 in progress)"></textarea>
+                      </div>
+                    </div>
+                    <div class="form-row">
+                      <div class="form-group">
+                        <label class="form-label">Actions for Next Shift / Day</label>
+                        <textarea class="form-control"
+                          rows="2"
+                          [(ngModel)]="form.pending_actions"
+                        placeholder="e.g. Verify TP-04 camera feed before 07:00 testing start"></textarea>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Safety &amp; Power Notes</label>
+                        <textarea class="form-control"
+                          rows="2"
+                          [(ngModel)]="form.safety_loto_notes"
+                        placeholder="e.g. TP-04 rack unplugged during PSU swap — keep powered off"></textarea>
+                      </div>
+                    </div>
+                    <div class="ho-form-actions">
+                      <button type="button"
                         class="btn btn-primary btn-sm"
                         [disabled]="saving || !hasFormContent"
                         (click)="submitHandover()">
-                  {{ saving ? 'Saving...' : 'Submit Handover' }}
-                </button>
+                        {{ saving ? 'Saving...' : 'Submit Handover' }}
+                      </button>
+                    </div>
+                  </div>
+                }
               </div>
-            </div>
-          </div>
-
-          <div *ngIf="loading" class="ho-empty">Loading shift handover log...</div>
-          <div *ngIf="!loading && handovers.length === 0" class="ho-empty">
-            No shift handovers recorded yet. Log the first entry above to brief the next shift or next day.
-          </div>
-
-          <div class="ho-list" *ngIf="!loading && handovers.length > 0">
-            <article class="ho-entry" *ngFor="let h of handovers; trackBy: trackById">
-              <div class="ho-entry-top">
-                <div class="ho-entry-meta">
-                  <span class="ho-date-pill ho-num">{{ h.shift_date }}</span>
-                  <strong class="ho-flow">{{ shiftCodeLabel(h.from_shift_code) }} &rarr; {{ shiftCodeLabel(h.to_shift_code) }}</strong>
-                  <span class="ho-author">by {{ userLabel(h.author) }}</span>
-                </div>
-
-                <div class="ho-entry-actions">
-                  <ng-container *ngIf="h.acknowledged_at; else pendingAckTpl">
-                    <span class="ho-ack-pill ho-num">
-                      Acknowledged by {{ userLabel(h.acknowledger) }} · {{ h.acknowledged_at | date:'shortTime' }}
-                    </span>
-                  </ng-container>
-                  <ng-template #pendingAckTpl>
-                    <button *ngIf="auth.canWrite && h.authored_by !== auth.currentUser?.id"
+            }
+            @if (loading) {
+              <div class="ho-empty">Loading shift handover log...</div>
+            }
+            @if (!loading && handovers.length === 0) {
+              <div class="ho-empty">
+                No shift handovers recorded yet. Log the first entry above to brief the next shift or next day.
+              </div>
+            }
+            @if (!loading && handovers.length > 0) {
+              <div class="ho-list">
+                @for (h of handovers; track trackById($index, h)) {
+                  <article class="ho-entry">
+                    <div class="ho-entry-top">
+                      <div class="ho-entry-meta">
+                        <span class="ho-date-pill ho-num">{{ h.shift_date }}</span>
+                        <strong class="ho-flow">{{ shiftCodeLabel(h.from_shift_code) }} &rarr; {{ shiftCodeLabel(h.to_shift_code) }}</strong>
+                        <span class="ho-author">by {{ userLabel(h.author) }}</span>
+                      </div>
+                      <div class="ho-entry-actions">
+                        @if (h.acknowledged_at) {
+                          <span class="ho-ack-pill ho-num">
+                            Acknowledged by {{ userLabel(h.acknowledger) }} · {{ h.acknowledged_at | date:'shortTime' }}
+                          </span>
+                        } @else {
+                          @if (auth.canWrite && h.authored_by !== auth.currentUser?.id) {
+                            <button
+                              type="button"
+                              class="btn btn-secondary btn-sm"
+                              [disabled]="ackingId === h.id"
+                              (click)="acknowledge(h)">
+                              {{ ackingId === h.id ? 'Signing...' : 'Acknowledge' }}
+                            </button>
+                          }
+                          @if (h.authored_by === auth.currentUser?.id) {
+                            <span class="ho-wait-pill">
+                              Awaiting sign-off
+                            </span>
+                          }
+                        }
+                        @if (canDeleteHandover(h)) {
+                          <button
                             type="button"
-                            class="btn btn-secondary btn-sm"
-                            [disabled]="ackingId === h.id"
-                            (click)="acknowledge(h)">
-                      {{ ackingId === h.id ? 'Signing...' : 'Acknowledge' }}
-                    </button>
-                    <span *ngIf="h.authored_by === auth.currentUser?.id" class="ho-wait-pill">
-                      Awaiting sign-off
-                    </span>
-                  </ng-template>
-
-                  <button *ngIf="canDeleteHandover(h)"
-                          type="button"
-                          class="btn btn-ghost btn-icon-only btn-sm ho-del-btn"
-                          [disabled]="deletingId === h.id"
-                          (click)="deleteHandover(h)"
-                          title="Delete handover entry">
-                    <span class="btn-icon">delete</span>
-                  </button>
-                </div>
+                            class="btn btn-ghost btn-icon-only btn-sm ho-del-btn"
+                            [disabled]="deletingId === h.id"
+                            (click)="deleteHandover(h)"
+                            title="Delete handover entry">
+                            <span class="btn-icon">delete</span>
+                          </button>
+                        }
+                      </div>
+                    </div>
+                    <div class="ho-notes-grid">
+                      @if (h.simulators_status_summary) {
+                        <div class="ho-note">
+                          <span class="note-lbl">Test Devices Status</span>
+                          <div>{{ h.simulators_status_summary }}</div>
+                        </div>
+                      }
+                      @if (h.open_drs_summary) {
+                        <div class="ho-note">
+                          <span class="note-lbl">Open Faults / Issues</span>
+                          <div>{{ h.open_drs_summary }}</div>
+                        </div>
+                      }
+                      @if (h.pending_actions) {
+                        <div class="ho-note">
+                          <span class="note-lbl">Next Shift / Day Actions</span>
+                          <div>{{ h.pending_actions }}</div>
+                        </div>
+                      }
+                      @if (h.safety_loto_notes) {
+                        <div class="ho-note is-loto">
+                          <span class="note-lbl">Safety &amp; Power Notes</span>
+                          <div>{{ h.safety_loto_notes }}</div>
+                        </div>
+                      }
+                    </div>
+                  </article>
+                }
               </div>
-
-              <div class="ho-notes-grid">
-                <div class="ho-note" *ngIf="h.simulators_status_summary">
-                  <span class="note-lbl">Test Devices Status</span>
-                  <div>{{ h.simulators_status_summary }}</div>
-                </div>
-                <div class="ho-note" *ngIf="h.open_drs_summary">
-                  <span class="note-lbl">Open Faults / Issues</span>
-                  <div>{{ h.open_drs_summary }}</div>
-                </div>
-                <div class="ho-note" *ngIf="h.pending_actions">
-                  <span class="note-lbl">Next Shift / Day Actions</span>
-                  <div>{{ h.pending_actions }}</div>
-                </div>
-                <div class="ho-note is-loto" *ngIf="h.safety_loto_notes">
-                  <span class="note-lbl">Safety &amp; Power Notes</span>
-                  <div>{{ h.safety_loto_notes }}</div>
-                </div>
-              </div>
-            </article>
+            }
           </div>
         </div>
       </div>
-    </div>
-  `,
-  styles: [`
+    }
+    `,
+    styles: [`
     .handover-modal { max-width: 820px; width: 95vw; font-family: var(--font-sans); }
     .ho-num { font-variant-numeric: tabular-nums; }
     .ho-sub { margin: 2px 0 0; font-size: 0.8rem; color: var(--text-muted); }

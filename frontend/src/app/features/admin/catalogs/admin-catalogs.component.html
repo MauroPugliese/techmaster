@@ -16,469 +16,498 @@
     <div class="search-bar catalog-search">
       <span class="search-icon">search</span>
       <input placeholder="Search by name, code, description…"
-             [(ngModel)]="search"
-             (input)="onSearchChange()">
-    </div>
+        [(ngModel)]="search"
+        (input)="onSearchChange()">
+      </div>
 
-    <div class="admin-chip-group" *ngIf="filterChips.length">
-      <button type="button"
-              *ngFor="let chip of filterChips"
+      @if (filterChips.length) {
+        <div class="admin-chip-group">
+          @for (chip of filterChips; track chip) {
+            <button type="button"
               class="admin-chip"
               [class.active]="categoryFilter === chip.value"
               (click)="setCategoryFilter(chip.value)">
-        {{chip.label}}
-      </button>
+              {{chip.label}}
+            </button>
+          }
+        </div>
+      }
     </div>
   </div>
-</div>
 
-<!-- Catalog Table -->
-<div class="table-container">
-  <ng-container *ngIf="!loading; else loadingTpl">
-    <table class="data-table m-hide-mobile">
-      <thead>
-        <tr *ngIf="activeTab === 'shift-types'">
-          <th>Shift Type</th><th>Code</th><th>Category</th><th>Window</th><th>Duration</th><th>Usage</th><th>Actions</th>
-        </tr>
-        <tr *ngIf="activeTab === 'asset-categories'">
-          <th>Name</th><th>Asset Kind</th><th>Description</th><th>Usage</th><th>Actions</th>
-        </tr>
-        <tr *ngIf="activeTab === 'item-categories'">
-          <th>Name</th><th>Description</th><th>Usage</th><th>Actions</th>
-        </tr>
-        <tr *ngIf="activeTab === 'wiki-categories'">
-          <th>Category</th><th>Sort Order</th><th>Slug</th><th>Usage</th><th>Actions</th>
-        </tr>
-        <tr *ngIf="activeTab === 'warehouse-locations'">
-          <th>Location</th><th>Code</th><th>Description</th><th>Status</th><th>Usage</th><th>Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr *ngFor="let item of paginatedItems">
-          <!-- Shift Types -->
-          <ng-container *ngIf="activeTab === 'shift-types'">
-            <td>
-              <div class="flex items-center gap-2">
-                <span class="color-dot" [style.background]="item.color || '#1565C0'"></span>
-                <div>
-                  <div class="font-bold text-sm flex items-center gap-2">
-                    <span>{{item.name}}</span>
-                    <span class="badge badge-info" *ngIf="isStandardShiftType(item)">Standard</span>
+  <!-- Catalog Table -->
+  <div class="table-container">
+    @if (!loading) {
+      <table class="data-table m-hide-mobile">
+        <thead>
+          @if (activeTab === 'shift-types') {
+            <tr>
+              <th>Shift Type</th><th>Code</th><th>Category</th><th>Window</th><th>Duration</th><th>Usage</th><th>Actions</th>
+            </tr>
+          }
+          @if (activeTab === 'asset-categories') {
+            <tr>
+              <th>Name</th><th>Asset Kind</th><th>Description</th><th>Usage</th><th>Actions</th>
+            </tr>
+          }
+          @if (activeTab === 'item-categories') {
+            <tr>
+              <th>Name</th><th>Description</th><th>Usage</th><th>Actions</th>
+            </tr>
+          }
+          @if (activeTab === 'wiki-categories') {
+            <tr>
+              <th>Category</th><th>Sort Order</th><th>Slug</th><th>Usage</th><th>Actions</th>
+            </tr>
+          }
+          @if (activeTab === 'warehouse-locations') {
+            <tr>
+              <th>Location</th><th>Code</th><th>Description</th><th>Status</th><th>Usage</th><th>Actions</th>
+            </tr>
+          }
+        </thead>
+        <tbody>
+          @for (item of paginatedItems; track item) {
+            <tr>
+              <!-- Shift Types -->
+              @if (activeTab === 'shift-types') {
+                <td>
+                  <div class="flex items-center gap-2">
+                    <span class="color-dot" [style.background]="item.color || '#1565C0'"></span>
+                    <div>
+                      <div class="font-bold text-sm flex items-center gap-2">
+                        <span>{{item.name}}</span>
+                        @if (isStandardShiftType(item)) {
+                          <span class="badge badge-info">Standard</span>
+                        }
+                      </div>
+                      @if (item.description) {
+                        <div class="text-muted text-xs truncate" style="max-width:200px">{{item.description}}</div>
+                      }
+                    </div>
                   </div>
-                  <div class="text-muted text-xs truncate" style="max-width:200px" *ngIf="item.description">{{item.description}}</div>
-                </div>
-              </div>
-            </td>
-            <td><span class="admin-code-pill" style="font-size:0.78rem">{{item.code}}</span></td>
-            <td>
-              <span class="badge"
+                </td>
+                <td><span class="admin-code-pill" style="font-size:0.78rem">{{item.code}}</span></td>
+                <td>
+                  <span class="badge"
                     [style.background]="item.category === 'LEAVE' ? 'var(--warning-bg)' : 'var(--primary-soft)'"
                     [style.color]="item.category === 'LEAVE' ? 'var(--warning)' : 'var(--primary)'">
-                {{item.category === 'LEAVE' ? 'Leave / Time Off' : 'Work Shift'}}
-              </span>
-            </td>
-            <td class="text-sm">
-              {{item.category === 'LEAVE' ? 'All Day / Off' : ((item.start_time?.slice(0,5) || '—') + ' – ' + (item.end_time?.slice(0,5) || '—'))}}
-            </td>
-            <td class="text-sm font-bold">
-              {{item.category === 'LEAVE' ? '0h' : formatShiftDuration(item.start_time, item.end_time)}}
-            </td>
-          </ng-container>
-
-          <!-- Asset Categories -->
-          <ng-container *ngIf="activeTab === 'asset-categories'">
-            <td class="font-bold text-sm">{{item.name}}</td>
-            <td><span class="badge badge-in-progress">{{item.type}}</span></td>
-            <td class="text-sm text-muted">{{item.description || '—'}}</td>
-          </ng-container>
-
-          <!-- Item Categories -->
-          <ng-container *ngIf="activeTab === 'item-categories'">
-            <td class="font-bold text-sm">{{item.name}}</td>
-            <td class="text-sm text-muted">{{item.description || '—'}}</td>
-          </ng-container>
-
-          <!-- Wiki Categories -->
-          <ng-container *ngIf="activeTab === 'wiki-categories'">
-            <td>
-              <div class="flex items-center gap-2">
-                <span class="mat-i" style="font-size:19px;color:var(--primary)">{{item.icon || 'folder'}}</span>
-                <span class="font-bold text-sm">{{item.name}}</span>
-              </div>
-            </td>
-            <td class="text-sm">{{item.sort_order}}</td>
-            <td><span class="admin-code-pill" style="font-size:0.75rem">{{item.slug}}</span></td>
-          </ng-container>
-
-          <!-- Warehouse Locations -->
-          <ng-container *ngIf="activeTab === 'warehouse-locations'">
-            <td class="font-bold text-sm">{{item.name}}</td>
-            <td><span class="admin-code-pill" style="font-size:0.78rem">{{item.code}}</span></td>
-            <td class="text-sm text-muted">{{item.description || '—'}}</td>
-            <td>
-              <div class="flex items-center gap-2">
-                <label class="admin-switch" [title]="item.is_active ? 'Deactivate location' : 'Activate location'">
-                  <input type="checkbox" [checked]="!!item.is_active" (change)="toggleLocationActive(item)">
-                  <span class="slider"></span>
-                </label>
-                <span class="text-xs font-bold" [style.color]="item.is_active ? '#15803D' : 'var(--text-muted)'">
-                  {{item.is_active ? 'Active' : 'Inactive'}}
+                    {{item.category === 'LEAVE' ? 'Leave / Time Off' : 'Work Shift'}}
+                  </span>
+                </td>
+                <td class="text-sm">
+                  {{item.category === 'LEAVE' ? 'All Day / Off' : ((item.start_time?.slice(0,5) || '—') + ' – ' + (item.end_time?.slice(0,5) || '—'))}}
+                </td>
+                <td class="text-sm font-bold">
+                  {{item.category === 'LEAVE' ? '0h' : formatShiftDuration(item.start_time, item.end_time)}}
+                </td>
+              }
+              <!-- Asset Categories -->
+              @if (activeTab === 'asset-categories') {
+                <td class="font-bold text-sm">{{item.name}}</td>
+                <td><span class="badge badge-in-progress">{{item.type}}</span></td>
+                <td class="text-sm text-muted">{{item.description || '—'}}</td>
+              }
+              <!-- Item Categories -->
+              @if (activeTab === 'item-categories') {
+                <td class="font-bold text-sm">{{item.name}}</td>
+                <td class="text-sm text-muted">{{item.description || '—'}}</td>
+              }
+              <!-- Wiki Categories -->
+              @if (activeTab === 'wiki-categories') {
+                <td>
+                  <div class="flex items-center gap-2">
+                    <span class="mat-i" style="font-size:19px;color:var(--primary)">{{item.icon || 'folder'}}</span>
+                    <span class="font-bold text-sm">{{item.name}}</span>
+                  </div>
+                </td>
+                <td class="text-sm">{{item.sort_order}}</td>
+                <td><span class="admin-code-pill" style="font-size:0.75rem">{{item.slug}}</span></td>
+              }
+              <!-- Warehouse Locations -->
+              @if (activeTab === 'warehouse-locations') {
+                <td class="font-bold text-sm">{{item.name}}</td>
+                <td><span class="admin-code-pill" style="font-size:0.78rem">{{item.code}}</span></td>
+                <td class="text-sm text-muted">{{item.description || '—'}}</td>
+                <td>
+                  <div class="flex items-center gap-2">
+                    <label class="admin-switch" [title]="item.is_active ? 'Deactivate location' : 'Activate location'">
+                      <input type="checkbox" [checked]="!!item.is_active" (change)="toggleLocationActive(item)">
+                      <span class="slider"></span>
+                    </label>
+                    <span class="text-xs font-bold" [style.color]="item.is_active ? '#15803D' : 'var(--text-muted)'">
+                      {{item.is_active ? 'Active' : 'Inactive'}}
+                    </span>
+                  </div>
+                </td>
+              }
+              <!-- Usage Column -->
+              <td>
+                <span class="admin-usage-pill" [class.unused]="!item.used_count">
+                  {{item.used_count ? ('Used by ' + item.used_count) : 'Unused'}}
                 </span>
-              </div>
-            </td>
-          </ng-container>
-
-          <!-- Usage Column -->
-          <td>
-            <span class="admin-usage-pill" [class.unused]="!item.used_count">
-              {{item.used_count ? ('Used by ' + item.used_count) : 'Unused'}}
-            </span>
-          </td>
-
-          <!-- Actions -->
-          <td>
-            <div class="flex gap-1">
-              <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openItemModal(item)" title="Edit">
-                <span class="btn-icon" style="font-size:16px">edit</span>
-              </button>
-              <button *ngIf="!isStandardShiftType(item)"
+              </td>
+              <!-- Actions -->
+              <td>
+                <div class="flex gap-1">
+                  <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openItemModal(item)" title="Edit">
+                    <span class="btn-icon" style="font-size:16px">edit</span>
+                  </button>
+                  @if (!isStandardShiftType(item)) {
+                    <button
                       type="button"
                       class="btn btn-ghost btn-icon-only btn-sm"
                       [disabled]="(item.used_count || 0) > 0"
                       [title]="(item.used_count || 0) > 0 ? ('Cannot delete: referenced by ' + item.used_count + ' record(s)') : 'Delete'"
                       (click)="deleteItem(item)">
-                <span class="btn-icon" style="font-size:16px"
+                      <span class="btn-icon" style="font-size:16px"
                       [style.color]="(item.used_count || 0) > 0 ? 'var(--text-subtle)' : '#EF4444'">delete</span>
-              </button>
+                    </button>
+                  }
+                </div>
+              </td>
+            </tr>
+          }
+        </tbody>
+      </table>
+      @if (paginatedItems.length > 0) {
+        <div class="m-card-feed m-only-flex" style="padding:10px 12px">
+          @for (item of paginatedItems; track item) {
+            <div
+              class="m-card has-accent"
+              [style.--m-accent]="item.color || 'var(--primary)'">
+              <div class="m-card-top">
+                <div class="m-card-badges">
+                  @if (activeTab === 'shift-types') {
+                    <span class="color-dot" [style.background]="item.color || '#1565C0'"></span>
+                  }
+                  @if (activeTab === 'wiki-categories') {
+                    <span class="mat-i" style="font-size:19px;color:var(--primary)">{{ item.icon || 'folder' }}</span>
+                  }
+                  <div class="m-card-title">{{ item.name }}</div>
+                  @if (activeTab === 'shift-types' && isStandardShiftType(item)) {
+                    <span class="badge badge-info">Standard</span>
+                  }
+                </div>
+                <span class="admin-usage-pill" [class.unused]="!item.used_count" style="flex-shrink:0;white-space:nowrap">
+                  {{ item.used_count ? ('Used: ' + item.used_count) : 'Unused' }}
+                </span>
+              </div>
+              @if (item.description) {
+                <div class="m-card-sub">{{ item.description }}</div>
+              }
+              @if (activeTab !== 'item-categories') {
+                <div class="m-card-meta-grid">
+                  @if (activeTab === 'shift-types') {
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Code</span>
+                      <span class="m-meta-val">{{ item.code }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Category</span>
+                      <span class="m-meta-val">{{ item.category === 'LEAVE' ? 'Leave / Off' : 'Work Shift' }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Window</span>
+                      <span class="m-meta-val">{{ item.category === 'LEAVE' ? 'All Day' : ((item.start_time?.slice(0,5) || '—') + '–' + (item.end_time?.slice(0,5) || '—')) }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Duration</span>
+                      <span class="m-meta-val">{{ item.category === 'LEAVE' ? '0h' : formatShiftDuration(item.start_time, item.end_time) }}</span>
+                    </div>
+                  }
+                  @if (activeTab === 'asset-categories') {
+                    <div class="m-card-meta-item span-2">
+                      <span class="m-meta-lbl">Asset Kind</span>
+                      <span class="m-meta-val">{{ item.type }}</span>
+                    </div>
+                  }
+                  @if (activeTab === 'wiki-categories') {
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Slug</span>
+                      <span class="m-meta-val">{{ item.slug }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Sort Order</span>
+                      <span class="m-meta-val">{{ item.sort_order }}</span>
+                    </div>
+                  }
+                  @if (activeTab === 'warehouse-locations') {
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Code</span>
+                      <span class="m-meta-val">{{ item.code }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Status</span>
+                      <span class="m-meta-val">{{ item.is_active ? 'Active' : 'Inactive' }}</span>
+                    </div>
+                  }
+                </div>
+              }
+              <div class="m-card-actions">
+                @if (activeTab === 'warehouse-locations') {
+                  <div class="flex items-center gap-2" style="margin-right:auto">
+                    <label class="admin-switch" [title]="item.is_active ? 'Deactivate location' : 'Activate location'">
+                      <input type="checkbox" [checked]="!!item.is_active" (change)="toggleLocationActive(item)">
+                      <span class="slider"></span>
+                    </label>
+                    <span class="text-xs font-bold" [style.color]="item.is_active ? '#15803D' : 'var(--text-muted)'">
+                      {{ item.is_active ? 'Active' : 'Inactive' }}
+                    </span>
+                  </div>
+                }
+                <button type="button" class="btn btn-secondary btn-sm" (click)="openItemModal(item)">
+                  <span class="btn-icon">edit</span> Edit
+                </button>
+                @if (!isStandardShiftType(item)) {
+                  <button
+                    type="button"
+                    class="btn btn-ghost btn-icon-only btn-sm"
+                    [disabled]="(item.used_count || 0) > 0"
+                    (click)="deleteItem(item)"
+                    [title]="(item.used_count || 0) > 0 ? ('Cannot delete: referenced by ' + item.used_count + ' record(s)') : 'Delete'">
+                    <span class="btn-icon" [style.color]="(item.used_count || 0) > 0 ? 'var(--text-subtle)' : '#EF4444'">delete</span>
+                  </button>
+                }
+              </div>
             </div>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="m-card-feed m-only-flex" style="padding:10px 12px" *ngIf="paginatedItems.length > 0">
-      <div *ngFor="let item of paginatedItems"
-           class="m-card has-accent"
-           [style.--m-accent]="item.color || 'var(--primary)'">
-        <div class="m-card-top">
-          <div class="m-card-badges">
-            <span *ngIf="activeTab === 'shift-types'" class="color-dot" [style.background]="item.color || '#1565C0'"></span>
-            <span *ngIf="activeTab === 'wiki-categories'" class="mat-i" style="font-size:19px;color:var(--primary)">{{ item.icon || 'folder' }}</span>
-            <div class="m-card-title">{{ item.name }}</div>
-            <span class="badge badge-info" *ngIf="activeTab === 'shift-types' && isStandardShiftType(item)">Standard</span>
-          </div>
-          <span class="admin-usage-pill" [class.unused]="!item.used_count" style="flex-shrink:0;white-space:nowrap">
-            {{ item.used_count ? ('Used: ' + item.used_count) : 'Unused' }}
-          </span>
+          }
         </div>
-
-        <div class="m-card-sub" *ngIf="item.description">{{ item.description }}</div>
-
-        <div class="m-card-meta-grid" *ngIf="activeTab !== 'item-categories'">
-          <ng-container *ngIf="activeTab === 'shift-types'">
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Code</span>
-              <span class="m-meta-val">{{ item.code }}</span>
-            </div>
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Category</span>
-              <span class="m-meta-val">{{ item.category === 'LEAVE' ? 'Leave / Off' : 'Work Shift' }}</span>
-            </div>
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Window</span>
-              <span class="m-meta-val">{{ item.category === 'LEAVE' ? 'All Day' : ((item.start_time?.slice(0,5) || '—') + '–' + (item.end_time?.slice(0,5) || '—')) }}</span>
-            </div>
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Duration</span>
-              <span class="m-meta-val">{{ item.category === 'LEAVE' ? '0h' : formatShiftDuration(item.start_time, item.end_time) }}</span>
-            </div>
-          </ng-container>
-
-          <ng-container *ngIf="activeTab === 'asset-categories'">
-            <div class="m-card-meta-item span-2">
-              <span class="m-meta-lbl">Asset Kind</span>
-              <span class="m-meta-val">{{ item.type }}</span>
-            </div>
-          </ng-container>
-
-          <ng-container *ngIf="activeTab === 'wiki-categories'">
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Slug</span>
-              <span class="m-meta-val">{{ item.slug }}</span>
-            </div>
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Sort Order</span>
-              <span class="m-meta-val">{{ item.sort_order }}</span>
-            </div>
-          </ng-container>
-
-          <ng-container *ngIf="activeTab === 'warehouse-locations'">
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Code</span>
-              <span class="m-meta-val">{{ item.code }}</span>
-            </div>
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Status</span>
-              <span class="m-meta-val">{{ item.is_active ? 'Active' : 'Inactive' }}</span>
-            </div>
-          </ng-container>
+      }
+      @if (!filteredItems.length) {
+        <div class="empty-state">
+          <span class="empty-icon">category</span>
+          <h3>{{items.length ? 'No matching items' : 'No items yet'}}</h3>
+          @if (!items.length) {
+            <button type="button" class="btn btn-primary" (click)="openItemModal()">Add First</button>
+          }
         </div>
-
-        <div class="m-card-actions">
-          <div class="flex items-center gap-2" *ngIf="activeTab === 'warehouse-locations'" style="margin-right:auto">
-            <label class="admin-switch" [title]="item.is_active ? 'Deactivate location' : 'Activate location'">
-              <input type="checkbox" [checked]="!!item.is_active" (change)="toggleLocationActive(item)">
-              <span class="slider"></span>
-            </label>
-            <span class="text-xs font-bold" [style.color]="item.is_active ? '#15803D' : 'var(--text-muted)'">
-              {{ item.is_active ? 'Active' : 'Inactive' }}
+      }
+      @if (filteredItems.length > 0) {
+        <div class="admin-pagination-bar">
+          <div class="table-page-size-control">
+            <span class="text-sm text-muted">
+              Showing {{(page - 1) * pageSize + 1}}–{{Math.min(page * pageSize, filteredItems.length)}} of {{filteredItems.length}}
             </span>
+            <app-dropdown class="form-control table-page-size-select"
+              [(ngModel)]="pageSize"
+              (ngModelChange)="onPageSizeChange()"
+              ariaLabel="Catalog rows per page">
+              @for (size of pageSizeOptions; track size) {
+                <app-dropdown-option [ngValue]="size">{{size}}</app-dropdown-option>
+              }
+            </app-dropdown>
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" (click)="openItemModal(item)">
-            <span class="btn-icon">edit</span> Edit
-          </button>
-          <button *ngIf="!isStandardShiftType(item)"
-                  type="button"
-                  class="btn btn-ghost btn-icon-only btn-sm"
-                  [disabled]="(item.used_count || 0) > 0"
-                  (click)="deleteItem(item)"
-                  [title]="(item.used_count || 0) > 0 ? ('Cannot delete: referenced by ' + item.used_count + ' record(s)') : 'Delete'">
-            <span class="btn-icon" [style.color]="(item.used_count || 0) > 0 ? 'var(--text-subtle)' : '#EF4444'">delete</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div class="empty-state" *ngIf="!filteredItems.length">
-      <span class="empty-icon">category</span>
-      <h3>{{items.length ? 'No matching items' : 'No items yet'}}</h3>
-      <button type="button" class="btn btn-primary" (click)="openItemModal()" *ngIf="!items.length">Add First</button>
-    </div>
-
-    <div class="admin-pagination-bar" *ngIf="filteredItems.length > 0">
-      <div class="table-page-size-control">
-        <span class="text-sm text-muted">
-          Showing {{(page - 1) * pageSize + 1}}–{{Math.min(page * pageSize, filteredItems.length)}} of {{filteredItems.length}}
-        </span>
-        <app-dropdown class="form-control table-page-size-select"
-                      [(ngModel)]="pageSize"
-                      (ngModelChange)="onPageSizeChange()"
-                      ariaLabel="Catalog rows per page">
-          <app-dropdown-option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-        </app-dropdown>
-      </div>
-      <div class="flex gap-2 items-center">
-        <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
-          <span class="btn-icon">chevron_left</span>
-        </button>
-        <span class="page-counter">{{page}} / {{totalPages}}</span>
-        <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
-          <span class="btn-icon">chevron_right</span>
-        </button>
-      </div>
-    </div>
-  </ng-container>
-
-  <ng-template #loadingTpl>
-    <div class="sk-table" aria-busy="true" aria-label="Loading catalog">
-      <div class="sk-table-row" *ngFor="let i of [1,2,3,4,5]">
-        <span class="sk-bone sk-line" style="width:76%"></span>
-        <span class="sk-bone sk-line" style="width:58%"></span>
-        <span class="sk-bone sk-pill"></span>
-        <span class="sk-bone sk-line-sm" style="width:48%"></span>
-      </div>
-    </div>
-  </ng-template>
-</div>
-
-<!-- Create / Edit Catalog Modal -->
-<div class="modal-overlay" *ngIf="showModal" [@overlayBackdrop] (click)="showModal = false">
-  <div class="modal" [@modalPanel] role="dialog" aria-modal="true" style="max-width:580px" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h3>{{editingItem ? 'Edit' : 'New'}} — {{tabLabel}}</h3>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showModal = false">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="admin-inline-error" *ngIf="formError">
-        <span class="mat-i" style="font-size:18px">error</span>
-        <span>{{formError}}</span>
-      </div>
-
-      <!-- Shift Types Form -->
-      <ng-container *ngIf="activeTab === 'shift-types'">
-        <div class="form-group">
-          <label class="form-label">Category *</label>
-          <div class="admin-chip-group">
-            <button type="button"
-                    class="admin-chip"
-                    [disabled]="isEditingStandardShiftType"
-                    [class.active]="itemForm.category === 'WORK'"
-                    (click)="onShiftCategoryChange('WORK')">
-              Work Shift
+          <div class="flex gap-2 items-center">
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
+              <span class="btn-icon">chevron_left</span>
             </button>
-            <button type="button"
-                    class="admin-chip"
-                    [disabled]="isEditingStandardShiftType"
-                    [class.active]="itemForm.category === 'LEAVE'"
-                    (click)="onShiftCategoryChange('LEAVE')">
-              Leave / Time Off
+            <span class="page-counter">{{page}} / {{totalPages}}</span>
+            <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
+              <span class="btn-icon">chevron_right</span>
             </button>
           </div>
         </div>
+      }
+    } @else {
+      <div class="sk-table" aria-busy="true" aria-label="Loading catalog">
+        @for (i of [1,2,3,4,5]; track i) {
+          <div class="sk-table-row">
+            <span class="sk-bone sk-line" style="width:76%"></span>
+            <span class="sk-bone sk-line" style="width:58%"></span>
+            <span class="sk-bone sk-pill"></span>
+            <span class="sk-bone sk-line-sm" style="width:48%"></span>
+          </div>
+        }
+      </div>
+    }
 
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Name *</label>
-            <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Morning Shift">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Code *</label>
-            <input class="form-control" [(ngModel)]="itemForm.code" [disabled]="isEditingStandardShiftType" placeholder="MOR" maxlength="10" style="text-transform:uppercase">
-          </div>
+  </div>
+
+  <!-- Create / Edit Catalog Modal -->
+  @if (showModal) {
+    <div class="modal-overlay" [@overlayBackdrop] (click)="showModal = false">
+      <div class="modal" [@modalPanel] role="dialog" aria-modal="true" style="max-width:580px" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{editingItem ? 'Edit' : 'New'}} — {{tabLabel}}</h3>
+          <button type="button" class="btn btn-ghost btn-icon-only" (click)="showModal = false">
+            <span class="btn-icon">close</span>
+          </button>
         </div>
-
-        <div class="form-row" *ngIf="itemForm.category === 'WORK'">
-          <div class="form-group">
-            <label class="form-label">Start Time *</label>
-            <app-time-picker
-              [(ngModel)]="itemForm.start_time"
-              [allowReset]="false"
-              ariaLabel="Shift Start Time">
-            </app-time-picker>
-          </div>
-          <div class="form-group">
-            <label class="form-label">End Time *</label>
-            <app-time-picker
-              [(ngModel)]="itemForm.end_time"
-              [allowReset]="false"
-              ariaLabel="Shift End Time">
-            </app-time-picker>
-          </div>
-        </div>
-
-        <div class="live-preview-strip">
-          <span class="text-xs font-bold text-muted" style="text-transform:uppercase">Scheduled Duration</span>
-          <strong style="color:var(--primary)">{{liveShiftDuration}}</strong>
-        </div>
-
-        <div class="form-group">
-          <label class="form-label">Badge Color</label>
-          <div class="color-picker-row">
-            <input type="color" [(ngModel)]="itemForm.color" class="native-color-input">
-            <input class="form-control" [(ngModel)]="itemForm.color" style="max-width:140px">
-          </div>
-          <div class="color-swatch-row">
-            <button type="button"
-                    *ngFor="let c of colorSwatches"
+        <div class="modal-body">
+          @if (formError) {
+            <div class="admin-inline-error">
+              <span class="mat-i" style="font-size:18px">error</span>
+              <span>{{formError}}</span>
+            </div>
+          }
+          <!-- Shift Types Form -->
+          @if (activeTab === 'shift-types') {
+            <div class="form-group">
+              <label class="form-label">Category *</label>
+              <div class="admin-chip-group">
+                <button type="button"
+                  class="admin-chip"
+                  [disabled]="isEditingStandardShiftType"
+                  [class.active]="itemForm.category === 'WORK'"
+                  (click)="onShiftCategoryChange('WORK')">
+                  Work Shift
+                </button>
+                <button type="button"
+                  class="admin-chip"
+                  [disabled]="isEditingStandardShiftType"
+                  [class.active]="itemForm.category === 'LEAVE'"
+                  (click)="onShiftCategoryChange('LEAVE')">
+                  Leave / Time Off
+                </button>
+              </div>
+            </div>
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Name *</label>
+                <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Morning Shift">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Code *</label>
+                <input class="form-control" [(ngModel)]="itemForm.code" [disabled]="isEditingStandardShiftType" placeholder="MOR" maxlength="10" style="text-transform:uppercase">
+              </div>
+            </div>
+            @if (itemForm.category === 'WORK') {
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Start Time *</label>
+                  <app-time-picker
+                    [(ngModel)]="itemForm.start_time"
+                    [allowReset]="false"
+                    ariaLabel="Shift Start Time">
+                  </app-time-picker>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">End Time *</label>
+                  <app-time-picker
+                    [(ngModel)]="itemForm.end_time"
+                    [allowReset]="false"
+                    ariaLabel="Shift End Time">
+                  </app-time-picker>
+                </div>
+              </div>
+            }
+            <div class="live-preview-strip">
+              <span class="text-xs font-bold text-muted" style="text-transform:uppercase">Scheduled Duration</span>
+              <strong style="color:var(--primary)">{{liveShiftDuration}}</strong>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Badge Color</label>
+              <div class="color-picker-row">
+                <input type="color" [(ngModel)]="itemForm.color" class="native-color-input">
+                <input class="form-control" [(ngModel)]="itemForm.color" style="max-width:140px">
+              </div>
+              <div class="color-swatch-row">
+                @for (c of colorSwatches; track c) {
+                  <button type="button"
                     class="color-swatch-btn"
                     [class.active]="itemForm.color === c"
                     [style.background]="c"
                     (click)="selectColor(c)">
-            </button>
-          </div>
-        </div>
-
-        <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">Description</label>
-          <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:68px" placeholder="Optional notes about this shift type"></textarea>
-        </div>
-      </ng-container>
-
-      <!-- Asset Categories Form -->
-      <ng-container *ngIf="activeTab === 'asset-categories'">
-        <div class="form-group">
-          <label class="form-label">Name *</label>
-          <input class="form-control" [(ngModel)]="itemForm.name">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Asset Kind</label>
-          <app-dropdown class="form-control" [(ngModel)]="itemForm.type">
-            <app-dropdown-option value="HARDWARE">Hardware</app-dropdown-option>
-            <app-dropdown-option value="SOFTWARE">Software</app-dropdown-option>
-            <app-dropdown-option value="NETWORK">Network</app-dropdown-option>
-            <app-dropdown-option value="OTHER">Other</app-dropdown-option>
-          </app-dropdown>
-        </div>
-        <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">Description</label>
-          <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:72px"></textarea>
-        </div>
-      </ng-container>
-
-      <!-- Item Categories Form -->
-      <ng-container *ngIf="activeTab === 'item-categories'">
-        <div class="form-group">
-          <label class="form-label">Name *</label>
-          <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Cables and Connectors">
-        </div>
-        <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">Description</label>
-          <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:72px"></textarea>
-        </div>
-      </ng-container>
-
-      <!-- Wiki Categories Form -->
-      <ng-container *ngIf="activeTab === 'wiki-categories'">
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Name *</label>
-            <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Infrastructure">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Sort Order</label>
-            <input type="number" class="form-control" [(ngModel)]="itemForm.sort_order" min="0">
-          </div>
-        </div>
-        <div class="form-group" style="margin-bottom:0">
-          <label class="form-label">Icon</label>
-          <input class="form-control" [(ngModel)]="itemForm.icon" placeholder="folder">
-          <div class="icon-picker-grid">
-            <button type="button"
-                    *ngFor="let ic of iconPresets"
+                  </button>
+                }
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Description</label>
+              <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:68px" placeholder="Optional notes about this shift type"></textarea>
+            </div>
+          }
+          <!-- Asset Categories Form -->
+          @if (activeTab === 'asset-categories') {
+            <div class="form-group">
+              <label class="form-label">Name *</label>
+              <input class="form-control" [(ngModel)]="itemForm.name">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Asset Kind</label>
+              <app-dropdown class="form-control" [(ngModel)]="itemForm.type">
+                <app-dropdown-option value="HARDWARE">Hardware</app-dropdown-option>
+                <app-dropdown-option value="SOFTWARE">Software</app-dropdown-option>
+                <app-dropdown-option value="NETWORK">Network</app-dropdown-option>
+                <app-dropdown-option value="OTHER">Other</app-dropdown-option>
+              </app-dropdown>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Description</label>
+              <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:72px"></textarea>
+            </div>
+          }
+          <!-- Item Categories Form -->
+          @if (activeTab === 'item-categories') {
+            <div class="form-group">
+              <label class="form-label">Name *</label>
+              <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Cables and Connectors">
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Description</label>
+              <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:72px"></textarea>
+            </div>
+          }
+          <!-- Wiki Categories Form -->
+          @if (activeTab === 'wiki-categories') {
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Name *</label>
+                <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Infrastructure">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Sort Order</label>
+                <input type="number" class="form-control" [(ngModel)]="itemForm.sort_order" min="0">
+              </div>
+            </div>
+            <div class="form-group" style="margin-bottom:0">
+              <label class="form-label">Icon</label>
+              <input class="form-control" [(ngModel)]="itemForm.icon" placeholder="folder">
+              <div class="icon-picker-grid">
+                @for (ic of iconPresets; track ic) {
+                  <button type="button"
                     class="icon-choice-btn"
                     [class.active]="itemForm.icon === ic"
                     [title]="ic"
                     (click)="selectIcon(ic)">
-              <span class="mat-i">{{ic}}</span>
-            </button>
-          </div>
+                    <span class="mat-i">{{ic}}</span>
+                  </button>
+                }
+              </div>
+            </div>
+          }
+          <!-- Warehouse Locations Form -->
+          @if (activeTab === 'warehouse-locations') {
+            <div class="form-row">
+              <div class="form-group">
+                <label class="form-label">Name *</label>
+                <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Main Warehouse">
+              </div>
+              <div class="form-group">
+                <label class="form-label">Code *</label>
+                <input class="form-control" [(ngModel)]="itemForm.code" placeholder="WH-MAIN" maxlength="20">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Description</label>
+              <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:72px"></textarea>
+            </div>
+            <div class="flex items-center gap-3">
+              <label class="admin-switch">
+                <input type="checkbox" [(ngModel)]="itemForm.is_active">
+                <span class="slider"></span>
+              </label>
+              <span class="font-bold text-sm">Active location</span>
+            </div>
+          }
         </div>
-      </ng-container>
-
-      <!-- Warehouse Locations Form -->
-      <ng-container *ngIf="activeTab === 'warehouse-locations'">
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Name *</label>
-            <input class="form-control" [(ngModel)]="itemForm.name" placeholder="e.g. Main Warehouse">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Code *</label>
-            <input class="form-control" [(ngModel)]="itemForm.code" placeholder="WH-MAIN" maxlength="20">
-          </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="showModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="saveItem()" [disabled]="saving">
+            {{saving ? 'Saving…' : (editingItem ? 'Save Changes' : 'Create')}}
+          </button>
         </div>
-        <div class="form-group">
-          <label class="form-label">Description</label>
-          <textarea class="form-control" [(ngModel)]="itemForm.description" style="min-height:72px"></textarea>
-        </div>
-        <div class="flex items-center gap-3">
-          <label class="admin-switch">
-            <input type="checkbox" [(ngModel)]="itemForm.is_active">
-            <span class="slider"></span>
-          </label>
-          <span class="font-bold text-sm">Active location</span>
-        </div>
-      </ng-container>
+      </div>
     </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="showModal = false">Cancel</button>
-      <button type="button" class="btn btn-primary" (click)="saveItem()" [disabled]="saving">
-        {{saving ? 'Saving…' : (editingItem ? 'Save Changes' : 'Create')}}
-      </button>
-    </div>
-  </div>
-</div>
+  }

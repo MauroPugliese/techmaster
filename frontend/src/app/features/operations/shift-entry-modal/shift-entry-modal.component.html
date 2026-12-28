@@ -1,0 +1,269 @@
+@if (showQuickShiftModal && quickShiftSim) {
+  <div class="modal-overlay" [@overlayBackdrop] (click)="closeQuickShiftModal($event)">
+    <div class="modal ops-modal-wide qs-modal" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="modal-header qs-header">
+        <div class="qs-head-content">
+          <div class="qs-head-pills">
+            <span class="ops-bay-pill">{{ quickShiftSim.bay_code }}</span>
+            <span class="qs-mode-pill" [class.is-edit]="quickShiftIsEdit">
+              {{ quickShiftIsEdit ? 'Edit Shift' : 'New Shift Entry' }}
+            </span>
+            <span class="qs-date-pill ops-num">
+              <span class="mat-i" aria-hidden="true">calendar_today</span>
+              {{ quickShiftDate }}
+            </span>
+          </div>
+          <h3>{{ quickShiftSim.code }} · {{ quickShiftSim.name }}</h3>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="showQuickShiftModal = false" title="Close" aria-label="Close">
+          <span class="btn-icon">close</span>
+        </button>
+      </div>
+      <div class="modal-body qs-body">
+        @if (quickShiftError) {
+          <div class="ops-inline-error">
+            <span class="mat-i">error_outline</span>
+            <span>{{ quickShiftError }}</span>
+          </div>
+        }
+        <!-- Device & Shift Selection -->
+        <div class="qs-top-grid">
+          @if (quickShiftDeviceOptions.length > 0) {
+            <div class="form-group">
+              <label class="form-label">Test Device</label>
+              <app-dropdown class="form-control"
+                [(ngModel)]="quickShiftSimId"
+                (ngModelChange)="onQuickShiftSimChange($event)"
+                [searchable]="true"
+                searchPlaceholder="Search Test Place, IOS or Proc. Device…"
+                ariaLabel="Select Test Device">
+                @for (dev of quickShiftDeviceOptions; track dev) {
+                  <app-dropdown-option
+                    [ngValue]="dev.id"
+                    [searchText]="(dev.bay_code || '') + ' ' + (dev.code || '') + ' ' + (dev.name || '')">
+                    {{ dev.bay_code }} · {{ dev.code }} — {{ dev.name }}
+                  </app-dropdown-option>
+                }
+              </app-dropdown>
+            </div>
+          }
+          <div class="form-group">
+            <label class="form-label">Shift</label>
+            @if (quickShiftAvailableShifts.length <= 5) {
+              <div class="qs-shift-pills" role="group" aria-label="Select shift">
+                @for (sh of quickShiftAvailableShifts; track sh) {
+                  <button type="button"
+                    class="qs-shift-pill ops-num"
+                    [class.active]="quickShiftForm.shift_id === sh.id"
+                    (click)="quickShiftForm.shift_id = sh.id">
+                    {{ sh.shift_name }}
+                  </button>
+                }
+                <button type="button"
+                  class="qs-shift-pill is-new"
+                  [class.active]="quickShiftForm.shift_id === 'NEW'"
+                  (click)="quickShiftForm.shift_id = 'NEW'">
+                  + New Shift
+                </button>
+              </div>
+            } @else {
+              <app-dropdown class="form-control" [(ngModel)]="quickShiftForm.shift_id" ariaLabel="Select shift">
+                @for (sh of quickShiftAvailableShifts; track sh) {
+                  <app-dropdown-option [ngValue]="sh.id">
+                    {{ sh.shift_name }}
+                  </app-dropdown-option>
+                }
+                <app-dropdown-option [ngValue]="'NEW'">+ Add New Shift</app-dropdown-option>
+              </app-dropdown>
+            }
+          </div>
+        </div>
+        <!-- 3-Column Semantic Station Status Cards -->
+        <div class="form-group">
+          <label class="form-label">Station Status</label>
+          <div class="qs-status-grid" role="group" aria-label="Station Status">
+            @for (st of shiftStatusChoices; track st) {
+              <button
+                type="button"
+                class="qs-status-card"
+                [class.active]="quickShiftForm.usage_status === st"
+                [style.--st-bg]="shiftStatusMeta(st).bg"
+                [style.--st-color]="shiftStatusMeta(st).color"
+                [style.--st-border]="shiftStatusMeta(st).border"
+                [style.--st-dot]="shiftStatusMeta(st).dot"
+                (click)="quickShiftForm.usage_status = st">
+                <span class="qs-st-ico" aria-hidden="true">{{ statusIcon(st) }}</span>
+                <span class="qs-st-text">
+                  <strong>{{ shiftStatusMeta(st).label }}</strong>
+                  <span>{{ statusSubLabel(st) }}</span>
+                </span>
+                <span class="qs-st-dot" aria-hidden="true"></span>
+              </button>
+            }
+          </div>
+        </div>
+        <!-- Session Time Window Bento Card -->
+        @if (quickShiftForm.usage_status === 'IN_USE') {
+          <div class="qs-time-card">
+            <div class="qs-time-head">
+              <span class="qs-time-title">
+                <span class="mat-i" aria-hidden="true">schedule</span>
+                Session Time Window
+              </span>
+              @if (quickShiftDurationLabel !== '—') {
+                <span class="qs-duration-pill ops-num">
+                  {{ quickShiftDurationLabel }}
+                </span>
+              }
+            </div>
+            <div class="qs-time-inputs">
+              <div class="form-group">
+                <label class="form-label">Session Start</label>
+                <app-time-picker [compact]="true" [allowReset]="false" [(ngModel)]="quickShiftForm.sim_testing_start" ariaLabel="Shift start time"></app-time-picker>
+              </div>
+              <span class="qs-time-arrow" aria-hidden="true">arrow_forward</span>
+              <div class="form-group">
+                <label class="form-label">Session End</label>
+                <app-time-picker [compact]="true" [allowReset]="false" [(ngModel)]="quickShiftForm.sim_testing_end" ariaLabel="Shift end time"></app-time-picker>
+              </div>
+            </div>
+            <div class="qs-presets-bar">
+              @for (p of quickShiftPresets(); track p) {
+                <button
+                  type="button"
+                  class="ops-preset-btn ops-num"
+                  (click)="applyQuickShiftPreset(p)">
+                  {{ p.name }}: {{ p.start }}–{{ p.end }}
+                </button>
+              }
+              <span class="qs-preset-divider" aria-hidden="true"></span>
+              @for (hrs of quickShiftDurationChips; track hrs) {
+                <button
+                  type="button"
+                  class="ops-preset-btn is-dur ops-num"
+                  (click)="applyQuickShiftDuration(hrs)">
+                  +{{ hrs }}h
+                </button>
+              }
+            </div>
+          </div>
+        }
+        <!-- Essential Details -->
+        <div class="qs-essentials">
+          <div class="form-group">
+            <label class="form-label">Mission / Activity <span class="ops-opt-tag">(Optional)</span></label>
+            <input class="form-control" list="ops-mission-list" [(ngModel)]="quickShiftForm.mission_name" placeholder="e.g. SMT / Checkout / LOFT-04">
+          </div>
+          <div class="form-group">
+            <label class="form-label">Handover Notes <span class="ops-opt-tag">(Optional)</span></label>
+            <textarea class="form-control ops-textarea-sm" [(ngModel)]="quickShiftForm.notes" placeholder="Optional shift notes or operational remarks…"></textarea>
+          </div>
+        </div>
+        <!-- Tier 2 Accordion: Optional Crew, Scenario & Weather -->
+        <div class="ux-accordion-section qs-accordion" [class.is-open]="showQuickShiftExtra">
+          <button type="button"
+            class="ux-accordion-head"
+            [attr.aria-expanded]="showQuickShiftExtra"
+            (click)="showQuickShiftExtra = !showQuickShiftExtra">
+            <span class="ux-acc-left">
+              <span class="ux-acc-icon">groups</span>
+              <span>
+                <span>Crew, Scenario &amp; Weather</span>
+                <span class="ux-acc-sub"> — Instructor, Pilot, Co-Pilot, ICAO Scenario &amp; Weather (optional)</span>
+              </span>
+            </span>
+            <span class="ux-acc-right">
+              @if (quickShiftOptionalCount > 0) {
+                <span class="ux-acc-badge">{{ quickShiftOptionalCount }} filled</span>
+              }
+              <span class="ux-acc-chevron">expand_more</span>
+            </span>
+          </button>
+          @if (showQuickShiftExtra) {
+            <div class="ux-accordion-body">
+              <div class="ops-ext-crew-grid" style="margin-bottom:12px">
+                <div class="form-group">
+                  <label class="form-label">Instructor <span class="ops-opt-tag">(External)</span></label>
+                  <input class="form-control" list="ops-instructor-list" [(ngModel)]="quickShiftForm.instructor_name" placeholder="Type name…">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Pilot <span class="ops-opt-tag">(External)</span></label>
+                  <input class="form-control" list="ops-pilot-list" [(ngModel)]="quickShiftForm.pilot_name" placeholder="Type name…">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Co-Pilot / Pilot 2</label>
+                  <input class="form-control" list="ops-pilot-list" [(ngModel)]="quickShiftForm.copilot_name" placeholder="Second pilot…">
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Scenario / ICAO</label>
+                  <input class="form-control" list="ops-scenario-list" [(ngModel)]="quickShiftForm.scenario_code" placeholder="Scenario / ICAO route">
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Weather</label>
+                  <input class="form-control" list="ops-weather-list" [(ngModel)]="quickShiftForm.weather_profile" placeholder="Weather profile">
+                  <div class="ops-preset-chips">
+                    @for (wp of weatherPresets; track wp) {
+                      <button
+                        type="button"
+                        class="ops-preset-chip"
+                        [class.active]="quickShiftForm.weather_profile === wp"
+                        (click)="quickShiftForm.weather_profile = quickShiftForm.weather_profile === wp ? '' : wp">
+                        {{ wp }}
+                      </button>
+                    }
+                  </div>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="modal-footer">
+        <div class="qs-footer-between">
+          <button type="button" class="btn btn-ghost btn-sm" (click)="jumpToFullDailySheet()">
+            <span class="btn-icon">open_in_new</span>
+            Open Full Daily Sheet
+          </button>
+          <div class="flex items-center gap-2">
+            <button type="button" class="btn btn-ghost" (click)="showQuickShiftModal = false">Cancel</button>
+            @if (auth.canWrite) {
+              <button type="button" class="btn btn-primary" [disabled]="quickShiftSaving" (click)="saveQuickShift()">
+                <span class="btn-icon">{{ quickShiftSaving ? 'hourglass_top' : 'save' }}</span>
+                {{ quickShiftSaving ? 'Saving…' : (quickShiftIsEdit ? 'Update Shift' : 'Save Shift') }}
+              </button>
+            }
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Shared External Crew & Mission Autocomplete Lists -->
+<datalist id="ops-instructor-list">
+  @for (name of crewSuggestions.instructors; track name) {
+    <option [value]="name"></option>
+  }
+</datalist>
+<datalist id="ops-pilot-list">
+  @for (name of crewSuggestions.pilots; track name) {
+    <option [value]="name"></option>
+  }
+</datalist>
+<datalist id="ops-mission-list">
+  @for (m of crewSuggestions.missions; track m) {
+    <option [value]="m"></option>
+  }
+</datalist>
+<datalist id="ops-scenario-list">
+  @for (s of crewSuggestions.scenarios; track s) {
+    <option [value]="s"></option>
+  }
+</datalist>
+<datalist id="ops-weather-list">
+  @for (w of weatherPresets; track w) {
+    <option [value]="w"></option>
+  }
+</datalist>

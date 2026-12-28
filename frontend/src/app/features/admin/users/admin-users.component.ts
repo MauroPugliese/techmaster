@@ -12,12 +12,13 @@ import { debounceTime, takeUntil } from 'rxjs/operators';
 import { ApiService, AuthService } from '../../../core/services/services';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { modalPanel, overlayBackdrop } from '../../../shared/animations';
+import { evaluatePasswordStrength } from '../../../shared/utils/password-strength.util';
 import {
-  evaluatePasswordStrength,
+  accountStatus,
   generateStrongPassword,
   getHttpStatusBadgeStyle,
   getMethodBadgeStyle,
@@ -25,22 +26,22 @@ import {
 } from '../admin-helpers';
 
 @Component({
-  selector: 'app-admin-users',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, DatePipe, TitleCasePipe,
-    ExportMenuComponent, DropdownComponent, DropdownOptionComponent
-  ],
-  templateUrl: './admin-users.component.html',
-  styleUrls: ['./admin-users.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-users',
+    imports: [
+        CommonModule, FormsModule, DatePipe, TitleCasePipe,
+        ReportButtonComponent, DropdownComponent, DropdownOptionComponent
+    ],
+    templateUrl: './admin-users.component.html',
+    styleUrls: ['./admin-users.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
   Math = Math;
 
   @Input() roles: any[] = [];
   @Input() initialRoleFilterId: number | null = null;
+  @Input() initialStatusFilter: '' | 'active' | 'inactive' = '';
 
   @Output() usersChanged = new EventEmitter<void>();
   @Output() manageSectionAccess = new EventEmitter<number>();
@@ -94,6 +95,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
   ) {}
 
   getRoleColor = getRoleColor;
+  accountStatus = accountStatus;
   getMethodBadgeStyle = getMethodBadgeStyle;
   getHttpStatusBadgeStyle = getHttpStatusBadgeStyle;
 
@@ -126,6 +128,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
     if (this.initialRoleFilterId) {
       this.roleFilterId = this.initialRoleFilterId;
     }
+    this.statusFilter = this.initialStatusFilter;
 
     this.searchTrigger$
       .pipe(debounceTime(280), takeUntil(this.destroy$))
@@ -184,7 +187,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
 
     this.exportParams = {
       search: this.search.trim() || undefined,
-      role_id: this.roleFilterId || undefined,
+      role: this.roles.find(r => r.id === this.roleFilterId)?.name,
       status: this.statusFilter || undefined,
       department: this.departmentFilter || undefined
     };

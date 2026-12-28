@@ -593,7 +593,6 @@ router.get('/coverage-alerts', async (req, res, next) => {
       if (shiftCount === 0) {
         alerts.push({
           date,
-          sortieCount: info.count,
           scheduledCount: info.count,
           shiftCount,
           severity: 'HIGH',

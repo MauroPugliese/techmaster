@@ -13,8 +13,6 @@ const {
   SimulatorDailyShift,
   SimulatorShiftEntry,
   TestPlaceDailyPlan,
-  Operation,
-  OperationType,
   MaintenanceRecord,
   PlannedMaintenanceTask,
   Task,
@@ -26,7 +24,6 @@ const {
 } = require('../models');
 const { validateIdParam } = require('../middleware/validation.middleware');
 const { authorize } = require('../middleware/auth.middleware');
-const { getHiddenSectionKeysForUser } = require('../middleware/section-access.middleware');
 const { broadcastOperationalAlert } = require('../services/proactive-alerts.service');
 const { emitDomainUpdate } = require('../config/socket');
 const { parseTestPlaceScheduleBuffer, summarizePlanEntries } = require('../services/test-place-schedule-parser.service');
@@ -44,8 +41,8 @@ const {
   computeStationHoursSummary,
   aggregateFleetReplacedComponents,
   normalizeHhMm,
-  computeTestingDurationMinutes,
-  computeScheduledHoursForStationDay,
+  computeActualTestingMinutes,
+  summarizeStationDay,
   deriveEntryUsageStatus,
   buildTimelineShiftBlocks,
   buildTimelineMaintenanceBlocks
@@ -410,7 +407,7 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
       .filter(e => stationIds.includes(Number(e.simulator_id)))
       .map(plain => {
         const station = stationMap.get(Number(plain.simulator_id)) || null;
-        const durMin = computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status });
+        const durMin = computeActualTestingMinutes(plain);
         totalSessionMinutes += durMin;
         return {
           ...plain,
@@ -451,23 +448,14 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
 
 // ── Static routes MUST stay before /:id ──────────────────────────────────────
 
-// GET /simulators/crew-suggestions — distinct recent external instructor/pilot/mission/scenario/customer names
+// GET /simulators/crew-suggestions — distinct recent external instructor/pilot/mission/scenario names
 router.get('/crew-suggestions', async (req, res, next) => {
   try {
-    const hiddenSections = await getHiddenSectionKeysForUser(req.user);
-    const canReadOps = !hiddenSections.has('operations');
-    const [recentOps, recentShifts] = await Promise.all([
-      canReadOps ? Operation.findAll({
-        attributes: ['mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'scenario_code', 'customer_operator', 'weather_profile'],
-        order: [['id', 'DESC']],
-        limit: 250
-      }) : Promise.resolve([]),
-      SimulatorShiftEntry.findAll({
-        attributes: ['test_program', 'test_leader_name', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'scenario_code', 'weather_profile'],
-        order: [['id', 'DESC']],
-        limit: 250
-      })
-    ]);
+    const recentShifts = await SimulatorShiftEntry.findAll({
+      attributes: ['test_program', 'test_leader_name', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'scenario_code'],
+      order: [['id', 'DESC']],
+      limit: 250
+    });
 
     const addUnique = (set, val) => {
       const s = String(val || '').trim();
@@ -478,7 +466,6 @@ router.get('/crew-suggestions', async (req, res, next) => {
     const pilots = new Set();
     const missions = new Set();
     const scenarios = new Set();
-    const customers = new Set();
 
     const testProgramsMap = new Map([
       ['full', 'Full'],
@@ -488,13 +475,12 @@ router.get('/crew-suggestions', async (req, res, next) => {
     ]);
     const testLeadersMap = new Map();
 
-    for (const row of [...recentOps, ...recentShifts]) {
+    for (const row of recentShifts) {
       addUnique(instructors, row.instructor_name);
       addUnique(pilots, row.pilot_name);
       addUnique(pilots, row.copilot_name);
       addUnique(missions, row.mission_name);
       addUnique(scenarios, row.scenario_code);
-      if (row.customer_operator) addUnique(customers, row.customer_operator);
       if (row.test_program) {
         const prog = String(row.test_program).trim();
         if (prog && !testProgramsMap.has(prog.toLowerCase()) && testProgramsMap.size < 40) {
@@ -516,7 +502,6 @@ router.get('/crew-suggestions', async (req, res, next) => {
         pilots: [...pilots],
         missions: [...missions],
         scenarios: [...scenarios],
-        customers: [...customers],
         test_programs: [...testProgramsMap.values()],
         test_leaders: [...testLeadersMap.values()]
       }
@@ -623,20 +608,22 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
       }));
     }
 
-    const actualMinBySim = new Map();
-    let activeSessionsCount = 0;
-    let readySlotsCount = 0;
-    for (const b of blocks) {
-      const sid = Number(b.simulator_id);
-      if (b.block_kind === 'SHIFT_IN_USE') {
-        activeSessionsCount += 1;
-        actualMinBySim.set(sid, (actualMinBySim.get(sid) || 0) + (Number(b.duration_minutes) || 0));
-      } else if (b.block_kind === 'SHIFT_READY') {
-        readySlotsCount += 1;
+    const entriesBySim = new Map();
+    for (const sheet of sheets) {
+      for (const shift of sheet.shifts || []) {
+        for (const e of shift.entries || []) {
+          const sid = Number(e.simulator_id);
+          if (!entriesBySim.has(sid)) entriesBySim.set(sid, []);
+          entriesBySim.get(sid).push(e);
+        }
       }
     }
+    // A day without a saved sheet is planned on the default two shifts
+    const shiftCountForKind = (kind) => (operatingHours[kind]?.id ? (shiftsByKind[kind] || []).length : 0) || 2;
+    const readySlotsCount = blocks.filter(b => b.block_kind === 'SHIFT_READY').length;
 
     const bySimulatorHours = {};
+    let activeSessionsCount = 0;
     let totalScheduledHours = 0;
     let totalActualHours = 0;
     let naCount = 0;
@@ -644,27 +631,25 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
 
     for (const sim of plainSims) {
       const sid = Number(sim.id);
-      const kind = sim.station_kind || 'TEST_PLACE';
-      const shiftCountForKind = (shiftsByKind[kind] || []).length || 2;
-      const actualH = Math.round(((actualMinBySim.get(sid) || 0) / 60) * 10) / 10;
-      const liveSt = statusBySimulator[sid] || (sim.status === 'AOG' ? 'NA' : 'READY');
-      const isDown = liveSt === 'NA' || sim.status === 'AOG';
-      if (isDown && actualH === 0) {
+      const day = summarizeStationDay(sim, entriesBySim.get(sid), {
+        shiftCount: shiftCountForKind(sim.station_kind || 'TEST_PLACE'),
+        outOfService: sim.status === 'AOG'
+      });
+      if (day.scheduledHours === 0) {
         naCount += 1;
       } else {
         operationalDevicesCount += 1;
       }
-      const schedH = (isDown && actualH === 0)
-        ? 0
-        : Math.max(actualH, computeScheduledHoursForStationDay(sim, shiftCountForKind));
-      const utilPct = schedH > 0 ? Math.min(100, Math.round((actualH / schedH) * 100)) : 0;
 
-      totalScheduledHours += schedH;
-      totalActualHours += actualH;
+      activeSessionsCount += day.sessions;
+      totalScheduledHours += day.scheduledHours;
+      totalActualHours += day.actualHours;
       bySimulatorHours[sid] = {
-        scheduledHours: Math.round(schedH * 10) / 10,
-        actualHours: actualH,
-        utilizationPct: utilPct
+        scheduledHours: Math.round(day.scheduledHours * 10) / 10,
+        actualHours: Math.round(day.actualHours * 10) / 10,
+        utilizationPct: day.scheduledHours > 0
+          ? Math.min(100, Math.round((day.actualHours / day.scheduledHours) * 100))
+          : 0
       };
     }
 
@@ -776,7 +761,7 @@ router.post('/daily-sheet/quick-entry', authorize('admin', 'manager', 'tech'), a
       });
     }
 
-    let [entry] = await SimulatorShiftEntry.findOrCreate({
+    const [entry] = await SimulatorShiftEntry.findOrCreate({
       where: { shift_id: targetShift.id, simulator_id: sim.id },
       defaults: {
         shift_id: targetShift.id,
@@ -867,7 +852,7 @@ router.post('/daily-sheet/quick-entry', authorize('admin', 'manager', 'tech'), a
       data: {
         ...plain,
         shift_name: targetShift.shift_name,
-        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status })
+        duration_minutes: computeActualTestingMinutes(plain)
       }
     });
   } catch (err) { next(err); }
@@ -1456,7 +1441,7 @@ router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tec
       success: true,
       data: {
         ...plain,
-        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status })
+        duration_minutes: computeActualTestingMinutes(plain)
       }
     });
   } catch (err) { next(err); }
@@ -1807,21 +1792,9 @@ router.get('/summary', async (req, res, next) => {
     const simWhere = requestedKind ? { station_kind: requestedKind } : {};
     const now = new Date();
     const todayStr = now.toISOString().slice(0, 10);
-    const ninetyDaysAgo = new Date(now.getTime() - 90 * 86400000);
 
-    const [sims, sorties, maint, qtg, subs, todayLogs] = await Promise.all([
+    const [sims, maint, qtg, subs, todayLogs] = await Promise.all([
       Simulator.findAll({ where: simWhere, order: [['sort_order', 'ASC'], ['bay_code', 'ASC']] }),
-      Operation.findAll({
-        where: {
-          simulator_id: { [Op.ne]: null },
-          status: { [Op.ne]: 'CANCELLED' },
-          [Op.or]: [
-            { status: 'IN_PROGRESS' },
-            { start_date: { [Op.gte]: ninetyDaysAgo } }
-          ]
-        },
-        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
-      }),
       MaintenanceRecord.findAll({
         where: { simulator_id: { [Op.ne]: null }, status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'] } },
         attributes: ['id', 'simulator_id', 'status', 'severity', 'mel_category', 'mel_expiry_date']
@@ -1851,13 +1824,10 @@ router.get('/summary', async (req, res, next) => {
     let inSortieCount = 0;
     let degradedCount = 0;
     let aogOrMaintCount = 0;
-    let totalFlightHoursToday = 0;
-    let reliabilitySum = 0;
     let qtgTotal = 0;
     let qtgPassed = 0;
     let certExpiringSoon = 0;
 
-    const sortiesBySim = groupBySimulatorId(sorties);
     const maintBySim = groupBySimulatorId(maint);
     const qtgBySim = groupBySimulatorId(qtg);
     const subsBySim = groupBySimulatorId(subs);
@@ -1874,16 +1844,13 @@ router.get('/summary', async (req, res, next) => {
       }
 
       const t = computeSimulatorTelemetry(plain, {
-        sorties: sortiesBySim.get(simId) || [],
         maintenance: maintBySim.get(simId) || [],
         qtgRecords: qtgBySim.get(simId) || [],
         subsystems: subsBySim.get(simId) || [],
         now
       });
 
-      totalFlightHoursToday += t.todayFlightHours;
       if (isMetricBase) {
-        reliabilitySum += t.dispatchReliabilityPct;
         qtgTotal += t.qtgSummary.total;
         qtgPassed += t.qtgSummary.passed + t.qtgSummary.warn;
         if (t.certificate.status === 'EXPIRING_SOON' || t.certificate.status === 'EXPIRED') {
@@ -1905,7 +1872,7 @@ router.get('/summary', async (req, res, next) => {
         const sortedShifts = [...log.shifts].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
         sortedShifts.forEach((sh) => {
           for (const e of (sh.entries || [])) {
-            totalMin += computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: e.usage_status });
+            totalMin += computeActualTestingMinutes(e);
           }
         });
         const eff = summarizeEffectiveStationStatuses(sortedShifts, kindSimIds);
@@ -1947,7 +1914,6 @@ router.get('/summary', async (req, res, next) => {
     }
 
     const baseCount = metricBase.length;
-    const avgDispatchRel = baseCount > 0 ? Math.round((reliabilitySum / baseCount) * 10) / 10 : 100;
     const qtgPct = qtgTotal > 0 ? Math.round((qtgPassed / qtgTotal) * 100) : 100;
     const todayStationHours = Number((
       testPlacesLive.today_shift_hours +
@@ -1964,9 +1930,7 @@ router.get('/summary', async (req, res, next) => {
         in_sortie_count: inSortieCount,
         degraded_count: degradedCount,
         aog_or_maint_count: aogOrMaintCount,
-        today_flight_hours: Math.round(totalFlightHoursToday * 10) / 10,
         today_station_hours: todayStationHours,
-        avg_dispatch_reliability_pct: avgDispatchRel,
         qtg_compliance_pct: qtgPct,
         cert_expiring_count: certExpiringSoon,
         open_snags_count: maint.length,
@@ -1978,8 +1942,6 @@ router.get('/summary', async (req, res, next) => {
           in_sortie: inSortieCount,
           degraded: degradedCount,
           aog_or_maint: aogOrMaintCount,
-          today_flight_hours: Math.round(totalFlightHoursToday * 10) / 10,
-          avg_dispatch_reliability_pct: avgDispatchRel,
           qtg_compliance_pct: qtgPct,
           cert_expiring_count: certExpiringSoon
         },
@@ -2081,19 +2043,8 @@ router.get('/', async (req, res, next) => {
 
     const now = new Date();
     const ninetyDaysAgo = new Date(now.getTime() - 90 * 86400000);
-    const [sims, sorties, maint, qtg, subs] = await Promise.all([
+    const [sims, maint, qtg, subs] = await Promise.all([
       Simulator.findAll({ where, order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']] }),
-      Operation.findAll({
-        where: {
-          simulator_id: { [Op.ne]: null },
-          status: { [Op.ne]: 'CANCELLED' },
-          [Op.or]: [
-            { status: 'IN_PROGRESS' },
-            { start_date: { [Op.gte]: ninetyDaysAgo } }
-          ]
-        },
-        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
-      }),
       MaintenanceRecord.findAll({
         where: {
           simulator_id: { [Op.ne]: null },
@@ -2113,7 +2064,6 @@ router.get('/', async (req, res, next) => {
     ]);
 
     const shiftEntriesBySim = await loadShiftEntriesBySimulator(sims.map(s => s.id));
-    const sortiesBySim = groupBySimulatorId(sorties);
     const maintBySim = groupBySimulatorId(maint);
     const qtgBySim = groupBySimulatorId(qtg);
     const subsBySim = groupBySimulatorId(subs);
@@ -2128,7 +2078,6 @@ router.get('/', async (req, res, next) => {
         hours_summary: hoursSummary,
         replaced_components_count: simSubs.filter(sub => sub.is_replaced !== false).length,
         telemetry: computeSimulatorTelemetry(plain, {
-          sorties: sortiesBySim.get(simId) || [],
           maintenance: maintBySim.get(simId) || [],
           qtgRecords: qtgBySim.get(simId) || [],
           subsystems: simSubs,
@@ -2257,7 +2206,7 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
     const sim = await Simulator.findByPk(req.params.id);
     if (!sim) return res.status(404).json({ success: false, message: 'Simulator not found' });
 
-    const [subsystems, qtgRecords, sorties, maintenanceRecords, allItems, recentStockMovements, peerStations] = await Promise.all([
+    const [subsystems, qtgRecords, maintenanceRecords, allItems, recentStockMovements, peerStations] = await Promise.all([
       SimulatorSubsystem.findAll({
         where: { simulator_id: sim.id },
         include: [{ model: MaintenanceRecord, as: 'lastMaintenance', attributes: ['id', 'title', 'type', 'scheduled_date', 'status'], required: false }],
@@ -2267,15 +2216,6 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
         where: { simulator_id: sim.id },
         include: [{ model: User, as: 'executor', attributes: ['id', 'first_name', 'last_name', 'username'] }],
         order: [['year', 'DESC'], ['quarter', 'ASC'], ['test_code', 'ASC']]
-      }),
-      Operation.findAll({
-        where: { simulator_id: sim.id },
-        include: [
-          { model: OperationType, as: 'type' },
-          { model: User, as: 'creator', attributes: ['id', 'first_name', 'last_name', 'username'] }
-        ],
-        order: [['start_date', 'DESC']],
-        limit: 40
       }),
       MaintenanceRecord.findAll({
         where: { simulator_id: sim.id },
@@ -2409,7 +2349,7 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
 
     const allItemsPlain = allItems.map(i => i.get({ plain: true }));
     const simCodeUpper = String(plainSim.code || '').toUpperCase();
-    const acTokens = String(plainSim.aircraft_type || '').toUpperCase().split(/[\s\/,]+/).filter(t => t.length >= 3);
+    const acTokens = String(plainSim.aircraft_type || '').toUpperCase().split(/[\s/,]+/).filter(t => t.length >= 3);
     const compatibleSpares = allItemsPlain
       .filter(item => {
         const models = Array.isArray(item.compatible_models) ? item.compatible_models : [];
@@ -2432,7 +2372,6 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
       });
 
     const telemetry = computeSimulatorTelemetry(plainSim, {
-      sorties: sorties.map(x => x.get({ plain: true })),
       maintenance: plainMaint,
       qtgRecords: qtgRecords.map(x => x.get({ plain: true })),
       subsystems: rawSubsPlain
@@ -2449,7 +2388,6 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
         known_component_names: fleetStats.known_component_names,
         warehouse_items: allItemsPlain,
         qtgRecords,
-        sorties,
         maintenanceRecords,
         melRecords,
         recentStockMovements,
@@ -2579,7 +2517,6 @@ router.delete('/:id', authorize('admin', 'manager'), validateIdParam, async (req
       return res.status(404).json({ success: false, message: 'Simulator not found' });
     }
 
-    await Operation.update({ simulator_id: null }, { where: { simulator_id: sim.id }, transaction });
     await MaintenanceRecord.update({ simulator_id: null }, { where: { simulator_id: sim.id }, paranoid: false, transaction });
     await PlannedMaintenanceTask.update({ simulator_id: null }, { where: { simulator_id: sim.id }, paranoid: false, transaction });
     await Task.update({ simulator_id: null }, { where: { simulator_id: sim.id }, transaction });

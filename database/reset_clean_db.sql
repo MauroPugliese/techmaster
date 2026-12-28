@@ -12,8 +12,9 @@
 --      auto-insert any sample simulators, sorties, or maintenance records.
 --   3. Loads ONLY minimal reference catalogs (roles, shift_types, operation_types,
 --      categories, warehouse_locations) + 1 administrator account:
---        Username: admin  (or admin@smart.local)
---        Password: Admin@1234
+--        Login:    admin@smart.local
+--        Password: Admin@1234  (must be changed at the first sign-in)
+--      Restart the backend after the import: it applies the later migrations.
 --   4. Leaves ALL operational tables 100% EMPTY (0 simulators, 0 sorties,
 --      0 work orders, 0 planned maintenance, 0 inventory, 0 shifts, 0 tasks, 0 wiki).
 -- =============================================================================
@@ -969,8 +970,8 @@ INSERT IGNORE INTO item_categories (id, name, description, color) VALUES
 (6, 'Calibrated Tooling',        'Photometers, torque wrenches and optical calibration rigs', '#37474F');
 
 -- Default Administrator account ONLY
--- Login:    admin  (or admin@smart.local)
--- Password: Admin@1234  (verified bcrypt hash)
+-- Login:    admin@smart.local
+-- Password: Admin@1234  (must be changed at the first sign-in)
 INSERT IGNORE INTO users (id, role_id, username, email, password_hash, first_name, last_name, department, job_title, is_active) VALUES
 (1, 1, 'admin', 'admin@smart.local',
  '$2a$10$rZUO5AEvFPhymrjKuac.QuNWfwqgfzJ6UHc8m3q.Y/bIOsymF8z7u',

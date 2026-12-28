@@ -11,7 +11,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MotionSpotlightDirective } from '../../../../shared/animations';
 import { Chart } from 'chart.js';
 import {
@@ -49,19 +49,18 @@ export interface StatusLegendRow {
 }
 
 @Component({
-  selector: 'app-executive-overview-charts',
-  standalone: true,
-  imports: [CommonModule, MotionSpotlightDirective],
-  templateUrl: './executive-overview-charts.component.html',
-  styleUrls: ['./executive-overview-charts.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-executive-overview-charts',
+    imports: [MotionSpotlightDirective],
+    templateUrl: './executive-overview-charts.component.html',
+    styleUrls: ['./executive-overview-charts.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('velocityCanvas') velocityCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('opsTypeCanvas') opsTypeCanvas?: ElementRef<HTMLCanvasElement>;
   @ViewChild('statusCanvas') statusCanvas?: ElementRef<HTMLCanvasElement>;
 
-  @Input() activityTrend: { dates: string[]; operations: number[]; testSessions?: number[]; testingHours?: number[]; maintenance: number[]; tasks: number[] } | null = null;
+  @Input() activityTrend: { dates: string[]; testSessions?: number[]; testingHours?: number[]; maintenance: number[]; tasks: number[] } | null = null;
   @Input() testingHoursTrend: { dates: string[]; scheduledHours: number[]; actualHours: number[]; sessions: number[] } | null = null;
   @Input() testingHoursByKind: TestingHoursKindRow[] = [];
   @Input() shiftUsageBreakdown: AnalyticsStatusBucket[] = [];
@@ -181,7 +180,7 @@ export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChange
 
   private getAlignedSessions(): number[] {
     const dates = this.activityTrend?.dates || [];
-    const raw = this.activityTrend?.testSessions ?? this.activityTrend?.operations ?? [];
+    const raw = this.activityTrend?.testSessions ?? [];
     if (dates.length > 0 && raw.length !== dates.length && this.testingHoursTrend?.dates?.length) {
       const byDate = new Map<string, number>();
       this.testingHoursTrend.dates.forEach((d, i) => {

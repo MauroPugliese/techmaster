@@ -48,12 +48,11 @@ export interface ShiftPillItem {
 }
 
 @Component({
-  selector: 'app-workforce-warehouse-analytics',
-  standalone: true,
-  imports: [CommonModule, MotionSpotlightDirective],
-  templateUrl: './workforce-warehouse-analytics.component.html',
-  styleUrls: ['./workforce-warehouse-analytics.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-workforce-warehouse-analytics',
+    imports: [CommonModule, MotionSpotlightDirective],
+    templateUrl: './workforce-warehouse-analytics.component.html',
+    styleUrls: ['./workforce-warehouse-analytics.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WorkforceWarehouseAnalyticsComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('stockCanvas') stockCanvas?: ElementRef<HTMLCanvasElement>;

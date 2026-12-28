@@ -14,12 +14,11 @@ import { MotionStaggerDirective } from '../../../shared/animations';
 export type RadarTab = 'shifts' | 'planned' | 'workorders';
 
 @Component({
-  selector: 'app-dashboard-today-radar',
-  standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink, SlidingTabsDirective, MotionStaggerDirective],
-  templateUrl: './dashboard-today-radar.component.html',
-  styleUrls: ['./dashboard-today-radar.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-dashboard-today-radar',
+    imports: [CommonModule, DatePipe, RouterLink, SlidingTabsDirective, MotionStaggerDirective],
+    templateUrl: './dashboard-today-radar.component.html',
+    styleUrls: ['./dashboard-today-radar.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardTodayRadarComponent {
   @Input() todaySchedule: DashboardTodaySchedule | null = null;

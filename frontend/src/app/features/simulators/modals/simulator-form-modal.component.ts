@@ -6,7 +6,7 @@ import {
   HostListener,
   Output
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ApiService, ToastService } from '../../../core/services/services';
 import {
@@ -23,13 +23,12 @@ import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 import { buildDefaultScheduleConfig } from '../simulator-helpers';
 
 @Component({
-  selector: 'app-simulator-form-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
-  templateUrl: './simulator-form-modal.component.html',
-  styleUrls: ['./simulator-form-modal.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-simulator-form-modal',
+    imports: [FormsModule, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
+    templateUrl: './simulator-form-modal.component.html',
+    styleUrls: ['./simulator-form-modal.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorFormModalComponent {
   @Output() saved = new EventEmitter<Simulator>();
@@ -207,7 +206,7 @@ export class SimulatorFormModalComponent {
         commission_date: commIso ? new Date(`${commIso.slice(0, 10)}T00:00:00`) : null,
         power_schedule: powerSchedule,
         custom_power_hours_per_day: Number(cfg?.custom_power_hours_per_day) || 24,
-        custom_power_days: Array.isArray(cfg?.custom_power_days) && cfg.custom_power_days.length > 0
+        custom_power_days: cfg?.custom_power_days?.length
           ? [...cfg.custom_power_days]
           : [1, 2, 3, 4, 5],
         custom_power_label: cfg?.custom_power_label || '',

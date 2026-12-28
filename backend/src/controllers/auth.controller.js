@@ -1,57 +1,26 @@
-const crypto = require('crypto');
 const bcrypt = require('bcryptjs');
 const jwt    = require('jsonwebtoken');
-const { User, Role, RefreshToken, sequelize } = require('../models');
+const { User, Role, sequelize } = require('../models');
 const { Op } = require('sequelize');
 const { recordFailedAttempt, checkBruteForce, clearLoginAttempts } = require('../middleware/auth.middleware');
-const { disconnectUserSockets } = require('../config/socket');
+const { disconnectUserSockets, disconnectSessionSockets } = require('../config/socket');
+const sessions = require('../services/session.service');
+const { broadcastOperationalAlert } = require('../services/proactive-alerts.service');
 
-const pruneExpiredRefreshTokens = () => {
-  const cutoff = new Date(Date.now() - 7 * 24 * 60 * 60 * 1000);
-  RefreshToken.destroy({
-    where: {
-      [Op.or]: [
-        { expires_at: { [Op.lt]: new Date() } },
-        { is_revoked: true, updated_at: { [Op.lt]: cutoff } }
-      ]
-    }
-  }).catch(() => {});
+const isSelfRegistrationEnabled = () =>
+  String(process.env.ALLOW_SELF_REGISTRATION || '').toLowerCase() === 'true';
+
+const userFields = ['id','username','email','first_name','last_name','avatar_url','department','job_title','is_active','must_change_password','last_login'];
+
+// GET /api/auth/config — what the sign-in pages need to know before login
+exports.config = (req, res) => {
+  res.json({ success: true, data: { registration_enabled: isSelfRegistrationEnabled() } });
 };
 
-const hashRefreshToken = (token) =>
-  crypto.createHash('sha256').update(String(token || '')).digest('hex');
-
-const generateTokens = async (userId, transaction = null) => {
-  const access = jwt.sign(
-    { id: userId, type: 'access' },
-    process.env.JWT_SECRET,
-    { expiresIn: process.env.JWT_EXPIRES_IN || '15m' }
-  );
-
-  const refreshExpiry = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000); // 7 days
-  const refresh = jwt.sign(
-    { id: userId, type: 'refresh', jti: crypto.randomBytes(16).toString('hex') },
-    process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET,
-    { expiresIn: '7d' }
-  );
-
-  // Store SHA-256 hash of refresh token in DB for secure revocation tracking
-  await RefreshToken.create({
-    user_id: userId,
-    token: hashRefreshToken(refresh),
-    expires_at: refreshExpiry,
-    is_revoked: false
-  }, transaction ? { transaction } : undefined);
-
-  return { access, refresh };
-};
-
-const userFields = ['id','username','email','first_name','last_name','avatar_url','department','job_title','is_active','last_login'];
-
-// POST /api/auth/register
+// POST /api/auth/register — creates an inactive account that an administrator has to activate
 exports.register = async (req, res, next) => {
   try {
-    if (String(process.env.ALLOW_SELF_REGISTRATION || '').toLowerCase() !== 'true') {
+    if (!isSelfRegistrationEnabled()) {
       return res.status(403).json({
         success: false,
         message: 'Self-registration is disabled. Please contact your platform administrator to provision an account.'
@@ -92,6 +61,15 @@ exports.register = async (req, res, next) => {
       include: [{ model: Role, as: 'role' }]
     });
 
+    await broadcastOperationalAlert({
+      req,
+      type: 'USER_REGISTRATION',
+      title: `New account to activate: ${created.first_name} ${created.last_name}`,
+      body: `${created.email} registered and is waiting for activation.`,
+      link: '/admin?tab=users&status=inactive',
+      roles: ['admin']
+    });
+
     res.status(201).json({
       success: true,
       message: 'Account created and pending administrator activation.',
@@ -124,13 +102,18 @@ exports.login = async (req, res, next) => {
       return res.status(401).json({ success: false, message: 'Invalid credentials' });
     }
     if (!user.is_active) {
-      return res.status(403).json({ success: false, message: 'Account is disabled' });
+      return res.status(403).json({
+        success: false,
+        message: user.last_login
+          ? 'Account is disabled'
+          : 'Your account is waiting for an administrator to activate it.'
+      });
     }
 
     clearLoginAttempts(normalizedEmail, clientIp);
 
     await user.update({ last_login: new Date() });
-    const tokens = await generateTokens(user.id);
+    const tokens = await sessions.issueTokens(user.id);
 
     const { password_hash: _, ...safeUser } = user.toJSON();
 
@@ -142,7 +125,7 @@ exports.login = async (req, res, next) => {
 };
 
 // POST /api/auth/refresh — atomic token rotation + active user verification
-exports.refresh = async (req, res) => {
+exports.refresh = async (req, res, next) => {
   const transaction = await sequelize.transaction();
   try {
     const { refresh_token } = req.body;
@@ -151,27 +134,13 @@ exports.refresh = async (req, res) => {
       return res.status(400).json({ success: false, message: 'No refresh token' });
     }
 
-    const decoded = jwt.verify(
-      refresh_token,
-      process.env.JWT_REFRESH_SECRET || process.env.JWT_SECRET
-    );
+    const decoded = jwt.verify(refresh_token, sessions.refreshSecret());
     if (decoded?.type !== 'refresh') {
       await transaction.rollback();
       return res.status(401).json({ success: false, message: 'Invalid refresh token type' });
     }
 
-    const hashed = hashRefreshToken(refresh_token);
-    const storedToken = await RefreshToken.findOne({
-      where: {
-        token: { [Op.in]: [hashed, refresh_token] },
-        user_id: decoded.id,
-        is_revoked: false,
-        expires_at: { [Op.gte]: new Date() }
-      },
-      transaction,
-      lock: transaction.LOCK.UPDATE
-    });
-
+    const storedToken = await sessions.findUsableRefreshToken(refresh_token, decoded.id, transaction);
     if (!storedToken) {
       await transaction.rollback();
       return res.status(401).json({ success: false, message: 'Invalid or revoked refresh token' });
@@ -184,49 +153,34 @@ exports.refresh = async (req, res) => {
       return res.status(403).json({ success: false, message: 'Account is disabled' });
     }
 
-    // Revoke consumed refresh token atomically before minting replacement
-    await storedToken.update({ is_revoked: true }, { transaction });
-    const tokens = await generateTokens(decoded.id, transaction);
+    const tokens = await sessions.rotateRefreshToken(storedToken, transaction);
     await transaction.commit();
-    pruneExpiredRefreshTokens();
+    sessions.pruneExpiredRefreshTokens();
 
     return res.json({ success: true, data: { access_token: tokens.access, refresh_token: tokens.refresh } });
   } catch (err) {
     await transaction.rollback().catch(() => {});
-    return res.status(401).json({ success: false, message: 'Invalid refresh token' });
+    // Only a bad token ends the session: a database hiccup must not sign the user out
+    if (err instanceof jwt.JsonWebTokenError) {
+      return res.status(401).json({ success: false, message: 'Invalid refresh token' });
+    }
+    return next(err);
   }
 };
 
-// POST /api/auth/logout — works even if access token has expired
+// POST /api/auth/logout — signs out the calling session only.
+// Works even if the access token has expired. "Sign Out All Devices" is /revoke-sessions.
 exports.logout = async (req, res, next) => {
   try {
-    let targetUserId = req.user?.id || null;
-    const rawRefresh = req.body?.refresh_token ? String(req.body.refresh_token) : '';
+    const authHeader = String(req.headers.authorization || '');
+    const session = await sessions.resolveSession({
+      rawRefreshToken: req.body?.refresh_token ? String(req.body.refresh_token) : '',
+      accessToken: authHeader.startsWith('Bearer ') ? authHeader.slice(7) : ''
+    });
 
-    if (!targetUserId) {
-      const authHeader = req.headers.authorization;
-      if (authHeader && authHeader.startsWith('Bearer ')) {
-        try {
-          const decoded = jwt.verify(authHeader.split(' ')[1], process.env.JWT_SECRET, { ignoreExpiration: true });
-          if (decoded?.id) targetUserId = decoded.id;
-        } catch { /* ignore invalid access token */ }
-      }
-    }
-
-    if (rawRefresh) {
-      const hashed = hashRefreshToken(rawRefresh);
-      await RefreshToken.update(
-        { is_revoked: true },
-        { where: { token: { [Op.in]: [hashed, rawRefresh] }, is_revoked: false } }
-      );
-    }
-
-    if (targetUserId) {
-      await RefreshToken.update(
-        { is_revoked: true },
-        { where: { user_id: targetUserId, is_revoked: false } }
-      );
-      disconnectUserSockets(targetUserId);
+    if (session) {
+      await sessions.revokeSession(session);
+      disconnectSessionSockets(session.sessionId);
     }
 
     res.json({ success: true, message: 'Logged out' });
@@ -251,17 +205,19 @@ exports.updateProfile = async (req, res, next) => {
       const user = await User.findByPk(req.user.id, { attributes: ['password_hash'] });
       const valid = await bcrypt.compare(req.body.current_password, user.password_hash);
       if (!valid) return res.status(400).json({ success: false, message: 'Current password is incorrect' });
+      if (req.body.new_password === req.body.current_password) {
+        return res.status(400).json({ success: false, message: 'The new password must be different from the current one' });
+      }
       updates.password_hash = await bcrypt.hash(req.body.new_password, 12);
+      updates.must_change_password = false;
       passwordChanged = true;
     }
 
     await req.user.update(updates);
     if (passwordChanged) {
-      await RefreshToken.update(
-        { is_revoked: true },
-        { where: { user_id: req.user.id, is_revoked: false } }
-      );
-      disconnectUserSockets(req.user.id);
+      // Every other device must sign in again; the one in use stays signed in
+      await sessions.revokeUserSessions(req.user.id, { exceptSessionId: req.sessionId });
+      disconnectUserSockets(req.user.id, { exceptSessionId: req.sessionId });
     }
 
     const updatedUser = await User.findByPk(req.user.id, {
@@ -275,36 +231,15 @@ exports.updateProfile = async (req, res, next) => {
 // GET /api/auth/sessions
 exports.getSessions = async (req, res, next) => {
   try {
-    const sessions = await RefreshToken.findAll({
-      where: {
-        user_id: req.user.id,
-        is_revoked: false,
-        expires_at: { [Op.gte]: new Date() }
-      },
-      attributes: ['id', 'created_at', 'expires_at'],
-      order: [['created_at', 'DESC']]
-    });
-    res.json({
-      success: true,
-      data: {
-        active_count: sessions.length,
-        sessions: sessions.map((s) => ({
-          id: s.id,
-          created_at: s.created_at,
-          expires_at: s.expires_at
-        }))
-      }
-    });
+    const active = await sessions.listSessions(req.user.id, req.sessionId);
+    res.json({ success: true, data: { active_count: active.length, sessions: active } });
   } catch (err) { next(err); }
 };
 
 // POST /api/auth/revoke-sessions
 exports.revokeSessions = async (req, res, next) => {
   try {
-    const [revokedCount] = await RefreshToken.update(
-      { is_revoked: true },
-      { where: { user_id: req.user.id, is_revoked: false } }
-    );
+    const revokedCount = await sessions.revokeUserSessions(req.user.id);
     disconnectUserSockets(req.user.id);
     res.json({
       success: true,

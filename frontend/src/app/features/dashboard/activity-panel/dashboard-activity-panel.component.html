@@ -25,43 +25,51 @@
   </div>
 
   <!-- Only show skeleton on very first load when feed has no items yet -->
-  <div *ngIf="loading && !feedItems.length" class="sk-list" aria-busy="true" aria-label="Loading recent events">
-    <div class="sk-list-item" *ngFor="let i of [1,2,3,4]">
-      <span class="sk-bone sk-circle" style="width:34px;height:34px"></span>
-      <div style="flex:1;display:flex;flex-direction:column;gap:6px">
-        <span class="sk-bone sk-line" style="width:68%"></span>
-        <span class="sk-bone sk-line-sm" style="width:44%"></span>
-      </div>
-    </div>
-  </div>
-
-  <div class="dash-list dash-activity-scroll" *ngIf="feedItems.length > 0" appMotionStagger=".dash-activity-row" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="6" [motionStaggerKey]="activeTab + ':' + feedItems.length">
-    <a *ngFor="let item of feedItems; trackBy: trackByFeed"
-       class="dash-row-item dash-activity-row"
-       [routerLink]="item.routerLink"
-       [queryParams]="item.queryParams">
-      <div class="dash-feed-icon" [style.background]="item.color + '15'" [style.color]="item.color">
-        <span class="mat-i">{{item.icon}}</span>
-      </div>
-
-      <div class="dash-row-main">
-        <div class="dash-row-title">{{item.title}}</div>
-        <div class="dash-row-sub">
-          {{item.subtitle}}
-          · <span [title]="(item.timestamp | date:'medium') || ''">{{item.relativeTime}}</span>
+  @if (loading && !feedItems.length) {
+    <div class="sk-list" aria-busy="true" aria-label="Loading recent events">
+      @for (i of [1,2,3,4]; track i) {
+        <div class="sk-list-item">
+          <span class="sk-bone sk-circle" style="width:34px;height:34px"></span>
+          <div style="flex:1;display:flex;flex-direction:column;gap:6px">
+            <span class="sk-bone sk-line" style="width:68%"></span>
+            <span class="sk-bone sk-line-sm" style="width:44%"></span>
+          </div>
         </div>
-      </div>
+      }
+    </div>
+  }
 
-      <div class="dash-row-end">
-        <span class="badge" [ngClass]="item.badgeClass">{{item.statusText}}</span>
-        <span class="mat-i dash-chevron">chevron_right</span>
-      </div>
-    </a>
-  </div>
+  @if (feedItems.length > 0) {
+    <div class="dash-list dash-activity-scroll" appMotionStagger=".dash-activity-row" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="6" [motionStaggerKey]="activeTab + ':' + feedItems.length">
+      @for (item of feedItems; track trackByFeed($index, item)) {
+        <a
+          class="dash-row-item dash-activity-row"
+          [routerLink]="item.routerLink"
+          [queryParams]="item.queryParams">
+          <div class="dash-feed-icon" [style.background]="item.color + '15'" [style.color]="item.color">
+            <span class="mat-i">{{item.icon}}</span>
+          </div>
+          <div class="dash-row-main">
+            <div class="dash-row-title">{{item.title}}</div>
+            <div class="dash-row-sub">
+              {{item.subtitle}}
+              · <span [title]="(item.timestamp | date:'medium') || ''">{{item.relativeTime}}</span>
+            </div>
+          </div>
+          <div class="dash-row-end">
+            <span class="badge" [ngClass]="item.badgeClass">{{item.statusText}}</span>
+            <span class="mat-i dash-chevron">chevron_right</span>
+          </div>
+        </a>
+      }
+    </div>
+  }
 
-  <div class="dash-empty-box" *ngIf="!loading && !feedItems.length">
-    <span class="mat-i">history</span>
-    <h3>No Recent Activity</h3>
-    <p>No recent events recorded in this category.</p>
-  </div>
+  @if (!loading && !feedItems.length) {
+    <div class="dash-empty-box">
+      <span class="mat-i">history</span>
+      <h3>No Recent Activity</h3>
+      <p>No recent events recorded in this category.</p>
+    </div>
+  }
 </div>

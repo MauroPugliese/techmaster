@@ -30,7 +30,7 @@ import {
 } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { HairlineFigureComponent } from '../../../shared/components/hairline-figure/hairline-figure.component';
 import { UiRadialGaugeComponent } from '../../../shared/ui/ui-radial-gauge.component';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
@@ -51,27 +51,26 @@ import {
 export type SimulatorWorkspaceTab = 'overview' | 'subsystems';
 
 @Component({
-  selector: 'app-simulator-workspace',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DatePipe,
-    RouterLink,
-    DropdownComponent,
-    DropdownOptionComponent,
-    DateTimePickerComponent,
-    ExportMenuComponent,
-    HairlineFigureComponent,
-    UiRadialGaugeComponent,
-    SlidingTabsDirective,
-    MotionSpotlightDirective,
-    MotionCountUpDirective
-  ],
-  templateUrl: './simulator-workspace.component.html',
-  styleUrls: ['./simulator-workspace.component.scss'],
-  animations: [expandCollapse],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-simulator-workspace',
+    imports: [
+        CommonModule,
+        FormsModule,
+        DatePipe,
+        RouterLink,
+        DropdownComponent,
+        DropdownOptionComponent,
+        DateTimePickerComponent,
+        ReportButtonComponent,
+        HairlineFigureComponent,
+        UiRadialGaugeComponent,
+        SlidingTabsDirective,
+        MotionSpotlightDirective,
+        MotionCountUpDirective
+    ],
+    templateUrl: './simulator-workspace.component.html',
+    styleUrls: ['./simulator-workspace.component.scss'],
+    animations: [expandCollapse],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();
@@ -198,7 +197,7 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
           const psRaw = String(cfg?.power_schedule || '24x5').toLowerCase();
           this.configPowerSchedule = psRaw === '24x7' ? '24x7' : (psRaw === 'custom' ? 'custom' : '24x5');
           this.configCustomHours = Number(cfg?.custom_power_hours_per_day) || 24;
-          this.configCustomDays = Array.isArray(cfg?.custom_power_days) && cfg.custom_power_days.length > 0
+          this.configCustomDays = cfg?.custom_power_days?.length
             ? [...cfg.custom_power_days]
             : [1, 2, 3, 4, 5];
           this.configCustomLabel = cfg?.custom_power_label || '';

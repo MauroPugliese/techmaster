@@ -2,8 +2,7 @@
 // middleware/auth.middleware.js — Authentication & Authorization
 // =============================================================================
 const jwt    = require('jsonwebtoken');
-const { User, Role, RefreshToken } = require('../models');
-const { Op } = require('sequelize');
+const { User, Role } = require('../models');
 
 // In-memory brute force tracker keyed on (ip, email) with bounded eviction
 const loginAttempts = new Map();
@@ -101,6 +100,16 @@ const authenticate = async (req, res, next) => {
     }
 
     req.user = user;
+    req.sessionId = decoded.sid || null;
+
+    // Until the default password is replaced only /api/auth (profile, logout…) is available
+    if (user.must_change_password && !req.originalUrl.startsWith('/api/auth/')) {
+      return res.status(403).json({
+        success: false,
+        code: 'PASSWORD_CHANGE_REQUIRED',
+        message: 'You must change your password before using the platform.'
+      });
+    }
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {

@@ -1,6 +1,6 @@
 <!-- ==========================================================================
-     dashboard.component.html — SMaRT Operational Command Center
-     ========================================================================== -->
+dashboard.component.html — SMaRT Operational Command Center
+========================================================================== -->
 
 <div class="dash-page fade-in">
 
@@ -16,49 +16,59 @@
 
     <div class="dash-head-actions">
       <button type="button"
-              class="dash-status-pill"
-              [class.has-alerts]="loadError || hasUrgentAlerts"
-              (click)="loadError ? triggerLoad(false) : scrollToUrgent()"
-              [title]="loadError ? 'Failed to fetch live telemetry — click to retry' : (hasUrgentAlerts ? 'Jump to Urgent Action Center' : 'All systems nominal')">
+        class="dash-status-pill"
+        [class.has-alerts]="loadError || hasUrgentAlerts"
+        (click)="loadError ? triggerLoad(false) : scrollToUrgent()"
+        [title]="loadError ? 'Failed to fetch live telemetry — click to retry' : (hasUrgentAlerts ? 'Jump to Urgent Action Center' : 'All systems nominal')">
         <span class="dash-status-dot"></span>
-        <span *ngIf="loadError">Telemetry Offline · Retry</span>
-        <span *ngIf="!loadError && loading && !overview">Loading Telemetry…</span>
-        <span *ngIf="!loadError && (!loading || overview) && !hasUrgentAlerts">All Systems Nominal</span>
-        <span *ngIf="!loadError && hasUrgentAlerts">{{urgentTotal}} Urgent Attention</span>
+        @if (loadError) {
+          <span>Telemetry Offline · Retry</span>
+        }
+        @if (!loadError && loading && !overview) {
+          <span>Loading Telemetry…</span>
+        }
+        @if (!loadError && (!loading || overview) && !hasUrgentAlerts) {
+          <span>All Systems Nominal</span>
+        }
+        @if (!loadError && hasUrgentAlerts) {
+          <span>{{urgentTotal}} Urgent Attention</span>
+        }
       </button>
 
       <button type="button"
-              class="dash-live-toggle"
-              [class.active]="autoRefreshEnabled"
-              (click)="toggleAutoRefresh()"
-              [title]="autoRefreshEnabled ? 'Pause 30s live refresh' : 'Resume 30s live refresh'">
+        class="dash-live-toggle"
+        [class.active]="autoRefreshEnabled"
+        (click)="toggleAutoRefresh()"
+        [title]="autoRefreshEnabled ? 'Pause 30s live refresh' : 'Resume 30s live refresh'">
         <span class="dash-live-dot"></span>
         <span>{{autoRefreshEnabled ? 'Live 30s' : 'Paused'}}</span>
       </button>
 
       <button type="button"
-              class="btn btn-secondary btn-sm dash-num"
-              (click)="triggerLoad(true)"
-              [disabled]="refreshing"
-              title="Refresh dashboard now">
+        class="btn btn-secondary btn-sm dash-num"
+        (click)="triggerLoad(true)"
+        [disabled]="refreshing"
+        title="Refresh dashboard now">
         <span class="btn-icon" [style.animation]="refreshing ? 'spin 1s linear infinite' : 'none'">refresh</span>
         <span>{{lastRefreshed | date:'HH:mm:ss'}}</span>
       </button>
 
-      <app-export-menu endpoint="dashboard" filename="Dashboard_Summary" label="Export" [params]="exportMenuParams"></app-export-menu>
+      <app-report-button report="centre-status" [params]="exportMenuParams" />
     </div>
   </div>
 
   <!-- ── Telemetry Error Banner ──────────────────────────────────────────── -->
-  <div *ngIf="loadError" class="dash-error-banner">
-    <div class="dash-error-banner-left">
-      <span class="mat-i">cloud_off</span>
-      <span>Unable to load live dashboard telemetry. {{overview ? 'Showing last cached snapshot.' : 'Check your connection or retry.'}}</span>
+  @if (loadError) {
+    <div class="dash-error-banner">
+      <div class="dash-error-banner-left">
+        <span class="mat-i">cloud_off</span>
+        <span>Unable to load live dashboard telemetry. {{overview ? 'Showing last cached snapshot.' : 'Check your connection or retry.'}}</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="triggerLoad(false)" [disabled]="refreshing">
+        <span class="btn-icon">refresh</span> Retry
+      </button>
     </div>
-    <button type="button" class="btn btn-secondary btn-sm" (click)="triggerLoad(false)" [disabled]="refreshing">
-      <span class="btn-icon">refresh</span> Retry
-    </button>
-  </div>
+  }
 
   <!-- ── Device Class Filter Bar (separates Test Places / IOS / Proc. Devices) ─ -->
   <div class="dash-class-bar">
@@ -86,13 +96,13 @@
   <div id="dash-kpis" class="dash-kpi-grid section-anchor" appMotionStagger=".kpi-card" [motionStaggerStep]="45" [motionStaggerDistance]="14">
 
     <a class="kpi-card dash-kpi-card dash-kpi-anchor bento-tile"
-       appMotionSpotlight="dark"
-       [motionBorderGlow]="true"
-       [appMotionTilt]="2.2"
-       [routerLink]="totalTestDevices > 0 ? '/test-devices' : '/maintenance'"
-       [queryParams]="totalTestDevices > 0 ? {} : { tab: 'assets' }"
-       [style.--kpi-color]="simulatorReadinessStatus === 'CRITICAL' ? '#DC2626' : (simulatorReadinessStatus === 'ATTENTION' ? '#D97706' : '#10B981')"
-       [title]="totalTestDevices > 0 ? 'Open Test Devices Registry' : 'Open Assets Registry'">
+      appMotionSpotlight="dark"
+      [motionBorderGlow]="true"
+      [appMotionTilt]="2.2"
+      [routerLink]="totalTestDevices > 0 ? '/test-devices' : '/maintenance'"
+      [queryParams]="totalTestDevices > 0 ? {} : { tab: 'assets' }"
+      [style.--kpi-color]="simulatorReadinessStatus === 'CRITICAL' ? '#DC2626' : (simulatorReadinessStatus === 'ATTENTION' ? '#D97706' : '#10B981')"
+      [title]="totalTestDevices > 0 ? 'Open Test Devices Registry' : 'Open Assets Registry'">
       <div class="dash-kpi-top-row">
         <div class="kpi-icon-wrap">{{totalTestDevices > 0 ? 'devices' : 'precision_manufacturing'}}</div>
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
@@ -103,12 +113,11 @@
           <div class="dash-kpi-value" [appCountUp]="overview ? simulatorReadinessPct : null" countUpSuffix="%">{{overview ? (simulatorReadinessPct + '%') : '—'}}</div>
           <div class="dash-kpi-title">{{totalTestDevices > 0 ? 'Test Devices Readiness' : 'Facility Readiness'}}</div>
           <div class="dash-kpi-sub" [class.ok]="simulatorReadinessStatus === 'OPTIMAL'" [class.warn]="simulatorReadinessStatus === 'CRITICAL'">
-            <ng-container *ngIf="totalTestDevices > 0; else facilityReadinessSub">
+            @if (totalTestDevices > 0) {
               {{operationalTestDevices}} / {{totalTestDevices}} operational · TP {{simKindCounts.TEST_PLACE}} · IOS {{simKindCounts.IOS_CONSOLE}} · PD {{simKindCounts.PROC_DEVICE}}
-            </ng-container>
-            <ng-template #facilityReadinessSub>
+            } @else {
               {{kpis?.activeAssets ?? 0}} / {{kpis?.totalAssets ?? 0}} assets active
-            </ng-template>
+            }
           </div>
         </div>
         <app-radial-gauge
@@ -124,18 +133,18 @@
       </div>
       <div class="dash-anchor-progress" aria-hidden="true">
         <div class="dash-anchor-progress-fill bar-scale-fill"
-             [style.--bar-scale]="overview ? (simulatorReadinessPct / 100) : 0"
-             [style.background]="simulatorReadinessStatus === 'CRITICAL' ? '#EF4444' : (simulatorReadinessStatus === 'ATTENTION' ? '#F59E0B' : '#10B981')"></div>
+          [style.--bar-scale]="overview ? (simulatorReadinessPct / 100) : 0"
+        [style.background]="simulatorReadinessStatus === 'CRITICAL' ? '#EF4444' : (simulatorReadinessStatus === 'ATTENTION' ? '#F59E0B' : '#10B981')"></div>
       </div>
     </a>
 
     <a class="kpi-card dash-kpi-card bento-tile"
-       appMotionSpotlight="light"
-       [motionBorderGlow]="true"
-       [appMotionTilt]="2.2"
-       routerLink="/operations"
-       style="--kpi-color: #2563EB"
-       title="Open 24h Test Shift Schedule">
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [appMotionTilt]="2.2"
+      routerLink="/operations"
+      style="--kpi-color: #2563EB"
+      title="Open 24h Test Shift Schedule">
       <div class="dash-kpi-top-row">
         <div class="kpi-icon-wrap">schedule</div>
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
@@ -150,13 +159,13 @@
     </a>
 
     <a class="kpi-card dash-kpi-card bento-tile"
-       appMotionSpotlight="light"
-       [motionBorderGlow]="true"
-       [appMotionTilt]="2.2"
-       routerLink="/maintenance"
-       [queryParams]="(kpis?.overdueMaint ?? 0) > 0 ? { status: 'OVERDUE' } : { status: 'SCHEDULED' }"
-       style="--kpi-color: #D97706"
-       title="Open Maintenance Work Orders">
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [appMotionTilt]="2.2"
+      routerLink="/maintenance"
+      [queryParams]="(kpis?.overdueMaint ?? 0) > 0 ? { status: 'OVERDUE' } : { status: 'SCHEDULED' }"
+      style="--kpi-color: #D97706"
+      title="Open Maintenance Work Orders">
       <div class="dash-kpi-top-row">
         <div class="kpi-icon-wrap">build_circle</div>
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
@@ -165,24 +174,23 @@
         <div class="dash-kpi-value dash-num" [appCountUp]="kpis ? kpis.pendingMaint : null">{{kpis?.pendingMaint ?? '—'}}</div>
         <div class="dash-kpi-title">Open Maintenance</div>
         <div class="dash-kpi-sub" [class.warn]="(kpis?.overdueMaint ?? 0) > 0 || (kpis?.criticalMaint ?? 0) > 0">
-          <ng-container *ngIf="(kpis?.overdueMaint ?? 0) > 0; else maintSubFallback">
+          @if ((kpis?.overdueMaint ?? 0) > 0) {
             {{kpis?.overdueMaint}} overdue · {{kpis?.plannedDueToday ?? 0}} planned today
-          </ng-container>
-          <ng-template #maintSubFallback>
+          } @else {
             {{(kpis?.criticalMaint ?? 0) > 0 ? ((kpis?.criticalMaint ?? 0) + ' high/critical') : ((kpis?.plannedDueToday ?? 0) + ' planned today')}}
-          </ng-template>
+          }
         </div>
       </div>
     </a>
 
     <a class="kpi-card dash-kpi-card bento-tile"
-       appMotionSpotlight="light"
-       [motionBorderGlow]="true"
-       [appMotionTilt]="2.2"
-       routerLink="/warehouse"
-       [queryParams]="{ tab: 'reorder' }"
-       [style.--kpi-color]="(kpis?.lowStockCount ?? 0) > 0 ? '#DC2626' : '#059669'"
-       title="Open Warehouse Reorder Planner">
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [appMotionTilt]="2.2"
+      routerLink="/warehouse"
+      [queryParams]="{ tab: 'reorder' }"
+      [style.--kpi-color]="(kpis?.lowStockCount ?? 0) > 0 ? '#DC2626' : '#059669'"
+      title="Open Warehouse Reorder Planner">
       <div class="dash-kpi-top-row">
         <div class="kpi-icon-wrap">inventory_2</div>
         <span class="bento-arrow-btn" aria-hidden="true">arrow_outward</span>
@@ -202,22 +210,26 @@
   <div class="m-only dash-band2-switcher" role="tablist" aria-label="Operational focus">
     <div class="ux-segmented-tabs dash-band2-tabs" appSlidingTabs>
       <button type="button"
-              role="tab"
-              [attr.aria-selected]="mobileBand2Tab === 'urgent'"
-              class="ux-seg-tab"
-              [class.active]="mobileBand2Tab === 'urgent'"
-              (click)="setMobileBand2Tab('urgent')">
+        role="tab"
+        [attr.aria-selected]="mobileBand2Tab === 'urgent'"
+        class="ux-seg-tab"
+        [class.active]="mobileBand2Tab === 'urgent'"
+        (click)="setMobileBand2Tab('urgent')">
         Urgent Triage
-        <span class="ux-seg-count" *ngIf="urgentTotal > 0">{{ urgentTotal }}</span>
+        @if (urgentTotal > 0) {
+          <span class="ux-seg-count">{{ urgentTotal }}</span>
+        }
       </button>
       <button type="button"
-              role="tab"
-              [attr.aria-selected]="mobileBand2Tab === 'radar'"
-              class="ux-seg-tab"
-              [class.active]="mobileBand2Tab === 'radar'"
-              (click)="setMobileBand2Tab('radar')">
+        role="tab"
+        [attr.aria-selected]="mobileBand2Tab === 'radar'"
+        class="ux-seg-tab"
+        [class.active]="mobileBand2Tab === 'radar'"
+        (click)="setMobileBand2Tab('radar')">
         Today's Radar
-        <span class="ux-seg-count" *ngIf="radarTotal > 0">{{ radarTotal }}</span>
+        @if (radarTotal > 0) {
+          <span class="ux-seg-count">{{ radarTotal }}</span>
+        }
       </button>
     </div>
   </div>
@@ -239,120 +251,132 @@
   </div>
 
   <!-- ── BAND 3: Live Test Devices Readiness Wall ─────────────────────────── -->
-  <div id="dash-devices" class="card dash-card dash-sim-wall section-anchor" *ngIf="simulators.length > 0" appMotionInView [motionInViewDelay]="40" [motionInViewDistance]="16">
-    <div class="dash-card-head dash-sim-head">
-      <div>
-        <h3>Live Test Devices Readiness</h3>
-        <p>Click any Test Place, IOS Console, or Proc. Device to open its overview and replacement history</p>
-      </div>
-
-      <div class="dash-sim-kpis">
-        <span class="dash-sim-kpi-pill is-good dash-num">
-          Operational: <strong>{{operationalTestDevices}}/{{totalTestDevices}}</strong>
-        </span>
-        <span class="dash-sim-kpi-pill is-good dash-num">
-          Testing Today: <strong>{{todayActualTestingHours}}h / {{todayScheduledTestingHours}}h</strong>
-        </span>
-        <span class="dash-sim-kpi-pill dash-num" [class.is-bad]="(simSummary?.openSnagsCount ?? 0) > 0">
-          Open WOs: <strong>{{simSummary?.openSnagsCount ?? 0}}</strong>
-        </span>
-        <a class="btn btn-secondary btn-sm" routerLink="/test-devices">Manage Test Devices</a>
-      </div>
-    </div>
-
-    <!-- Clean Device Class Tabs -->
-    <div class="dash-wall-tabs">
-      <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Device class">
-        <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'TEST_PLACE'" (click)="setWallKindFilter('TEST_PLACE')">
-          <span>Test Places</span>
-          <span class="ux-seg-count">{{simKindCounts.TEST_PLACE}}</span>
-        </button>
-        <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'IOS_CONSOLE'" (click)="setWallKindFilter('IOS_CONSOLE')">
-          <span>IOS Consoles</span>
-          <span class="ux-seg-count">{{simKindCounts.IOS_CONSOLE}}</span>
-        </button>
-        <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'PROC_DEVICE'" (click)="setWallKindFilter('PROC_DEVICE')">
-          <span>Proc. Devices</span>
-          <span class="ux-seg-count">{{simKindCounts.PROC_DEVICE}}</span>
-        </button>
-      </div>
-    </div>
-
-    <div class="dash-sim-grid tab-panel-enter" *ngIf="wallSimulators.length > 0; else emptySimWallTpl" appMotionStagger=".dash-sim-card" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerKey]="wallKindFilter">
-      <a
-        class="dash-sim-card"
-        *ngFor="let sim of wallSimulators; trackBy: trackById"
-        [class.sim-aog]="sim.status === 'AOG' || sim.telemetry?.todayShiftStatus === 'NA'"
-        [class.sim-degraded]="sim.status === 'DEGRADED' || sim.status === 'MAINTENANCE'"
-        routerLink="/test-devices"
-        [queryParams]="{ id: sim.id }">
-        <div class="dash-sim-top">
-          <span class="dash-bay-tag">{{sim.bay_code}}</span>
-          <span class="dash-sim-st dash-sim-power-pill">
-            {{devicePowerLabel(sim)}}
-          </span>
-          <span
-            class="dash-sim-st"
-            [style.background]="deviceLiveBadge(sim).bg"
-            [style.color]="deviceLiveBadge(sim).color">
-            {{deviceLiveBadge(sim).label}}
-          </span>
-        </div>
-
+  @if (simulators.length > 0) {
+    <div id="dash-devices" class="card dash-card dash-sim-wall section-anchor" appMotionInView [motionInViewDelay]="40" [motionInViewDistance]="16">
+      <div class="dash-card-head dash-sim-head">
         <div>
-          <div class="dash-sim-title">{{sim.code}} · {{sim.name}}</div>
-          <div class="dash-sim-sub">{{deviceKindLabel(sim)}} · {{sim.aircraft_type}}</div>
+          <h3>Live Test Devices Readiness</h3>
+          <p>Click any Test Place, IOS Console, or Proc. Device to open its overview and replacement history</p>
         </div>
-
-        <div class="dash-sim-sortie" *ngIf="sim.telemetry?.activeShiftLabel; else idleDeviceTpl">
-          <strong>Live:</strong> {{sim.telemetry?.activeShiftLabel}}
-        </div>
-        <ng-template #idleDeviceTpl>
-          <div class="dash-sim-sortie is-idle">Standby / Ready for testing</div>
-        </ng-template>
-
-        <div class="dash-sim-bar-track" aria-hidden="true">
-          <div class="dash-sim-bar-fill"
-               [style.--bar-scale]="(sim.telemetry?.todayScheduledHours ?? 0) > 0 ? Math.min(1, (sim.telemetry?.todayActualHours ?? 0) / (sim.telemetry?.todayScheduledHours ?? 1)) : 0"></div>
-        </div>
-
-        <div class="dash-sim-foot dash-num">
-          <span>Actual {{sim.telemetry?.todayActualHours ?? 0}}h / Sched {{sim.telemetry?.todayScheduledHours ?? 0}}h</span>
-          <span [class.snag-hot]="(sim.telemetry?.openSnagsCount ?? 0) > 0">
-            {{sim.telemetry?.openSnagsCount ?? 0}} WOs
+        <div class="dash-sim-kpis">
+          <span class="dash-sim-kpi-pill is-good dash-num">
+            Operational: <strong>{{operationalTestDevices}}/{{totalTestDevices}}</strong>
           </span>
+          <span class="dash-sim-kpi-pill is-good dash-num">
+            Testing Today: <strong>{{todayActualTestingHours}}h / {{todayScheduledTestingHours}}h</strong>
+          </span>
+          <span class="dash-sim-kpi-pill dash-num" [class.is-bad]="(simSummary?.openSnagsCount ?? 0) > 0">
+            Open WOs: <strong>{{simSummary?.openSnagsCount ?? 0}}</strong>
+          </span>
+          <a class="btn btn-secondary btn-sm" routerLink="/test-devices">Manage Test Devices</a>
         </div>
-      </a>
-    </div>
-    <ng-template #emptySimWallTpl>
-      <div class="text-sm text-muted dash-sim-empty">
-        No Test Devices registered in this class.
       </div>
-    </ng-template>
-  </div>
+      <!-- Clean Device Class Tabs -->
+      <div class="dash-wall-tabs">
+        <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Device class">
+          <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'TEST_PLACE'" (click)="setWallKindFilter('TEST_PLACE')">
+            <span>Test Places</span>
+            <span class="ux-seg-count">{{simKindCounts.TEST_PLACE}}</span>
+          </button>
+          <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'IOS_CONSOLE'" (click)="setWallKindFilter('IOS_CONSOLE')">
+            <span>IOS Consoles</span>
+            <span class="ux-seg-count">{{simKindCounts.IOS_CONSOLE}}</span>
+          </button>
+          <button type="button" class="ux-seg-tab" [class.active]="wallKindFilter === 'PROC_DEVICE'" (click)="setWallKindFilter('PROC_DEVICE')">
+            <span>Proc. Devices</span>
+            <span class="ux-seg-count">{{simKindCounts.PROC_DEVICE}}</span>
+          </button>
+        </div>
+      </div>
+      @if (wallSimulators.length > 0) {
+        <div class="dash-sim-grid tab-panel-enter" appMotionStagger=".dash-sim-card" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerKey]="wallKindFilter">
+          @for (sim of wallSimulators; track trackById($index, sim)) {
+            <a
+              class="dash-sim-card"
+              [class.sim-aog]="sim.status === 'AOG' || sim.telemetry?.todayShiftStatus === 'NA'"
+              [class.sim-degraded]="sim.status === 'DEGRADED' || sim.status === 'MAINTENANCE'"
+              routerLink="/test-devices"
+              [queryParams]="{ id: sim.id }">
+              <div class="dash-sim-top">
+                <span class="dash-bay-tag">{{sim.bay_code}}</span>
+                <span class="dash-sim-st dash-sim-power-pill">
+                  {{devicePowerLabel(sim)}}
+                </span>
+                <span
+                  class="dash-sim-st"
+                  [style.background]="deviceLiveBadge(sim).bg"
+                  [style.color]="deviceLiveBadge(sim).color">
+                  {{deviceLiveBadge(sim).label}}
+                </span>
+              </div>
+              <div>
+                <div class="dash-sim-title">{{sim.code}} · {{sim.name}}</div>
+                <div class="dash-sim-sub">{{deviceKindLabel(sim)}} · {{sim.aircraft_type}}</div>
+              </div>
+              @if (sim.telemetry?.activeShiftLabel) {
+                <div class="dash-sim-sortie">
+                  <strong>Live:</strong> {{sim.telemetry?.activeShiftLabel}}
+                </div>
+              } @else {
+                <div class="dash-sim-sortie is-idle">Standby / Ready for testing</div>
+              }
+              <div class="dash-sim-bar-track" aria-hidden="true">
+                <div class="dash-sim-bar-fill"
+                [style.--bar-scale]="(sim.telemetry?.todayScheduledHours ?? 0) > 0 ? Math.min(1, (sim.telemetry?.todayActualHours ?? 0) / (sim.telemetry?.todayScheduledHours ?? 1)) : 0"></div>
+              </div>
+              <div class="dash-sim-foot dash-num">
+                <span>Actual {{sim.telemetry?.todayActualHours ?? 0}}h / Sched {{sim.telemetry?.todayScheduledHours ?? 0}}h</span>
+                <span [class.snag-hot]="(sim.telemetry?.openSnagsCount ?? 0) > 0">
+                  {{sim.telemetry?.openSnagsCount ?? 0}} WOs
+                </span>
+              </div>
+            </a>
+          }
+        </div>
+      } @else {
+        <div class="text-sm text-muted dash-sim-empty">
+          No Test Devices registered in this class.
+        </div>
+      }
+    </div>
+  }
 
   <!-- ── Compact 1-Row Quick Actions Bar ─────────────────────────────────── -->
-  <div class="dash-quick-strip" *ngIf="auth.canWrite && hasAnyQuickCreate" appMotionStagger=".dash-quick-pill" [motionStaggerStep]="28" [motionStaggerDistance]="8" aria-label="Quick creation shortcuts">
-    <span class="dash-quick-label">Quick Create</span>
-    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('operations')" routerLink="/operations" [queryParams]="{ action: 'new' }">
-      <span class="mat-i">calendar_month</span> Log Test Shift
-    </a>
-    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('maintenance')" routerLink="/maintenance" [queryParams]="{ action: 'new' }">
-      <span class="mat-i">build_circle</span> Work Order
-    </a>
-    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('tasks')" routerLink="/tasks" [queryParams]="{ action: 'new' }">
-      <span class="mat-i">task_alt</span> New Task
-    </a>
-    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('warehouse')" routerLink="/warehouse" [queryParams]="{ action: 'movement' }">
-      <span class="mat-i">swap_horiz</span> Stock Move
-    </a>
-    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="auth.canManage && canShowSection('shifts')" routerLink="/shifts" [queryParams]="{ action: 'new' }">
-      <span class="mat-i">schedule</span> Plan Shift
-    </a>
-    <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" *ngIf="canShowSection('wiki')" routerLink="/wiki" [queryParams]="{ action: 'new' }">
-      <span class="mat-i">menu_book</span> Write Doc
-    </a>
-  </div>
+  @if (auth.canWrite && hasAnyQuickCreate) {
+    <div class="dash-quick-strip" appMotionStagger=".dash-quick-pill" [motionStaggerStep]="28" [motionStaggerDistance]="8" aria-label="Quick creation shortcuts">
+      <span class="dash-quick-label">Quick Create</span>
+      @if (canShowSection('operations')) {
+        <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" routerLink="/operations" [queryParams]="{ action: 'new' }">
+          <span class="mat-i">calendar_month</span> Log Test Shift
+        </a>
+      }
+      @if (canShowSection('maintenance')) {
+        <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" routerLink="/maintenance" [queryParams]="{ action: 'new' }">
+          <span class="mat-i">build_circle</span> Work Order
+        </a>
+      }
+      @if (canShowSection('tasks')) {
+        <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" routerLink="/tasks" [queryParams]="{ action: 'new' }">
+          <span class="mat-i">task_alt</span> New Task
+        </a>
+      }
+      @if (canShowSection('warehouse')) {
+        <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" routerLink="/warehouse" [queryParams]="{ action: 'movement' }">
+          <span class="mat-i">swap_horiz</span> Stock Move
+        </a>
+      }
+      @if (auth.canManage && canShowSection('shifts')) {
+        <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" routerLink="/shifts" [queryParams]="{ action: 'new' }">
+          <span class="mat-i">schedule</span> Plan Shift
+        </a>
+      }
+      @if (canShowSection('wiki')) {
+        <a class="dash-quick-pill" appMotionHover [motionHoverY]="-2" [motionHoverScale]="1.03" routerLink="/wiki" [queryParams]="{ action: 'new' }">
+          <span class="mat-i">menu_book</span> Write Doc
+        </a>
+      }
+    </div>
+  }
 
   <!-- ── BAND 4: Unified Tabbed Insights Hub (Progressive Disclosure) ─────── -->
   <section id="dash-insights" class="dash-insights-hub section-anchor" aria-label="Operational insights and rosters">
@@ -364,43 +388,45 @@
 
       <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Insights panels">
         <button type="button"
-                role="tab"
-                class="ux-seg-tab"
-                [class.active]="activeInsightsTab === 'trends'"
-                [attr.aria-selected]="activeInsightsTab === 'trends'"
-                (click)="setInsightsTab('trends')">
+          role="tab"
+          class="ux-seg-tab"
+          [class.active]="activeInsightsTab === 'trends'"
+          [attr.aria-selected]="activeInsightsTab === 'trends'"
+          (click)="setInsightsTab('trends')">
           <span class="mat-i">show_chart</span>
           <span>Trends &amp; Velocity</span>
         </button>
 
         <button type="button"
-                role="tab"
-                class="ux-seg-tab"
-                [class.active]="activeInsightsTab === 'assets'"
-                [attr.aria-selected]="activeInsightsTab === 'assets'"
-                (click)="setInsightsTab('assets')">
+          role="tab"
+          class="ux-seg-tab"
+          [class.active]="activeInsightsTab === 'assets'"
+          [attr.aria-selected]="activeInsightsTab === 'assets'"
+          (click)="setInsightsTab('assets')">
           <span class="mat-i">inventory_2</span>
           <span>Warehouse &amp; Assets</span>
-          <span class="ux-seg-count" *ngIf="(warehouse?.lowStockCount ?? 0) > 0">{{warehouse?.lowStockCount}}</span>
+          @if ((warehouse?.lowStockCount ?? 0) > 0) {
+            <span class="ux-seg-count">{{warehouse?.lowStockCount}}</span>
+          }
         </button>
 
         <button type="button"
-                role="tab"
-                class="ux-seg-tab"
-                [class.active]="activeInsightsTab === 'roster'"
-                [attr.aria-selected]="activeInsightsTab === 'roster'"
-                (click)="setInsightsTab('roster')">
+          role="tab"
+          class="ux-seg-tab"
+          [class.active]="activeInsightsTab === 'roster'"
+          [attr.aria-selected]="activeInsightsTab === 'roster'"
+          (click)="setInsightsTab('roster')">
           <span class="mat-i">badge</span>
           <span>Today's Roster</span>
           <span class="ux-seg-count">{{overview?.shiftSummary?.liveNow ?? 0}} live</span>
         </button>
 
         <button type="button"
-                role="tab"
-                class="ux-seg-tab"
-                [class.active]="activeInsightsTab === 'activity'"
-                [attr.aria-selected]="activeInsightsTab === 'activity'"
-                (click)="setInsightsTab('activity')">
+          role="tab"
+          class="ux-seg-tab"
+          [class.active]="activeInsightsTab === 'activity'"
+          [attr.aria-selected]="activeInsightsTab === 'activity'"
+          (click)="setInsightsTab('activity')">
           <span class="mat-i">history</span>
           <span>Activity Stream</span>
         </button>
@@ -408,325 +434,378 @@
     </div>
 
     <!-- Tab 1: Trends & Velocity Charts -->
-    <app-dashboard-charts
-      class="tab-panel-enter"
-      *ngIf="activeInsightsTab === 'trends'"
-      [trends]="overview?.trends ?? null"
-      [breakdowns]="overview?.breakdowns ?? null"
-      [trendDays]="trendDays"
-      [dateFilterLabel]="dateFilterLabel"
-      (trendDaysChange)="onTrendDaysChange($event)">
-    </app-dashboard-charts>
+    @if (activeInsightsTab === 'trends') {
+      <app-dashboard-charts
+        class="tab-panel-enter"
+        [trends]="overview?.trends ?? null"
+        [breakdowns]="overview?.breakdowns ?? null"
+        [trendDays]="trendDays"
+        [dateFilterLabel]="dateFilterLabel"
+        (trendDaysChange)="onTrendDaysChange($event)">
+      </app-dashboard-charts>
+    }
 
     <!-- Tab 2: Fleet & Warehouse Replenishment -->
-    <div class="dash-grid-2 tab-panel-enter" *ngIf="activeInsightsTab === 'assets'">
-      <!-- Fleet & Equipment Readiness -->
-      <div class="card dash-card">
-        <div class="dash-card-head">
-          <div>
-            <h3>Fleet &amp; Equipment Readiness</h3>
-            <p>Live availability across non-retired facility assets</p>
-          </div>
-          <a class="btn btn-secondary btn-sm" routerLink="/maintenance" [queryParams]="{ tab: 'assets' }">
-            Assets Registry
-          </a>
-        </div>
-
-        <div class="dash-fleet-hero">
-          <div class="dash-fleet-score">
-            <span class="dash-fleet-pct dash-num"
-                  [style.color]="fleetStatus === 'OPTIMAL' ? '#059669' : (fleetStatus === 'ATTENTION' ? '#D97706' : '#DC2626')">
-              {{fleetReadinessPct}}%
-            </span>
-            <span class="dash-fleet-caption">Operational Availability</span>
-          </div>
-          <span class="badge"
-                [ngClass]="fleetStatus === 'OPTIMAL' ? 'badge-completed' : (fleetStatus === 'ATTENTION' ? 'badge-in-progress' : 'badge-cancelled')">
-            {{fleetStatus}}
-          </span>
-        </div>
-
-        <div class="dash-readiness-track" role="img" aria-label="Asset status distribution">
-          <div class="dash-readiness-seg" [style.width.%]="fleetActiveWidth" style="background:#10B981" title="In Service"></div>
-          <div class="dash-readiness-seg" [style.width.%]="fleetMaintWidth" style="background:#F59E0B" title="Under Maintenance"></div>
-          <div class="dash-readiness-seg" [style.width.%]="fleetInactiveWidth" style="background:#CBD5E1" title="Standby / Inactive"></div>
-        </div>
-
-        <div class="dash-asset-boxes">
-          <div class="dash-asset-box">
-            <div class="dash-asset-val dash-num">{{fleet?.totalAssets ?? 0}}</div>
-            <div class="dash-asset-lbl">Total Monitored</div>
-          </div>
-          <div class="dash-asset-box is-ok">
-            <div class="dash-asset-val dash-num">{{fleet?.activeAssets ?? 0}}</div>
-            <div class="dash-asset-lbl">In Service</div>
-          </div>
-          <div class="dash-asset-box is-warn">
-            <div class="dash-asset-val dash-num">{{fleet?.maintenanceAssets ?? 0}}</div>
-            <div class="dash-asset-lbl">In Maintenance</div>
-          </div>
-        </div>
-
-        <div class="dash-fleet-sublist" *ngIf="fleet?.assetsInMaintenance?.length">
-          <div class="dash-sublist-title">Currently Under Maintenance</div>
-          <a *ngFor="let asset of fleet?.assetsInMaintenance?.slice(0, 3)"
-             class="dash-row-item dash-fleet-item"
-             routerLink="/maintenance"
-             [queryParams]="{ tab: 'assets' }">
-            <div class="dash-row-main">
-              <div class="dash-row-title">{{asset.name}}</div>
-              <div class="dash-row-sub">
-                {{asset.category?.name || 'Asset'}}
-                <ng-container *ngIf="asset.serial_number"> · S/N {{asset.serial_number}}</ng-container>
-                <ng-container *ngIf="asset.location"> · {{asset.location}}</ng-container>
-              </div>
+    @if (activeInsightsTab === 'assets') {
+      <div class="dash-grid-2 tab-panel-enter">
+        <!-- Fleet & Equipment Readiness -->
+        <div class="card dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h3>Fleet &amp; Equipment Readiness</h3>
+              <p>Live availability across non-retired facility assets</p>
             </div>
-            <span class="badge badge-on-hold">Maintenance</span>
-          </a>
-        </div>
-      </div>
-
-      <!-- Warehouse & Replenishment Pulse -->
-      <div class="card dash-card">
-        <div class="dash-card-head">
-          <div>
-            <h3>Warehouse &amp; Replenishment</h3>
-            <p>Real-time stock metrics and urgent reorder queue</p>
+            <a class="btn btn-secondary btn-sm" routerLink="/maintenance" [queryParams]="{ tab: 'assets' }">
+              Assets Registry
+            </a>
           </div>
-          <a class="btn btn-secondary btn-sm" routerLink="/warehouse" [queryParams]="{ tab: 'reorder' }">
-            Reorder Planner
-          </a>
-        </div>
-
-        <div class="dash-wh-metrics dash-num">
-          <div class="dash-wh-stat">
-            <span class="dash-wh-lbl">Active SKUs</span>
-            <strong>{{warehouse?.totalSkus ?? 0}}</strong>
+          <div class="dash-fleet-hero">
+            <div class="dash-fleet-score">
+              <span class="dash-fleet-pct dash-num"
+                [style.color]="fleetStatus === 'OPTIMAL' ? '#059669' : (fleetStatus === 'ATTENTION' ? '#D97706' : '#DC2626')">
+                {{fleetReadinessPct}}%
+              </span>
+              <span class="dash-fleet-caption">Operational Availability</span>
+            </div>
+            <span class="badge"
+              [ngClass]="fleetStatus === 'OPTIMAL' ? 'badge-completed' : (fleetStatus === 'ATTENTION' ? 'badge-in-progress' : 'badge-cancelled')">
+              {{fleetStatus}}
+            </span>
           </div>
-          <div class="dash-wh-stat">
-            <span class="dash-wh-lbl">Inventory Value</span>
-            <strong>{{money(warehouse?.totalValue)}}</strong>
+          <div class="dash-readiness-track" role="img" aria-label="Asset status distribution">
+            <div class="dash-readiness-seg" [style.width.%]="fleetActiveWidth" style="background:#10B981" title="In Service"></div>
+            <div class="dash-readiness-seg" [style.width.%]="fleetMaintWidth" style="background:#F59E0B" title="Under Maintenance"></div>
+            <div class="dash-readiness-seg" [style.width.%]="fleetInactiveWidth" style="background:#CBD5E1" title="Standby / Inactive"></div>
           </div>
-          <div class="dash-wh-stat">
-            <span class="dash-wh-lbl">Below Reorder</span>
-            <strong [class.text-danger]="(warehouse?.lowStockCount ?? 0) > 0">{{warehouse?.lowStockCount ?? 0}}</strong>
+          <div class="dash-asset-boxes">
+            <div class="dash-asset-box">
+              <div class="dash-asset-val dash-num">{{fleet?.totalAssets ?? 0}}</div>
+              <div class="dash-asset-lbl">Total Monitored</div>
+            </div>
+            <div class="dash-asset-box is-ok">
+              <div class="dash-asset-val dash-num">{{fleet?.activeAssets ?? 0}}</div>
+              <div class="dash-asset-lbl">In Service</div>
+            </div>
+            <div class="dash-asset-box is-warn">
+              <div class="dash-asset-val dash-num">{{fleet?.maintenanceAssets ?? 0}}</div>
+              <div class="dash-asset-lbl">In Maintenance</div>
+            </div>
           </div>
-          <div class="dash-wh-stat">
-            <span class="dash-wh-lbl">Depleted</span>
-            <strong [class.text-danger]="(warehouse?.outOfStockCount ?? 0) > 0">{{warehouse?.outOfStockCount ?? 0}}</strong>
-          </div>
-          <div class="dash-wh-stat">
-            <span class="dash-wh-lbl">7d Moves</span>
-            <strong>{{warehouse?.movements7d ?? 0}}</strong>
-          </div>
-        </div>
-
-        <div class="dash-wh-table-wrap m-hide-mobile" *ngIf="warehouse?.criticalItems?.length">
-          <table class="data-table dash-compact-table">
-            <thead>
-              <tr>
-                <th *ngIf="showTableField('item')">{{fieldLabel('table', 'item', 'Item')}}</th>
-                <th *ngIf="showTableField('sku')">{{fieldLabel('table', 'sku', 'SKU')}}</th>
-                <th *ngIf="showTableField('current_stock')">{{fieldLabel('table', 'current_stock', 'Stock')}}</th>
-                <th *ngIf="showTableField('reorder_point')">{{fieldLabel('table', 'reorder_point', 'Reorder')}}</th>
-                <th *ngIf="showTableField('status')">{{fieldLabel('table', 'status', 'Level')}}</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr *ngFor="let item of warehouse?.criticalItems?.slice(0, 5)">
-                <td *ngIf="showTableField('item')" class="dash-td-item">
-                  <a class="dash-table-link"
-                     routerLink="/warehouse"
-                     [queryParams]="{ tab: 'inventory', search: item.sku }">
-                    {{item.name}}
-                  </a>
-                  <div class="dash-row-sub" *ngIf="item.location">{{item.location.code}} · {{item.location.name}}</div>
-                </td>
-                <td *ngIf="showTableField('sku')">
-                  <span class="dash-sku-pill">{{item.sku}}</span>
-                </td>
-                <td *ngIf="showTableField('current_stock')" class="dash-num">
-                  <span class="dash-qty-warn">{{item.quantity}}</span>
-                  <span class="text-muted"> {{item.unit}}</span>
-                </td>
-                <td *ngIf="showTableField('reorder_point')" class="dash-num">
-                  {{item.reorder_point}} {{item.unit}}
-                </td>
-                <td *ngIf="showTableField('status')">
-                  <div class="progress-bar dash-wh-bar">
-                    <div class="progress-fill"
-                         [style.width.%]="item.stockRatioPct"
-                         [style.background]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
+          @if (fleet?.assetsInMaintenance?.length) {
+            <div class="dash-fleet-sublist">
+              <div class="dash-sublist-title">Currently Under Maintenance</div>
+              @for (asset of fleet?.assetsInMaintenance?.slice(0, 3); track asset) {
+                <a
+                  class="dash-row-item dash-fleet-item"
+                  routerLink="/maintenance"
+                  [queryParams]="{ tab: 'assets' }">
+                  <div class="dash-row-main">
+                    <div class="dash-row-title">{{asset.name}}</div>
+                    <div class="dash-row-sub">
+                      {{asset.category?.name || 'Asset'}}
+                      @if (asset.serial_number) {
+                        · S/N {{asset.serial_number}}
+                      }
+                      @if (asset.location) {
+                        · {{asset.location}}
+                      }
                     </div>
                   </div>
-                </td>
-              </tr>
-            </tbody>
-          </table>
+                  <span class="badge badge-on-hold">Maintenance</span>
+                </a>
+              }
+            </div>
+          }
         </div>
-
-        <div class="m-card-feed m-only-flex" *ngIf="warehouse?.criticalItems?.length">
-          <a *ngFor="let item of warehouse?.criticalItems?.slice(0, 5)"
-             class="m-card has-accent is-clickable dash-wh-mcard"
-             [style.--m-accent]="item.quantity <= 0 ? '#DC2626' : '#D97706'"
-             routerLink="/warehouse"
-             [queryParams]="{ tab: 'inventory', search: item.sku }">
-            <div class="m-card-top">
-              <div class="m-card-title">{{ item.name }}</div>
-              <div class="m-card-badges">
-                <span class="badge" [ngClass]="item.quantity <= 0 ? 'badge-danger' : 'badge-warning'">
-                  {{ item.quantity <= 0 ? 'Depleted' : 'Low' }}
-                </span>
-                <span class="dash-sku-pill">{{ item.sku }}</span>
-              </div>
+        <!-- Warehouse & Replenishment Pulse -->
+        <div class="card dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h3>Warehouse &amp; Replenishment</h3>
+              <p>Real-time stock metrics and urgent reorder queue</p>
             </div>
-            <div class="m-card-meta-grid">
-              <div class="m-card-meta-item">
-                <span class="m-meta-lbl">Stock</span>
-                <span class="m-meta-val dash-qty-warn">{{ item.quantity }} {{ item.unit }}</span>
-              </div>
-              <div class="m-card-meta-item">
-                <span class="m-meta-lbl">Reorder</span>
-                <span class="m-meta-val">{{ item.reorder_point }} {{ item.unit }}</span>
-              </div>
-              <div class="m-card-meta-item span-2" *ngIf="item.location">
-                <span class="m-meta-lbl">Location</span>
-                <span class="m-meta-val">{{ item.location.code }} · {{ item.location.name }}</span>
-              </div>
+            <a class="btn btn-secondary btn-sm" routerLink="/warehouse" [queryParams]="{ tab: 'reorder' }">
+              Reorder Planner
+            </a>
+          </div>
+          <div class="dash-wh-metrics dash-num">
+            <div class="dash-wh-stat">
+              <span class="dash-wh-lbl">Active SKUs</span>
+              <strong>{{warehouse?.totalSkus ?? 0}}</strong>
             </div>
-            <div class="progress-bar dash-wh-bar">
-              <div class="progress-fill"
-                   [style.width.%]="item.stockRatioPct"
-                   [style.background]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
-              </div>
+            <div class="dash-wh-stat">
+              <span class="dash-wh-lbl">Inventory Value</span>
+              <strong>{{money(warehouse?.totalValue)}}</strong>
             </div>
-          </a>
-        </div>
-
-        <div class="dash-empty-box ok" *ngIf="!loading && !(warehouse?.criticalItems?.length)">
-          <span class="mat-i">verified</span>
-          <h3>Inventory Levels Healthy</h3>
-          <p>All active SKUs are currently above their reorder threshold.</p>
+            <div class="dash-wh-stat">
+              <span class="dash-wh-lbl">Below Reorder</span>
+              <strong [class.text-danger]="(warehouse?.lowStockCount ?? 0) > 0">{{warehouse?.lowStockCount ?? 0}}</strong>
+            </div>
+            <div class="dash-wh-stat">
+              <span class="dash-wh-lbl">Depleted</span>
+              <strong [class.text-danger]="(warehouse?.outOfStockCount ?? 0) > 0">{{warehouse?.outOfStockCount ?? 0}}</strong>
+            </div>
+            <div class="dash-wh-stat">
+              <span class="dash-wh-lbl">7d Moves</span>
+              <strong>{{warehouse?.movements7d ?? 0}}</strong>
+            </div>
+          </div>
+          @if (warehouse?.criticalItems?.length) {
+            <div class="dash-wh-table-wrap m-hide-mobile">
+              <table class="data-table dash-compact-table">
+                <thead>
+                  <tr>
+                    @if (showTableField('item')) {
+                      <th>{{fieldLabel('table', 'item', 'Item')}}</th>
+                    }
+                    @if (showTableField('sku')) {
+                      <th>{{fieldLabel('table', 'sku', 'SKU')}}</th>
+                    }
+                    @if (showTableField('current_stock')) {
+                      <th>{{fieldLabel('table', 'current_stock', 'Stock')}}</th>
+                    }
+                    @if (showTableField('reorder_point')) {
+                      <th>{{fieldLabel('table', 'reorder_point', 'Reorder')}}</th>
+                    }
+                    @if (showTableField('status')) {
+                      <th>{{fieldLabel('table', 'status', 'Level')}}</th>
+                    }
+                  </tr>
+                </thead>
+                <tbody>
+                  @for (item of warehouse?.criticalItems?.slice(0, 5); track item) {
+                    <tr>
+                      @if (showTableField('item')) {
+                        <td class="dash-td-item">
+                          <a class="dash-table-link"
+                            routerLink="/warehouse"
+                            [queryParams]="{ tab: 'inventory', search: item.sku }">
+                            {{item.name}}
+                          </a>
+                          @if (item.location) {
+                            <div class="dash-row-sub">{{item.location.code}} · {{item.location.name}}</div>
+                          }
+                        </td>
+                      }
+                      @if (showTableField('sku')) {
+                        <td>
+                          <span class="dash-sku-pill">{{item.sku}}</span>
+                        </td>
+                      }
+                      @if (showTableField('current_stock')) {
+                        <td class="dash-num">
+                          <span class="dash-qty-warn">{{item.quantity}}</span>
+                          <span class="text-muted"> {{item.unit}}</span>
+                        </td>
+                      }
+                      @if (showTableField('reorder_point')) {
+                        <td class="dash-num">
+                          {{item.reorder_point}} {{item.unit}}
+                        </td>
+                      }
+                      @if (showTableField('status')) {
+                        <td>
+                          <div class="progress-bar dash-wh-bar">
+                            <div class="progress-fill"
+                              [style.width.%]="item.stockRatioPct"
+                              [style.background]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
+                            </div>
+                          </div>
+                        </td>
+                      }
+                    </tr>
+                  }
+                </tbody>
+              </table>
+            </div>
+          }
+          @if (warehouse?.criticalItems?.length) {
+            <div class="m-card-feed m-only-flex">
+              @for (item of warehouse?.criticalItems?.slice(0, 5); track item) {
+                <a
+                  class="m-card has-accent is-clickable dash-wh-mcard"
+                  [style.--m-accent]="item.quantity <= 0 ? '#DC2626' : '#D97706'"
+                  routerLink="/warehouse"
+                  [queryParams]="{ tab: 'inventory', search: item.sku }">
+                  <div class="m-card-top">
+                    <div class="m-card-title">{{ item.name }}</div>
+                    <div class="m-card-badges">
+                      <span class="badge" [ngClass]="item.quantity <= 0 ? 'badge-danger' : 'badge-warning'">
+                        {{ item.quantity <= 0 ? 'Depleted' : 'Low' }}
+                      </span>
+                      <span class="dash-sku-pill">{{ item.sku }}</span>
+                    </div>
+                  </div>
+                  <div class="m-card-meta-grid">
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Stock</span>
+                      <span class="m-meta-val dash-qty-warn">{{ item.quantity }} {{ item.unit }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Reorder</span>
+                      <span class="m-meta-val">{{ item.reorder_point }} {{ item.unit }}</span>
+                    </div>
+                    @if (item.location) {
+                      <div class="m-card-meta-item span-2">
+                        <span class="m-meta-lbl">Location</span>
+                        <span class="m-meta-val">{{ item.location.code }} · {{ item.location.name }}</span>
+                      </div>
+                    }
+                  </div>
+                  <div class="progress-bar dash-wh-bar">
+                    <div class="progress-fill"
+                      [style.width.%]="item.stockRatioPct"
+                      [style.background]="item.quantity <= 0 ? '#DC2626' : '#D97706'">
+                    </div>
+                  </div>
+                </a>
+              }
+            </div>
+          }
+          @if (!loading && !(warehouse?.criticalItems?.length)) {
+            <div class="dash-empty-box ok">
+              <span class="mat-i">verified</span>
+              <h3>Inventory Levels Healthy</h3>
+              <p>All active SKUs are currently above their reorder threshold.</p>
+            </div>
+          }
         </div>
       </div>
-    </div>
+    }
 
     <!-- Tab 3: Today's On-Duty Roster & Tasks Snapshot -->
-    <div class="dash-grid-2 tab-panel-enter" *ngIf="activeInsightsTab === 'roster'">
-      <div class="card dash-card">
-        <div class="dash-card-head">
-          <div>
-            <h3>Today's On-Duty Roster</h3>
-            <p class="dash-num">
-              {{overview?.shiftSummary?.liveNow ?? 0}} live now · {{overview?.shiftSummary?.totalToday ?? 0}} scheduled · {{kpis?.activeUsers ?? 0}} staff
-            </p>
+    @if (activeInsightsTab === 'roster') {
+      <div class="dash-grid-2 tab-panel-enter">
+        <div class="card dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h3>Today's On-Duty Roster</h3>
+              <p class="dash-num">
+                {{overview?.shiftSummary?.liveNow ?? 0}} live now · {{overview?.shiftSummary?.totalToday ?? 0}} scheduled · {{kpis?.activeUsers ?? 0}} staff
+              </p>
+            </div>
+            <a class="btn btn-secondary btn-sm" routerLink="/shifts">Open Shifts</a>
           </div>
-          <a class="btn btn-secondary btn-sm" routerLink="/shifts">Open Shifts</a>
+          @if (overview?.shiftSummary?.byType?.length) {
+            <div class="dash-shift-summary-pills">
+              @for (bucket of overview?.shiftSummary?.byType; track bucket) {
+                <span class="dash-shift-type-pill dash-num">
+                  <span class="dash-shift-dot" [style.background]="bucket.color"></span>
+                  <span>{{bucket.name}}</span>
+                  <strong>{{bucket.count}}</strong>
+                </span>
+              }
+            </div>
+          }
+          @if (overview?.todayShifts?.length) {
+            <div class="dash-list dash-roster-scroll">
+              @for (shift of overview?.todayShifts; track shift) {
+                <div
+                  class="dash-row-item dash-roster-row">
+                  <div class="dash-roster-avatar" [style.background]="(shift.shiftType?.color || '#2563EB') + '18'"
+                    [style.color]="shift.shiftType?.color || '#2563EB'">
+                    {{shiftInitials(shift)}}
+                  </div>
+                  <div class="dash-row-main">
+                    <div class="dash-row-title">
+                      {{shift.employee?.first_name}} {{shift.employee?.last_name}}
+                    </div>
+                    <div class="dash-row-sub">
+                      {{shift.shiftType?.name || 'Custom'}} · {{shiftTimeWindow(shift)}}
+                    </div>
+                  </div>
+                  <div class="dash-row-end">
+                    @if (shift.is_live) {
+                      <span class="badge dash-badge-live">Live</span>
+                    }
+                    @if (!shift.is_live) {
+                      <span class="badge" [ngClass]="shiftBadge(shift.status)">
+                        {{enumLabel(shift.status)}}
+                      </span>
+                    }
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          @if (!loading && !(overview?.todayShifts?.length)) {
+            <div class="dash-empty-box">
+              <span class="mat-i">event_busy</span>
+              <h3>No Shifts Today</h3>
+              <p>No personnel scheduled on today's shift calendar.</p>
+            </div>
+          }
         </div>
-
-        <div class="dash-shift-summary-pills" *ngIf="overview?.shiftSummary?.byType?.length">
-          <span *ngFor="let bucket of overview?.shiftSummary?.byType" class="dash-shift-type-pill dash-num">
-            <span class="dash-shift-dot" [style.background]="bucket.color"></span>
-            <span>{{bucket.name}}</span>
-            <strong>{{bucket.count}}</strong>
-          </span>
-        </div>
-
-        <div class="dash-list dash-roster-scroll" *ngIf="overview?.todayShifts?.length">
-          <div *ngFor="let shift of overview?.todayShifts"
-               class="dash-row-item dash-roster-row">
-            <div class="dash-roster-avatar" [style.background]="(shift.shiftType?.color || '#2563EB') + '18'"
-                 [style.color]="shift.shiftType?.color || '#2563EB'">
-              {{shiftInitials(shift)}}
+        <!-- Team Tasks & Station Snapshot -->
+        <div class="card dash-card">
+          <div class="dash-card-head">
+            <div>
+              <h3>Tasks &amp; Station Summary</h3>
+              <p>Open engineering queues and daily Test Place / IOS totals</p>
             </div>
-
-            <div class="dash-row-main">
-              <div class="dash-row-title">
-                {{shift.employee?.first_name}} {{shift.employee?.last_name}}
-              </div>
-              <div class="dash-row-sub">
-                {{shift.shiftType?.name || 'Custom'}} · {{shiftTimeWindow(shift)}}
-              </div>
-            </div>
-
-            <div class="dash-row-end">
-              <span class="badge dash-badge-live" *ngIf="shift.is_live">Live</span>
-              <span class="badge" *ngIf="!shift.is_live" [ngClass]="shiftBadge(shift.status)">
-                {{enumLabel(shift.status)}}
-              </span>
-            </div>
+            <a class="btn btn-secondary btn-sm" routerLink="/tasks">Task Manager</a>
           </div>
-        </div>
-
-        <div class="dash-empty-box" *ngIf="!loading && !(overview?.todayShifts?.length)">
-          <span class="mat-i">event_busy</span>
-          <h3>No Shifts Today</h3>
-          <p>No personnel scheduled on today's shift calendar.</p>
+          <div class="dash-asset-boxes">
+            <a class="dash-asset-box dash-asset-link" routerLink="/tasks">
+              <div class="dash-asset-val dash-num">{{kpis?.openTasks ?? 0}}</div>
+              <div class="dash-asset-lbl">Open Tasks</div>
+            </a>
+            <a class="dash-asset-box dash-asset-link" [class.is-warn]="(kpis?.overdueTasks ?? 0) > 0" routerLink="/tasks">
+              <div class="dash-asset-val dash-num">{{kpis?.overdueTasks ?? 0}}</div>
+              <div class="dash-asset-lbl">Overdue Tasks</div>
+            </a>
+            <a class="dash-asset-box dash-asset-link is-ok" routerLink="/tasks">
+              <div class="dash-asset-val dash-num">{{kpis?.completedTasks ?? 0}}</div>
+              <div class="dash-asset-lbl">Completed</div>
+            </a>
+          </div>
+          @if (simSummary?.testPlaces || simSummary?.iosConsoles || simSummary?.procDevices) {
+            <div class="dash-fleet-sublist">
+              <div class="dash-sublist-title">Daily Test Device Usage (Actual / Scheduled)</div>
+              @if (simSummary?.testPlaces) {
+                <a class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'test-places' }">
+                  <div class="dash-row-main">
+                    <div class="dash-row-title">Test Places</div>
+                    <div class="dash-row-sub">{{simSummary?.testPlaces?.inUse}} In Use · {{simSummary?.testPlaces?.ready}} Ready · {{simSummary?.testPlaces?.na}} NA</div>
+                  </div>
+                  <span class="badge badge-in-progress dash-num">{{simSummary?.testPlaces?.todayShiftHours}}h / {{simSummary?.testPlaces?.todayScheduledHours ?? 0}}h</span>
+                </a>
+              }
+              @if (simSummary?.iosConsoles) {
+                <a class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'ios-consoles' }">
+                  <div class="dash-row-main">
+                    <div class="dash-row-title">IOS Consoles</div>
+                    <div class="dash-row-sub">{{simSummary?.iosConsoles?.inUse}} In Use · {{simSummary?.iosConsoles?.ready}} Ready · {{simSummary?.iosConsoles?.na}} NA</div>
+                  </div>
+                  <span class="badge badge-in-progress dash-num">{{simSummary?.iosConsoles?.todayShiftHours}}h / {{simSummary?.iosConsoles?.todayScheduledHours ?? 0}}h</span>
+                </a>
+              }
+              @if ((simSummary?.procDevices?.total ?? 0) > 0) {
+                <a class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'proc-devices' }">
+                  <div class="dash-row-main">
+                    <div class="dash-row-title">Proc. Devices</div>
+                    <div class="dash-row-sub">{{simSummary?.procDevices?.inUse}} In Use · {{simSummary?.procDevices?.ready}} Ready · {{simSummary?.procDevices?.na}} NA</div>
+                  </div>
+                  <span class="badge badge-in-progress dash-num">{{simSummary?.procDevices?.todayShiftHours}}h / {{simSummary?.procDevices?.todayScheduledHours ?? 0}}h</span>
+                </a>
+              }
+            </div>
+          }
         </div>
       </div>
-
-      <!-- Team Tasks & Station Snapshot -->
-      <div class="card dash-card">
-        <div class="dash-card-head">
-          <div>
-            <h3>Tasks &amp; Station Summary</h3>
-            <p>Open engineering queues and daily Test Place / IOS totals</p>
-          </div>
-          <a class="btn btn-secondary btn-sm" routerLink="/tasks">Task Manager</a>
-        </div>
-
-        <div class="dash-asset-boxes">
-          <a class="dash-asset-box dash-asset-link" routerLink="/tasks">
-            <div class="dash-asset-val dash-num">{{kpis?.openTasks ?? 0}}</div>
-            <div class="dash-asset-lbl">Open Tasks</div>
-          </a>
-          <a class="dash-asset-box dash-asset-link" [class.is-warn]="(kpis?.overdueTasks ?? 0) > 0" routerLink="/tasks">
-            <div class="dash-asset-val dash-num">{{kpis?.overdueTasks ?? 0}}</div>
-            <div class="dash-asset-lbl">Overdue Tasks</div>
-          </a>
-          <a class="dash-asset-box dash-asset-link is-ok" routerLink="/tasks">
-            <div class="dash-asset-val dash-num">{{kpis?.completedTasks ?? 0}}</div>
-            <div class="dash-asset-lbl">Completed</div>
-          </a>
-        </div>
-
-        <div class="dash-fleet-sublist" *ngIf="simSummary?.testPlaces || simSummary?.iosConsoles || simSummary?.procDevices">
-          <div class="dash-sublist-title">Daily Test Device Usage (Actual / Scheduled)</div>
-          <a *ngIf="simSummary?.testPlaces" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'test-places' }">
-            <div class="dash-row-main">
-              <div class="dash-row-title">Test Places</div>
-              <div class="dash-row-sub">{{simSummary?.testPlaces?.inUse}} In Use · {{simSummary?.testPlaces?.ready}} Ready · {{simSummary?.testPlaces?.na}} NA</div>
-            </div>
-            <span class="badge badge-in-progress dash-num">{{simSummary?.testPlaces?.todayShiftHours}}h / {{simSummary?.testPlaces?.todayScheduledHours ?? 0}}h</span>
-          </a>
-          <a *ngIf="simSummary?.iosConsoles" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'ios-consoles' }">
-            <div class="dash-row-main">
-              <div class="dash-row-title">IOS Consoles</div>
-              <div class="dash-row-sub">{{simSummary?.iosConsoles?.inUse}} In Use · {{simSummary?.iosConsoles?.ready}} Ready · {{simSummary?.iosConsoles?.na}} NA</div>
-            </div>
-            <span class="badge badge-in-progress dash-num">{{simSummary?.iosConsoles?.todayShiftHours}}h / {{simSummary?.iosConsoles?.todayScheduledHours ?? 0}}h</span>
-          </a>
-          <a *ngIf="simSummary?.procDevices && simSummary.procDevices.total > 0" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'proc-devices' }">
-            <div class="dash-row-main">
-              <div class="dash-row-title">Proc. Devices</div>
-              <div class="dash-row-sub">{{simSummary?.procDevices?.inUse}} In Use · {{simSummary?.procDevices?.ready}} Ready · {{simSummary?.procDevices?.na}} NA</div>
-            </div>
-            <span class="badge badge-in-progress dash-num">{{simSummary?.procDevices?.todayShiftHours}}h / {{simSummary?.procDevices?.todayScheduledHours ?? 0}}h</span>
-          </a>
-        </div>
-      </div>
-    </div>
+    }
 
     <!-- Tab 4: Activity Stream -->
-    <app-dashboard-activity-panel
-      class="tab-panel-enter"
-      *ngIf="activeInsightsTab === 'activity'"
-      [recentTestShifts]="overview?.recentActivity?.testShifts ?? emptyArr"
-      [recentMaintenance]="overview?.recentActivity?.maintenance ?? emptyArr"
-      [recentTasks]="overview?.recentActivity?.tasks ?? emptyArr"
-      [recentMovements]="overview?.recentActivity?.movements ?? emptyArr"
-      [loading]="loading">
-    </app-dashboard-activity-panel>
+    @if (activeInsightsTab === 'activity') {
+      <app-dashboard-activity-panel
+        class="tab-panel-enter"
+        [recentTestShifts]="overview?.recentActivity?.testShifts ?? emptyArr"
+        [recentMaintenance]="overview?.recentActivity?.maintenance ?? emptyArr"
+        [recentTasks]="overview?.recentActivity?.tasks ?? emptyArr"
+        [recentMovements]="overview?.recentActivity?.movements ?? emptyArr"
+        [loading]="loading">
+      </app-dashboard-activity-panel>
+    }
   </section>
 
 </div>

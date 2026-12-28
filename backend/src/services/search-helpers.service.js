@@ -43,6 +43,12 @@ function statusToTone(status) {
   return 'neutral';
 }
 
+const SHIFT_USAGE_BADGES = {
+  IN_USE: { badge: 'IN USE', badgeTone: 'info' },
+  READY: { badge: 'READY', badgeTone: 'success' },
+  NA: { badge: 'NOT AVAILABLE', badgeTone: 'danger' }
+};
+
 function joinSubtitle(parts) {
   return parts
     .map((p) => (p === null || p === undefined ? '' : String(p).trim()))
@@ -73,22 +79,24 @@ function buildSearchGroups(payload = {}) {
       key: 'operations',
       label: 'Test Shifts',
       sectionKey: 'operations',
-      items: (src.operations || []).map((op) => ({
-        id: op.id,
-        kind: 'operation',
-        title: op.sortie_code ? `${op.sortie_code} · ${op.title}` : (op.title || `Sortie #${op.id}`),
-        subtitle: joinSubtitle([
-          op.mission_name,
-          op.instructor_name ? `Inst: ${op.instructor_name}` : null,
-          op.pilot_name ? `Pilot: ${op.pilot_name}` : null,
-          op.customer_operator,
-          op.location
-        ]),
-        badge: op.status || 'PLANNED',
-        badgeTone: statusToTone(op.status),
-        route: '/operations',
-        queryParams: { search: op.sortie_code || op.title || String(op.id) }
-      }))
+      items: (src.testShifts || []).map((entry) => {
+        const usage = SHIFT_USAGE_BADGES[entry.usage_status] || SHIFT_USAGE_BADGES.READY;
+        const date = entry.shift?.dailyLog?.log_date;
+        return {
+          id: entry.id,
+          kind: 'test-shift',
+          title: joinSubtitle([entry.simulator?.bay_code || entry.simulator?.code, entry.shift?.shift_name, date]),
+          subtitle: joinSubtitle([
+            entry.usage_status === 'IN_USE' ? `${entry.sim_testing_start}–${entry.sim_testing_end}` : null,
+            entry.test_program || entry.mission_name,
+            entry.test_leader_name || entry.instructor_name,
+            entry.notes
+          ]),
+          ...usage,
+          route: '/operations',
+          queryParams: { date, simulatorId: entry.simulator_id, view: 'log' }
+        };
+      })
     },
     {
       key: 'maintenance',

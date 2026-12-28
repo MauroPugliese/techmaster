@@ -10,21 +10,20 @@ export type UiKpiTone = 'default' | 'ok' | 'warn' | 'danger';
   imports: [CommonModule, MotionSpotlightDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <button
-      *ngIf="clickable; else staticCard"
-      type="button"
-      class="ui-kpi-card is-clickable"
-      appMotionSpotlight="light"
-      [motionBorderGlow]="true"
-      [class.is-featured]="featured"
-      [class.is-active]="active"
-      [attr.aria-pressed]="active"
-      [ngClass]="'tone-' + tone"
-      (click)="cardClick.emit()">
-      <ng-container *ngTemplateOutlet="cardBody"></ng-container>
-    </button>
-
-    <ng-template #staticCard>
+    @if (clickable) {
+      <button
+        type="button"
+        class="ui-kpi-card is-clickable"
+        appMotionSpotlight="light"
+        [motionBorderGlow]="true"
+        [class.is-featured]="featured"
+        [class.is-active]="active"
+        [attr.aria-pressed]="active"
+        [ngClass]="'tone-' + tone"
+        (click)="cardClick.emit()">
+        <ng-container *ngTemplateOutlet="cardBody"></ng-container>
+      </button>
+    } @else {
       <div
         class="ui-kpi-card"
         appMotionSpotlight="light"
@@ -33,15 +32,18 @@ export type UiKpiTone = 'default' | 'ok' | 'warn' | 'danger';
         [ngClass]="'tone-' + tone">
         <ng-container *ngTemplateOutlet="cardBody"></ng-container>
       </div>
-    </ng-template>
-
+    }
+    
+    
     <ng-template #cardBody>
       <span class="ui-kpi-value">{{ value }}</span>
       <span class="ui-kpi-label">{{ label }}</span>
-      <span class="ui-kpi-sub" *ngIf="sub">{{ sub }}</span>
+      @if (sub) {
+        <span class="ui-kpi-sub">{{ sub }}</span>
+      }
       <ng-content></ng-content>
     </ng-template>
-  `,
+    `,
   styles: [`
     :host {
       display: block;
