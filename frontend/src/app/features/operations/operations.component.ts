@@ -85,6 +85,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();
   private actionHandled = false;
   private pendingNewAction = false;
+  private shiftsLoaded = false;
   private timelineReqSeq = 0;
 
   timelineShiftBlocks: TimelineShiftBlock[] = [];
@@ -154,10 +155,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
         const nonFfs = (res?.data || []).filter((s: Simulator) => (s.station_kind || 'TEST_PLACE') !== 'FFS_BAY');
         this.simulators = sortByDeviceClass(nonFfs);
         this.refreshView();
-        if (this.pendingNewAction && this.simulators.length > 0) {
-          this.pendingNewAction = false;
-          this.openQuickShiftEntry();
-        }
+        this.openPendingEntry();
       }
     });
   }
@@ -196,7 +194,9 @@ export class OperationsComponent implements OnInit, OnDestroy {
           this.hoursSummary = data?.hoursSummary || null;
           const hours = data?.operatingHours;
           this.todayPlantLog = hours?.TEST_PLACE || hours?.IOS_CONSOLE || hours?.PROC_DEVICE || null;
+          this.shiftsLoaded = true;
           this.refreshView();
+          this.openPendingEntry();
         }
       });
   }
@@ -429,10 +429,17 @@ export class OperationsComponent implements OnInit, OnDestroy {
   }
 
   // ── Modal & Mutation Triggers ──────────────────────────────────────────────
+  /** "Log Test Shift" links open the form as soon as devices and shifts of the day are there. */
+  private openPendingEntry(): void {
+    if (!this.pendingNewAction || !this.shiftsLoaded || !this.simulators.length) return;
+    this.pendingNewAction = false;
+    this.openQuickShiftEntry();
+  }
+
   openQuickShiftEntry(): void {
     // With a device filter on, the deck holds just that device
     const sim = this.deckSimulators[0] || this.simulators[0];
-    if (!sim) {
+    if (!sim || !this.shiftsLoaded) {
       this.pendingNewAction = true;
       return;
     }

@@ -1,7 +1,7 @@
 import { TestBed } from '@angular/core/testing';
 import { NO_ERRORS_SCHEMA } from '@angular/core';
 import { ActivatedRoute, Router } from '@angular/router';
-import { BehaviorSubject, NEVER, of } from 'rxjs';
+import { BehaviorSubject, NEVER, Subject, of } from 'rxjs';
 import { ApiService, AuthService, SocketService } from '../../core/services/services';
 import { OperationsComponent } from './operations.component';
 
@@ -19,12 +19,12 @@ const BLOCKS = [
   block('used-1', 1, 'IN_USE', { test_program: 'FlgDst' })
 ];
 
-function open(queryParams: Record<string, any> = {}) {
+function open(queryParams: Record<string, any> = {}, timeline: any = of({ data: { blocks: BLOCKS } })) {
   const params = new BehaviorSubject(queryParams);
   const requests: Array<{ url: string; params?: any }> = [];
   const get = (url: string, query?: any) => {
     requests.push({ url, params: query });
-    return of({ data: url === '/simulators' ? DEVICES : url.endsWith('/timeline') ? { blocks: BLOCKS } : null });
+    return url.endsWith('/timeline') ? timeline : of({ data: url === '/simulators' ? DEVICES : null });
   };
   const navigations: any[] = [];
 
@@ -70,6 +70,21 @@ describe('Test Schedule page', () => {
     params.next({ date: '2026-11-03', simulatorId: '2', view: 'log' });
     expect(ids(page.filteredShiftLogBlocks)).toEqual(['ready-2']);
     expect(requests[requests.length - 1]?.params).toEqual({ date: '2026-11-03' });
+  });
+
+  it('a "Log Test Shift" link offers the shifts of the day, even when they load last', async () => {
+    const timeline = new Subject<any>();
+    const { page } = open({ action: 'new', simulatorId: '3' }, timeline);
+    const opened: any[] = [];
+    page.modals = { openQuickShiftModal: (options: any) => opened.push(options) } as any;
+    await new Promise(resolve => setTimeout(resolve));
+    expect(opened).toEqual([]);
+
+    const shifts = [{ id: 16, shift_number: 1, shift_name: 'SHIFT 1' }];
+    timeline.next({ data: { blocks: BLOCKS, shiftsByKind: { IOS_CONSOLE: shifts } } });
+    expect(opened.length).toBe(1);
+    expect(opened[0].simulator.id).toBe(3);
+    expect(opened[0].availableShifts).toEqual(shifts);
   });
 
   it('ignores a date that is not a day', () => {
