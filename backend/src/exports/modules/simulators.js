@@ -85,7 +85,7 @@ function extractPartSerialFields(m) {
   const partNumber = m.part_number || firstPart?.part_number || '';
   const brokenSn = m.broken_serial_number || firstPart?.broken_serial_number || '';
   const newSn = m.new_serial_number || firstPart?.new_serial_number || '';
-  const snPair = (brokenSn || newSn) ? `${brokenSn || '—'} → ${newSn || '—'}` : '';
+  const snPair = (brokenSn || newSn) ? `${brokenSn || '—'} › ${newSn || '—'}` : '';
   const compact = [partNumber ? `P/N ${partNumber}` : '', snPair ? `S/N ${snPair}` : ''].filter(Boolean).join(' · ') || '—';
   return {
     part_number: partNumber || '—',

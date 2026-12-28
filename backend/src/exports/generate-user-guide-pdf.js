@@ -1,7 +1,7 @@
 // =============================================================================
 // generate-user-guide-pdf.js
-// Generates a branded, publication-quality PDF for docs/USER_GUIDE.pdf
-// using PDFKit and CAE brand assets.
+// Generates a printable summary of docs/USER_GUIDE.md using PDFKit and CAE
+// brand assets. When one changes, update the other.
 // =============================================================================
 
 const fs = require('fs');
@@ -286,7 +286,7 @@ bullet('Audited Workflows:', 'Every maintenance record, stock transaction, and s
 bullet('Role-Based Visibility:', 'Administrators can fine-tune section and action visibility per user role.');
 
 callout('Core Operational Synergy',
-  'Daily sheets record the test shifts of every device ➔ Maintenance prepares hardware and logs downtime ➔ Warehouse supplies parts and logs audited stock movements ➔ The roster keeps technicians on duty ➔ Analytics compares scheduled and actual testing hours.');
+  'Daily sheets record the test shifts of every device › Maintenance prepares hardware and logs downtime › Warehouse supplies parts and logs audited stock movements › The roster keeps technicians on duty › Analytics compares scheduled and actual testing hours.');
 
 // 2. Global Controls
 heading1('2. Global Controls & Platform Features');
@@ -382,7 +382,7 @@ heading2('3.8 Wiki & Documentation (/wiki)');
 paragraph('Centralized engineering knowledge base, standard operating procedures (SOPs), and manuals.');
 bullet('Category Tree:', 'Multi-level hierarchical category tree with dedicated icons for fast document browsing.');
 bullet('Markdown Authoring:', 'Full rich text and markdown editor with code highlighting, checklists, tags, and pinned articles.');
-bullet('Article Governance:', 'Manage document lifecycles (DRAFT ➔ REVIEW ➔ PUBLISHED ➔ ARCHIVED) with version counters.');
+bullet('Article Governance:', 'Manage document lifecycles (DRAFT › REVIEW › PUBLISHED › ARCHIVED) with version counters.');
 
 heading2('3.9 Admin Settings (/admin)');
 paragraph('Restricted administrative portal for system oversight, security, and master data management.');
@@ -431,7 +431,7 @@ drawTable(
 heading1('5. Quick Tips for New Users');
 bullet('Check Date Filters First:', 'If a table appears empty, check the date filter in the top header and choose All time.');
 bullet('Log Consumed Spare Parts:', 'Always attach consumed inventory items when closing maintenance logs to ensure automatic stock decrement.');
-bullet('Export Ahead of Briefings:', 'Use Export ➔ PowerPoint or PDF from Test Schedule or Analytics to instantly create slides and executive summaries.');
+bullet('Export Ahead of Briefings:', 'Use Export › PowerPoint or PDF from Test Schedule or Analytics to instantly create slides and executive summaries.');
 bullet('Need Standard Procedures?:', 'Visit /wiki for official checklists, operating manuals, and technical SOPs.');
 
 // ── RENDER FOOTERS ACROSS ALL BUFFERED PAGES ─────────────────────────────────
@@ -442,6 +442,8 @@ for (let i = range.start; i < range.start + range.count; i += 1) {
   doc.switchToPage(i);
   const w = contentW();
   const yy = doc.page.height - MARGIN - 8;
+  // The footer sits inside the bottom margin; otherwise PDFKit adds a page for each text
+  doc.page.margins.bottom = 0;
 
   doc.save();
   doc.lineWidth(0.5).strokeColor(COLORS.border)

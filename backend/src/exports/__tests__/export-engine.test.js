@@ -9,8 +9,10 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const PizZip = require('pizzip');
 const ExcelJS = require('exceljs');
+const PDFDocument = require('pdfkit');
 
-const { verifyBundledFonts } = require('../core/fonts');
+const { registerPdfFonts, verifyBundledFonts } = require('../core/fonts');
+const { rangeLabel } = require('../core/helpers');
 const { THEMES, CAE_A4_THEME, MODULE_THEMES, resolveTheme } = require('../core/themes');
 const { MODULES } = require('../modules');
 const { normalizeSpec, collectSpecData } = require('../core/export.service');
@@ -945,4 +947,13 @@ test('Daily planned maintenance template data preserves LOTO, computes UTC OpsTi
     const pageCount = (buf.toString('latin1').match(/\/Type\s*\/Page\b/g) || []).length;
     assert.equal(pageCount, 2, `20-task daily ${kind} PDF must be exactly 2 pages with zero blank pages, got ${pageCount}`);
   }
+});
+
+test('the period of a report only uses characters the PDF font can draw', () => {
+  const label = rangeLabel({ from: new Date('2026-11-01T00:00:00Z'), to: new Date('2026-11-30T00:00:00Z') });
+  const doc = new PDFDocument();
+  registerPdfFonts(doc);
+  const font = doc.font('RHT-Regular')._font.font;
+  const missing = [...label].filter((char) => !font.hasGlyphForCodePoint(char.codePointAt(0)));
+  assert.deepEqual(missing, []);
 });

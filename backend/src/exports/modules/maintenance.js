@@ -336,7 +336,7 @@ module.exports = {
         const pn = r.part_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.part_number) || '';
         const bsn = r.broken_serial_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.broken_serial_number) || '';
         const nsn = r.new_serial_number || (Array.isArray(r.parts_used) && r.parts_used[0]?.new_serial_number) || '';
-        const snPair = (bsn || nsn) ? `${bsn || '—'} → ${nsn || '—'}` : '';
+        const snPair = (bsn || nsn) ? `${bsn || '—'} › ${nsn || '—'}` : '';
         const compactSerials = [pn ? `P/N ${pn}` : '', snPair ? `S/N ${snPair}` : ''].filter(Boolean).join(' · ') || '—';
         return {
           id: r.id,

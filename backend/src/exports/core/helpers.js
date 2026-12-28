@@ -379,7 +379,7 @@ const parseRange = (query = {}) => {
 
 /** Human label for an active date range used in the document filter block. */
 const rangeLabel = ({ from, to }) => {
-  if (from && to) return `${fmtDate(from)} → ${fmtDate(to)}`;
+  if (from && to) return `${fmtDate(from)} – ${fmtDate(to)}`;
   if (from) return `From ${fmtDate(from)}`;
   if (to) return `Until ${fmtDate(to)}`;
   return 'All time';
