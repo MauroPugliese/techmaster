@@ -47,7 +47,7 @@ import { TestPlaceImportModalComponent } from '../modals/test-place-import-modal
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { TimePickerComponent } from '../../../shared/components/time-picker/time-picker.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { MotionEnterDirective, popover } from '../../../shared/animations';
 
 const TEST_PROGRAMS_STORAGE_KEY = 'smart_daily_test_programs';
@@ -87,7 +87,7 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
     TimePickerComponent,
     DropdownComponent,
     DropdownOptionComponent,
-    ExportMenuComponent,
+    ReportButtonComponent,
     MotionEnterDirective
 ],
     templateUrl: './station-daily-ops.component.html',

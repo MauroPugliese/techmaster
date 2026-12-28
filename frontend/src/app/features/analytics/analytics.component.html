@@ -26,13 +26,7 @@ analytics.component.html — Unified Operational Intelligence & Reports
           </button>
         }
       </div>
-      <app-export-menu endpoint="analytics"
-        filename="Analytics_Intelligence"
-        label="Export Report"
-        [showJsonOption]="true"
-        (jsonExportRequested)="exportJson()"
-        [params]="exportMenuParams">
-      </app-export-menu>
+      <app-report-button report="performance" [params]="exportMenuParams" />
     </div>
   </div>
 
@@ -267,9 +261,8 @@ analytics.component.html — Unified Operational Intelligence & Reports
   @if (activeTab === 'reports') {
     <app-reports-center
       class="tab-panel-enter"
-      [dateLabel]="dateLabel"
-      [overview]="overview"
-      [stationKind]="stationKind"
+      [params]="exportMenuParams"
+      [jsonReady]="overview !== null"
       (exportJsonRequested)="exportJson()">
     </app-reports-center>
   }

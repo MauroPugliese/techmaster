@@ -38,6 +38,7 @@ import {
   expandCollapse
 } from '../../shared/animations';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { OperationModalsComponent } from './modals/operation-modals.component';
 import { SortieBayTimelineComponent } from './bay-timeline/sortie-bay-timeline.component';
 import { StationMntRecordsModalComponent } from '../simulators/modals/station-mnt-records-modal.component';
@@ -70,6 +71,7 @@ const USAGE_RANK: Record<string, number> = { IN_USE: 0, READY: 1, NA: 2 };
     DropdownOptionComponent,
     OperationModalsComponent,
     SortieBayTimelineComponent,
+    ReportButtonComponent,
     StationMntRecordsModalComponent
 ],
     templateUrl: './operations.component.html',

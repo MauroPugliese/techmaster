@@ -30,7 +30,7 @@ import {
 } from '../../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { HairlineFigureComponent } from '../../../shared/components/hairline-figure/hairline-figure.component';
 import { UiRadialGaugeComponent } from '../../../shared/ui/ui-radial-gauge.component';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
@@ -60,7 +60,7 @@ export type SimulatorWorkspaceTab = 'overview' | 'subsystems';
         DropdownComponent,
         DropdownOptionComponent,
         DateTimePickerComponent,
-        ExportMenuComponent,
+        ReportButtonComponent,
         HairlineFigureComponent,
         UiRadialGaugeComponent,
         SlidingTabsDirective,

@@ -4,6 +4,12 @@
 
 export type AnalyticsTab = 'overview' | 'operations' | 'maintenance' | 'workforce' | 'reports';
 export type AnalyticsPeriod = 'all' | '7d' | '30d' | '90d' | 'ytd' | 'custom';
+/** The period of an analytics page, as the reports call it. A custom period comes from the header. */
+export function reportPeriod(period: AnalyticsPeriod): Record<string, string> {
+  if (period === 'custom') return {};
+  return { period: period === 'ytd' ? 'year' : period };
+}
+
 export type AnalyticsGranularity = 'hour' | 'day' | 'week' | 'month';
 
 export interface AnalyticsOverviewKpis {
@@ -225,18 +231,6 @@ export interface OperationsMetricsPayload {
     peakHourFormatted: string;
     mostActiveType: string;
   };
-}
-
-export interface ExportModuleCatalogItem {
-  key: string;
-  docCode: string;
-  theme: string;
-  title: string;
-  subtitle: string;
-  category: string;
-  formats: Array<'xlsx' | 'pdf' | 'docx' | 'pptx'>;
-  restricted: boolean;
-  allowed?: boolean;
 }
 
 /**

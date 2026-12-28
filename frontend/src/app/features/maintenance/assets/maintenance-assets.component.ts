@@ -103,6 +103,10 @@ export class MaintenanceAssetsComponent implements OnInit, OnChanges, OnDestroy 
     }
   }
 
+  get exportParams(): Record<string, unknown> {
+    return { search: this.search.trim(), category_id: this.categoryFilter, status: this.statusFilter };
+  }
+
   loadAssets(): void {
     this.loading = true;
     this.openMenuAssetId = null;

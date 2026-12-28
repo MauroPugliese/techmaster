@@ -23,7 +23,7 @@ import {
 import {
   IntervalType, Priority, Simulator, Task, TaskAssignee, TaskStatus, User
 } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { ToastActionService } from '../../shared/services/toast-action.service';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import {
@@ -85,7 +85,7 @@ const LS_SWIMLANE = 'tasks.swimlaneBy.v1';
         DragDropModule,
         SlidingTabsDirective,
         HairlineFigureComponent,
-        ExportMenuComponent,
+        ReportButtonComponent,
         DropdownComponent,
         DropdownOptionComponent,
         TaskListViewComponent,

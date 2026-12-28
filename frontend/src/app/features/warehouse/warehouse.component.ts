@@ -21,7 +21,7 @@ import {
   WarehouseStockStatus,
   WarehouseSummary
 } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import {
@@ -44,7 +44,7 @@ export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
 @Component({
     selector: 'app-warehouse',
     imports: [
-    ExportMenuComponent,
+    ReportButtonComponent,
     WarehouseInventoryComponent,
     WarehouseMovementsComponent,
     WarehouseReorderComponent,

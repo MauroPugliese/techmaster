@@ -28,10 +28,9 @@ import {
 } from '../../../core/models/interfaces';
 import { PlannedMaintenanceService } from './planned-maintenance.service';
 import { ApiService, AuthService, ConfirmService, ToastService, UiCustomizationService, UiSectionPreferences } from '../../../core/services/services';
-import { ExportService } from '../../../core/services/export.service';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd, parseIncomingDate } from '../../../shared/components/datetime-picker/datetime-picker.utils';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../../shared/directives/count-up.directive';
@@ -46,7 +45,7 @@ import {
 
 @Component({
     selector: 'app-planned-maintenance-dashboard',
-    imports: [CommonModule, FormsModule, DateTimePickerComponent, ExportMenuComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, CountUpDirective, UiRadialGaugeComponent, MotionStaggerDirective],
+    imports: [CommonModule, FormsModule, DateTimePickerComponent, ReportButtonComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, CountUpDirective, UiRadialGaugeComponent, MotionStaggerDirective],
     changeDetection: ChangeDetectionStrategy.OnPush,
     animations: [overlayBackdrop, modalPanel],
     templateUrl: './planned-maintenance-dashboard.component.html',
@@ -92,7 +91,6 @@ export class PlannedMaintenanceDashboardComponent implements OnInit, OnChanges, 
 
   // Menus
   openMenuTaskId: number | null = null;
-  dailyExportOpen = false;
 
   // Calendar
   indicators: CalendarIndicators = {};
@@ -125,7 +123,6 @@ export class PlannedMaintenanceDashboardComponent implements OnInit, OnChanges, 
     private uiCustomization: UiCustomizationService,
     private toast: ToastService,
     private confirm: ConfirmService,
-    private exportSvc: ExportService,
     private cdr: ChangeDetectorRef
   ) {}
 
@@ -170,7 +167,6 @@ export class PlannedMaintenanceDashboardComponent implements OnInit, OnChanges, 
   @HostListener('document:click')
   onDocumentClick(): void {
     this.openMenuTaskId = null;
-    this.dailyExportOpen = false;
   }
 
   @HostListener('document:keydown', ['$event'])
@@ -189,7 +185,6 @@ export class PlannedMaintenanceDashboardComponent implements OnInit, OnChanges, 
         return;
       }
       this.openMenuTaskId = null;
-      this.dailyExportOpen = false;
       return;
     }
 
@@ -325,18 +320,11 @@ export class PlannedMaintenanceDashboardComponent implements OnInit, OnChanges, 
 
   toggleRowMenu(id: number, event: Event): void {
     event.stopPropagation();
-    this.dailyExportOpen = false;
     this.openMenuTaskId = this.openMenuTaskId === id ? null : id;
   }
 
   closeRowMenu(): void {
     this.openMenuTaskId = null;
-  }
-
-  toggleDailyExport(event: Event): void {
-    event.stopPropagation();
-    this.openMenuTaskId = null;
-    this.dailyExportOpen = !this.dailyExportOpen;
   }
 
   // ── Pagination ─────────────────────────────────────────────────────────────
@@ -777,21 +765,6 @@ export class PlannedMaintenanceDashboardComponent implements OnInit, OnChanges, 
 
   fieldLabel(scope: 'table' | 'form', fieldKey: string, fallback: string): string {
     return this.uiCustomization.getLabel(this.uiPrefs, scope, fieldKey, fallback);
-  }
-
-  async exportDailyTemplate(template: 'checklist' | 'report', format: 'docx' | 'pdf'): Promise<void> {
-    this.dailyExportOpen = false;
-    const label = template === 'checklist' ? 'Checklist' : 'Report';
-    await this.exportSvc.download(
-      `planned-maintenance-daily/${this.selectedDate}/${template}`,
-      format,
-      `planned_maintenance_${template}_${this.selectedDate}`,
-      {},
-      {
-        includeDateRange: false,
-        successMessage: `${label} ${format.toUpperCase()} exported for ${this.selectedDate}.`
-      }
-    );
   }
 
   private emptyForm(): any {

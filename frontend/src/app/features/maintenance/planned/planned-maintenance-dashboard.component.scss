@@ -6,6 +6,12 @@
   gap: 14px;
 }
 
+.mnt-day-reports {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
 .mnt-kpi-4 {
   grid-template-columns: repeat(auto-fit, minmax(195px, 1fr));
 }

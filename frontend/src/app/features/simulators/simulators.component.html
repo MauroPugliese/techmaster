@@ -10,12 +10,7 @@
       </div>
       <div class="sim-head-actions">
         @if (pageMode === 'devices') {
-          <app-export-menu
-            endpoint="simulators"
-            filename="test-devices-report"
-            [params]="fleetExportParams"
-            [includeDateRange]="false">
-          </app-export-menu>
+          <app-report-button report="test-devices" [params]="fleetExportParams" />
         }
         @if (auth.canManage) {
           <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openCreateModal()">

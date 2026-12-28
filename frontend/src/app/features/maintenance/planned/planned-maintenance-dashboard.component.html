@@ -8,10 +8,7 @@
         <p>Recurring Daily, Weekly &amp; Monthly preventive schedules, calendar occurrences, and printable daily checklists.</p>
       </div>
       <div class="mnt-head-actions">
-        <app-export-menu endpoint="planned-maintenance"
-          filename="Planned_Maintenance"
-          [params]="exportParams">
-        </app-export-menu>
+        <app-report-button report="planned-maintenance" [params]="exportParams" />
         @if (auth.canWrite) {
           <button type="button" class="btn btn-primary" (click)="openModal()">
             <span class="btn-icon">add</span> New Planned Task
@@ -152,33 +149,9 @@
             <h3>{{selectedDateLabel}}</h3>
             <p class="mnt-num">{{dayTasks.length}} scheduled occurrence{{dayTasks.length === 1 ? '' : 's'}}</p>
           </div>
-          <div class="mnt-menu-wrap">
-            <button type="button" class="btn btn-secondary btn-sm" (click)="toggleDailyExport($event)">
-              <span class="btn-icon">download</span>
-              <span>Daily Export</span>
-              <span class="btn-icon">expand_more</span>
-            </button>
-            @if (dailyExportOpen) {
-              <div class="mnt-row-menu" (click)="$event.stopPropagation()">
-                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('checklist', 'docx')">
-                  <span class="mat-i text-primary">description</span>
-                  <span>Checklist (DOCX)</span>
-                </button>
-                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('checklist', 'pdf')">
-                  <span class="mat-i text-primary">picture_as_pdf</span>
-                  <span>Checklist (PDF)</span>
-                </button>
-                <div class="mnt-menu-divider"></div>
-                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('report', 'docx')">
-                  <span class="mat-i text-muted">description</span>
-                  <span>Daily Report (DOCX)</span>
-                </button>
-                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('report', 'pdf')">
-                  <span class="mat-i text-muted">picture_as_pdf</span>
-                  <span>Daily Report (PDF)</span>
-                </button>
-              </div>
-            }
+          <div class="mnt-day-reports">
+            <app-report-button report="planned-checklist" label="Checklist" icon="checklist" [small]="true" [params]="{ date: selectedDate }" />
+            <app-report-button report="planned-report" label="Daily report" icon="description" [small]="true" [params]="{ date: selectedDate }" />
           </div>
         </div>
         <div class="event-list">

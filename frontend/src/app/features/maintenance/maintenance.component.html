@@ -8,9 +8,7 @@
     </div>
 
     <div class="mnt-head-actions">
-      <app-export-menu endpoint="maintenance"
-        filename="Maintenance_Records"
-      [params]="workOrdersExportParams"></app-export-menu>
+      <app-report-button [report]="activeTab" [params]="exportParams" />
 
       @if (auth.canWrite) {
         <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="triggerPrimaryAction()">
@@ -74,7 +72,6 @@
       (statusChangeRequested)="changeWorkOrderStatus($event)"
       (deleteRequested)="deleteWorkOrder($event)"
       (openAssetsTabRequested)="selectTab('assets')"
-      (exportParamsChange)="workOrdersExportParams = $event"
       (summaryChange)="maintSummary = $event"
       (mutated)="onMutated()">
     </app-maintenance-work-orders>

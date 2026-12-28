@@ -207,14 +207,7 @@
               </button>
             }
 
-            <app-export-menu
-              class="daily-export-menu"
-              endpoint="daily-station-ops"
-              [filename]="'daily_station_ops_' + stationKind.toLowerCase() + '_' + selectedDate"
-              [params]="exportParams"
-              [includeDateRange]="false"
-              label="Export">
-            </app-export-menu>
+            <app-report-button class="daily-export-menu" report="daily-sheet" [params]="exportParams" />
 
             @if (showTestProgramColumn && activeShift && canEditSheet) {
               <button

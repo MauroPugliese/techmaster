@@ -66,9 +66,8 @@ wiki.component.html — Full-Width Knowledge Workspace
                 <span class="mat-i">table_rows</span>
               </button>
             </div>
-            <app-export-menu endpoint="wiki" filename="Wiki_Articles" label="Export" [includeDateRange]="false"
-              [params]="{ status: statusFilter==='ALL' ? '' : statusFilter, category_id: selectedCategory, tag: selectedTag, search: searchQuery }">
-            </app-export-menu>
+            <app-report-button report="wiki-index"
+              [params]="{ status: statusFilter === 'ALL' ? '' : statusFilter, category_id: selectedCategory, tag: selectedTag, search: searchQuery }" />
             @if (auth.canWrite) {
               <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openEditor(null)">
                 <span class="btn-icon">add</span> New Article

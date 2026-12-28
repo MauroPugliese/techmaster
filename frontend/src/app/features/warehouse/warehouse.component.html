@@ -8,9 +8,7 @@
     </div>
 
     <div class="wh-head-actions">
-      <app-export-menu endpoint="warehouse"
-        filename="Warehouse_Inventory"
-      [params]="exportParams"></app-export-menu>
+      <app-report-button report="warehouse" [params]="exportParams" />
       @if (auth.canWrite) {
         <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openAddItem()">
           <span class="btn-icon">add</span> Add Item

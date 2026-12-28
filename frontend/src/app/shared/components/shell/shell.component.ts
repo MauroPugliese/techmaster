@@ -31,6 +31,7 @@ import { AuthService, ApiService, DateFilterService, SocketService, SectionAcces
 import { User, Notification, ApiResponse } from '../../../core/models/interfaces';
 import { ToastComponent } from '../toast/toast.component';
 import { ConfirmComponent } from '../confirm/confirm.component';
+import { ReportDialogComponent } from '../report-dialog/report-dialog.component';
 import { DateTimePickerComponent } from '../datetime-picker/datetime-picker.component';
 import { CommandPaletteComponent } from '../command-palette/command-palette.component';
 import { hasBlockingTopOverlay, hasOpenDialogOrOverlay } from '../../utils/overlay-stack.util';
@@ -90,6 +91,7 @@ const PAGE_MAP: Record<string, NavPage> = {
         DateTimePickerComponent,
         ToastComponent,
         ConfirmComponent,
+        ReportDialogComponent,
         CommandPaletteComponent,
         SmoothScrollDirective,
         SwipeDismissDirective,

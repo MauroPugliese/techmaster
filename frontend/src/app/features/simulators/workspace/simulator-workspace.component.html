@@ -54,12 +54,7 @@
             [queryParams]="{ view: dailyShiftsViewFor(dossier), id: null, tab: null }">
             <span class="btn-icon">schedule</span> Daily Shifts
           </a>
-          <app-export-menu
-            [endpoint]="'simulators/' + dossier.id"
-            [filename]="'device_dossier_' + dossier.code.toLowerCase()"
-            [includeDateRange]="false"
-            label="Export">
-          </app-export-menu>
+          <app-report-button report="device" [params]="{ record: dossier.id }" />
           @if (auth.canManage) {
             <button type="button" class="btn btn-primary btn-sm" (click)="editSimulatorRequested.emit(dossier)">
               <span class="btn-icon">edit</span> Edit Device

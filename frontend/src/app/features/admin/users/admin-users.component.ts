@@ -12,7 +12,7 @@ import { debounceTime, takeUntil } from 'rxjs/operators';
 import { ApiService, AuthService } from '../../../core/services/services';
 import { ToastService } from '../../../core/services/toast.service';
 import { ConfirmService } from '../../../core/services/confirm.service';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { modalPanel, overlayBackdrop } from '../../../shared/animations';
@@ -29,7 +29,7 @@ import {
     selector: 'app-admin-users',
     imports: [
         CommonModule, FormsModule, DatePipe, TitleCasePipe,
-        ExportMenuComponent, DropdownComponent, DropdownOptionComponent
+        ReportButtonComponent, DropdownComponent, DropdownOptionComponent
     ],
     templateUrl: './admin-users.component.html',
     styleUrls: ['./admin-users.component.scss'],
@@ -187,7 +187,7 @@ export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
 
     this.exportParams = {
       search: this.search.trim() || undefined,
-      role_id: this.roleFilterId || undefined,
+      role: this.roles.find(r => r.id === this.roleFilterId)?.name,
       status: this.statusFilter || undefined,
       department: this.departmentFilter || undefined
     };

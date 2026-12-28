@@ -7,7 +7,7 @@
     <button type="button" class="btn btn-secondary" [disabled]="loading" (click)="refreshRequested.emit()">
       <span class="btn-icon">refresh</span> Refresh
     </button>
-    <app-export-menu endpoint="audit" filename="Audit_Logs" label="Audit Logs"></app-export-menu>
+    <app-report-button report="audit" label="Export activity log" />
   </div>
 </div>
 

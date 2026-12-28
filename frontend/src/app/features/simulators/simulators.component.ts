@@ -19,7 +19,7 @@ import {
   SimulatorStatus
 } from '../../core/models/interfaces';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
@@ -68,7 +68,7 @@ const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'pro
         RouterModule,
         DropdownComponent,
         DropdownOptionComponent,
-        ExportMenuComponent,
+        ReportButtonComponent,
         SimulatorFormModalComponent,
         StationMntRecordsModalComponent,
         StationDailyOpsComponent,

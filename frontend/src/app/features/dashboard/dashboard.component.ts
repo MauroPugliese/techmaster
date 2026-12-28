@@ -27,7 +27,7 @@ import {
   SimulatorStatus
 } from '../../core/models/interfaces';
 import { DeviceClassFilter, SHIFT_USAGE_STATUS_META, SIM_STATUS_META, STATION_KIND_LABELS, sortByDeviceClass } from '../simulators/simulator-helpers';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { DashboardChartsComponent } from './charts/dashboard-charts.component';
 import { DashboardUrgentCenterComponent } from './urgent-center/dashboard-urgent-center.component';
 import { DashboardTodayRadarComponent } from './today-radar/dashboard-today-radar.component';
@@ -59,7 +59,7 @@ import {
         CommonModule,
         DatePipe,
         RouterLink,
-        ExportMenuComponent,
+        ReportButtonComponent,
         DashboardChartsComponent,
         DashboardUrgentCenterComponent,
         DashboardTodayRadarComponent,

@@ -53,7 +53,7 @@ dashboard.component.html — SMaRT Operational Command Center
         <span>{{lastRefreshed | date:'HH:mm:ss'}}</span>
       </button>
 
-      <app-export-menu endpoint="dashboard" filename="Dashboard_Summary" label="Export" [params]="exportMenuParams"></app-export-menu>
+      <app-report-button report="centre-status" [params]="exportMenuParams" />
     </div>
   </div>
 

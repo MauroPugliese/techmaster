@@ -4,12 +4,7 @@
     <p>Search, filter by role or department, inspect activity footprints, and manage credentials</p>
   </div>
   <div class="admin-head-actions">
-    <app-export-menu endpoint="users"
-      filename="Users"
-      label="Export"
-      [includeDateRange]="false"
-      [showPeriodSelector]="false"
-    [params]="exportParams"></app-export-menu>
+    <app-report-button report="users" [params]="exportParams" />
     <button type="button" class="btn btn-primary" (click)="openUserModal()">
       <span class="btn-icon">person_add</span> New User
     </button>

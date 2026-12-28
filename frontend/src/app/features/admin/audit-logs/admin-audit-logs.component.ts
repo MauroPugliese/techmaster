@@ -10,7 +10,7 @@ import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
 import { ApiService } from '../../../core/services/services';
 import { ToastService } from '../../../core/services/toast.service';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
 import { getHttpStatusBadgeStyle, getMethodBadgeStyle } from '../admin-helpers';
@@ -28,7 +28,7 @@ import {
     selector: 'app-admin-audit-logs',
     imports: [
         CommonModule, FormsModule, DatePipe, DecimalPipe,
-        ExportMenuComponent, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent,
+        ReportButtonComponent, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent,
         MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective, MotionCopyMorphDirective
     ],
     templateUrl: './admin-audit-logs.component.html',

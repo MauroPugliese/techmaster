@@ -64,11 +64,7 @@ wiki-article-viewer.component.html — Clean 2-Pane Documentation Reader
                 {{article.is_pinned ? 'Pinned' : 'Pin'}}
               </button>
             }
-            <app-export-menu [endpoint]="'wiki/' + article.id"
-              [filename]="'SOP_' + article.slug"
-              [includeDateRange]="false"
-              [showPeriodSelector]="false"
-            label="Export"></app-export-menu>
+            <app-report-button report="wiki-article" [params]="{ record: article.id }" />
             @if (auth.canManage) {
               <button
                 type="button"

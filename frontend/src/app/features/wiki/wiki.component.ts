@@ -16,7 +16,7 @@ import {
   UiCustomizationService, UiSectionPreferences
 } from '../../core/services/services';
 import { WikiArticle, WikiCategory } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { hasBlockingTopOverlay } from '../../shared/utils/overlay-stack.util';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
@@ -49,7 +49,7 @@ const LS_SIDEBAR   = 'wiki.sidebarCollapsed.v1';
         CommonModule,
         FormsModule,
         DatePipe,
-        ExportMenuComponent,
+        ReportButtonComponent,
         DropdownComponent,
         DropdownOptionComponent,
         WikiSidebarComponent,

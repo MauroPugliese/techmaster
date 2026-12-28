@@ -12,7 +12,7 @@ import DOMPurify from 'dompurify';
 
 import { AuthService, ToastService } from '../../../../core/services/services';
 import { WikiArticle } from '../../../../core/models/interfaces';
-import { ExportMenuComponent } from '../../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../../shared/components/report-button/report-button.component';
 import { hasBlockingTopOverlay } from '../../../../shared/utils/overlay-stack.util';
 import { RenderedMarkdown, TocHeading, WikiMarkdownService } from '../../wiki-markdown.service';
 import { getArticleStatusBadge, getArticleStatusLabel } from '../../wiki-templates';
@@ -21,7 +21,7 @@ import { MotionCopyMorphDirective, MotionEnterDirective } from '../../../../shar
 
 @Component({
     selector: 'app-wiki-article-viewer',
-    imports: [CommonModule, DatePipe, ExportMenuComponent, MotionEnterDirective, MotionCopyMorphDirective],
+    imports: [CommonModule, DatePipe, ReportButtonComponent, MotionEnterDirective, MotionCopyMorphDirective],
     templateUrl: './wiki-article-viewer.component.html',
     styleUrls: ['./wiki-article-viewer.component.scss'],
     animations: [overlayBackdropAnimation, modalPanelAnimation],

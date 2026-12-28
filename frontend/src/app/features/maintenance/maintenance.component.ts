@@ -20,7 +20,7 @@ import {
   MaintenanceSummary,
   Simulator
 } from '../../core/models/interfaces';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { MotionEnterDirective, MotionMagneticDirective } from '../../shared/animations';
 import { MaintenanceWorkOrdersComponent } from './work-orders/maintenance-work-orders.component';
@@ -34,7 +34,7 @@ export type MaintenanceTab = 'work-orders' | 'assets' | 'qtg';
 @Component({
     selector: 'app-maintenance',
     imports: [
-    ExportMenuComponent,
+    ReportButtonComponent,
     MaintenanceWorkOrdersComponent,
     MaintenanceAssetsComponent,
     MaintenanceQtgComponent,
@@ -62,7 +62,11 @@ export class MaintenanceComponent implements OnInit, OnDestroy {
   uiPrefs: UiSectionPreferences | null = null;
 
   maintSummary: MaintenanceSummary | null = null;
-  workOrdersExportParams: Record<string, any> = {};
+  @ViewChild(MaintenanceWorkOrdersComponent) private workOrdersTab?: MaintenanceWorkOrdersComponent;
+  @ViewChild(MaintenanceAssetsComponent) private assetsTab?: MaintenanceAssetsComponent;
+  @ViewChild(MaintenanceQtgComponent) private qtgTab?: MaintenanceQtgComponent;
+  /** Filters of the open tab. The tabs have the same names as their reports. */
+  readonly exportParams = (): Record<string, unknown> => (this.workOrdersTab ?? this.assetsTab ?? this.qtgTab)?.exportParams ?? {};
   externalStatusFilter = '';
   externalSearch = '';
   externalSimulatorId: number | null = null;

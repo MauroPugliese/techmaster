@@ -42,7 +42,7 @@ import {
 } from '../../core/models/interfaces';
 import { DateTimePickerComponent } from '../../shared/components/datetime-picker/datetime-picker.component';
 import { formatLocalYmd } from '../../shared/components/datetime-picker/datetime-picker.utils';
-import { ExportMenuComponent } from '../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { ShiftDetailModalComponent } from './shift-detail-modal/shift-detail-modal.component';
 import { ShiftFormModalComponent, ShiftFormMode } from './shift-form-modal/shift-form-modal.component';
@@ -83,7 +83,7 @@ export type ShiftViewMode = 'grid' | 'month';
         DateTimePickerComponent,
         SlidingTabsDirective,
         CountUpDirective,
-        ExportMenuComponent,
+        ReportButtonComponent,
         DropdownComponent,
         DropdownOptionComponent,
         ShiftDetailModalComponent,

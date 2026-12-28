@@ -12,8 +12,7 @@ tasks.component.html — Full-Width Task Manager (Kanban, List, Swimlanes)
     </div>
 
     <div class="toolbar-primary-actions">
-      <app-export-menu endpoint="tasks" filename="Tasks"
-      [params]="exportParams"></app-export-menu>
+      <app-report-button report="tasks" [params]="exportParams" />
 
       @if (auth.canWrite) {
         <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openDrawerForCreate('TODO', auth.isAdmin && taskScope === 'private')" title="New task (N)">

@@ -17,13 +17,13 @@ import { SimulatorMntRecord, SimulatorMntRecordsResponse, SimulatorSubsystemCode
 import { DEVICE_SUBSYSTEM_OPTIONS } from '../simulator-helpers';
 import { DropdownComponent, DropdownOptionComponent } from '../../../shared/components/dropdown/dropdown.component';
 import { DateTimePickerComponent } from '../../../shared/components/datetime-picker/datetime-picker.component';
-import { ExportMenuComponent } from '../../../shared/components/export-menu/export-menu.component';
+import { ReportButtonComponent } from '../../../shared/components/report-button/report-button.component';
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
     selector: 'app-station-mnt-records-modal',
-    imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent, ExportMenuComponent],
+    imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent, ReportButtonComponent],
     changeDetection: ChangeDetectionStrategy.OnPush,
     animations: [overlayBackdrop, modalPanel],
     template: `
@@ -37,13 +37,7 @@ import { modalPanel, overlayBackdrop } from '../../../shared/animations';
             </div>
             <div class="mr-head-right">
               @if (simulatorId) {
-                <app-export-menu
-                  [endpoint]="'simulators/' + simulatorId"
-                  [filename]="exportFilename"
-                  [params]="exportParams"
-                  [includeDateRange]="false"
-                  label="Export">
-                </app-export-menu>
+                <app-report-button report="device" [params]="exportParams" />
               }
               @if (simulatorId) {
                 <a
@@ -710,16 +704,9 @@ export class StationMntRecordsModalComponent implements OnDestroy {
     }
   }
 
-  get exportFilename(): string {
-    const slug = (this.stationTitle || 'station')
-      .toLowerCase()
-      .replace(/[^a-z0-9]+/g, '_')
-      .replace(/^_+|_+$/g, '');
-    return `mnt_records_${slug || 'station'}`;
-  }
-
-  get exportParams(): Record<string, string | number> {
-    return { year: this.selectedYear };
+  get exportParams(): Record<string, unknown> {
+    const year = this.selectedYear;
+    return { record: this.simulatorId, ...(year === 'ALL' ? { period: 'all' } : { from: `${year}-01-01`, to: `${year}-12-31` }) };
   }
 
   changeYear(yr: number | 'ALL'): void {

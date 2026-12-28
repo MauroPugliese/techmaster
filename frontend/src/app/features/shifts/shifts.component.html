@@ -16,11 +16,7 @@
         Handover Log
       </button>
 
-      <app-export-menu endpoint="shifts"
-        filename="Shifts"
-        [includeDateRange]="false"
-        [params]="exportParams">
-      </app-export-menu>
+      <app-report-button report="roster" [params]="exportParams" />
 
       <div class="ux-more-wrap">
         <button type="button"

@@ -96,6 +96,15 @@ export class MaintenanceQtgComponent implements OnInit, OnChanges {
     });
   }
 
+  get exportParams(): Record<string, unknown> {
+    return {
+      simulator_id: this.simulatorFilter,
+      quarter: this.quarterFilter === 'ALL' ? '' : this.quarterFilter,
+      status: this.statusFilter === 'ALL' ? '' : this.statusFilter,
+      search: this.searchQuery.trim()
+    };
+  }
+
   applyFilters(): void {
     const q = this.searchQuery.trim().toLowerCase();
     this.filteredRecords = this.allRecords.filter((rec) => {

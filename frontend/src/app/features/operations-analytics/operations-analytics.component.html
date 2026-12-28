@@ -27,11 +27,7 @@ operations-analytics.component.html — Standalone Operations Deep-Dive Page
         <span class="btn-icon">insights</span> All Analytics
       </a>
 
-      <app-export-menu endpoint="operations-analytics"
-        filename="Test_Devices_Analytics"
-        label="Export"
-        [params]="exportMenuParams">
-      </app-export-menu>
+      <app-report-button report="test-operations" [params]="exportMenuParams" />
 
       <button type="button"
         class="btn btn-secondary btn-sm"
