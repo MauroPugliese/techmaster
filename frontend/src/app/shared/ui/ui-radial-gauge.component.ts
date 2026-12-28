@@ -3,16 +3,15 @@
 // GPU-composited stroke-dashoffset ring gauge for hero KPI cards & readiness.
 // =============================================================================
 import { AfterViewInit, ChangeDetectionStrategy, ChangeDetectorRef, Component, Input, NgZone, OnDestroy } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { reducedMotionEnabled } from '../animations/smart-animations';
 import { MotionEnterDirective } from '../animations';
 
 @Component({
-  selector: 'app-radial-gauge',
-  standalone: true,
-  imports: [CommonModule, MotionEnterDirective],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-radial-gauge',
+    imports: [MotionEnterDirective],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <div
       class="rg-wrap"
       appMotionEnter="pop"
@@ -43,12 +42,14 @@ import { MotionEnterDirective } from '../animations';
           [style.stroke-dashoffset]="dashOffset">
         </circle>
       </svg>
-      <div class="rg-center" *ngIf="showValue">
-        <span class="rg-val" [style.font-size.px]="valueFontSize">{{ clampedValue }}<small>%</small></span>
-      </div>
+      @if (showValue) {
+        <div class="rg-center">
+          <span class="rg-val" [style.font-size.px]="valueFontSize">{{ clampedValue }}<small>%</small></span>
+        </div>
+      }
     </div>
-  `,
-  styles: [`
+    `,
+    styles: [`
     :host {
       display: inline-flex;
       flex-shrink: 0;

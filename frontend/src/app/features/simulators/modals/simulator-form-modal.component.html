@@ -1,176 +1,169 @@
-<div class="modal-overlay" *ngIf="visible" [@overlayBackdrop] (click)="onOverlayClick($event)">
-  <div class="modal sim-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div>
-        <h3>{{ modalTitle }}</h3>
-        <p class="sim-modal-sub">Register or update a Test Place, IOS Console, or Proc. Device.</p>
-      </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="close()" title="Close">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="sim-error-banner" *ngIf="errorMsg">
-        <span class="mat-i">error_outline</span>
-        <span>{{ errorMsg }}</span>
-      </div>
-
-      <!-- ══ QUICK STATION TYPE PICKER (TP / IOS / PROC. DEVICE ONLY) ════════ -->
-      <div class="kind-picker-grid" role="group" aria-label="Station kind">
-        <button
-          type="button"
-          class="kind-card-btn"
-          [class.active]="form.station_kind === 'TEST_PLACE'"
-          (click)="selectKind('TEST_PLACE')">
-          <span class="mat-i">developer_board</span>
-          <div class="kind-txt">
-            <strong>Test Place (TP)</strong>
-            <span>Daily TP-01..12 bench</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          class="kind-card-btn"
-          [class.active]="form.station_kind === 'IOS_CONSOLE'"
-          (click)="selectKind('IOS_CONSOLE')">
-          <span class="mat-i">desktop_windows</span>
-          <div class="kind-txt">
-            <strong>IOS Console</strong>
-            <span>Instructor console IOS-01..10</span>
-          </div>
-        </button>
-
-        <button
-          type="button"
-          class="kind-card-btn"
-          [class.active]="form.station_kind === 'PROC_DEVICE'"
-          (click)="selectKind('PROC_DEVICE')">
-          <span class="mat-i">memory</span>
-          <div class="kind-txt">
-            <strong>Proc. Device</strong>
-            <span>Processing device PD-01..10</span>
-          </div>
+@if (visible) {
+  <div class="modal-overlay" [@overlayBackdrop] (click)="onOverlayClick($event)">
+    <div class="modal sim-modal-wide" [@modalPanel] role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+      <div class="modal-header">
+        <div>
+          <h3>{{ modalTitle }}</h3>
+          <p class="sim-modal-sub">Register or update a Test Place, IOS Console, or Proc. Device.</p>
+        </div>
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="close()" title="Close">
+          <span class="btn-icon">close</span>
         </button>
       </div>
-
-      <!-- ══ ESSENTIAL FIELDS ════════════════════════════════════════════════ -->
-      <div class="essential-card">
-        <div class="essential-head">
-          <span class="ess-tag">Required · Station Setup</span>
-          <span class="ess-hint">Daily Shifts · Ready immediately</span>
-        </div>
-
-        <div class="sim-grid-4-ess">
-          <div class="form-group">
-            <label class="form-label">Code *</label>
-            <input class="form-control sim-num" [(ngModel)]="form.code" placeholder="TP-11">
+      <div class="modal-body">
+        @if (errorMsg) {
+          <div class="sim-error-banner">
+            <span class="mat-i">error_outline</span>
+            <span>{{ errorMsg }}</span>
           </div>
-          <div class="form-group">
-            <label class="form-label">Station Name *</label>
-            <input class="form-control" [(ngModel)]="form.name" placeholder="TEST PLACE 11">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Bay / Location *</label>
-            <input class="form-control sim-num" [(ngModel)]="form.bay_code" placeholder="TPS-11">
-          </div>
-          <div class="form-group">
-            <label class="form-label">Status</label>
-            <app-dropdown class="form-control" [(ngModel)]="form.status">
-              <app-dropdown-option value="READY">Ready</app-dropdown-option>
-              <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
-              <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
-              <app-dropdown-option value="AOG">AOG / Down</app-dropdown-option>
-            </app-dropdown>
-          </div>
-        </div>
-      </div>
-
-      <!-- ══ POWER SCHEDULE & DELIVERY BASELINE ══════════════════════════════ -->
-      <div class="sched-mode-card">
-        <div class="essential-head">
-          <span class="ess-tag">Power Schedule &amp; Delivery Baseline</span>
-          <span class="sched-window-badge sim-num">
-            {{ powerSchedulePreviewLabel }}
-          </span>
-        </div>
-
-        <div class="sim-grid-3">
-          <div class="form-group">
-            <label class="form-label">Delivery / Commission Date</label>
-            <app-datetime-picker
-              class="form-control"
-              mode="date"
-              [(ngModel)]="form.commission_date"
-              placeholder="Select delivery date">
-            </app-datetime-picker>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Power Schedule</label>
-            <app-dropdown class="form-control sim-nowrap-dd" [(ngModel)]="form.power_schedule">
-              <app-dropdown-option value="24x5">24h · 5/7 (Mon–Fri)</app-dropdown-option>
-              <app-dropdown-option value="24x7">24h · 7/7 Continuous</app-dropdown-option>
-              <app-dropdown-option value="custom">Custom Schedule…</app-dropdown-option>
-            </app-dropdown>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">Sort Order</label>
-            <input type="number" class="form-control sim-num" [(ngModel)]="form.sort_order" min="0" max="999">
-          </div>
-        </div>
-
-        <!-- Custom Power Schedule Parameters -->
-        <div class="custom-sched-panel" *ngIf="form.power_schedule === 'custom'">
-          <div class="custom-sched-grid">
-            <div class="form-group">
-              <label class="form-label">Hours / Day</label>
-              <input type="number"
-                     class="form-control sim-num"
-                     [(ngModel)]="form.custom_power_hours_per_day"
-                     min="0.5"
-                     max="24"
-                     step="0.5">
+        }
+        <!-- ══ QUICK STATION TYPE PICKER (TP / IOS / PROC. DEVICE ONLY) ════════ -->
+        <div class="kind-picker-grid" role="group" aria-label="Station kind">
+          <button
+            type="button"
+            class="kind-card-btn"
+            [class.active]="form.station_kind === 'TEST_PLACE'"
+            (click)="selectKind('TEST_PLACE')">
+            <span class="mat-i">developer_board</span>
+            <div class="kind-txt">
+              <strong>Test Place (TP)</strong>
+              <span>Daily TP-01..12 bench</span>
             </div>
-
+          </button>
+          <button
+            type="button"
+            class="kind-card-btn"
+            [class.active]="form.station_kind === 'IOS_CONSOLE'"
+            (click)="selectKind('IOS_CONSOLE')">
+            <span class="mat-i">desktop_windows</span>
+            <div class="kind-txt">
+              <strong>IOS Console</strong>
+              <span>Instructor console IOS-01..10</span>
+            </div>
+          </button>
+          <button
+            type="button"
+            class="kind-card-btn"
+            [class.active]="form.station_kind === 'PROC_DEVICE'"
+            (click)="selectKind('PROC_DEVICE')">
+            <span class="mat-i">memory</span>
+            <div class="kind-txt">
+              <strong>Proc. Device</strong>
+              <span>Processing device PD-01..10</span>
+            </div>
+          </button>
+        </div>
+        <!-- ══ ESSENTIAL FIELDS ════════════════════════════════════════════════ -->
+        <div class="essential-card">
+          <div class="essential-head">
+            <span class="ess-tag">Required · Station Setup</span>
+            <span class="ess-hint">Daily Shifts · Ready immediately</span>
+          </div>
+          <div class="sim-grid-4-ess">
             <div class="form-group">
-              <label class="form-label">Active Days</label>
-              <div class="day-chips-row">
-                <button *ngFor="let d of weekDayOptions"
-                        type="button"
-                        class="day-chip"
-                        [class.active]="isCustomDayActive(d.day)"
-                        (click)="toggleCustomDay(d.day)">
-                  {{ d.label }}
-                </button>
+              <label class="form-label">Code *</label>
+              <input class="form-control sim-num" [(ngModel)]="form.code" placeholder="TP-11">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Station Name *</label>
+              <input class="form-control" [(ngModel)]="form.name" placeholder="TEST PLACE 11">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Bay / Location *</label>
+              <input class="form-control sim-num" [(ngModel)]="form.bay_code" placeholder="TPS-11">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Status</label>
+              <app-dropdown class="form-control" [(ngModel)]="form.status">
+                <app-dropdown-option value="READY">Ready</app-dropdown-option>
+                <app-dropdown-option value="DEGRADED">Degraded</app-dropdown-option>
+                <app-dropdown-option value="MAINTENANCE">Maintenance</app-dropdown-option>
+                <app-dropdown-option value="AOG">AOG / Down</app-dropdown-option>
+              </app-dropdown>
+            </div>
+          </div>
+        </div>
+        <!-- ══ POWER SCHEDULE & DELIVERY BASELINE ══════════════════════════════ -->
+        <div class="sched-mode-card">
+          <div class="essential-head">
+            <span class="ess-tag">Power Schedule &amp; Delivery Baseline</span>
+            <span class="sched-window-badge sim-num">
+              {{ powerSchedulePreviewLabel }}
+            </span>
+          </div>
+          <div class="sim-grid-3">
+            <div class="form-group">
+              <label class="form-label">Delivery / Commission Date</label>
+              <app-datetime-picker
+                class="form-control"
+                mode="date"
+                [(ngModel)]="form.commission_date"
+                placeholder="Select delivery date">
+              </app-datetime-picker>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Power Schedule</label>
+              <app-dropdown class="form-control sim-nowrap-dd" [(ngModel)]="form.power_schedule">
+                <app-dropdown-option value="24x5">24h · 5/7 (Mon–Fri)</app-dropdown-option>
+                <app-dropdown-option value="24x7">24h · 7/7 Continuous</app-dropdown-option>
+                <app-dropdown-option value="custom">Custom Schedule…</app-dropdown-option>
+              </app-dropdown>
+            </div>
+            <div class="form-group">
+              <label class="form-label">Sort Order</label>
+              <input type="number" class="form-control sim-num" [(ngModel)]="form.sort_order" min="0" max="999">
+            </div>
+          </div>
+          <!-- Custom Power Schedule Parameters -->
+          @if (form.power_schedule === 'custom') {
+            <div class="custom-sched-panel">
+              <div class="custom-sched-grid">
+                <div class="form-group">
+                  <label class="form-label">Hours / Day</label>
+                  <input type="number"
+                    class="form-control sim-num"
+                    [(ngModel)]="form.custom_power_hours_per_day"
+                    min="0.5"
+                    max="24"
+                    step="0.5">
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Active Days</label>
+                    <div class="day-chips-row">
+                      @for (d of weekDayOptions; track d) {
+                        <button
+                          type="button"
+                          class="day-chip"
+                          [class.active]="isCustomDayActive(d.day)"
+                          (click)="toggleCustomDay(d.day)">
+                          {{ d.label }}
+                        </button>
+                      }
+                    </div>
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Schedule Label (optional)</label>
+                    <input class="form-control"
+                      [(ngModel)]="form.custom_power_label"
+                      maxlength="40"
+                      placeholder="e.g. 12h · 5/7 Lab">
+                    </div>
+                  </div>
+                </div>
+              }
+              <div class="form-group" style="margin-top: 10px">
+                <label class="form-label">Notes</label>
+                <textarea class="form-control sim-textarea-sm" [(ngModel)]="form.notes" placeholder="Optional delivery, rack or bench notes…"></textarea>
               </div>
             </div>
-
-            <div class="form-group">
-              <label class="form-label">Schedule Label (optional)</label>
-              <input class="form-control"
-                     [(ngModel)]="form.custom_power_label"
-                     maxlength="40"
-                     placeholder="e.g. 12h · 5/7 Lab">
-            </div>
+          </div>
+          <div class="modal-footer">
+            <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
+            <button type="button" class="btn btn-primary" [disabled]="saving" (click)="save()">
+              <span class="btn-icon">{{ saving ? 'hourglass_top' : 'save' }}</span>
+              {{ submitLabel }}
+            </button>
           </div>
         </div>
-
-        <div class="form-group" style="margin-top: 10px">
-          <label class="form-label">Notes</label>
-          <textarea class="form-control sim-textarea-sm" [(ngModel)]="form.notes" placeholder="Optional delivery, rack or bench notes…"></textarea>
-        </div>
       </div>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="close()">Cancel</button>
-      <button type="button" class="btn btn-primary" [disabled]="saving" (click)="save()">
-        <span class="btn-icon">{{ saving ? 'hourglass_top' : 'save' }}</span>
-        {{ submitLabel }}
-      </button>
-    </div>
-  </div>
-</div>
+    }

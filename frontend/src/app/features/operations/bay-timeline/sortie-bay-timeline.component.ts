@@ -165,12 +165,11 @@ const LANE_GROUP_META: Record<SimulatorStationKind, { label: string; icon: strin
 };
 
 @Component({
-  selector: 'app-sortie-bay-timeline',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, HairlineFigureComponent, SlidingTabsDirective],
-  templateUrl: './sortie-bay-timeline.component.html',
-  styleUrls: ['./sortie-bay-timeline.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-sortie-bay-timeline',
+    imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, HairlineFigureComponent, SlidingTabsDirective],
+    templateUrl: './sortie-bay-timeline.component.html',
+    styleUrls: ['./sortie-bay-timeline.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('tlScroll') tlScroll?: ElementRef<HTMLDivElement>;
@@ -211,7 +210,6 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
   currentHour: number | null = null;
   hoveredHour: number | null = null;
   highlightedProgramKey: string | null = null;
-  daySortieCount = 0;
   dayShiftInUseCount = 0;
   dayShiftReadyCount = 0;
   dayMaintCount = 0;
@@ -828,7 +826,6 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
     const wrappersBySim = new Map<number, PackedWrapper[]>();
     const bgShiftsBySim = new Map<number, PositionedShiftBlock[]>();
     const bookedMinBySim = new Map<number, number>();
-    const unassignedWrappers: PackedWrapper[] = [];
 
     const addWrapper = (simId: number, w: PackedWrapper) => {
       const list = wrappersBySim.get(simId) || [];
@@ -839,7 +836,6 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
       bookedMinBySim.set(simId, (bookedMinBySim.get(simId) || 0) + Math.max(0, mins));
     };
 
-    let sortieCount = 0;
     let shiftInUse = 0;
     let shiftReady = 0;
     let maintCount = 0;
@@ -1043,7 +1039,6 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
     this.shiftBarsBySimulator = nextShiftMap;
     this.maintBarsBySimulator = nextMaintMap;
     this.laneMetaBySimulator = nextMetaMap;
-    this.daySortieCount = sortieCount;
     this.dayShiftInUseCount = shiftInUse;
     this.dayShiftReadyCount = shiftReady;
     this.dayMaintCount = maintCount;

@@ -6,7 +6,7 @@ import {
   OnInit,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, filter, takeUntil } from 'rxjs/operators';
@@ -42,10 +42,8 @@ import { sortByDeviceClass } from '../simulators/simulator-helpers';
 export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
 
 @Component({
-  selector: 'app-warehouse',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-warehouse',
+    imports: [
     ExportMenuComponent,
     WarehouseInventoryComponent,
     WarehouseMovementsComponent,
@@ -58,10 +56,10 @@ export type WarehouseTab = 'inventory' | 'movements' | 'reorder';
     MotionCountUpDirective,
     MotionEnterDirective,
     MotionMagneticDirective
-  ],
-  templateUrl: './warehouse.component.html',
-  styleUrls: ['./warehouse.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+],
+    templateUrl: './warehouse.component.html',
+    styleUrls: ['./warehouse.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseComponent implements OnInit, OnDestroy {
   @ViewChild(WarehouseModalsComponent) modals?: WarehouseModalsComponent;

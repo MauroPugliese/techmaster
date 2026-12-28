@@ -81,32 +81,31 @@ const PAGE_MAP: Record<string, NavPage> = {
 };
 
 @Component({
-  selector: 'app-shell',
-  standalone: true,
-  imports: [
-    CommonModule,
-    RouterModule,
-    FormsModule,
-    A11yModule,
-    DateTimePickerComponent,
-    ToastComponent,
-    ConfirmComponent,
-    CommandPaletteComponent,
-    SmoothScrollDirective,
-    SwipeDismissDirective,
-    SlidingTabsDirective,
-    MotionStaggerDirective
-  ],
-  templateUrl: './shell.component.html',
-  styleUrls: ['./shell.component.scss'],
-  animations: [
-    routeTransitionAnimation,
-    overlayBackdropAnimation,
-    modalPanelAnimation,
-    sheetSlideAnimation,
-    popoverAnimation
-  ],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-shell',
+    imports: [
+        CommonModule,
+        RouterModule,
+        FormsModule,
+        A11yModule,
+        DateTimePickerComponent,
+        ToastComponent,
+        ConfirmComponent,
+        CommandPaletteComponent,
+        SmoothScrollDirective,
+        SwipeDismissDirective,
+        SlidingTabsDirective,
+        MotionStaggerDirective
+    ],
+    templateUrl: './shell.component.html',
+    styleUrls: ['./shell.component.scss'],
+    animations: [
+        routeTransitionAnimation,
+        overlayBackdropAnimation,
+        modalPanelAnimation,
+        sheetSlideAnimation,
+        popoverAnimation
+    ],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   @ViewChild('pageContent') pageContentRef?: ElementRef<HTMLElement>;
@@ -740,7 +739,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
     const section = data['sectionKey'] || '';
     const mode = data['pageMode'] || '';
     const path = snap.routeConfig?.path ?? '';
-    return `${section}:${mode}:${path}` || this.routeAnimKey;
+    return `${section}:${mode}:${path}`;
   }
 
   private handlePageScroll(): void {

@@ -1,87 +1,100 @@
-<div class="cp-overlay" *ngIf="open" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="onBackdropClick($event)" (keydown)="onKeyDown($event)">
-  <div class="cp-dialog" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Command palette">
-
-    <div class="cp-search-bar">
-      <span class="cp-search-icon">search</span>
-      <input
-        #searchInput
-        type="text"
-        class="cp-input"
-        [ngModel]="query"
-        (ngModelChange)="onQueryChange($event)"
-        placeholder="Search devices, work orders, tasks, wiki"
-        autocomplete="off"
-        spellcheck="false" />
-      <span class="cp-spinner" *ngIf="loading"></span>
-      <button type="button" class="cp-clear-btn" *ngIf="query" (click)="clearQuery()" title="Clear search">
-        <span>close</span>
-      </button>
-      <span class="cp-kbd">Esc</span>
-      <button type="button" class="cp-close-btn" (click)="close()" aria-label="Close search">
-        <span>close</span>
-      </button>
-    </div>
-
-    <div class="cp-body"
-         appMotionStagger=".cp-item"
-         [motionStaggerStep]="20"
-         [motionStaggerMax]="12"
-         [motionStaggerDistance]="6"
-         [motionStaggerKey]="query + ':' + flatItems.length"
-         appMotionActiveIndicator=".cp-item.active"
-         indicatorClass="cp-active-glide"
-         indicatorRadius="12px">
-      <div class="cp-skeleton-list" *ngIf="loading" aria-busy="true" aria-label="Searching">
-        <div class="cp-skeleton-row" *ngFor="let _ of skeletonRows">
-          <span class="sk-bone cp-sk-ico"></span>
-          <span class="cp-sk-lines">
-            <span class="sk-bone cp-sk-title"></span>
-            <span class="sk-bone cp-sk-sub"></span>
-          </span>
+@if (open) {
+  <div class="cp-overlay" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="onBackdropClick($event)" (keydown)="onKeyDown($event)">
+    <div class="cp-dialog" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Command palette">
+      <div class="cp-search-bar">
+        <span class="cp-search-icon">search</span>
+        <input
+          #searchInput
+          type="text"
+          class="cp-input"
+          [ngModel]="query"
+          (ngModelChange)="onQueryChange($event)"
+          placeholder="Search devices, work orders, tasks, wiki"
+          autocomplete="off"
+          spellcheck="false" />
+          @if (loading) {
+            <span class="cp-spinner"></span>
+          }
+          @if (query) {
+            <button type="button" class="cp-clear-btn" (click)="clearQuery()" title="Clear search">
+              <span>close</span>
+            </button>
+          }
+          <span class="cp-kbd">Esc</span>
+          <button type="button" class="cp-close-btn" (click)="close()" aria-label="Close search">
+            <span>close</span>
+          </button>
+        </div>
+        <div class="cp-body"
+          appMotionStagger=".cp-item"
+          [motionStaggerStep]="20"
+          [motionStaggerMax]="12"
+          [motionStaggerDistance]="6"
+          [motionStaggerKey]="query + ':' + flatItems.length"
+          appMotionActiveIndicator=".cp-item.active"
+          indicatorClass="cp-active-glide"
+          indicatorRadius="12px">
+          @if (loading) {
+            <div class="cp-skeleton-list" aria-busy="true" aria-label="Searching">
+              @for (_ of skeletonRows; track _) {
+                <div class="cp-skeleton-row">
+                  <span class="sk-bone cp-sk-ico"></span>
+                  <span class="cp-sk-lines">
+                    <span class="sk-bone cp-sk-title"></span>
+                    <span class="sk-bone cp-sk-sub"></span>
+                  </span>
+                </div>
+              }
+            </div>
+          }
+          @if (!loading && flatItems.length === 0) {
+            <div class="cp-empty">
+              <app-hairline-figure variant="avionics-compass" tone="light" [size]="96"></app-hairline-figure>
+              <div class="cp-empty-title">No matching results for “{{ query }}”</div>
+              <div class="cp-empty-sub">Try another keyword such as a device code, work order, SKU, asset serial number, or page name.</div>
+            </div>
+          }
+          @for (grp of visibleGroups; track trackByGroup($index, grp)) {
+            <div class="cp-group">
+              <div class="cp-group-label">{{ grp.label }}</div>
+              @for (item of grp.items; track trackByKey($index, item)) {
+                <button
+                  type="button"
+                  class="cp-item"
+                  [class.active]="getItemFlatIndex(item) === activeIndex"
+                  (mouseenter)="activeIndex = getItemFlatIndex(item)"
+                  (click)="selectItem(item)">
+                  <span class="cp-item-icon">{{ item.icon }}</span>
+                  <span class="cp-item-main">
+                    <span class="cp-item-title">{{ item.title }}</span>
+                    @if (item.subtitle) {
+                      <span class="cp-item-sub">{{ item.subtitle }}</span>
+                    }
+                  </span>
+                  @if (item.badge) {
+                    <span
+                      class="cp-item-badge"
+                      [ngClass]="'tone-' + (item.badgeTone || 'neutral')">
+                      {{ item.badge }}
+                    </span>
+                  }
+                  <span class="cp-item-arrow">keyboard_return</span>
+                </button>
+              }
+            </div>
+          }
+        </div>
+        <div class="cp-footer">
+          <div class="cp-hints">
+            <span><span class="cp-kbd">↑</span> <span class="cp-kbd">↓</span> Navigate</span>
+            <span><span class="cp-kbd">Enter</span> Open</span>
+            <span><span class="cp-kbd">Esc</span> Close</span>
+            <span><span class="cp-kbd">?</span> Shortcuts</span>
+          </div>
+          @if (flatItems.length) {
+            <span class="cp-count">{{ flatItems.length }} results</span>
+          }
         </div>
       </div>
-
-      <div class="cp-empty" *ngIf="!loading && flatItems.length === 0">
-        <app-hairline-figure variant="avionics-compass" tone="light" [size]="96"></app-hairline-figure>
-        <div class="cp-empty-title">No matching results for “{{ query }}”</div>
-        <div class="cp-empty-sub">Try another keyword such as a device code, work order, SKU, asset serial number, or page name.</div>
-      </div>
-
-      <div class="cp-group" *ngFor="let grp of visibleGroups; trackBy: trackByGroup">
-        <div class="cp-group-label">{{ grp.label }}</div>
-
-        <button
-          type="button"
-          class="cp-item"
-          *ngFor="let item of grp.items; trackBy: trackByKey"
-          [class.active]="getItemFlatIndex(item) === activeIndex"
-          (mouseenter)="activeIndex = getItemFlatIndex(item)"
-          (click)="selectItem(item)">
-          <span class="cp-item-icon">{{ item.icon }}</span>
-          <span class="cp-item-main">
-            <span class="cp-item-title">{{ item.title }}</span>
-            <span class="cp-item-sub" *ngIf="item.subtitle">{{ item.subtitle }}</span>
-          </span>
-          <span
-            class="cp-item-badge"
-            *ngIf="item.badge"
-            [ngClass]="'tone-' + (item.badgeTone || 'neutral')">
-            {{ item.badge }}
-          </span>
-          <span class="cp-item-arrow">keyboard_return</span>
-        </button>
-      </div>
     </div>
-
-    <div class="cp-footer">
-      <div class="cp-hints">
-        <span><span class="cp-kbd">↑</span> <span class="cp-kbd">↓</span> Navigate</span>
-        <span><span class="cp-kbd">Enter</span> Open</span>
-        <span><span class="cp-kbd">Esc</span> Close</span>
-        <span><span class="cp-kbd">?</span> Shortcuts</span>
-      </div>
-      <span class="cp-count" *ngIf="flatItems.length">{{ flatItems.length }} results</span>
-    </div>
-
-  </div>
-</div>
+  }

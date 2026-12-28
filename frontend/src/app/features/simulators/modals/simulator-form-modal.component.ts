@@ -6,7 +6,7 @@ import {
   HostListener,
   Output
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ApiService, ToastService } from '../../../core/services/services';
 import {
@@ -23,13 +23,12 @@ import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 import { buildDefaultScheduleConfig } from '../simulator-helpers';
 
 @Component({
-  selector: 'app-simulator-form-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
-  templateUrl: './simulator-form-modal.component.html',
-  styleUrls: ['./simulator-form-modal.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-simulator-form-modal',
+    imports: [FormsModule, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent],
+    templateUrl: './simulator-form-modal.component.html',
+    styleUrls: ['./simulator-form-modal.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorFormModalComponent {
   @Output() saved = new EventEmitter<Simulator>();

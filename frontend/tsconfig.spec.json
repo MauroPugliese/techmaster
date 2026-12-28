@@ -2,12 +2,11 @@
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "outDir": "./out-tsc/spec",
-    "module": "CommonJS",
-    "moduleResolution": "node",
-    "types": ["jest"]
+    "types": [
+      "vitest/globals"
+    ]
   },
   "include": [
-    "setup-jest.ts",
     "src/**/*.spec.ts",
     "src/**/*.d.ts"
   ]

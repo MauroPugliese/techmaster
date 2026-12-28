@@ -1,116 +1,130 @@
 <!-- ==========================================================================
-     task-detail-drawer.component.html — 2-Column Slide-Over Task Detail Drawer
-     ========================================================================== -->
+task-detail-drawer.component.html — 2-Column Slide-Over Task Detail Drawer
+========================================================================== -->
 
-<div class="drawer-backdrop" *ngIf="open" [@overlayBackdrop] (click)="onBackdropClick($event)">
-  <aside class="task-drawer" [@drawerSlide] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true"
-         [attr.aria-label]="task ? 'Edit Task' : 'New Task'">
-
-    <!-- ── Header ─────────────────────────────────────────────────────────── -->
-    <header class="drawer-header">
-      <div class="header-left">
-        <span class="mat-i header-icon">{{task ? 'edit_note' : 'add_task'}}</span>
-        <div>
-          <h3>
-            {{task ? 'Task Details #' + task.id : 'Create New Task'}}
-            <span *ngIf="isDirty" class="drawer-dirty-dot" title="Unsaved changes" aria-label="Unsaved changes"></span>
-          </h3>
-          <p class="header-sub" *ngIf="task">
-            Created {{task.created_at | date:'mediumDate'}}
-            <span *ngIf="task.creator"> by {{userName(task.creator)}}</span>
-          </p>
+@if (open) {
+  <div class="drawer-backdrop" [@overlayBackdrop] (click)="onBackdropClick($event)">
+    <aside class="task-drawer" [@drawerSlide] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true"
+      [attr.aria-label]="task ? 'Edit Task' : 'New Task'">
+      <!-- ── Header ─────────────────────────────────────────────────────────── -->
+      <header class="drawer-header">
+        <div class="header-left">
+          <span class="mat-i header-icon">{{task ? 'edit_note' : 'add_task'}}</span>
+          <div>
+            <h3>
+              {{task ? 'Task Details #' + task.id : 'Create New Task'}}
+              @if (isDirty) {
+                <span class="drawer-dirty-dot" title="Unsaved changes" aria-label="Unsaved changes"></span>
+              }
+            </h3>
+            @if (task) {
+              <p class="header-sub">
+                Created {{task.created_at | date:'mediumDate'}}
+                @if (task.creator) {
+                  <span> by {{userName(task.creator)}}</span>
+                }
+              </p>
+            }
+          </div>
         </div>
-      </div>
-
-      <div class="header-actions">
-        <button *ngIf="task && !task.is_archived && auth.canWrite && (task.status === 'DONE' || auth.canManage)"
-                type="button"
-                class="btn btn-ghost btn-sm archive-btn"
-                (click)="archiveTask.emit(task)"
-                title="Move to Archive">
-          <span class="btn-icon">archive</span> Archive
-        </button>
-        <button *ngIf="task && task.is_archived && auth.canWrite"
-                type="button"
-                class="btn btn-ghost btn-sm restore-btn"
-                (click)="unarchiveTask.emit(task)"
-                title="Restore to active board">
-          <span class="btn-icon">unarchive</span> Restore
-        </button>
-        <button *ngIf="task && auth.canManage"
-                type="button"
-                class="btn btn-ghost btn-sm danger-btn"
-                (click)="deleteTask.emit(task)"
-                title="Delete task">
-          <span class="btn-icon">delete</span> Delete
-        </button>
-        <button type="button"
-                class="btn btn-ghost btn-icon-only"
-                (click)="requestClose()"
-                title="Close (Esc)">
-          <span class="btn-icon">close</span>
-        </button>
-      </div>
-    </header>
-
-    <!-- ── 2-Column Body ──────────────────────────────────────────────────── -->
-    <div class="drawer-body">
-
-      <!-- LEFT COLUMN: Form + Effort + Subtasks -->
-      <section class="drawer-main">
-        <div class="archived-banner-pill" *ngIf="task?.is_archived">
-          <span class="mat-i">inventory_2</span>
-          <span>Archived on {{task!.archived_at ? (task!.archived_at | date:'medium') : 'Archive'}}</span>
-          <button *ngIf="auth.canWrite" type="button" class="inline-link" (click)="unarchiveTask.emit(task!)">
-            Restore
+        <div class="header-actions">
+          @if (task && !task.is_archived && auth.canWrite && (task.status === 'DONE' || auth.canManage)) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm archive-btn"
+              (click)="archiveTask.emit(task)"
+              title="Move to Archive">
+              <span class="btn-icon">archive</span> Archive
+            </button>
+          }
+          @if (task && task.is_archived && auth.canWrite) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm restore-btn"
+              (click)="unarchiveTask.emit(task)"
+              title="Restore to active board">
+              <span class="btn-icon">unarchive</span> Restore
+            </button>
+          }
+          @if (task && auth.canManage) {
+            <button
+              type="button"
+              class="btn btn-ghost btn-sm danger-btn"
+              (click)="deleteTask.emit(task)"
+              title="Delete task">
+              <span class="btn-icon">delete</span> Delete
+            </button>
+          }
+          <button type="button"
+            class="btn btn-ghost btn-icon-only"
+            (click)="requestClose()"
+            title="Close (Esc)">
+            <span class="btn-icon">close</span>
           </button>
         </div>
-
-        <div class="form-group" *ngIf="showFormField('title')">
-          <label class="form-label">{{fieldLabel('form','title','Title')}} *</label>
-          <input class="form-control title-input"
-                 [(ngModel)]="form.title"
-                 placeholder="What needs to be done?">
-        </div>
-
-        <!-- Admin-only Private Task Toggle & Audience Picker -->
-        <div class="private-toggle-card" *ngIf="auth.isAdmin; else readonlyPrivateInfo">
-          <label class="private-toggle-row">
-            <input type="checkbox"
-                   [ngModel]="form.is_private"
-                   (ngModelChange)="togglePrivateMode($event)">
-            <span class="mat-i">{{form.is_private ? 'lock' : 'lock_open'}}</span>
-            <span class="private-toggle-copy">
-              <strong>Private Task (Admin Controlled)</strong>
-              <span>{{privateSummaryText}}</span>
-            </span>
-          </label>
-
-          <div class="private-audience-wrap" *ngIf="form.is_private">
-            <div class="audience-pills" role="group" aria-label="Private visibility">
-              <button type="button"
-                      class="aud-btn"
-                      [class.active]="privateAudience === 'self'"
-                      (click)="setPrivateAudience('self')">
-                <span class="mat-i">person_off</span> Only Me
-              </button>
-              <button type="button"
-                      class="aud-btn"
-                      [class.active]="privateAudience === 'person'"
-                      (click)="setPrivateAudience('person')">
-                <span class="mat-i">person</span> Specific Person
-              </button>
-              <button type="button"
-                      class="aud-btn"
-                      [class.active]="privateAudience === 'team'"
-                      (click)="setPrivateAudience('team')">
-                <span class="mat-i">groups</span> Specific Team
-              </button>
+      </header>
+      <!-- ── 2-Column Body ──────────────────────────────────────────────────── -->
+      <div class="drawer-body">
+        <!-- LEFT COLUMN: Form + Effort + Subtasks -->
+        <section class="drawer-main">
+          @if (task?.is_archived) {
+            <div class="archived-banner-pill">
+              <span class="mat-i">inventory_2</span>
+              <span>Archived on {{task!.archived_at ? (task!.archived_at | date:'medium') : 'Archive'}}</span>
+              @if (auth.canWrite) {
+                <button type="button" class="inline-link" (click)="unarchiveTask.emit(task!)">
+                  Restore
+                </button>
+              }
             </div>
-
-            <div class="form-group" *ngIf="privateAudience === 'team'">
-              <label class="form-label">Visible To Team *</label>
-              <app-dropdown class="form-control"
+          }
+          @if (showFormField('title')) {
+            <div class="form-group">
+              <label class="form-label">{{fieldLabel('form','title','Title')}} *</label>
+              <input class="form-control title-input"
+                [(ngModel)]="form.title"
+                placeholder="What needs to be done?">
+              </div>
+            }
+            <!-- Admin-only Private Task Toggle & Audience Picker -->
+            @if (auth.isAdmin) {
+              <div class="private-toggle-card">
+                <label class="private-toggle-row">
+                  <input type="checkbox"
+                    [ngModel]="form.is_private"
+                    (ngModelChange)="togglePrivateMode($event)">
+                    <span class="mat-i">{{form.is_private ? 'lock' : 'lock_open'}}</span>
+                    <span class="private-toggle-copy">
+                      <strong>Private Task (Admin Controlled)</strong>
+                      <span>{{privateSummaryText}}</span>
+                    </span>
+                  </label>
+                  @if (form.is_private) {
+                    <div class="private-audience-wrap">
+                      <div class="audience-pills" role="group" aria-label="Private visibility">
+                        <button type="button"
+                          class="aud-btn"
+                          [class.active]="privateAudience === 'self'"
+                          (click)="setPrivateAudience('self')">
+                          <span class="mat-i">person_off</span> Only Me
+                        </button>
+                        <button type="button"
+                          class="aud-btn"
+                          [class.active]="privateAudience === 'person'"
+                          (click)="setPrivateAudience('person')">
+                          <span class="mat-i">person</span> Specific Person
+                        </button>
+                        <button type="button"
+                          class="aud-btn"
+                          [class.active]="privateAudience === 'team'"
+                          (click)="setPrivateAudience('team')">
+                          <span class="mat-i">groups</span> Specific Team
+                        </button>
+                      </div>
+                      @if (privateAudience === 'team') {
+                        <div class="form-group">
+                          <label class="form-label">Visible To Team *</label>
+                          <app-dropdown class="form-control"
                             [(ngModel)]="form.private_team"
                             [searchable]="true"
                             [creatable]="true"
@@ -118,379 +132,436 @@
                             createPlaceholder="e.g. Avionics"
                             (createOption)="quickCreatePrivateTeam($event)"
                             placeholder="Select team or department…">
-                <app-dropdown-option *ngFor="let t of teamOptions" [value]="t.value">{{t.label}}</app-dropdown-option>
-              </app-dropdown>
-            </div>
-          </div>
-        </div>
-
-        <ng-template #readonlyPrivateInfo>
-          <div class="private-toggle-card readonly" *ngIf="task?.is_private">
-            <div class="private-toggle-row">
-              <span class="mat-i">lock</span>
-              <span class="private-toggle-copy">
-                <strong>Private Task{{task?.private_team ? ' · ' + privateTeamLabel(task!.private_team) : ''}}</strong>
-                <span>{{task?.private_team ? 'Shared privately with your team and administrators.' : 'Assigned privately to you and visible only to you and administrators.'}}</span>
-              </span>
-            </div>
-          </div>
-        </ng-template>
-
-        <div class="form-grid two">
-          <div class="form-group" *ngIf="showFormField('interval_type')">
-            <label class="form-label">{{fieldLabel('form','interval_type','Interval')}} *</label>
-            <app-dropdown class="form-control" [(ngModel)]="form.interval_type">
-              <app-dropdown-option value="ONCE">One-time</app-dropdown-option>
-              <app-dropdown-option value="DAILY">Daily</app-dropdown-option>
-              <app-dropdown-option value="WEEKLY">Weekly</app-dropdown-option>
-              <app-dropdown-option value="MONTHLY">Monthly</app-dropdown-option>
-              <app-dropdown-option value="YEARLY">Yearly</app-dropdown-option>
-            </app-dropdown>
-          </div>
-
-          <div class="form-group" *ngIf="showFormField('priority')">
-            <label class="form-label">{{fieldLabel('form','priority','Priority')}}</label>
-            <app-dropdown class="form-control" [(ngModel)]="form.priority">
-              <app-dropdown-option value="LOW">Low</app-dropdown-option>
-              <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
-              <app-dropdown-option value="HIGH">High</app-dropdown-option>
-              <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
-            </app-dropdown>
-          </div>
-
-          <div class="form-group" *ngIf="showFormField('status')">
-            <label class="form-label">{{fieldLabel('form','status','Status')}}</label>
-            <app-dropdown class="form-control" [(ngModel)]="form.status">
-              <app-dropdown-option value="TODO">To Do</app-dropdown-option>
-              <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
-              <app-dropdown-option value="REVIEW">In Review</app-dropdown-option>
-              <app-dropdown-option value="DONE">Done</app-dropdown-option>
-              <app-dropdown-option value="OVERDUE">Overdue</app-dropdown-option>
-              <app-dropdown-option value="CANCELLED">Cancelled</app-dropdown-option>
-            </app-dropdown>
-          </div>
-
-          <div class="form-group" *ngIf="showFormField('due_date')">
-            <label class="form-label">{{fieldLabel('form','due_date','Due Date')}}</label>
-            <app-datetime-picker
-              class="form-control"
-              mode="datetime"
-              [(ngModel)]="form.due_date"
-              placeholder="Select due date & time">
-            </app-datetime-picker>
-          </div>
-        </div>
-
-        <!-- Repetition Cadence Settings -->
-        <div class="recurrence-card" *ngIf="form.interval_type !== 'ONCE'">
-          <div class="form-grid two">
-            <div class="form-group">
-              <label class="form-label">Repeat Every</label>
-              <div class="repeat-every-wrap">
-                <input type="number"
-                       class="form-control"
-                       [(ngModel)]="form.repeat_every"
-                       min="1"
-                       max="365"
-                       step="1">
-                <span class="repeat-unit">{{repeatUnitLabel}}</span>
+                            @for (t of teamOptions; track t) {
+                              <app-dropdown-option [value]="t.value">{{t.label}}</app-dropdown-option>
+                            }
+                          </app-dropdown>
+                        </div>
+                      }
+                    </div>
+                  }
+                </div>
+              } @else {
+                @if (task?.is_private) {
+                  <div class="private-toggle-card readonly">
+                    <div class="private-toggle-row">
+                      <span class="mat-i">lock</span>
+                      <span class="private-toggle-copy">
+                        <strong>Private Task{{task?.private_team ? ' · ' + privateTeamLabel(task!.private_team) : ''}}</strong>
+                        <span>{{task?.private_team ? 'Shared privately with your team and administrators.' : 'Assigned privately to you and visible only to you and administrators.'}}</span>
+                      </span>
+                    </div>
+                  </div>
+                }
+              }
+              <div class="form-grid two">
+                @if (showFormField('interval_type')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','interval_type','Interval')}} *</label>
+                    <app-dropdown class="form-control" [(ngModel)]="form.interval_type">
+                      <app-dropdown-option value="ONCE">One-time</app-dropdown-option>
+                      <app-dropdown-option value="DAILY">Daily</app-dropdown-option>
+                      <app-dropdown-option value="WEEKLY">Weekly</app-dropdown-option>
+                      <app-dropdown-option value="MONTHLY">Monthly</app-dropdown-option>
+                      <app-dropdown-option value="YEARLY">Yearly</app-dropdown-option>
+                    </app-dropdown>
+                  </div>
+                }
+                @if (showFormField('priority')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','priority','Priority')}}</label>
+                    <app-dropdown class="form-control" [(ngModel)]="form.priority">
+                      <app-dropdown-option value="LOW">Low</app-dropdown-option>
+                      <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
+                      <app-dropdown-option value="HIGH">High</app-dropdown-option>
+                      <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
+                    </app-dropdown>
+                  </div>
+                }
+                @if (showFormField('status')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','status','Status')}}</label>
+                    <app-dropdown class="form-control" [(ngModel)]="form.status">
+                      <app-dropdown-option value="TODO">To Do</app-dropdown-option>
+                      <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
+                      <app-dropdown-option value="REVIEW">In Review</app-dropdown-option>
+                      <app-dropdown-option value="DONE">Done</app-dropdown-option>
+                      <app-dropdown-option value="OVERDUE">Overdue</app-dropdown-option>
+                      <app-dropdown-option value="CANCELLED">Cancelled</app-dropdown-option>
+                    </app-dropdown>
+                  </div>
+                }
+                @if (showFormField('due_date')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','due_date','Due Date')}}</label>
+                    <app-datetime-picker
+                      class="form-control"
+                      mode="datetime"
+                      [(ngModel)]="form.due_date"
+                      placeholder="Select due date & time">
+                    </app-datetime-picker>
+                  </div>
+                }
               </div>
-            </div>
-
-            <div class="form-group">
-              <label class="form-label">Repeat Until (Optional)</label>
-              <app-datetime-picker
-                class="form-control"
-                mode="date"
-                [clearable]="true"
-                [(ngModel)]="form.recurrence_end_date"
-                placeholder="No end date">
-              </app-datetime-picker>
-            </div>
-          </div>
-          <p class="recurrence-hint">
-            <span class="mat-i">event_repeat</span>
-            Completing this task automatically creates the next scheduled occurrence.
-          </p>
-        </div>
-
-        <!-- Assignee + Parent Task -->
-        <div class="form-grid two">
-          <div class="form-group" *ngIf="showFormField('assigned_to')">
-            <div class="label-with-action">
-              <label class="form-label">{{fieldLabel('form','assigned_to','Assignee')}}{{form.is_private && privateAudience === 'person' ? ' *' : ''}}</label>
-              <button *ngIf="currentUser && !(form.is_private && privateAudience === 'self')"
-                      type="button"
-                      class="inline-link"
-                      (click)="assignToMe()">
-                Assign to me
-              </button>
-            </div>
-            <div *ngIf="form.is_private && privateAudience === 'self'; else assigneeSelect" class="private-owner-pill">
-              <span class="mat-i">lock</span>
-              <span>Only Me · Visible only to administrators</span>
-            </div>
-            <ng-template #assigneeSelect>
-              <app-dropdown class="form-control"
-                            [(ngModel)]="form.assigned_to"
-                            [disabled]="!auth.canWrite || (!auth.isAdmin && !!task?.is_private)"
-                            [searchable]="true"
-                            searchPlaceholder="Search teammate name or username…"
-                            [placeholder]="form.is_private && privateAudience === 'person' ? 'Select teammate…' : '— Unassigned —'">
-                <app-dropdown-option *ngIf="!(form.is_private && privateAudience === 'person')" [ngValue]="null">— Unassigned —</app-dropdown-option>
-                <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">
-                  {{userName(u)}} ({{'@'}}{{u.username}})
-                </app-dropdown-option>
-              </app-dropdown>
-            </ng-template>
-          </div>
-
-          <div class="form-group" *ngIf="showFormField('parent_id')">
-            <label class="form-label">{{fieldLabel('form','parent_id','Parent Task')}}</label>
-            <app-dropdown class="form-control"
-                          [(ngModel)]="form.parent_id"
-                          [disabled]="!auth.canWrite"
+              <!-- Repetition Cadence Settings -->
+              @if (form.interval_type !== 'ONCE') {
+                <div class="recurrence-card">
+                  <div class="form-grid two">
+                    <div class="form-group">
+                      <label class="form-label">Repeat Every</label>
+                      <div class="repeat-every-wrap">
+                        <input type="number"
+                          class="form-control"
+                          [(ngModel)]="form.repeat_every"
+                          min="1"
+                          max="365"
+                          step="1">
+                          <span class="repeat-unit">{{repeatUnitLabel}}</span>
+                        </div>
+                      </div>
+                      <div class="form-group">
+                        <label class="form-label">Repeat Until (Optional)</label>
+                        <app-datetime-picker
+                          class="form-control"
+                          mode="date"
+                          [clearable]="true"
+                          [(ngModel)]="form.recurrence_end_date"
+                          placeholder="No end date">
+                        </app-datetime-picker>
+                      </div>
+                    </div>
+                    <p class="recurrence-hint">
+                      <span class="mat-i">event_repeat</span>
+                      Completing this task automatically creates the next scheduled occurrence.
+                    </p>
+                  </div>
+                }
+                <!-- Assignee + Parent Task -->
+                <div class="form-grid two">
+                  @if (showFormField('assigned_to')) {
+                    <div class="form-group">
+                      <div class="label-with-action">
+                        <label class="form-label">{{fieldLabel('form','assigned_to','Assignee')}}{{form.is_private && privateAudience === 'person' ? ' *' : ''}}</label>
+                        @if (currentUser && !(form.is_private && privateAudience === 'self')) {
+                          <button
+                            type="button"
+                            class="inline-link"
+                            (click)="assignToMe()">
+                            Assign to me
+                          </button>
+                        }
+                      </div>
+                      @if (form.is_private && privateAudience === 'self') {
+                        <div class="private-owner-pill">
+                          <span class="mat-i">lock</span>
+                          <span>Only Me · Visible only to administrators</span>
+                        </div>
+                      } @else {
+                        <app-dropdown class="form-control"
+                          [(ngModel)]="form.assigned_to"
+                          [disabled]="!auth.canWrite || (!auth.isAdmin && !!task?.is_private)"
                           [searchable]="true"
-                          [creatable]="auth.canWrite"
-                          createLabel="Create new parent task"
-                          createPlaceholder="e.g. Monthly Bay Overhaul"
-                          (createOption)="quickCreateParentTask($event)"
-                          placeholder="— None (top-level) —">
-              <app-dropdown-option [ngValue]="null">— None (top-level) —</app-dropdown-option>
-              <app-dropdown-option *ngFor="let t of parentTaskOptions" [value]="t.id">{{t.title}}</app-dropdown-option>
-            </app-dropdown>
-          </div>
-        </div>
-
-        <div class="form-group" *ngIf="simulators.length > 0">
-          <label class="form-label">Test Device (Optional)</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="form.simulator_id"
+                          searchPlaceholder="Search teammate name or username…"
+                          [placeholder]="form.is_private && privateAudience === 'person' ? 'Select teammate…' : '— Unassigned —'">
+                          @if (!(form.is_private && privateAudience === 'person')) {
+                            <app-dropdown-option [ngValue]="null">— Unassigned —</app-dropdown-option>
+                          }
+                          @for (u of assignees; track u) {
+                            <app-dropdown-option [value]="u.id" [label]="userName(u)">
+                              {{userName(u)}} ({{'@'}}{{u.username}})
+                            </app-dropdown-option>
+                          }
+                        </app-dropdown>
+                      }
+                    </div>
+                  }
+                  @if (showFormField('parent_id')) {
+                    <div class="form-group">
+                      <label class="form-label">{{fieldLabel('form','parent_id','Parent Task')}}</label>
+                      <app-dropdown class="form-control"
+                        [(ngModel)]="form.parent_id"
                         [disabled]="!auth.canWrite"
                         [searchable]="true"
-                        [creatable]="auth.canManage"
-                        createLabel="Create new test device"
-                        (createOption)="quickCreateSimulator($event)"
-                        placeholder="— General Center Task —">
-            <app-dropdown-option [ngValue]="null">— General Center Task —</app-dropdown-option>
-            <app-dropdown-option *ngFor="let s of simulators" [value]="s.id">{{s.bay_code}} · {{s.code}} ({{s.aircraft_type}})</app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <!-- Time Tracking: Estimated vs Actual Hours -->
-        <div class="hours-card" *ngIf="showFormField('estimated_hours') || showFormField('actual_hours')">
-          <div class="form-grid two">
-            <div class="form-group" *ngIf="showFormField('estimated_hours')">
-              <label class="form-label">{{fieldLabel('form','estimated_hours','Estimated Hours')}}</label>
-              <input type="number" class="form-control" [(ngModel)]="form.estimated_hours" min="0" step="0.5" placeholder="0.0">
-            </div>
-            <div class="form-group" *ngIf="showFormField('actual_hours')">
-              <label class="form-label">{{fieldLabel('form','actual_hours','Actual Hours Logged')}}</label>
-              <input type="number" class="form-control" [(ngModel)]="form.actual_hours" min="0" step="0.5" placeholder="0.0">
-            </div>
-          </div>
-
-          <div class="hours-meter" *ngIf="formHoursProgress.estimated > 0 || formHoursProgress.actual > 0">
-            <div class="meter-head">
-              <span>Effort tracking</span>
-              <span [class.overrun]="formHoursProgress.isOverrun" [class.warn]="formHoursProgress.isWarning">
-                {{formHoursProgress.actual}}h logged
-                <ng-container *ngIf="formHoursProgress.estimated > 0">
-                  / {{formHoursProgress.estimated}}h est.
-                  ({{formHoursProgress.isOverrun ? 'Over budget' : formHoursProgress.percent + '%'}})
-                </ng-container>
-              </span>
-            </div>
-            <div class="meter-bar">
-              <div class="meter-fill"
-                   [style.transform]="'scaleX(' + (formHoursProgress.percent > 100 ? 1 : (formHoursProgress.percent < 0 ? 0 : formHoursProgress.percent / 100)) + ')'"
-                   [class.overrun]="formHoursProgress.isOverrun"
-                   [class.warn]="formHoursProgress.isWarning"></div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Description -->
-        <div class="form-group" *ngIf="showFormField('description')">
-          <label class="form-label">{{fieldLabel('form','description','Description')}}</label>
-          <textarea class="form-control" rows="4" [(ngModel)]="form.description"
-                    placeholder="Add context, acceptance criteria, or technical notes…"></textarea>
-        </div>
-
-        <!-- Interactive Tags Chips -->
-        <div class="form-group" *ngIf="showFormField('tags')">
-          <label class="form-label">{{fieldLabel('form','tags','Tags')}}</label>
-          <div class="tags-editor">
-            <span *ngFor="let tag of tagsList; let idx = index" class="tag-chip">
-              #{{tag}}
-              <button type="button" (click)="removeTag(idx)" title="Remove tag">&times;</button>
-            </span>
-            <input type="text"
-                   class="tag-input"
-                   [(ngModel)]="tagDraft"
-                   (keydown)="onTagKeydown($event)"
-                   (blur)="commitTagDraft()"
-                   placeholder="Type tag & press Enter…">
-          </div>
-        </div>
-
-        <!-- Interactive Subtasks Checklist (Edit mode) -->
-        <div class="subtasks-panel" *ngIf="task">
-          <div class="subtasks-head">
-            <div class="sub-head-title">
-              <span class="mat-i">account_tree</span>
-              <span>Subtasks</span>
-              <span class="sub-counter">{{doneSubtasksCount}} / {{subtasksList.length}}</span>
-            </div>
-            <div class="sub-progress" *ngIf="subtasksList.length">
-              <div class="sub-progress-fill"
-                   [style.transform]="'scaleX(' + (doneSubtasksCount / subtasksList.length) + ')'"
-                   [class.complete]="doneSubtasksCount === subtasksList.length"></div>
-            </div>
-          </div>
-
-          <div class="subtasks-list" *ngIf="subtasksList.length">
-            <div *ngFor="let sub of subtasksList; trackBy: trackById"
-                 class="subtask-row"
-                 [class.done]="sub.status === 'DONE'">
-              <button type="button"
-                      class="sub-check-btn"
-                      [disabled]="!auth.canWrite"
-                      (click)="auth.canWrite && toggleSubtask(sub)"
-                      [title]="sub.status === 'DONE' ? 'Mark as To Do' : 'Mark as Done'">
-                <span class="mat-i">
-                  {{sub.status === 'DONE' ? 'check_box' : 'check_box_outline_blank'}}
-                </span>
-              </button>
-              <span class="sub-title">{{sub.title}}</span>
-              <span class="badge" [ngClass]="priorityBadge(sub.priority)">{{sub.priority}}</span>
-              <button *ngIf="auth.canWrite"
-                      type="button"
-                      class="sub-del-btn"
-                      (click)="deleteSubtask(sub)"
-                      title="Delete subtask">
-                <span class="mat-i">close</span>
-              </button>
-            </div>
-          </div>
-
-          <div class="subtask-add-row" *ngIf="auth.canWrite">
-            <input type="text"
-                   class="form-control"
-                   [(ngModel)]="newSubtaskTitle"
-                   (keydown.enter)="$event.preventDefault(); addSubtask()"
-                   [disabled]="addingSubtask"
-                   placeholder="Add a subtask and press Enter…">
-            <button type="button"
-                    class="btn btn-secondary btn-sm"
-                    (click)="addSubtask()"
-                    [disabled]="addingSubtask || !newSubtaskTitle.trim()">
-              <span class="btn-icon">add</span> Add
-            </button>
-          </div>
-        </div>
-      </section>
-
-      <!-- RIGHT COLUMN: Comments & @Mentions Feed -->
-      <aside class="drawer-activity">
-        <div class="activity-head">
-          <span class="mat-i">forum</span>
-          <h4>Discussion & Mentions</h4>
-          <span class="count-pill" *ngIf="task">{{comments.length}}</span>
-        </div>
-
-        <ng-container *ngIf="task; else createHint">
-          <div class="comments-stream">
-            <div *ngIf="loadingComments" class="comments-loading">
-              <div class="spinner"></div> Loading comments…
-            </div>
-
-            <div *ngIf="!loadingComments && !comments.length" class="comments-empty">
-              <span class="mat-i">chat_bubble_outline</span>
-              <p>No comments yet. Mention teammates with <span class="kbd-pill">&#64;username</span> to notify them immediately.</p>
-            </div>
-
-            <div *ngFor="let c of comments; trackBy: trackById" class="comment-card">
-              <div class="comment-avatar" [style.background]="avatarColor(c.author)">
-                {{initials(c.author)}}
-              </div>
-              <div class="comment-body">
-                <div class="comment-meta">
-                  <span class="comment-author">{{userName(c.author)}}</span>
-                  <span class="comment-handle" *ngIf="c.author?.username">{{'@'}}{{c.author!.username}}</span>
-                  <span class="comment-time">{{relativeTime(c.created_at)}}</span>
-                  <button *ngIf="auth.canWrite && canDeleteComment(c)"
-                          type="button"
-                          class="comment-del"
-                          (click)="removeComment(c)"
-                          title="Delete comment">
-                    <span class="mat-i">delete_outline</span>
-                  </button>
+                        [creatable]="auth.canWrite"
+                        createLabel="Create new parent task"
+                        createPlaceholder="e.g. Monthly Bay Overhaul"
+                        (createOption)="quickCreateParentTask($event)"
+                        placeholder="— None (top-level) —">
+                        <app-dropdown-option [ngValue]="null">— None (top-level) —</app-dropdown-option>
+                        @for (t of parentTaskOptions; track t) {
+                          <app-dropdown-option [value]="t.id">{{t.title}}</app-dropdown-option>
+                        }
+                      </app-dropdown>
+                    </div>
+                  }
                 </div>
-                <p class="comment-text">
-                  <ng-container *ngFor="let seg of commentSegments(c.content)">
-                    <span *ngIf="seg.isMention" class="mention-chip">{{seg.text}}</span>
-                    <ng-container *ngIf="!seg.isMention">{{seg.text}}</ng-container>
-                  </ng-container>
-                </p>
-              </div>
-            </div>
-          </div>
-
-          <!-- Composer with @mention autocomplete popup -->
-          <div class="composer" *ngIf="auth.canWrite">
-            <div class="mention-menu" *ngIf="mentionCandidates.length">
-              <button *ngFor="let u of mentionCandidates; let idx = index"
+                @if (simulators.length > 0) {
+                  <div class="form-group">
+                    <label class="form-label">Test Device (Optional)</label>
+                    <app-dropdown class="form-control"
+                      [(ngModel)]="form.simulator_id"
+                      [disabled]="!auth.canWrite"
+                      [searchable]="true"
+                      [creatable]="auth.canManage"
+                      createLabel="Create new test device"
+                      (createOption)="quickCreateSimulator($event)"
+                      placeholder="— General Center Task —">
+                      <app-dropdown-option [ngValue]="null">— General Center Task —</app-dropdown-option>
+                      @for (s of simulators; track s) {
+                        <app-dropdown-option [value]="s.id">{{s.bay_code}} · {{s.code}} ({{s.aircraft_type}})</app-dropdown-option>
+                      }
+                    </app-dropdown>
+                  </div>
+                }
+                <!-- Time Tracking: Estimated vs Actual Hours -->
+                @if (showFormField('estimated_hours') || showFormField('actual_hours')) {
+                  <div class="hours-card">
+                    <div class="form-grid two">
+                      @if (showFormField('estimated_hours')) {
+                        <div class="form-group">
+                          <label class="form-label">{{fieldLabel('form','estimated_hours','Estimated Hours')}}</label>
+                          <input type="number" class="form-control" [(ngModel)]="form.estimated_hours" min="0" step="0.5" placeholder="0.0">
+                        </div>
+                      }
+                      @if (showFormField('actual_hours')) {
+                        <div class="form-group">
+                          <label class="form-label">{{fieldLabel('form','actual_hours','Actual Hours Logged')}}</label>
+                          <input type="number" class="form-control" [(ngModel)]="form.actual_hours" min="0" step="0.5" placeholder="0.0">
+                        </div>
+                      }
+                    </div>
+                    @if (formHoursProgress.estimated > 0 || formHoursProgress.actual > 0) {
+                      <div class="hours-meter">
+                        <div class="meter-head">
+                          <span>Effort tracking</span>
+                          <span [class.overrun]="formHoursProgress.isOverrun" [class.warn]="formHoursProgress.isWarning">
+                            {{formHoursProgress.actual}}h logged
+                            @if (formHoursProgress.estimated > 0) {
+                              / {{formHoursProgress.estimated}}h est.
+                              ({{formHoursProgress.isOverrun ? 'Over budget' : formHoursProgress.percent + '%'}})
+                            }
+                          </span>
+                        </div>
+                        <div class="meter-bar">
+                          <div class="meter-fill"
+                            [style.transform]="'scaleX(' + (formHoursProgress.percent > 100 ? 1 : (formHoursProgress.percent < 0 ? 0 : formHoursProgress.percent / 100)) + ')'"
+                            [class.overrun]="formHoursProgress.isOverrun"
+                          [class.warn]="formHoursProgress.isWarning"></div>
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+                <!-- Description -->
+                @if (showFormField('description')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','description','Description')}}</label>
+                    <textarea class="form-control" rows="4" [(ngModel)]="form.description"
+                    placeholder="Add context, acceptance criteria, or technical notes…"></textarea>
+                  </div>
+                }
+                <!-- Interactive Tags Chips -->
+                @if (showFormField('tags')) {
+                  <div class="form-group">
+                    <label class="form-label">{{fieldLabel('form','tags','Tags')}}</label>
+                    <div class="tags-editor">
+                      @for (tag of tagsList; track tag; let idx = $index) {
+                        <span class="tag-chip">
+                          #{{tag}}
+                          <button type="button" (click)="removeTag(idx)" title="Remove tag">&times;</button>
+                        </span>
+                      }
+                      <input type="text"
+                        class="tag-input"
+                        [(ngModel)]="tagDraft"
+                        (keydown)="onTagKeydown($event)"
+                        (blur)="commitTagDraft()"
+                        placeholder="Type tag & press Enter…">
+                      </div>
+                    </div>
+                  }
+                  <!-- Interactive Subtasks Checklist (Edit mode) -->
+                  @if (task) {
+                    <div class="subtasks-panel">
+                      <div class="subtasks-head">
+                        <div class="sub-head-title">
+                          <span class="mat-i">account_tree</span>
+                          <span>Subtasks</span>
+                          <span class="sub-counter">{{doneSubtasksCount}} / {{subtasksList.length}}</span>
+                        </div>
+                        @if (subtasksList.length) {
+                          <div class="sub-progress">
+                            <div class="sub-progress-fill"
+                              [style.transform]="'scaleX(' + (doneSubtasksCount / subtasksList.length) + ')'"
+                            [class.complete]="doneSubtasksCount === subtasksList.length"></div>
+                          </div>
+                        }
+                      </div>
+                      @if (subtasksList.length) {
+                        <div class="subtasks-list">
+                          @for (sub of subtasksList; track trackById($index, sub)) {
+                            <div
+                              class="subtask-row"
+                              [class.done]="sub.status === 'DONE'">
+                              <button type="button"
+                                class="sub-check-btn"
+                                [disabled]="!auth.canWrite"
+                                (click)="auth.canWrite && toggleSubtask(sub)"
+                                [title]="sub.status === 'DONE' ? 'Mark as To Do' : 'Mark as Done'">
+                                <span class="mat-i">
+                                  {{sub.status === 'DONE' ? 'check_box' : 'check_box_outline_blank'}}
+                                </span>
+                              </button>
+                              <span class="sub-title">{{sub.title}}</span>
+                              <span class="badge" [ngClass]="priorityBadge(sub.priority)">{{sub.priority}}</span>
+                              @if (auth.canWrite) {
+                                <button
+                                  type="button"
+                                  class="sub-del-btn"
+                                  (click)="deleteSubtask(sub)"
+                                  title="Delete subtask">
+                                  <span class="mat-i">close</span>
+                                </button>
+                              }
+                            </div>
+                          }
+                        </div>
+                      }
+                      @if (auth.canWrite) {
+                        <div class="subtask-add-row">
+                          <input type="text"
+                            class="form-control"
+                            [(ngModel)]="newSubtaskTitle"
+                            (keydown.enter)="$event.preventDefault(); addSubtask()"
+                            [disabled]="addingSubtask"
+                            placeholder="Add a subtask and press Enter…">
+                            <button type="button"
+                              class="btn btn-secondary btn-sm"
+                              (click)="addSubtask()"
+                              [disabled]="addingSubtask || !newSubtaskTitle.trim()">
+                              <span class="btn-icon">add</span> Add
+                            </button>
+                          </div>
+                        }
+                      </div>
+                    }
+                  </section>
+                  <!-- RIGHT COLUMN: Comments & @Mentions Feed -->
+                  <aside class="drawer-activity">
+                    <div class="activity-head">
+                      <span class="mat-i">forum</span>
+                      <h4>Discussion & Mentions</h4>
+                      @if (task) {
+                        <span class="count-pill">{{comments.length}}</span>
+                      }
+                    </div>
+                    @if (task) {
+                      <div class="comments-stream">
+                        @if (loadingComments) {
+                          <div class="comments-loading">
+                            <div class="spinner"></div> Loading comments…
+                          </div>
+                        }
+                        @if (!loadingComments && !comments.length) {
+                          <div class="comments-empty">
+                            <span class="mat-i">chat_bubble_outline</span>
+                            <p>No comments yet. Mention teammates with <span class="kbd-pill">&#64;username</span> to notify them immediately.</p>
+                          </div>
+                        }
+                        @for (c of comments; track trackById($index, c)) {
+                          <div class="comment-card">
+                            <div class="comment-avatar" [style.background]="avatarColor(c.author)">
+                              {{initials(c.author)}}
+                            </div>
+                            <div class="comment-body">
+                              <div class="comment-meta">
+                                <span class="comment-author">{{userName(c.author)}}</span>
+                                @if (c.author?.username) {
+                                  <span class="comment-handle">{{'@'}}{{c.author!.username}}</span>
+                                }
+                                <span class="comment-time">{{relativeTime(c.created_at)}}</span>
+                                @if (auth.canWrite && canDeleteComment(c)) {
+                                  <button
+                                    type="button"
+                                    class="comment-del"
+                                    (click)="removeComment(c)"
+                                    title="Delete comment">
+                                    <span class="mat-i">delete_outline</span>
+                                  </button>
+                                }
+                              </div>
+                              <p class="comment-text">
+                                @for (seg of commentSegments(c.content); track seg) {
+                                  @if (seg.isMention) {
+                                    <span class="mention-chip">{{seg.text}}</span>
+                                  }
+                                  @if (!seg.isMention) {
+                                    {{seg.text}}
+                                  }
+                                }
+                              </p>
+                            </div>
+                          </div>
+                        }
+                      </div>
+                      <!-- Composer with @mention autocomplete popup -->
+                      @if (auth.canWrite) {
+                        <div class="composer">
+                          @if (mentionCandidates.length) {
+                            <div class="mention-menu">
+                              @for (u of mentionCandidates; track u; let idx = $index) {
+                                <button
+                                  type="button"
+                                  class="mention-option"
+                                  [class.active]="idx === mentionIndex"
+                                  (mousedown)="$event.preventDefault(); insertMention(u)">
+                                  <span class="m-avatar" [style.background]="avatarColor(u)">{{initials(u)}}</span>
+                                  <span class="m-name">{{userName(u)}}</span>
+                                  <span class="m-handle">{{'@'}}{{u.username}}</span>
+                                </button>
+                              }
+                            </div>
+                          }
+                          <textarea #commentBox
+                            class="form-control composer-input"
+                            rows="3"
+                            [(ngModel)]="commentText"
+                            (input)="onCommentInput($event)"
+                            (keydown)="onCommentKeydown($event)"
+                          placeholder="Write a comment… type @ to mention a colleague (Ctrl+Enter to send)"></textarea>
+                          <div class="composer-foot">
+                            <span class="composer-hint">Tip: type <span class="kbd-pill">&#64;</span> to mention · <span class="kbd-pill">Ctrl+Enter</span> to send</span>
+                            <button type="button"
+                              class="btn btn-primary btn-sm"
+                              (click)="postComment()"
+                              [disabled]="postingComment || !commentText.trim()">
+                              <span class="btn-icon">send</span> {{postingComment ? 'Sending…' : 'Send'}}
+                            </button>
+                          </div>
+                        </div>
+                      }
+                    } @else {
+                      <div class="comments-empty create-note">
+                        <span class="mat-i">alternate_email</span>
+                        <p>Save the task first to add subtasks and team <span class="kbd-pill">&#64;mention</span> comments.</p>
+                      </div>
+                    }
+                  </aside>
+                </div>
+                <!-- ── Footer ─────────────────────────────────────────────────────────── -->
+                <footer class="drawer-footer">
+                  <button type="button" class="btn btn-ghost" (click)="requestClose()">{{auth.canWrite ? 'Cancel' : 'Close'}}</button>
+                  @if (auth.canWrite) {
+                    <button
                       type="button"
-                      class="mention-option"
-                      [class.active]="idx === mentionIndex"
-                      (mousedown)="$event.preventDefault(); insertMention(u)">
-                <span class="m-avatar" [style.background]="avatarColor(u)">{{initials(u)}}</span>
-                <span class="m-name">{{userName(u)}}</span>
-                <span class="m-handle">{{'@'}}{{u.username}}</span>
-              </button>
+                      class="btn btn-primary"
+                      (click)="submitForm()"
+                      [disabled]="saving || (showFormField('title') && !form.title?.trim())">
+                      <span class="btn-icon">{{saving ? 'hourglass_top' : 'save'}}</span>
+                      {{saving ? 'Saving…' : (task ? 'Save Changes' : 'Create Task')}}
+                    </button>
+                  }
+                </footer>
+              </aside>
             </div>
-
-            <textarea #commentBox
-                      class="form-control composer-input"
-                      rows="3"
-                      [(ngModel)]="commentText"
-                      (input)="onCommentInput($event)"
-                      (keydown)="onCommentKeydown($event)"
-                      placeholder="Write a comment… type @ to mention a colleague (Ctrl+Enter to send)"></textarea>
-
-            <div class="composer-foot">
-              <span class="composer-hint">Tip: type <span class="kbd-pill">&#64;</span> to mention · <span class="kbd-pill">Ctrl+Enter</span> to send</span>
-              <button type="button"
-                      class="btn btn-primary btn-sm"
-                      (click)="postComment()"
-                      [disabled]="postingComment || !commentText.trim()">
-                <span class="btn-icon">send</span> {{postingComment ? 'Sending…' : 'Send'}}
-              </button>
-            </div>
-          </div>
-        </ng-container>
-
-        <ng-template #createHint>
-          <div class="comments-empty create-note">
-            <span class="mat-i">alternate_email</span>
-            <p>Save the task first to add subtasks and team <span class="kbd-pill">&#64;mention</span> comments.</p>
-          </div>
-        </ng-template>
-      </aside>
-    </div>
-
-    <!-- ── Footer ─────────────────────────────────────────────────────────── -->
-    <footer class="drawer-footer">
-      <button type="button" class="btn btn-ghost" (click)="requestClose()">{{auth.canWrite ? 'Cancel' : 'Close'}}</button>
-      <button *ngIf="auth.canWrite"
-              type="button"
-              class="btn btn-primary"
-              (click)="submitForm()"
-              [disabled]="saving || (showFormField('title') && !form.title?.trim())">
-        <span class="btn-icon">{{saving ? 'hourglass_top' : 'save'}}</span>
-        {{saving ? 'Saving…' : (task ? 'Save Changes' : 'Create Task')}}
-      </button>
-    </footer>
-  </aside>
-</div>
+          }

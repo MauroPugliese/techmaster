@@ -5,25 +5,30 @@ import { PasswordStrengthResult, evaluatePasswordStrength } from '../../shared/u
 const TONES = ['neutral', 'danger', 'warning', 'info', 'success'];
 
 @Component({
-  selector: 'app-password-strength',
-  standalone: true,
-  imports: [CommonModule],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./password-strength.component.scss'],
-  template: `
-<div class="reg-strength-wrap" *ngIf="hasPassword">
-  <div class="reg-bars">
-    <span class="reg-bar" *ngFor="let step of [1, 2, 3, 4]" [class.filled]="strength.score >= step" [ngClass]="tone"></span>
+    selector: 'app-password-strength',
+    imports: [CommonModule],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrls: ['./password-strength.component.scss'],
+    template: `
+@if (hasPassword) {
+  <div class="reg-strength-wrap">
+    <div class="reg-bars">
+      @for (step of [1, 2, 3, 4]; track step) {
+        <span class="reg-bar" [class.filled]="strength.score >= step" [ngClass]="tone"></span>
+      }
+    </div>
+    <span class="reg-strength-text" [ngClass]="tone">{{ strength.label }}</span>
   </div>
-  <span class="reg-strength-text" [ngClass]="tone">{{ strength.label }}</span>
-</div>
+}
 
 <div class="reg-checks">
-  <span class="reg-check" *ngFor="let rule of rules" [class.met]="rule.met">
-    <span>{{ rule.met ? 'check_circle' : 'radio_button_unchecked' }}</span> {{ rule.label }}
-  </span>
+  @for (rule of rules; track rule) {
+    <span class="reg-check" [class.met]="rule.met">
+      <span>{{ rule.met ? 'check_circle' : 'radio_button_unchecked' }}</span> {{ rule.label }}
+    </span>
+  }
 </div>
-  `
+`
 })
 export class PasswordStrengthComponent {
   strength: PasswordStrengthResult = evaluatePasswordStrength('');

@@ -4,7 +4,7 @@
 import {
   Component, ElementRef, OnInit, OnDestroy, ChangeDetectionStrategy, ChangeDetectorRef
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -38,10 +38,8 @@ const CATALOG_TABS = new Set<string>([
 ]);
 
 @Component({
-  selector: 'app-admin',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-admin',
+    imports: [
     AdminOverviewComponent,
     AdminAuditLogsComponent,
     AdminUsersComponent,
@@ -51,11 +49,11 @@ const CATALOG_TABS = new Set<string>([
     AdminCustomizationComponent,
     MotionEnterDirective,
     MotionStaggerDirective,
-    MotionActiveIndicatorDirective,
-  ],
-  templateUrl: './admin.component.html',
-  styleUrls: ['./admin.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    MotionActiveIndicatorDirective
+],
+    templateUrl: './admin.component.html',
+    styleUrls: ['./admin.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();

@@ -29,13 +29,12 @@ export interface AccessSummaryItem {
 }
 
 @Component({
-  selector: 'app-section-access-manager',
-  standalone: true,
-  imports: [CommonModule, FormsModule, TitleCasePipe, DropdownComponent, DropdownOptionComponent, MotionEnterDirective],
-  templateUrl: './section-access-manager.component.html',
-  styleUrls: ['./section-access-manager.component.scss'],
-  animations: [expandCollapse],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-section-access-manager',
+    imports: [CommonModule, FormsModule, TitleCasePipe, DropdownComponent, DropdownOptionComponent, MotionEnterDirective],
+    templateUrl: './section-access-manager.component.html',
+    styleUrls: ['./section-access-manager.component.scss'],
+    animations: [expandCollapse],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();

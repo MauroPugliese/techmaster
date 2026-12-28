@@ -26,16 +26,15 @@ import {
 } from '../admin-helpers';
 
 @Component({
-  selector: 'app-admin-users',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, DatePipe, TitleCasePipe,
-    ExportMenuComponent, DropdownComponent, DropdownOptionComponent
-  ],
-  templateUrl: './admin-users.component.html',
-  styleUrls: ['./admin-users.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-users',
+    imports: [
+        CommonModule, FormsModule, DatePipe, TitleCasePipe,
+        ExportMenuComponent, DropdownComponent, DropdownOptionComponent
+    ],
+    templateUrl: './admin-users.component.html',
+    styleUrls: ['./admin-users.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminUsersComponent implements OnInit, OnChanges, OnDestroy {
   Math = Math;

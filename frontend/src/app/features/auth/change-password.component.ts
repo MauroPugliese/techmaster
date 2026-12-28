@@ -1,5 +1,5 @@
 import { ChangeDetectionStrategy, ChangeDetectorRef, Component } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router } from '@angular/router';
 import { finalize, switchMap } from 'rxjs/operators';
@@ -10,51 +10,52 @@ import { resolveLandingUrl } from './landing-url';
 
 /** Shown instead of the app while the account still uses the default password. */
 @Component({
-  selector: 'app-change-password',
-  standalone: true,
-  imports: [CommonModule, FormsModule, PasswordStrengthComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  styleUrls: ['./auth.component.scss'],
-  template: `
+    selector: 'app-change-password',
+    imports: [FormsModule, PasswordStrengthComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    styleUrls: ['./auth.component.scss'],
+    template: `
 <div class="auth-page">
   <div class="auth-shell auth-shell-single">
-  <div class="auth-card">
-    <div class="auth-header">
-      <div class="auth-brand-icon"><span>lock_reset</span></div>
-      <h1>Choose a new password</h1>
-      <p>This account still uses the default password. Change it to continue.</p>
+    <div class="auth-card">
+      <div class="auth-header">
+        <div class="auth-brand-icon"><span>lock_reset</span></div>
+        <h1>Choose a new password</h1>
+        <p>This account still uses the default password. Change it to continue.</p>
+      </div>
+
+      <form (ngSubmit)="save()" novalidate>
+        <div class="form-group">
+          <label class="form-label" for="current-password">Current password</label>
+          <input id="current-password" type="password" name="current" autocomplete="current-password"
+            class="form-control auth-input" [(ngModel)]="current" />
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="new-password">New password</label>
+          <input id="new-password" type="password" name="next" autocomplete="new-password"
+            class="form-control auth-input" [(ngModel)]="next" placeholder="Min. 8 characters" />
+          <app-password-strength [password]="next"></app-password-strength>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="confirm-password">Repeat the new password</label>
+          <input id="confirm-password" type="password" name="confirm" autocomplete="new-password"
+            class="form-control auth-input" [(ngModel)]="confirm" />
+        </div>
+
+        @if (error) {
+          <div class="auth-error" role="alert"><span>error</span> {{ error }}</div>
+        }
+
+        <button type="submit" class="btn btn-primary w-full auth-submit" [disabled]="saving" [attr.aria-busy]="saving">
+          {{ saving ? 'Saving…' : 'Save and continue' }}
+        </button>
+      </form>
+
+      <p class="auth-footer"><button type="button" class="auth-forgot-btn" (click)="signOut()">Sign out</button></p>
     </div>
-
-    <form (ngSubmit)="save()" novalidate>
-      <div class="form-group">
-        <label class="form-label" for="current-password">Current password</label>
-        <input id="current-password" type="password" name="current" autocomplete="current-password"
-               class="form-control auth-input" [(ngModel)]="current" />
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="new-password">New password</label>
-        <input id="new-password" type="password" name="next" autocomplete="new-password"
-               class="form-control auth-input" [(ngModel)]="next" placeholder="Min. 8 characters" />
-        <app-password-strength [password]="next"></app-password-strength>
-      </div>
-      <div class="form-group">
-        <label class="form-label" for="confirm-password">Repeat the new password</label>
-        <input id="confirm-password" type="password" name="confirm" autocomplete="new-password"
-               class="form-control auth-input" [(ngModel)]="confirm" />
-      </div>
-
-      <div class="auth-error" *ngIf="error" role="alert"><span>error</span> {{ error }}</div>
-
-      <button type="submit" class="btn btn-primary w-full auth-submit" [disabled]="saving" [attr.aria-busy]="saving">
-        {{ saving ? 'Saving…' : 'Save and continue' }}
-      </button>
-    </form>
-
-    <p class="auth-footer"><button type="button" class="auth-forgot-btn" (click)="signOut()">Sign out</button></p>
-  </div>
   </div>
 </div>
-  `
+`
 })
 export class ChangePasswordComponent {
   current = '';

@@ -26,36 +26,43 @@
     </div>
   </div>
 
-  <div class="dash-list dash-urgent-scroll" *ngIf="visibleRows.length > 0" appMotionStagger=".dash-urgent-row" [motionStaggerStep]="28" [motionStaggerMax]="10" [motionStaggerDistance]="8" [motionStaggerKey]="activeTab + ':' + visibleRows.length">
-    <div *ngFor="let row of visibleRows; trackBy: trackByRow"
-         class="dash-row-item dash-urgent-row">
-      <span class="dash-urgent-medallion"
+  @if (visibleRows.length > 0) {
+    <div class="dash-list dash-urgent-scroll" appMotionStagger=".dash-urgent-row" [motionStaggerStep]="28" [motionStaggerMax]="10" [motionStaggerDistance]="8" [motionStaggerKey]="activeTab + ':' + visibleRows.length">
+      @for (row of visibleRows; track trackByRow($index, row)) {
+        <div
+          class="dash-row-item dash-urgent-row">
+          <span class="dash-urgent-medallion"
             [class.is-maint]="row.domain === 'MAINT'"
             [class.is-tasks]="row.domain === 'TASKS'"
             [class.is-stock]="row.domain === 'STOCK'"
             aria-hidden="true">
-        <span class="mat-i">{{row.domain === 'MAINT' ? 'build_circle' : (row.domain === 'TASKS' ? 'task_alt' : 'inventory_2')}}</span>
-      </span>
-      <div class="dash-row-main">
-        <div class="dash-urgent-title-line">
-          <span class="dash-row-title">{{row.title}}</span>
-          <span class="dash-sku-pill" *ngIf="row.sku">{{row.sku}}</span>
+            <span class="mat-i">{{row.domain === 'MAINT' ? 'build_circle' : (row.domain === 'TASKS' ? 'task_alt' : 'inventory_2')}}</span>
+          </span>
+          <div class="dash-row-main">
+            <div class="dash-urgent-title-line">
+              <span class="dash-row-title">{{row.title}}</span>
+              @if (row.sku) {
+                <span class="dash-sku-pill">{{row.sku}}</span>
+              }
+            </div>
+            <div class="dash-row-sub">{{row.subtitle}}</div>
+          </div>
+          <div class="dash-row-end">
+            <span class="badge" [ngClass]="row.badgeClass">{{row.badgeText}}</span>
+            <a class="btn btn-secondary btn-sm" [routerLink]="row.routerLink" [queryParams]="row.queryParams">
+              {{row.ctaLabel}}
+            </a>
+          </div>
         </div>
-        <div class="dash-row-sub">{{row.subtitle}}</div>
-      </div>
-
-      <div class="dash-row-end">
-        <span class="badge" [ngClass]="row.badgeClass">{{row.badgeText}}</span>
-        <a class="btn btn-secondary btn-sm" [routerLink]="row.routerLink" [queryParams]="row.queryParams">
-          {{row.ctaLabel}}
-        </a>
-      </div>
+      }
     </div>
-  </div>
+  }
 
-  <div class="dash-empty-box ok" *ngIf="visibleRows.length === 0 && !loading">
-    <app-hairline-figure variant="bay-nominal" tone="light" [size]="104"></app-hairline-figure>
-    <h3>{{activeTab === 'ALL' ? 'Zero Critical Escalations' : 'No Urgent Items Here'}}</h3>
-    <p>{{activeTab === 'ALL' ? 'No critical maintenance, past-due tasks, or depleted stock items.' : 'Everything in this domain is currently clear.'}}</p>
-  </div>
+  @if (visibleRows.length === 0 && !loading) {
+    <div class="dash-empty-box ok">
+      <app-hairline-figure variant="bay-nominal" tone="light" [size]="104"></app-hairline-figure>
+      <h3>{{activeTab === 'ALL' ? 'Zero Critical Escalations' : 'No Urgent Items Here'}}</h3>
+      <p>{{activeTab === 'ALL' ? 'No critical maintenance, past-due tasks, or depleted stock items.' : 'Everything in this domain is currently clear.'}}</p>
+    </div>
+  }
 </div>

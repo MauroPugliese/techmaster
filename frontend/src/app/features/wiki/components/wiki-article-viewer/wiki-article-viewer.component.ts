@@ -20,13 +20,12 @@ import { modalPanelAnimation, overlayBackdropAnimation, preferredScrollBehavior 
 import { MotionCopyMorphDirective, MotionEnterDirective } from '../../../../shared/animations';
 
 @Component({
-  selector: 'app-wiki-article-viewer',
-  standalone: true,
-  imports: [CommonModule, DatePipe, ExportMenuComponent, MotionEnterDirective, MotionCopyMorphDirective],
-  templateUrl: './wiki-article-viewer.component.html',
-  styleUrls: ['./wiki-article-viewer.component.scss'],
-  animations: [overlayBackdropAnimation, modalPanelAnimation],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-wiki-article-viewer',
+    imports: [CommonModule, DatePipe, ExportMenuComponent, MotionEnterDirective, MotionCopyMorphDirective],
+    templateUrl: './wiki-article-viewer.component.html',
+    styleUrls: ['./wiki-article-viewer.component.scss'],
+    animations: [overlayBackdropAnimation, modalPanelAnimation],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WikiArticleViewerComponent implements OnChanges, AfterViewInit, OnDestroy {
   @Input() article!: WikiArticle;

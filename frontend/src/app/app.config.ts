@@ -1,6 +1,6 @@
-import { ApplicationConfig } from '@angular/core';
+import { ApplicationConfig, provideZoneChangeDetection } from '@angular/core';
 import { ActivatedRouteSnapshot, provideRouter, withInMemoryScrolling, withViewTransitions, Routes } from '@angular/router';
-import { provideHttpClient, withInterceptors } from '@angular/common/http';
+import { provideHttpClient, withInterceptors, withXhr } from '@angular/common/http';
 import { provideAnimationsAsync } from '@angular/platform-browser/animations/async';
 import { authGuard, signedInGuard } from './core/guards/auth.guard';
 import { sectionAccessGuard } from './core/guards/section-access.guard';
@@ -156,6 +156,7 @@ function extractSnapshotPath(snap: ActivatedRouteSnapshot | null | undefined): s
 
 export const appConfig: ApplicationConfig = {
   providers: [
+    provideZoneChangeDetection(),
     provideRouter(
       appRoutes,
       withInMemoryScrolling({ scrollPositionRestoration: 'top', anchorScrolling: 'enabled' }),
@@ -190,7 +191,7 @@ export const appConfig: ApplicationConfig = {
         }
       })
     ),
-    provideHttpClient(withInterceptors([authInterceptor])),
+    provideHttpClient(withXhr(), withInterceptors([authInterceptor])),
     provideAnimationsAsync(),
   ]
 };

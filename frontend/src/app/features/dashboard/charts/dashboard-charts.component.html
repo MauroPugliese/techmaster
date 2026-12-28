@@ -11,15 +11,19 @@
       </div>
 
       <div class="dash-chart-controls">
-        <div class="dash-seg-group" appSlidingTabs *ngIf="!hasGlobalDateFilter" role="group" aria-label="Trend time range">
-          <button *ngFor="let d of windowOptions"
-                  type="button"
-                  class="dash-seg-btn"
-                  [class.active]="trendDays === d"
-                  (click)="selectWindow(d)">
-            {{d}}D
-          </button>
-        </div>
+        @if (!hasGlobalDateFilter) {
+          <div class="dash-seg-group" appSlidingTabs role="group" aria-label="Trend time range">
+            @for (d of windowOptions; track d) {
+              <button
+                type="button"
+                class="dash-seg-btn"
+                [class.active]="trendDays === d"
+                (click)="selectWindow(d)">
+                {{d}}D
+              </button>
+            }
+          </div>
+        }
 
         <a class="btn btn-secondary btn-sm" routerLink="/analytics">
           <span class="btn-icon">analytics</span> Analytics
@@ -33,48 +37,56 @@
         <span class="dash-velocity-num dash-num" [appMotionCountUp]="totalVelocityEvents">{{totalVelocityEvents}}</span>
         <span class="dash-velocity-lbl">total events</span>
       </div>
-      <div class="dash-share-bar" *ngIf="totalVelocityEvents > 0" aria-hidden="true">
-        <div class="dash-share-seg"
-             *ngIf="visibleSeries.maintenance && (trends?.totals?.maintenance ?? 0) > 0"
-             [style.width.%]="maintSharePct"
-             [style.background]="domainColors.maintenance"></div>
-        <div class="dash-share-seg"
-             *ngIf="visibleSeries.tasks && (trends?.totals?.tasks ?? 0) > 0"
-             [style.width.%]="tasksSharePct"
-             [style.background]="domainColors.tasks"></div>
-      </div>
+      @if (totalVelocityEvents > 0) {
+        <div class="dash-share-bar" aria-hidden="true">
+          @if (visibleSeries.maintenance && (trends?.totals?.maintenance ?? 0) > 0) {
+            <div class="dash-share-seg"
+              [style.width.%]="maintSharePct"
+            [style.background]="domainColors.maintenance"></div>
+          }
+          @if (visibleSeries.tasks && (trends?.totals?.tasks ?? 0) > 0) {
+            <div class="dash-share-seg"
+              [style.width.%]="tasksSharePct"
+            [style.background]="domainColors.tasks"></div>
+          }
+        </div>
+      }
     </div>
 
     <!-- Interactive Series Toggle Pills -->
     <div class="dash-series-pills">
       <button type="button"
-              class="dash-series-pill"
-              [class.muted]="!visibleSeries.maintenance"
-              [attr.aria-pressed]="visibleSeries.maintenance"
-              (mouseenter)="onSeriesHover(0)"
-              (mouseleave)="onSeriesHover(null)"
-              (focus)="onSeriesHover(0)"
-              (blur)="onSeriesHover(null)"
-              (click)="toggleSeries('maintenance')">
+        class="dash-series-pill"
+        [class.muted]="!visibleSeries.maintenance"
+        [attr.aria-pressed]="visibleSeries.maintenance"
+        (mouseenter)="onSeriesHover(0)"
+        (mouseleave)="onSeriesHover(null)"
+        (focus)="onSeriesHover(0)"
+        (blur)="onSeriesHover(null)"
+        (click)="toggleSeries('maintenance')">
         <span class="dash-series-dot" [style.background]="domainColors.maintenance"></span>
         <span>Maintenance</span>
         <strong class="dash-num">{{trends?.totals?.maintenance ?? 0}}</strong>
-        <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{maintSharePct}}%</span>
+        @if (totalVelocityEvents > 0) {
+          <span class="dash-series-pct dash-num">{{maintSharePct}}%</span>
+        }
       </button>
 
       <button type="button"
-              class="dash-series-pill"
-              [class.muted]="!visibleSeries.tasks"
-              [attr.aria-pressed]="visibleSeries.tasks"
-              (mouseenter)="onSeriesHover(1)"
-              (mouseleave)="onSeriesHover(null)"
-              (focus)="onSeriesHover(1)"
-              (blur)="onSeriesHover(null)"
-              (click)="toggleSeries('tasks')">
+        class="dash-series-pill"
+        [class.muted]="!visibleSeries.tasks"
+        [attr.aria-pressed]="visibleSeries.tasks"
+        (mouseenter)="onSeriesHover(1)"
+        (mouseleave)="onSeriesHover(null)"
+        (focus)="onSeriesHover(1)"
+        (blur)="onSeriesHover(null)"
+        (click)="toggleSeries('tasks')">
         <span class="dash-series-dot" [style.background]="domainColors.tasks"></span>
         <span>Tasks</span>
         <strong class="dash-num">{{trends?.totals?.tasks ?? 0}}</strong>
-        <span class="dash-series-pct dash-num" *ngIf="totalVelocityEvents > 0">{{tasksSharePct}}%</span>
+        @if (totalVelocityEvents > 0) {
+          <span class="dash-series-pct dash-num">{{tasksSharePct}}%</span>
+        }
       </button>
     </div>
 
@@ -93,15 +105,15 @@
 
       <div class="dash-seg-group" appSlidingTabs role="group" aria-label="Breakdown mode">
         <button type="button"
-                class="dash-seg-btn"
-                [class.active]="breakdownMode === 'tasks'"
-                (click)="setBreakdownMode('tasks')">
+          class="dash-seg-btn"
+          [class.active]="breakdownMode === 'tasks'"
+          (click)="setBreakdownMode('tasks')">
           Task Intervals
         </button>
         <button type="button"
-                class="dash-seg-btn"
-                [class.active]="breakdownMode === 'status'"
-                (click)="setBreakdownMode('status')">
+          class="dash-seg-btn"
+          [class.active]="breakdownMode === 'status'"
+          (click)="setBreakdownMode('status')">
           Maintenance
         </button>
       </div>
@@ -119,37 +131,43 @@
       </div>
 
       <div class="dash-breakdown-legend">
-        <div *ngFor="let item of legendItems; let i = index"
-             class="dash-legend-row"
-             role="button"
-             tabindex="0"
-             [class.is-active]="hoveredLegendIndex === i"
-             (mouseenter)="onLegendHover(i)"
-             (mouseleave)="onLegendHover(null)"
-             (focus)="onLegendHover(i)"
-             (blur)="onLegendHover(null)">
-          <div class="dash-legend-top">
-            <div class="dash-legend-left">
-              <span class="dash-series-dot" [style.background]="item.color"></span>
-              <span class="dash-legend-name">{{item.label}}</span>
+        @for (item of legendItems; track item; let i = $index) {
+          <div
+            class="dash-legend-row"
+            role="button"
+            tabindex="0"
+            [class.is-active]="hoveredLegendIndex === i"
+            (mouseenter)="onLegendHover(i)"
+            (mouseleave)="onLegendHover(null)"
+            (focus)="onLegendHover(i)"
+            (blur)="onLegendHover(null)">
+            <div class="dash-legend-top">
+              <div class="dash-legend-left">
+                <span class="dash-series-dot" [style.background]="item.color"></span>
+                <span class="dash-legend-name">{{item.label}}</span>
+              </div>
+              <div class="dash-legend-right dash-num">
+                <strong>{{item.count}}</strong>
+                <span class="text-muted">({{item.pct}}%)</span>
+              </div>
             </div>
-            <div class="dash-legend-right dash-num">
-              <strong>{{item.count}}</strong>
-              <span class="text-muted">({{item.pct}}%)</span>
+            <div class="dash-legend-bar-track">
+              <div class="dash-legend-bar-fill"
+                [style.--bar-scale]="item.pct / 100"
+              [style.background]="item.color"></div>
             </div>
           </div>
-          <div class="dash-legend-bar-track">
-            <div class="dash-legend-bar-fill"
-                 [style.--bar-scale]="item.pct / 100"
-                 [style.background]="item.color"></div>
-          </div>
-        </div>
+        }
       </div>
     </div>
 
     <div class="dash-card-foot">
-      <a class="btn btn-ghost btn-sm" routerLink="/tasks" *ngIf="breakdownMode === 'tasks'">Open Task Manager</a>
-      <a class="btn btn-ghost btn-sm" routerLink="/maintenance" *ngIf="breakdownMode === 'status'">Open Maintenance</a>
+      @if (breakdownMode === 'tasks') {
+        <a class="btn btn-ghost btn-sm" routerLink="/tasks">Open Task Manager</a>
+      }
+      @if (breakdownMode === 'status') {
+        <a class="btn btn-ghost btn-sm" routerLink="/maintenance">Open Maintenance</a>
+      }
     </div>
   </div>
 

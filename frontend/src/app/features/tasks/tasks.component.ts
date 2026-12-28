@@ -78,26 +78,25 @@ const LS_VIEW     = 'tasks.viewMode.v1';
 const LS_SWIMLANE = 'tasks.swimlaneBy.v1';
 
 @Component({
-  selector: 'app-tasks',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DragDropModule,
-    SlidingTabsDirective,
-    HairlineFigureComponent,
-    ExportMenuComponent,
-    DropdownComponent,
-    DropdownOptionComponent,
-    TaskListViewComponent,
-    TaskDetailDrawerComponent,
-    MotionEnterDirective,
-    MotionMagneticDirective
-  ],
-  templateUrl: './tasks.component.html',
-  styleUrls:   ['./tasks.component.scss'],
-  animations:  [expandCollapse, chipPop],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-tasks',
+    imports: [
+        CommonModule,
+        FormsModule,
+        DragDropModule,
+        SlidingTabsDirective,
+        HairlineFigureComponent,
+        ExportMenuComponent,
+        DropdownComponent,
+        DropdownOptionComponent,
+        TaskListViewComponent,
+        TaskDetailDrawerComponent,
+        MotionEnterDirective,
+        MotionMagneticDirective
+    ],
+    templateUrl: './tasks.component.html',
+    styleUrls: ['./tasks.component.scss'],
+    animations: [expandCollapse, chipPop],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TasksComponent implements OnInit, OnDestroy {
   @ViewChild('kanbanBoardEl') kanbanBoardRef?: ElementRef<HTMLDivElement>;

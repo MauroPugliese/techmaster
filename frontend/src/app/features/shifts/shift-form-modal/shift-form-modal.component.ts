@@ -51,21 +51,20 @@ export type ShiftFormMode = 'WORK' | 'CUSTOM' | 'LEAVE';
 export type DateSelectionMode = 'single' | 'weekdays' | 'range';
 
 @Component({
-  selector: 'app-shift-form-modal',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DatePipe,
-    DateTimePickerComponent,
-    TimePickerComponent,
-    DropdownComponent,
-    DropdownOptionComponent,
-  ],
-  templateUrl: './shift-form-modal.component.html',
-  styleUrl: './shift-form-modal.component.scss',
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-shift-form-modal',
+    imports: [
+        CommonModule,
+        FormsModule,
+        DatePipe,
+        DateTimePickerComponent,
+        TimePickerComponent,
+        DropdownComponent,
+        DropdownOptionComponent,
+    ],
+    templateUrl: './shift-form-modal.component.html',
+    styleUrl: './shift-form-modal.component.scss',
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ShiftFormModalComponent implements OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();

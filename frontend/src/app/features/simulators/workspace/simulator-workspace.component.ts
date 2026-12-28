@@ -51,27 +51,26 @@ import {
 export type SimulatorWorkspaceTab = 'overview' | 'subsystems';
 
 @Component({
-  selector: 'app-simulator-workspace',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    DatePipe,
-    RouterLink,
-    DropdownComponent,
-    DropdownOptionComponent,
-    DateTimePickerComponent,
-    ExportMenuComponent,
-    HairlineFigureComponent,
-    UiRadialGaugeComponent,
-    SlidingTabsDirective,
-    MotionSpotlightDirective,
-    MotionCountUpDirective
-  ],
-  templateUrl: './simulator-workspace.component.html',
-  styleUrls: ['./simulator-workspace.component.scss'],
-  animations: [expandCollapse],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-simulator-workspace',
+    imports: [
+        CommonModule,
+        FormsModule,
+        DatePipe,
+        RouterLink,
+        DropdownComponent,
+        DropdownOptionComponent,
+        DateTimePickerComponent,
+        ExportMenuComponent,
+        HairlineFigureComponent,
+        UiRadialGaugeComponent,
+        SlidingTabsDirective,
+        MotionSpotlightDirective,
+        MotionCountUpDirective
+    ],
+    templateUrl: './simulator-workspace.component.html',
+    styleUrls: ['./simulator-workspace.component.scss'],
+    animations: [expandCollapse],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();

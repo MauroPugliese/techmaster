@@ -21,12 +21,11 @@ import {
 } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-admin-overview',
-  standalone: true,
-  imports: [CommonModule, DatePipe, DecimalPipe, TitleCasePipe, ExportMenuComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './admin-overview.component.html',
-  styleUrls: ['./admin-overview.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-overview',
+    imports: [CommonModule, DatePipe, DecimalPipe, TitleCasePipe, ExportMenuComponent, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './admin-overview.component.html',
+    styleUrls: ['./admin-overview.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminOverviewComponent {
   @Input() systemInfo: any = null;

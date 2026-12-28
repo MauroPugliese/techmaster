@@ -13,7 +13,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -44,13 +44,12 @@ import {
 import { islandPop } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-warehouse-inventory',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent],
-  templateUrl: './warehouse-inventory.component.html',
-  styleUrls: ['./warehouse-inventory.component.scss'],
-  animations: [islandPop],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-warehouse-inventory',
+    imports: [FormsModule, RouterLink, DropdownComponent, DropdownOptionComponent],
+    templateUrl: './warehouse-inventory.component.html',
+    styleUrls: ['./warehouse-inventory.component.scss'],
+    animations: [islandPop],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class WarehouseInventoryComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;

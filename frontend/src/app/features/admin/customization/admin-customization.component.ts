@@ -16,13 +16,12 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
 import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-admin-customization',
-  standalone: true,
-  imports: [CommonModule, FormsModule, TitleCasePipe, DropdownComponent, DropdownOptionComponent],
-  templateUrl: './admin-customization.component.html',
-  styleUrls: ['./admin-customization.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-customization',
+    imports: [CommonModule, FormsModule, TitleCasePipe, DropdownComponent, DropdownOptionComponent],
+    templateUrl: './admin-customization.component.html',
+    styleUrls: ['./admin-customization.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminCustomizationComponent implements OnInit, OnDestroy {
   private readonly destroy$ = new Subject<void>();

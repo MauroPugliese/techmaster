@@ -8,7 +8,7 @@ import {
   OnInit,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, Router, RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
@@ -56,10 +56,8 @@ const DECK_KINDS: DeckKind[] = ['TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE'];
 const USAGE_RANK: Record<string, number> = { IN_USE: 0, READY: 1, NA: 2 };
 
 @Component({
-  selector: 'app-operations',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-operations',
+    imports: [
     FormsModule,
     SlidingTabsDirective,
     CountUpDirective,
@@ -73,11 +71,11 @@ const USAGE_RANK: Record<string, number> = { IN_USE: 0, READY: 1, NA: 2 };
     OperationModalsComponent,
     SortieBayTimelineComponent,
     StationMntRecordsModalComponent
-  ],
-  templateUrl: './operations.component.html',
-  styleUrls: ['./operations.component.scss'],
-  animations: [expandCollapse],
-  changeDetection: ChangeDetectionStrategy.OnPush
+],
+    templateUrl: './operations.component.html',
+    styleUrls: ['./operations.component.scss'],
+    animations: [expandCollapse],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationsComponent implements OnInit, OnDestroy {
   @ViewChild(OperationModalsComponent) modals?: OperationModalsComponent;

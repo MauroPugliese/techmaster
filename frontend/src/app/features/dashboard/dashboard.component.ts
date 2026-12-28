@@ -37,7 +37,6 @@ import { retryTransientHttp } from '../../shared/utils/http-retry.util';
 import { preferredScrollBehavior } from '../../shared/animations/smart-animations';
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 import { CountUpDirective } from '../../shared/directives/count-up.directive';
-import { ScrollRevealDirective } from '../../shared/directives/scroll-reveal.directive';
 import { UiRadialGaugeComponent } from '../../shared/ui/ui-radial-gauge.component';
 import { HairlineFigureComponent } from '../../shared/components/hairline-figure/hairline-figure.component';
 import {
@@ -55,31 +54,29 @@ import {
 } from './dashboard-helpers';
 
 @Component({
-  selector: 'app-dashboard',
-  standalone: true,
-  imports: [
-    CommonModule,
-    DatePipe,
-    RouterLink,
-    ExportMenuComponent,
-    DashboardChartsComponent,
-    DashboardUrgentCenterComponent,
-    DashboardTodayRadarComponent,
-    DashboardActivityPanelComponent,
-    SlidingTabsDirective,
-    CountUpDirective,
-    ScrollRevealDirective,
-    UiRadialGaugeComponent,
-    HairlineFigureComponent,
-    MotionStaggerDirective,
-    MotionSpotlightDirective,
-    MotionTiltDirective,
-    MotionInViewDirective,
-    MotionHoverDirective
-  ],
-  templateUrl: './dashboard.component.html',
-  styleUrls: ['./dashboard.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-dashboard',
+    imports: [
+        CommonModule,
+        DatePipe,
+        RouterLink,
+        ExportMenuComponent,
+        DashboardChartsComponent,
+        DashboardUrgentCenterComponent,
+        DashboardTodayRadarComponent,
+        DashboardActivityPanelComponent,
+        SlidingTabsDirective,
+        CountUpDirective,
+        UiRadialGaugeComponent,
+        HairlineFigureComponent,
+        MotionStaggerDirective,
+        MotionSpotlightDirective,
+        MotionTiltDirective,
+        MotionInViewDirective,
+        MotionHoverDirective
+    ],
+    templateUrl: './dashboard.component.html',
+    styleUrls: ['./dashboard.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();

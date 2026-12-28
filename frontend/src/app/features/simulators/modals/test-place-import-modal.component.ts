@@ -10,7 +10,7 @@ import {
   Output,
   SimpleChanges
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -34,13 +34,12 @@ const DAY_STATUS_META: Record<TestPlaceDayStatus, { label: string; bg: string; c
 };
 
 @Component({
-  selector: 'app-test-place-import-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DropdownComponent, DropdownOptionComponent, MotionCountUpDirective],
-  templateUrl: './test-place-import-modal.component.html',
-  styleUrls: ['./test-place-import-modal.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-test-place-import-modal',
+    imports: [FormsModule, DropdownComponent, DropdownOptionComponent, MotionCountUpDirective],
+    templateUrl: './test-place-import-modal.component.html',
+    styleUrls: ['./test-place-import-modal.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TestPlaceImportModalComponent implements OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();
@@ -107,7 +106,7 @@ export class TestPlaceImportModalComponent implements OnChanges, OnDestroy {
   }
 
   @HostListener('document:keydown.escape', ['$event'])
-  onEscape(ev: KeyboardEvent): void {
+  onEscape(ev: Event): void {
     if (!this.open || hasBlockingTopOverlay()) return;
     ev.stopPropagation();
     this.close.emit();

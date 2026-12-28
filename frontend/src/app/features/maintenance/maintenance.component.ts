@@ -6,7 +6,7 @@ import {
   OnInit,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { ActivatedRoute, Router } from '@angular/router';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -32,10 +32,8 @@ import { sortByDeviceClass } from '../simulators/simulator-helpers';
 export type MaintenanceTab = 'work-orders' | 'assets' | 'qtg';
 
 @Component({
-  selector: 'app-maintenance',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-maintenance',
+    imports: [
     ExportMenuComponent,
     MaintenanceWorkOrdersComponent,
     MaintenanceAssetsComponent,
@@ -44,10 +42,10 @@ export type MaintenanceTab = 'work-orders' | 'assets' | 'qtg';
     SlidingTabsDirective,
     MotionEnterDirective,
     MotionMagneticDirective
-  ],
-  templateUrl: './maintenance.component.html',
-  styleUrls: ['./maintenance.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+],
+    templateUrl: './maintenance.component.html',
+    styleUrls: ['./maintenance.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceComponent implements OnInit, OnDestroy {
   @ViewChild(MaintenanceModalsComponent) modals?: MaintenanceModalsComponent;

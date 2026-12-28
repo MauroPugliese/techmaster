@@ -43,11 +43,10 @@ function formatShortHumanDate(d: Date): string {
 }
 
 @Component({
-  selector: 'app-export-menu',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DateTimePickerComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
+    selector: 'app-export-menu',
+    imports: [CommonModule, FormsModule, DateTimePickerComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    template: `
     <div class="export-menu-wrapper">
       <button
         type="button"
@@ -56,176 +55,195 @@ function formatShortHumanDate(d: Date): string {
         [attr.aria-expanded]="open"
         aria-haspopup="menu"
         (click)="toggle($event)">
-        <svg *ngIf="!busy" class="export-svg-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 14.5v1a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5v-1"
-                stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-        <svg *ngIf="busy" class="export-svg-icon export-spin" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-          <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.2"/>
-          <path d="M10 3a7 7 0 017 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
-        </svg>
-        <span>{{ busy ? 'Generating…' : label }}</span>
-        <svg class="export-svg-caret" [class.rotated]="open" viewBox="0 0 16 16" fill="none" aria-hidden="true">
-          <path d="M4.5 6.25L8 9.75l3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
-        </svg>
-      </button>
-
-      <div class="export-sheet-backdrop" *ngIf="open" (click)="open = false"></div>
-      <div
-        class="export-dropdown"
-        [class.align-left]="menuAlign === 'left'"
-        role="menu"
-        *ngIf="open"
-        (click)="$event.stopPropagation()">
-        <div class="export-dropdown-header">Export A4 report</div>
-
-        <!-- Report Period Selector (Default / Weekly / Monthly / Custom) -->
-        <div class="export-period-box" *ngIf="showPeriodSelector">
-          <div class="export-period-label">Report Period</div>
-          <div class="export-period-pills" role="radiogroup" aria-label="Report period">
-            <button
-              type="button"
-              class="period-pill"
-              [class.active]="periodMode === 'active'"
-              (click)="setPeriodMode('active')">
-              Current
-            </button>
-            <button
-              type="button"
-              class="period-pill"
-              [class.active]="periodMode === 'weekly'"
-              (click)="setPeriodMode('weekly')">
-              Weekly
-            </button>
-            <button
-              type="button"
-              class="period-pill"
-              [class.active]="periodMode === 'monthly'"
-              (click)="setPeriodMode('monthly')">
-              Monthly
-            </button>
-            <button
-              type="button"
-              class="period-pill"
-              [class.active]="periodMode === 'custom'"
-              (click)="setPeriodMode('custom')">
-              Custom
-            </button>
+        @if (!busy) {
+          <svg class="export-svg-icon" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+            <path d="M10 3v9m0 0l-3.5-3.5M10 12l3.5-3.5M4 14.5v1a1.5 1.5 0 001.5 1.5h9a1.5 1.5 0 001.5-1.5v-1"
+              stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          }
+          @if (busy) {
+            <svg class="export-svg-icon export-spin" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+              <circle cx="10" cy="10" r="7" stroke="currentColor" stroke-opacity="0.25" stroke-width="2.2"/>
+              <path d="M10 3a7 7 0 017 7" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            </svg>
+          }
+          <span>{{ busy ? 'Generating…' : label }}</span>
+          <svg class="export-svg-caret" [class.rotated]="open" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+            <path d="M4.5 6.25L8 9.75l3.5-3.5" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </button>
+    
+        @if (open) {
+          <div class="export-sheet-backdrop" (click)="open = false"></div>
+        }
+        @if (open) {
+          <div
+            class="export-dropdown"
+            [class.align-left]="menuAlign === 'left'"
+            role="menu"
+            (click)="$event.stopPropagation()">
+            <div class="export-dropdown-header">Export A4 report</div>
+            <!-- Report Period Selector (Default / Weekly / Monthly / Custom) -->
+            @if (showPeriodSelector) {
+              <div class="export-period-box">
+                <div class="export-period-label">Report Period</div>
+                <div class="export-period-pills" role="radiogroup" aria-label="Report period">
+                  <button
+                    type="button"
+                    class="period-pill"
+                    [class.active]="periodMode === 'active'"
+                    (click)="setPeriodMode('active')">
+                    Current
+                  </button>
+                  <button
+                    type="button"
+                    class="period-pill"
+                    [class.active]="periodMode === 'weekly'"
+                    (click)="setPeriodMode('weekly')">
+                    Weekly
+                  </button>
+                  <button
+                    type="button"
+                    class="period-pill"
+                    [class.active]="periodMode === 'monthly'"
+                    (click)="setPeriodMode('monthly')">
+                    Monthly
+                  </button>
+                  <button
+                    type="button"
+                    class="period-pill"
+                    [class.active]="periodMode === 'custom'"
+                    (click)="setPeriodMode('custom')">
+                    Custom
+                  </button>
+                </div>
+                @if (periodMode === 'active') {
+                  <div class="export-period-caption">
+                    Uses active page filters &amp; current scope
+                  </div>
+                }
+                @if (periodMode === 'weekly' || periodMode === 'monthly') {
+                  <div class="export-period-nav">
+                    <button
+                      type="button"
+                      class="period-step-btn"
+                      (click)="stepPeriod(-1)"
+                      [title]="periodMode === 'weekly' ? 'Previous week' : 'Previous month'">
+                      ‹
+                    </button>
+                    <span class="period-window-text">{{ periodWindowLabel }}</span>
+                    <button
+                      type="button"
+                      class="period-step-btn"
+                      (click)="stepPeriod(1)"
+                      [title]="periodMode === 'weekly' ? 'Next week' : 'Next month'">
+                      ›
+                    </button>
+                  </div>
+                }
+                @if (periodMode === 'custom') {
+                  <div class="export-custom-range">
+                    <div class="custom-date-col">
+                      <label class="custom-date-lbl">From</label>
+                      <app-datetime-picker
+                        class="form-control export-date-input"
+                        mode="date"
+                        [clearable]="false"
+                        ariaLabel="Report start date"
+                        [(ngModel)]="customFrom">
+                      </app-datetime-picker>
+                    </div>
+                    <div class="custom-date-col">
+                      <label class="custom-date-lbl">To</label>
+                      <app-datetime-picker
+                        class="form-control export-date-input"
+                        mode="date"
+                        [clearable]="false"
+                        ariaLabel="Report end date"
+                        [(ngModel)]="customTo">
+                      </app-datetime-picker>
+                    </div>
+                  </div>
+                }
+              </div>
+            }
+            <div class="export-format-list">
+              @for (fmt of formats; track fmt) {
+                <button
+                  type="button"
+                  class="export-dropdown-item"
+                  role="menuitem"
+                  [disabled]="busy"
+                  (click)="download(fmt.value)">
+                  <span class="export-item-icon" [ngClass]="'fmt-' + fmt.value">
+                    @switch (fmt.value) {
+                      <!-- Excel -->
+                      @case ('xlsx') {
+                        <svg class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
+                          <path d="M2.5 7.5h15M2.5 12h15M8 7.5V17" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                      }
+                      <!-- Word -->
+                      @case ('docx') {
+                        <svg class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <path d="M5 2.5h7l4 4v11a1 1 0 01-1 1H5a1 1 0 01-1-1v-14a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                          <path d="M12 2.5v4h4M6.8 10h6.4M6.8 13h6.4M6.8 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                      }
+                      <!-- PDF -->
+                      @case ('pdf') {
+                        <svg class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                          <path d="M5 2.5h7l4 4v11a1 1 0 01-1 1H5a1 1 0 01-1-1v-14a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+                          <path d="M12 2.5v4h4" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+                          <rect x="6" y="10.2" width="8" height="4.8" rx="1" fill="currentColor"/>
+                          <path d="M7.2 13.7V11.5h1c.45 0 .7.22.7.58 0 .37-.25.58-.7.58h-.5m2.2-1.16v2.2h.75c.6 0 .95-.42.95-1.1 0-.68-.35-1.1-.95-1.1h-.75zm2.45 0v2.2m0-2.2h1.2m-1.2 1.05h.95"
+                            stroke="#FFFFFF" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round"/>
+                          </svg>
+                        }
+                        <!-- PowerPoint -->
+                        @case ('pptx') {
+                          <svg class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                            <rect x="2.5" y="3.5" width="15" height="10.5" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
+                            <path d="M10 14v3.2M7 17.2h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+                            <path d="M6.2 10.5V7.5M10 10.5V6.2M13.8 10.5V8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+                          </svg>
+                        }
+                      }
+                    </span>
+                    <span class="export-item-body">
+                      <span class="export-item-title">{{ fmt.label }}</span>
+                      <span class="export-item-desc">{{ fmt.description }}</span>
+                    </span>
+                    <span class="export-item-ext">.{{ fmt.value }}</span>
+                  </button>
+                }
+                @if (showJsonOption) {
+                  <button
+                    type="button"
+                    class="export-dropdown-item"
+                    role="menuitem"
+                    [disabled]="busy"
+                    (click)="triggerJsonExport()">
+                    <span class="export-item-icon fmt-json">
+                      <svg class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+                        <path d="M7.5 4.5C6.2 4.5 5.8 5.2 5.8 6.4v1.8c0 .8-.5 1.4-1.3 1.8.8.4 1.3 1 1.3 1.8v1.8c0 1.2.4 1.9 1.7 1.9M12.5 4.5c1.3 0 1.7.7 1.7 1.9v1.8c0 .8.5 1.4 1.3 1.8-.8.4-1.3 1-1.3 1.8v1.8c0 1.2-.4 1.9-1.7 1.9"
+                          stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                      </span>
+                      <span class="export-item-body">
+                        <span class="export-item-title">Raw Data</span>
+                        <span class="export-item-desc">Structured JSON snapshot</span>
+                      </span>
+                      <span class="export-item-ext">.json</span>
+                    </button>
+                  }
+                </div>
+              </div>
+            }
           </div>
-
-          <div class="export-period-caption" *ngIf="periodMode === 'active'">
-            Uses active page filters &amp; current scope
-          </div>
-
-          <div class="export-period-nav" *ngIf="periodMode === 'weekly' || periodMode === 'monthly'">
-            <button
-              type="button"
-              class="period-step-btn"
-              (click)="stepPeriod(-1)"
-              [title]="periodMode === 'weekly' ? 'Previous week' : 'Previous month'">
-              ‹
-            </button>
-            <span class="period-window-text">{{ periodWindowLabel }}</span>
-            <button
-              type="button"
-              class="period-step-btn"
-              (click)="stepPeriod(1)"
-              [title]="periodMode === 'weekly' ? 'Next week' : 'Next month'">
-              ›
-            </button>
-          </div>
-
-          <div class="export-custom-range" *ngIf="periodMode === 'custom'">
-            <div class="custom-date-col">
-              <label class="custom-date-lbl">From</label>
-              <app-datetime-picker
-                class="form-control export-date-input"
-                mode="date"
-                [clearable]="false"
-                ariaLabel="Report start date"
-                [(ngModel)]="customFrom">
-              </app-datetime-picker>
-            </div>
-            <div class="custom-date-col">
-              <label class="custom-date-lbl">To</label>
-              <app-datetime-picker
-                class="form-control export-date-input"
-                mode="date"
-                [clearable]="false"
-                ariaLabel="Report end date"
-                [(ngModel)]="customTo">
-              </app-datetime-picker>
-            </div>
-          </div>
-        </div>
-
-        <div class="export-format-list">
-          <button
-            *ngFor="let fmt of formats"
-            type="button"
-            class="export-dropdown-item"
-            role="menuitem"
-            [disabled]="busy"
-            (click)="download(fmt.value)">
-            <span class="export-item-icon" [ngClass]="'fmt-' + fmt.value">
-              <ng-container [ngSwitch]="fmt.value">
-                <!-- Excel -->
-                <svg *ngSwitchCase="'xlsx'" class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <rect x="2.5" y="3" width="15" height="14" rx="2" stroke="currentColor" stroke-width="1.6"/>
-                  <path d="M2.5 7.5h15M2.5 12h15M8 7.5V17" stroke="currentColor" stroke-width="1.5"/>
-                </svg>
-                <!-- Word -->
-                <svg *ngSwitchCase="'docx'" class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M5 2.5h7l4 4v11a1 1 0 01-1 1H5a1 1 0 01-1-1v-14a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                  <path d="M12 2.5v4h4M6.8 10h6.4M6.8 13h6.4M6.8 16h4" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
-                </svg>
-                <!-- PDF -->
-                <svg *ngSwitchCase="'pdf'" class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <path d="M5 2.5h7l4 4v11a1 1 0 01-1 1H5a1 1 0 01-1-1v-14a1 1 0 011-1z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
-                  <path d="M12 2.5v4h4" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
-                  <rect x="6" y="10.2" width="8" height="4.8" rx="1" fill="currentColor"/>
-                  <path d="M7.2 13.7V11.5h1c.45 0 .7.22.7.58 0 .37-.25.58-.7.58h-.5m2.2-1.16v2.2h.75c.6 0 .95-.42.95-1.1 0-.68-.35-1.1-.95-1.1h-.75zm2.45 0v2.2m0-2.2h1.2m-1.2 1.05h.95"
-                        stroke="#FFFFFF" stroke-width="0.85" stroke-linecap="round" stroke-linejoin="round"/>
-                </svg>
-                <!-- PowerPoint -->
-                <svg *ngSwitchCase="'pptx'" class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                  <rect x="2.5" y="3.5" width="15" height="10.5" rx="1.6" stroke="currentColor" stroke-width="1.6"/>
-                  <path d="M10 14v3.2M7 17.2h6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                  <path d="M6.2 10.5V7.5M10 10.5V6.2M13.8 10.5V8.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
-                </svg>
-              </ng-container>
-            </span>
-            <span class="export-item-body">
-              <span class="export-item-title">{{ fmt.label }}</span>
-              <span class="export-item-desc">{{ fmt.description }}</span>
-            </span>
-            <span class="export-item-ext">.{{ fmt.value }}</span>
-          </button>
-
-          <button
-            *ngIf="showJsonOption"
-            type="button"
-            class="export-dropdown-item"
-            role="menuitem"
-            [disabled]="busy"
-            (click)="triggerJsonExport()">
-            <span class="export-item-icon fmt-json">
-              <svg class="export-fmt-svg" viewBox="0 0 20 20" fill="none" aria-hidden="true">
-                <path d="M7.5 4.5C6.2 4.5 5.8 5.2 5.8 6.4v1.8c0 .8-.5 1.4-1.3 1.8.8.4 1.3 1 1.3 1.8v1.8c0 1.2.4 1.9 1.7 1.9M12.5 4.5c1.3 0 1.7.7 1.7 1.9v1.8c0 .8.5 1.4 1.3 1.8-.8.4-1.3 1-1.3 1.8v1.8c0 1.2-.4 1.9-1.7 1.9"
-                      stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-            </span>
-            <span class="export-item-body">
-              <span class="export-item-title">Raw Data</span>
-              <span class="export-item-desc">Structured JSON snapshot</span>
-            </span>
-            <span class="export-item-ext">.json</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  `,
-  styles: [`
+    `,
+    styles: [`
     .export-menu-wrapper {
       position: relative;
       display: inline-block;
@@ -528,7 +546,7 @@ function formatShortHumanDate(d: Date): string {
         gap: 8px;
       }
     }
-  `],
+  `]
 })
 export class ExportMenuComponent {
   @Input() endpoint = '';

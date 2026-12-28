@@ -43,17 +43,12 @@ export class SocketService {
     }
 
     const apiUrl = environment.apiUrl || '';
-    let socketBaseUrl = '';
+    // Absolute API URL (https://api.example.com/api): same host. Relative (/api): this page's host.
+    const socketBaseUrl = /^https?:\/\//i.test(apiUrl)
+      ? apiUrl.replace(/\/api$/, '')
+      : window.location.origin;
 
-    // Absolute API URL (e.g. http://localhost:3000/api)
-    if (/^https?:\/\//i.test(apiUrl)) {
-      socketBaseUrl = apiUrl.endsWith('/api') ? apiUrl.slice(0, -4) : apiUrl;
-    } else {
-      // Relative API URL (/api) or unresolved placeholder: use same-origin host.
-      socketBaseUrl = window.location.origin;
-    }
-
-    this.socket = io(socketBaseUrl || undefined, {
+    this.socket = io(socketBaseUrl, {
       auth: (cb) => {
         this.presentedToken = resolveToken();
         cb({ token: this.presentedToken });

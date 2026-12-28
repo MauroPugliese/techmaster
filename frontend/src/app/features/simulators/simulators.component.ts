@@ -61,31 +61,30 @@ const VALID_TABS: SimulatorWorkspaceTab[] = ['overview', 'subsystems'];
 const VALID_TOP_VIEWS: SimulatorTopView[] = ['test-places', 'ios-consoles', 'proc-devices', 'fleet'];
 
 @Component({
-  selector: 'app-simulators',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    RouterModule,
-    DropdownComponent,
-    DropdownOptionComponent,
-    ExportMenuComponent,
-    SimulatorFormModalComponent,
-    StationMntRecordsModalComponent,
-    StationDailyOpsComponent,
-    SimulatorWorkspaceComponent,
-    SlidingTabsDirective,
-    CountUpDirective,
-    UiRadialGaugeComponent,
-    MotionStaggerDirective,
-    MotionSpotlightDirective,
-    MotionTiltDirective,
-    MotionMagneticDirective
-  ],
-  templateUrl: './simulators.component.html',
-  styleUrls: ['./simulators.component.scss'],
-  animations: [expandCollapse],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-simulators',
+    imports: [
+        CommonModule,
+        FormsModule,
+        RouterModule,
+        DropdownComponent,
+        DropdownOptionComponent,
+        ExportMenuComponent,
+        SimulatorFormModalComponent,
+        StationMntRecordsModalComponent,
+        StationDailyOpsComponent,
+        SimulatorWorkspaceComponent,
+        SlidingTabsDirective,
+        CountUpDirective,
+        UiRadialGaugeComponent,
+        MotionStaggerDirective,
+        MotionSpotlightDirective,
+        MotionTiltDirective,
+        MotionMagneticDirective
+    ],
+    templateUrl: './simulators.component.html',
+    styleUrls: ['./simulators.component.scss'],
+    animations: [expandCollapse],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class SimulatorsComponent implements OnInit, OnDestroy {
   @ViewChild('formModal') formModal?: SimulatorFormModalComponent;

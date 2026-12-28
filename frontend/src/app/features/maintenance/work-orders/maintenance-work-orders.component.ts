@@ -51,13 +51,12 @@ import {
 } from '../maintenance-helpers';
 
 @Component({
-  selector: 'app-maintenance-work-orders',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './maintenance-work-orders.component.html',
-  styleUrls: ['./maintenance-work-orders.component.scss'],
-  animations: [islandPop],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-maintenance-work-orders',
+    imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './maintenance-work-orders.component.html',
+    styleUrls: ['./maintenance-work-orders.component.scss'],
+    animations: [islandPop],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceWorkOrdersComponent implements OnInit, OnChanges, OnDestroy {
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;

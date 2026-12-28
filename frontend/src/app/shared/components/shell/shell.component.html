@@ -1,10 +1,12 @@
 <!-- ==========================================================================
-     shell.component.html — Enterprise Shell with Breadcrumb, Command Palette & Live Badges
-     ========================================================================== -->
+shell.component.html — Enterprise Shell with Breadcrumb, Command Palette & Live Badges
+========================================================================== -->
 <div class="app-shell">
   <a class="skip-to-content" href="#main-content">Skip to main content</a>
 
-  <div class="sidebar-backdrop" *ngIf="mobileSidebarOpen" (click)="closeMobileSidebar()"></div>
+  @if (mobileSidebarOpen) {
+    <div class="sidebar-backdrop" (click)="closeMobileSidebar()"></div>
+  }
 
   <!-- ── Sidebar ─────────────────────────────────────────────────────────── -->
   <aside class="sidebar" [class.collapsed]="sidebarCollapsed" [class.mobile-open]="mobileSidebarOpen">
@@ -24,150 +26,196 @@
 
     <nav class="sidebar-nav" appSlidingTabs slidingSelector=".nav-item.active" slidingRadius="14px" appMotionStagger=".nav-item" [motionStaggerStep]="24" [motionStaggerMax]="14" [motionStaggerDistance]="8">
 
-      <div class="nav-section-label" *ngIf="showNavSection('dashboard')">Overview</div>
+      @if (showNavSection('dashboard')) {
+        <div class="nav-section-label">Overview</div>
+      }
 
-      <a class="nav-item" routerLink="/dashboard" routerLinkActive="active" *ngIf="showNavSection('dashboard')" [attr.aria-label]="sidebarCollapsed ? 'Dashboard' : null" (mouseenter)="showCollapsedTooltip($event, 'Dashboard')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Dashboard')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">dashboard</span>
-        <span class="nav-label">Dashboard</span>
-        <span
-          class="nav-badge nav-badge-danger"
-          *ngIf="dashboardAlertCount > 0"
-          [attr.data-tooltip]="dashboardAlertCount + (dashboardAlertCount === 1 ? ' urgent alert requiring attention' : ' urgent alerts requiring attention')"
-          [attr.aria-label]="dashboardAlertCount + (dashboardAlertCount === 1 ? ' urgent alert requiring attention' : ' urgent alerts requiring attention')">
-          {{ dashboardAlertCount }}
-        </span>
-      </a>
+      @if (showNavSection('dashboard')) {
+        <a class="nav-item" routerLink="/dashboard" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Dashboard' : null" (mouseenter)="showCollapsedTooltip($event, 'Dashboard')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Dashboard')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">dashboard</span>
+          <span class="nav-label">Dashboard</span>
+          @if (dashboardAlertCount > 0) {
+            <span
+              class="nav-badge nav-badge-danger"
+              [attr.data-tooltip]="dashboardAlertCount + (dashboardAlertCount === 1 ? ' urgent alert requiring attention' : ' urgent alerts requiring attention')"
+              [attr.aria-label]="dashboardAlertCount + (dashboardAlertCount === 1 ? ' urgent alert requiring attention' : ' urgent alerts requiring attention')">
+              {{ dashboardAlertCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <div class="nav-section-label" *ngIf="showAnyNavSection(['simulators','operations','shifts'])">Test Lab</div>
+      @if (showAnyNavSection(['simulators','operations','shifts'])) {
+        <div class="nav-section-label">Test Lab</div>
+      }
 
-      <a class="nav-item" routerLink="/simulators" routerLinkActive="active" *ngIf="showNavSection('simulators')" [attr.aria-label]="sidebarCollapsed ? 'Test Environment' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Environment')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Environment')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">flight_takeoff</span>
-        <span class="nav-label">Test Environment</span>
-        <span
-          class="nav-badge nav-badge-live"
-          *ngIf="testEnvActiveCount > 0"
-          [attr.data-tooltip]="testEnvActiveCount + (testEnvActiveCount === 1 ? ' test device actively in use today' : ' test devices actively in use today')"
-          [attr.aria-label]="testEnvActiveCount + (testEnvActiveCount === 1 ? ' test device actively in use today' : ' test devices actively in use today')">
-          {{ testEnvActiveCount }}
-        </span>
-      </a>
+      @if (showNavSection('simulators')) {
+        <a class="nav-item" routerLink="/simulators" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Test Environment' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Environment')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Environment')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">flight_takeoff</span>
+          <span class="nav-label">Test Environment</span>
+          @if (testEnvActiveCount > 0) {
+            <span
+              class="nav-badge nav-badge-live"
+              [attr.data-tooltip]="testEnvActiveCount + (testEnvActiveCount === 1 ? ' test device actively in use today' : ' test devices actively in use today')"
+              [attr.aria-label]="testEnvActiveCount + (testEnvActiveCount === 1 ? ' test device actively in use today' : ' test devices actively in use today')">
+              {{ testEnvActiveCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/operations" routerLinkActive="active" *ngIf="showNavSection('operations')" [attr.aria-label]="sidebarCollapsed ? 'Test Schedule' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Schedule')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Schedule')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">calendar_month</span>
-        <span class="nav-label">Test Schedule</span>
-        <span
-          class="nav-badge nav-badge-info"
-          *ngIf="activeOpsCount > 0"
-          [attr.data-tooltip]="activeOpsCount + (activeOpsCount === 1 ? ' active test shift session today' : ' active test shift sessions today')"
-          [attr.aria-label]="activeOpsCount + (activeOpsCount === 1 ? ' active test shift session today' : ' active test shift sessions today')">
-          {{ activeOpsCount }}
-        </span>
-      </a>
+      @if (showNavSection('operations')) {
+        <a class="nav-item" routerLink="/operations" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Test Schedule' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Schedule')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Schedule')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">calendar_month</span>
+          <span class="nav-label">Test Schedule</span>
+          @if (activeOpsCount > 0) {
+            <span
+              class="nav-badge nav-badge-info"
+              [attr.data-tooltip]="activeOpsCount + (activeOpsCount === 1 ? ' active test shift session today' : ' active test shift sessions today')"
+              [attr.aria-label]="activeOpsCount + (activeOpsCount === 1 ? ' active test shift session today' : ' active test shift sessions today')">
+              {{ activeOpsCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/shifts" routerLinkActive="active" *ngIf="showNavSection('shifts')" [attr.aria-label]="sidebarCollapsed ? 'Shifts' : null" (mouseenter)="showCollapsedTooltip($event, 'Shifts')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Shifts')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">schedule</span>
-        <span class="nav-label">Shifts</span>
-        <span
-          class="nav-badge nav-badge-info"
-          *ngIf="todayShiftsCount > 0"
-          [attr.data-tooltip]="todayShiftsCount + (todayShiftsCount === 1 ? ' staff shift scheduled today' : ' staff shifts scheduled today')"
-          [attr.aria-label]="todayShiftsCount + (todayShiftsCount === 1 ? ' staff shift scheduled today' : ' staff shifts scheduled today')">
-          {{ todayShiftsCount }}
-        </span>
-      </a>
+      @if (showNavSection('shifts')) {
+        <a class="nav-item" routerLink="/shifts" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Shifts' : null" (mouseenter)="showCollapsedTooltip($event, 'Shifts')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Shifts')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">schedule</span>
+          <span class="nav-label">Shifts</span>
+          @if (todayShiftsCount > 0) {
+            <span
+              class="nav-badge nav-badge-info"
+              [attr.data-tooltip]="todayShiftsCount + (todayShiftsCount === 1 ? ' staff shift scheduled today' : ' staff shifts scheduled today')"
+              [attr.aria-label]="todayShiftsCount + (todayShiftsCount === 1 ? ' staff shift scheduled today' : ' staff shifts scheduled today')">
+              {{ todayShiftsCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <div class="nav-section-label" *ngIf="showAnyNavSection(['simulators','maintenance','warehouse','tasks'])">Maintenance &amp; Stock</div>
+      @if (showAnyNavSection(['simulators','maintenance','warehouse','tasks'])) {
+        <div class="nav-section-label">Maintenance &amp; Stock</div>
+      }
 
-      <a class="nav-item" routerLink="/test-devices" routerLinkActive="active" *ngIf="showNavSection('simulators')" [attr.aria-label]="sidebarCollapsed ? 'Test Devices' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Devices')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Devices')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">devices</span>
-        <span class="nav-label">Test Devices</span>
-        <span
-          class="nav-badge nav-badge-danger"
-          *ngIf="simulatorsAlertCount > 0"
-          [attr.data-tooltip]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' device degraded or AOG' : ' devices degraded or AOG')"
-          [attr.aria-label]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' device degraded or AOG' : ' devices degraded or AOG')">
-          {{ simulatorsAlertCount }}
-        </span>
-      </a>
+      @if (showNavSection('simulators')) {
+        <a class="nav-item" routerLink="/test-devices" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Test Devices' : null" (mouseenter)="showCollapsedTooltip($event, 'Test Devices')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Test Devices')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">devices</span>
+          <span class="nav-label">Test Devices</span>
+          @if (simulatorsAlertCount > 0) {
+            <span
+              class="nav-badge nav-badge-danger"
+              [attr.data-tooltip]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' device degraded or AOG' : ' devices degraded or AOG')"
+              [attr.aria-label]="simulatorsAlertCount + (simulatorsAlertCount === 1 ? ' device degraded or AOG' : ' devices degraded or AOG')">
+              {{ simulatorsAlertCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" *ngIf="showNavSection('maintenance')" [attr.aria-label]="sidebarCollapsed ? 'Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Maintenance')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">build_circle</span>
-        <span class="nav-label">Maintenance</span>
-        <span
-          class="nav-badge nav-badge-subtle"
-          *ngIf="pendingMaintCount > 0"
-          [attr.data-tooltip]="pendingMaintCount + (pendingMaintCount === 1 ? ' open or scheduled work order' : ' open or scheduled work orders')"
-          [attr.aria-label]="pendingMaintCount + (pendingMaintCount === 1 ? ' open or scheduled work order' : ' open or scheduled work orders')">
-          {{ pendingMaintCount }}
-        </span>
-      </a>
+      @if (showNavSection('maintenance')) {
+        <a class="nav-item" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" [attr.aria-label]="sidebarCollapsed ? 'Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Maintenance')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">build_circle</span>
+          <span class="nav-label">Maintenance</span>
+          @if (pendingMaintCount > 0) {
+            <span
+              class="nav-badge nav-badge-subtle"
+              [attr.data-tooltip]="pendingMaintCount + (pendingMaintCount === 1 ? ' open or scheduled work order' : ' open or scheduled work orders')"
+              [attr.aria-label]="pendingMaintCount + (pendingMaintCount === 1 ? ' open or scheduled work order' : ' open or scheduled work orders')">
+              {{ pendingMaintCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/maintenance/planned" routerLinkActive="active" *ngIf="showNavSection('maintenance')" [attr.aria-label]="sidebarCollapsed ? 'Planned Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Planned Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Planned Maintenance')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">event_repeat</span>
-        <span class="nav-label">Planned Maintenance</span>
-        <span
-          class="nav-badge nav-badge-warn"
-          *ngIf="pendingPlannedMaintCount > 0"
-          [attr.data-tooltip]="pendingPlannedMaintCount + (pendingPlannedMaintCount === 1 ? ' scheduled occurrence remaining today' : ' scheduled occurrences remaining today')"
-          [attr.aria-label]="pendingPlannedMaintCount + (pendingPlannedMaintCount === 1 ? ' scheduled occurrence remaining today' : ' scheduled occurrences remaining today')">
-          {{ pendingPlannedMaintCount }}
-        </span>
-      </a>
+      @if (showNavSection('maintenance')) {
+        <a class="nav-item" routerLink="/maintenance/planned" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Planned Maintenance' : null" (mouseenter)="showCollapsedTooltip($event, 'Planned Maintenance')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Planned Maintenance')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">event_repeat</span>
+          <span class="nav-label">Planned Maintenance</span>
+          @if (pendingPlannedMaintCount > 0) {
+            <span
+              class="nav-badge nav-badge-warn"
+              [attr.data-tooltip]="pendingPlannedMaintCount + (pendingPlannedMaintCount === 1 ? ' scheduled occurrence remaining today' : ' scheduled occurrences remaining today')"
+              [attr.aria-label]="pendingPlannedMaintCount + (pendingPlannedMaintCount === 1 ? ' scheduled occurrence remaining today' : ' scheduled occurrences remaining today')">
+              {{ pendingPlannedMaintCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/warehouse" routerLinkActive="active" *ngIf="showNavSection('warehouse')" [attr.aria-label]="sidebarCollapsed ? 'Warehouse' : null" (mouseenter)="showCollapsedTooltip($event, 'Warehouse')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Warehouse')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">inventory_2</span>
-        <span class="nav-label">Warehouse</span>
-        <span
-          class="nav-badge nav-badge-warn"
-          *ngIf="lowStockCount > 0"
-          [attr.data-tooltip]="lowStockCount + (lowStockCount === 1 ? ' low or out-of-stock item' : ' low or out-of-stock items')"
-          [attr.aria-label]="lowStockCount + (lowStockCount === 1 ? ' low or out-of-stock item' : ' low or out-of-stock items')">
-          {{ lowStockCount }}
-        </span>
-      </a>
+      @if (showNavSection('warehouse')) {
+        <a class="nav-item" routerLink="/warehouse" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Warehouse' : null" (mouseenter)="showCollapsedTooltip($event, 'Warehouse')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Warehouse')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">inventory_2</span>
+          <span class="nav-label">Warehouse</span>
+          @if (lowStockCount > 0) {
+            <span
+              class="nav-badge nav-badge-warn"
+              [attr.data-tooltip]="lowStockCount + (lowStockCount === 1 ? ' low or out-of-stock item' : ' low or out-of-stock items')"
+              [attr.aria-label]="lowStockCount + (lowStockCount === 1 ? ' low or out-of-stock item' : ' low or out-of-stock items')">
+              {{ lowStockCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/tasks" routerLinkActive="active" *ngIf="showNavSection('tasks')" [attr.aria-label]="sidebarCollapsed ? 'Tasks' : null" (mouseenter)="showCollapsedTooltip($event, 'Tasks')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Tasks')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">task_alt</span>
-        <span class="nav-label">Tasks</span>
-        <span
-          class="nav-badge nav-badge-subtle"
-          *ngIf="openTasksCount > 0"
-          [attr.data-tooltip]="openTasksCount + (openTasksCount === 1 ? ' open task' : ' open tasks')"
-          [attr.aria-label]="openTasksCount + (openTasksCount === 1 ? ' open task' : ' open tasks')">
-          {{ openTasksCount }}
-        </span>
-      </a>
+      @if (showNavSection('tasks')) {
+        <a class="nav-item" routerLink="/tasks" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Tasks' : null" (mouseenter)="showCollapsedTooltip($event, 'Tasks')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Tasks')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">task_alt</span>
+          <span class="nav-label">Tasks</span>
+          @if (openTasksCount > 0) {
+            <span
+              class="nav-badge nav-badge-subtle"
+              [attr.data-tooltip]="openTasksCount + (openTasksCount === 1 ? ' open task' : ' open tasks')"
+              [attr.aria-label]="openTasksCount + (openTasksCount === 1 ? ' open task' : ' open tasks')">
+              {{ openTasksCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <div class="nav-section-label" *ngIf="showAnyNavSection(['analytics','wiki','admin'])">Workspace</div>
+      @if (showAnyNavSection(['analytics','wiki','admin'])) {
+        <div class="nav-section-label">Workspace</div>
+      }
 
-      <a class="nav-item" routerLink="/analytics" routerLinkActive="active" *ngIf="showNavSection('analytics')" [attr.aria-label]="sidebarCollapsed ? 'Analytics &amp; Reports' : null" (mouseenter)="showCollapsedTooltip($event, 'Analytics &amp; Reports')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Analytics &amp; Reports')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">insights</span>
-        <span class="nav-label">Analytics &amp; Reports</span>
-      </a>
+      @if (showNavSection('analytics')) {
+        <a class="nav-item" routerLink="/analytics" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Analytics &amp; Reports' : null" (mouseenter)="showCollapsedTooltip($event, 'Analytics &amp; Reports')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Analytics &amp; Reports')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">insights</span>
+          <span class="nav-label">Analytics &amp; Reports</span>
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/wiki" routerLinkActive="active" *ngIf="showNavSection('wiki')" [attr.aria-label]="sidebarCollapsed ? 'Wiki &amp; Docs' : null" (mouseenter)="showCollapsedTooltip($event, 'Wiki &amp; Docs')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Wiki &amp; Docs')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">menu_book</span>
-        <span class="nav-label">Wiki &amp; Docs</span>
-        <span
-          class="nav-badge nav-badge-subtle"
-          *ngIf="wikiPendingCount > 0"
-          [attr.data-tooltip]="wikiPendingCount + (wikiPendingCount === 1 ? ' article in review or draft' : ' articles in review or draft')"
-          [attr.aria-label]="wikiPendingCount + (wikiPendingCount === 1 ? ' article in review or draft' : ' articles in review or draft')">
-          {{ wikiPendingCount }}
-        </span>
-      </a>
+      @if (showNavSection('wiki')) {
+        <a class="nav-item" routerLink="/wiki" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Wiki &amp; Docs' : null" (mouseenter)="showCollapsedTooltip($event, 'Wiki &amp; Docs')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Wiki &amp; Docs')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">menu_book</span>
+          <span class="nav-label">Wiki &amp; Docs</span>
+          @if (wikiPendingCount > 0) {
+            <span
+              class="nav-badge nav-badge-subtle"
+              [attr.data-tooltip]="wikiPendingCount + (wikiPendingCount === 1 ? ' article in review or draft' : ' articles in review or draft')"
+              [attr.aria-label]="wikiPendingCount + (wikiPendingCount === 1 ? ' article in review or draft' : ' articles in review or draft')">
+              {{ wikiPendingCount }}
+            </span>
+          }
+        </a>
+      }
 
-      <a class="nav-item" routerLink="/admin" routerLinkActive="active" *ngIf="showNavSection('admin')" [attr.aria-label]="sidebarCollapsed ? 'Admin Settings' : null" (mouseenter)="showCollapsedTooltip($event, 'Admin Settings')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Admin Settings')" (blur)="hideCollapsedTooltip()">
-        <span class="nav-icon" aria-hidden="true">admin_panel_settings</span>
-        <span class="nav-label">Admin Settings</span>
-      </a>
+      @if (showNavSection('admin')) {
+        <a class="nav-item" routerLink="/admin" routerLinkActive="active" [attr.aria-label]="sidebarCollapsed ? 'Admin Settings' : null" (mouseenter)="showCollapsedTooltip($event, 'Admin Settings')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'Admin Settings')" (blur)="hideCollapsedTooltip()">
+          <span class="nav-icon" aria-hidden="true">admin_panel_settings</span>
+          <span class="nav-label">Admin Settings</span>
+        </a>
+      }
 
     </nav>
 
     <a class="sidebar-user" routerLink="/profile" routerLinkActive="active" [attr.title]="sidebarCollapsed ? null : 'My Profile &amp; Security'" [attr.aria-label]="sidebarCollapsed ? 'My Profile &amp; Security' : null" (mouseenter)="showCollapsedTooltip($event, 'My Profile &amp; Security')" (mouseleave)="hideCollapsedTooltip()" (focus)="showCollapsedTooltip($event, 'My Profile &amp; Security')" (blur)="hideCollapsedTooltip()">
       <div class="user-avatar">
-        <img *ngIf="currentUser?.avatar_url" [src]="currentUser!.avatar_url" [alt]="fullName">
-        <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
+        @if (currentUser?.avatar_url) {
+          <img [src]="currentUser!.avatar_url" [alt]="fullName">
+        }
+        @if (!currentUser?.avatar_url) {
+          <span>{{ initials }}</span>
+        }
       </div>
       <div class="user-info">
         <div class="user-name">{{ fullName }}</div>
@@ -178,18 +226,21 @@
   </aside>
 
   <!-- Floating Dark-Navy Tooltip when Sidebar is collapsed -->
-  <div class="sidebar-hover-tooltip"
-       *ngIf="sidebarCollapsed && hoveredNavTooltip"
-       [style.top.px]="hoveredNavTooltip.top"
-       aria-hidden="true">
-    {{ hoveredNavTooltip.label }}
-  </div>
+  @if (sidebarCollapsed && hoveredNavTooltip) {
+    <div class="sidebar-hover-tooltip"
+      [style.top.px]="hoveredNavTooltip.top"
+      aria-hidden="true">
+      {{ hoveredNavTooltip.label }}
+    </div>
+  }
 
   <!-- ── Main Area ────────────────────────────────────────────────────────── -->
   <div class="main-area" [class.sidebar-collapsed]="sidebarCollapsed">
 
     <header class="app-header" [class.sidebar-collapsed]="sidebarCollapsed" [class.is-scrolled]="isPageScrolled" [class.notif-open]="showNotifications">
-      <div class="route-progress-bar" *ngIf="routeLoading" aria-hidden="true"></div>
+      @if (routeLoading) {
+        <div class="route-progress-bar" aria-hidden="true"></div>
+      }
       <div class="scroll-progress-line" aria-hidden="true"></div>
 
       <button type="button" class="btn btn-ghost btn-icon-only sidebar-toggle-btn" (click)="toggleSidebar()" aria-label="Toggle sidebar">
@@ -210,21 +261,24 @@
       </div>
 
       <!-- Unified Compact Global Date Filter (Presets live inside the dialog to keep topbar calm) -->
-      <div class="header-date-controls" *ngIf="showGlobalDateFilter">
-        <button type="button"
-                class="date-filter-bar"
-                [class.has-filter]="hasDateFilter"
-                (click)="openDatePicker()"
-                title="Filter page data by time period">
-          <span class="date-icon" aria-hidden="true">date_range</span>
-          <span class="date-filter-label">{{ dateLabel }}</span>
-          <span class="date-icon date-arrow-icon" aria-hidden="true">arrow_drop_down</span>
-        </button>
-
-        <button type="button" class="btn btn-ghost btn-icon-only date-clear-btn" *ngIf="hasDateFilter" (click)="clearDate()" title="Reset period to All time" aria-label="Reset date filter">
-          <span class="btn-icon" aria-hidden="true">close</span>
-        </button>
-      </div>
+      @if (showGlobalDateFilter) {
+        <div class="header-date-controls">
+          <button type="button"
+            class="date-filter-bar"
+            [class.has-filter]="hasDateFilter"
+            (click)="openDatePicker()"
+            title="Filter page data by time period">
+            <span class="date-icon" aria-hidden="true">date_range</span>
+            <span class="date-filter-label">{{ dateLabel }}</span>
+            <span class="date-icon date-arrow-icon" aria-hidden="true">arrow_drop_down</span>
+          </button>
+          @if (hasDateFilter) {
+            <button type="button" class="btn btn-ghost btn-icon-only date-clear-btn" (click)="clearDate()" title="Reset period to All time" aria-label="Reset date filter">
+              <span class="btn-icon" aria-hidden="true">close</span>
+            </button>
+          }
+        </div>
+      }
 
       <span class="header-divider" aria-hidden="true"></span>
 
@@ -237,79 +291,91 @@
 
       <!-- Density Toggle (Comfortable / Compact) -->
       <button type="button"
-              class="btn btn-ghost btn-icon-only density-btn"
-              [class.active]="compactMode"
-              [attr.aria-pressed]="compactMode"
-              (click)="toggleDensity()"
-              [title]="compactMode ? 'Switch to Comfortable view' : 'Switch to Compact density view'"
-              aria-label="Toggle display density">
+        class="btn btn-ghost btn-icon-only density-btn"
+        [class.active]="compactMode"
+        [attr.aria-pressed]="compactMode"
+        (click)="toggleDensity()"
+        [title]="compactMode ? 'Switch to Comfortable view' : 'Switch to Compact density view'"
+        aria-label="Toggle display density">
         <span class="btn-icon" aria-hidden="true">{{ compactMode ? 'view_headline' : 'view_agenda' }}</span>
       </button>
 
       <!-- Keyboard Shortcuts -->
       <button type="button"
-              class="btn btn-ghost btn-icon-only shortcuts-btn"
-              (click)="openShortcutsModal()"
-              title="Keyboard shortcuts (?)"
-              aria-label="Keyboard shortcuts">
+        class="btn btn-ghost btn-icon-only shortcuts-btn"
+        (click)="openShortcutsModal()"
+        title="Keyboard shortcuts (?)"
+        aria-label="Keyboard shortcuts">
         <span class="btn-icon" aria-hidden="true">keyboard</span>
       </button>
 
       <!-- Notifications -->
       <div class="notif-anchor">
         <button type="button"
-                class="btn btn-ghost btn-icon-only notif-btn"
-                (click)="toggleNotifications($event)"
-                title="Notifications"
-                aria-label="Notifications"
-                [attr.aria-expanded]="showNotifications">
+          class="btn btn-ghost btn-icon-only notif-btn"
+          (click)="toggleNotifications($event)"
+          title="Notifications"
+          aria-label="Notifications"
+          [attr.aria-expanded]="showNotifications">
           <span class="btn-icon" [class.mc2-bell-unread]="unreadNotifications > 0" aria-hidden="true">notifications</span>
-          <span class="notif-dot" *ngIf="unreadNotifications > 0"></span>
+          @if (unreadNotifications > 0) {
+            <span class="notif-dot"></span>
+          }
         </button>
 
-        <div class="notif-popover" *ngIf="showNotifications" [@popover] [@.disabled]="reduceMotion" (click)="$event.stopPropagation()">
-          <div class="notif-pop-header">
-            <div class="notif-title-group">
-              <strong>Notifications</strong>
-              <span class="notif-unread-pill" *ngIf="unreadNotifications > 0">{{ unreadNotifications }} new</span>
+        @if (showNotifications) {
+          <div class="notif-popover" [@popover] [@.disabled]="reduceMotion" (click)="$event.stopPropagation()">
+            <div class="notif-pop-header">
+              <div class="notif-title-group">
+                <strong>Notifications</strong>
+                @if (unreadNotifications > 0) {
+                  <span class="notif-unread-pill">{{ unreadNotifications }} new</span>
+                }
+              </div>
+              @if (unreadNotifications > 0) {
+                <button type="button" class="btn btn-ghost notif-mark-all" (click)="markAllAsRead($event)">
+                  Mark all read
+                </button>
+              }
             </div>
-            <button type="button" class="btn btn-ghost notif-mark-all" *ngIf="unreadNotifications > 0" (click)="markAllAsRead($event)">
-              Mark all read
-            </button>
-          </div>
-
-          <div class="notif-tabs">
-            <button type="button" class="notif-tab" [class.active]="notifFilter === 'all'" (click)="setNotifFilter('all')">
-              All ({{ notifications.length }})
-            </button>
-            <button type="button" class="notif-tab" [class.active]="notifFilter === 'unread'" (click)="setNotifFilter('unread')">
-              Unread ({{ unreadNotifications }})
-            </button>
-          </div>
-
-          <div class="notif-list">
-            <div class="notif-empty" *ngIf="filteredNotifications.length === 0">
-              <span class="notif-empty-icon">notifications_none</span>
-              <span>{{ notifFilter === 'unread' ? 'All notifications caught up' : 'No notifications yet' }}</span>
+            <div class="notif-tabs">
+              <button type="button" class="notif-tab" [class.active]="notifFilter === 'all'" (click)="setNotifFilter('all')">
+                All ({{ notifications.length }})
+              </button>
+              <button type="button" class="notif-tab" [class.active]="notifFilter === 'unread'" (click)="setNotifFilter('unread')">
+                Unread ({{ unreadNotifications }})
+              </button>
             </div>
-
-            <div class="notif-item"
-                 *ngFor="let n of filteredNotifications; trackBy: trackByNotificationId"
-                 [class.unread]="!n.is_read">
-              <button type="button" class="notif-item-main" (click)="openNotification(n, $event)">
-                <span class="notif-indicator" [class.unread]="!n.is_read"></span>
-                <div class="notif-body-col">
-                  <div class="notif-item-title">{{ n.title }}</div>
-                  <div class="notif-item-text" *ngIf="n.body">{{ n.body }}</div>
-                  <div class="notif-item-time">{{ n.created_at | date:'short' }}</div>
+            <div class="notif-list">
+              @if (filteredNotifications.length === 0) {
+                <div class="notif-empty">
+                  <span class="notif-empty-icon">notifications_none</span>
+                  <span>{{ notifFilter === 'unread' ? 'All notifications caught up' : 'No notifications yet' }}</span>
                 </div>
-              </button>
-              <button *ngIf="!n.is_read" type="button" class="btn btn-ghost btn-icon-only notif-read-btn" (click)="markAsRead(n, $event)" title="Mark as read" aria-label="Mark notification as read">
-                <span class="btn-icon" aria-hidden="true">done</span>
-              </button>
+              }
+              @for (n of filteredNotifications; track trackByNotificationId($index, n)) {
+                <div class="notif-item"
+                  [class.unread]="!n.is_read">
+                  <button type="button" class="notif-item-main" (click)="openNotification(n, $event)">
+                    <span class="notif-indicator" [class.unread]="!n.is_read"></span>
+                    <div class="notif-body-col">
+                      <div class="notif-item-title">{{ n.title }}</div>
+                      @if (n.body) {
+                        <div class="notif-item-text">{{ n.body }}</div>
+                      }
+                      <div class="notif-item-time">{{ n.created_at | date:'short' }}</div>
+                    </div>
+                  </button>
+                  @if (!n.is_read) {
+                    <button type="button" class="btn btn-ghost btn-icon-only notif-read-btn" (click)="markAsRead(n, $event)" title="Mark as read" aria-label="Mark notification as read">
+                      <span class="btn-icon" aria-hidden="true">done</span>
+                    </button>
+                  }
+                </div>
+              }
             </div>
           </div>
-        </div>
+        }
       </div>
 
       <!-- Logout -->
@@ -326,11 +392,11 @@
     </main>
 
     <button type="button"
-            class="back-to-top-pill"
-            [class.visible]="showBackToTop"
-            (click)="scrollToTop()"
-            aria-label="Scroll to top"
-            title="Back to top">
+      class="back-to-top-pill"
+      [class.visible]="showBackToTop"
+      (click)="scrollToTop()"
+      aria-label="Scroll to top"
+      title="Back to top">
       <svg class="btt-ring" viewBox="0 0 42 42" aria-hidden="true">
         <circle class="btt-ring-track" cx="21" cy="21" r="19" pathLength="100"></circle>
         <circle class="btt-ring-fill" cx="21" cy="21" r="19" pathLength="100"></circle>
@@ -339,195 +405,269 @@
     </button>
 
     <!-- Two-key G Navigation Chord HUD -->
-    <div class="chord-hud" *ngIf="gChordPending" [@popover] [@.disabled]="reduceMotion" role="status" aria-live="polite">
-      <span class="chord-lead">G</span>
-      <span class="chord-hints">
-        <span><kbd>D</kbd> Dash</span>
-        <span><kbd>O</kbd> Ops</span>
-        <span><kbd>T</kbd> Tasks</span>
-        <span><kbd>S</kbd> Devices</span>
-        <span><kbd>M</kbd> Maint</span>
-        <span><kbd>W</kbd> Wiki</span>
-        <span><kbd>A</kbd> Analytics</span>
-      </span>
-      <span class="chord-decay" aria-hidden="true"></span>
-    </div>
+    @if (gChordPending) {
+      <div class="chord-hud" [@popover] [@.disabled]="reduceMotion" role="status" aria-live="polite">
+        <span class="chord-lead">G</span>
+        <span class="chord-hints">
+          <span><kbd>D</kbd> Dash</span>
+          <span><kbd>O</kbd> Ops</span>
+          <span><kbd>T</kbd> Tasks</span>
+          <span><kbd>S</kbd> Devices</span>
+          <span><kbd>M</kbd> Maint</span>
+          <span><kbd>W</kbd> Wiki</span>
+          <span><kbd>A</kbd> Analytics</span>
+        </span>
+        <span class="chord-decay" aria-hidden="true"></span>
+      </div>
+    }
 
   </div>
 
   <!-- Floating Dark-Navy Mobile Bottom Dock (<= 768px) -->
   <nav class="mobile-bottom-dock" aria-label="Mobile quick navigation">
-    <a *ngIf="showNavSection('dashboard')"
-       routerLink="/dashboard"
-       routerLinkActive="active"
-       [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
-       class="dock-item">
-      <span class="btn-icon dock-icon" aria-hidden="true">dashboard</span>
-      <span class="dock-label">Home</span>
-      <span *ngIf="dashboardAlertCount > 0" class="dock-dot" aria-hidden="true"></span>
-    </a>
-    <a *ngIf="showNavSection('operations')"
-       routerLink="/operations"
-       routerLinkActive="active"
-       class="dock-item">
-      <span class="btn-icon dock-icon" aria-hidden="true">schedule</span>
-      <span class="dock-label">24h</span>
-      <span *ngIf="activeOpsCount > 0" class="dock-dot is-live" aria-hidden="true"></span>
-    </a>
-    <a *ngIf="showNavSection('simulators')"
-       routerLink="/test-devices"
-       routerLinkActive="active"
-       class="dock-item">
-      <span class="btn-icon dock-icon" aria-hidden="true">devices</span>
-      <span class="dock-label">Devices</span>
-      <span *ngIf="simulatorsAlertCount > 0" class="dock-dot" aria-hidden="true"></span>
-    </a>
-    <a *ngIf="showNavSection('tasks')"
-       routerLink="/tasks"
-       routerLinkActive="active"
-       class="dock-item">
-      <span class="btn-icon dock-icon" aria-hidden="true">task_alt</span>
-      <span class="dock-label">Tasks</span>
-      <span *ngIf="openTasksCount > 0" class="dock-dot is-info" aria-hidden="true"></span>
-    </a>
+    @if (showNavSection('dashboard')) {
+      <a
+        routerLink="/dashboard"
+        routerLinkActive="active"
+        [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }"
+        class="dock-item">
+        <span class="btn-icon dock-icon" aria-hidden="true">dashboard</span>
+        <span class="dock-label">Home</span>
+        @if (dashboardAlertCount > 0) {
+          <span class="dock-dot" aria-hidden="true"></span>
+        }
+      </a>
+    }
+    @if (showNavSection('operations')) {
+      <a
+        routerLink="/operations"
+        routerLinkActive="active"
+        class="dock-item">
+        <span class="btn-icon dock-icon" aria-hidden="true">schedule</span>
+        <span class="dock-label">24h</span>
+        @if (activeOpsCount > 0) {
+          <span class="dock-dot is-live" aria-hidden="true"></span>
+        }
+      </a>
+    }
+    @if (showNavSection('simulators')) {
+      <a
+        routerLink="/test-devices"
+        routerLinkActive="active"
+        class="dock-item">
+        <span class="btn-icon dock-icon" aria-hidden="true">devices</span>
+        <span class="dock-label">Devices</span>
+        @if (simulatorsAlertCount > 0) {
+          <span class="dock-dot" aria-hidden="true"></span>
+        }
+      </a>
+    }
+    @if (showNavSection('tasks')) {
+      <a
+        routerLink="/tasks"
+        routerLinkActive="active"
+        class="dock-item">
+        <span class="btn-icon dock-icon" aria-hidden="true">task_alt</span>
+        <span class="dock-label">Tasks</span>
+        @if (openTasksCount > 0) {
+          <span class="dock-dot is-info" aria-hidden="true"></span>
+        }
+      </a>
+    }
     <button type="button"
-            class="dock-item"
-            [class.active]="mobileLauncherOpen || isLauncherRouteActive"
-            [attr.aria-expanded]="mobileLauncherOpen"
-            aria-haspopup="dialog"
-            (click)="toggleMobileLauncher()"
-            aria-label="Open app launcher">
+      class="dock-item"
+      [class.active]="mobileLauncherOpen || isLauncherRouteActive"
+      [attr.aria-expanded]="mobileLauncherOpen"
+      aria-haspopup="dialog"
+      (click)="toggleMobileLauncher()"
+      aria-label="Open app launcher">
       <span class="btn-icon dock-icon" aria-hidden="true">apps</span>
       <span class="dock-label">Apps</span>
-      <span *ngIf="hasLauncherBadgeAlert" class="dock-dot" aria-hidden="true"></span>
+      @if (hasLauncherBadgeAlert) {
+        <span class="dock-dot" aria-hidden="true"></span>
+      }
     </button>
   </nav>
 
   <!-- Native Mobile App Launcher Sheet (<= 768px) -->
-  <div class="mobile-launcher-backdrop" *ngIf="mobileLauncherOpen" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeMobileLauncher()">
-    <div class="mobile-launcher-sheet" [@sheetSlide] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" appSwipeDismiss (dismissed)="closeMobileLauncher()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
-      <div class="launcher-sheet-head">
-        <div class="launcher-handle" aria-hidden="true"></div>
-        <button type="button" class="launcher-close-btn" (click)="closeMobileLauncher()" aria-label="Close app launcher">
-          <span aria-hidden="true">close</span>
-        </button>
-      </div>
-
-      <div class="launcher-scroll">
-        <a routerLink="/profile" routerLinkActive="active" class="launcher-profile-card" (click)="closeMobileLauncher()">
-          <div class="launcher-avatar">
-            <img *ngIf="currentUser?.avatar_url as avatar" [src]="avatar" [alt]="fullName">
-            <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
-          </div>
-          <div class="launcher-user-info">
-            <strong>{{ fullName || currentUser?.username }}</strong>
-            <span>{{ (currentUser?.role?.name || 'User') | titlecase }}</span>
-          </div>
-          <span class="launcher-chevron" aria-hidden="true">chevron_right</span>
-        </a>
-
-        <div class="launcher-quick-pills">
-          <button type="button" class="launcher-qpill" (click)="openCommandPalette()">
-            <span class="qpill-ico">search</span>
-            <span>Search</span>
-          </button>
-          <button type="button" class="launcher-qpill" *ngIf="showGlobalDateFilter" (click)="openDatePicker()">
-            <span class="qpill-ico">date_range</span>
-            <span>{{ dateLabel }}</span>
-          </button>
-          <button type="button" class="launcher-qpill" [class.active]="compactMode" (click)="toggleDensity()">
-            <span class="qpill-ico">density_small</span>
-            <span>{{ compactMode ? 'Compact' : 'Comfort' }}</span>
-          </button>
-          <button type="button" class="launcher-qpill" (click)="toggleNotifications($event)">
-            <span class="qpill-ico">notifications</span>
-            <span>Alerts<ng-container *ngIf="unreadNotifications > 0"> ({{ unreadNotifications }})</ng-container></span>
+  @if (mobileLauncherOpen) {
+    <div class="mobile-launcher-backdrop" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeMobileLauncher()">
+      <div class="mobile-launcher-sheet" [@sheetSlide] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" appSwipeDismiss (dismissed)="closeMobileLauncher()" (click)="$event.stopPropagation()" role="dialog" aria-modal="true" aria-label="App Navigation">
+        <div class="launcher-sheet-head">
+          <div class="launcher-handle" aria-hidden="true"></div>
+          <button type="button" class="launcher-close-btn" (click)="closeMobileLauncher()" aria-label="Close app launcher">
+            <span aria-hidden="true">close</span>
           </button>
         </div>
-
-        <div class="launcher-section" *ngIf="showAnyNavSection(['dashboard','simulators','operations','shifts'])">
-          <div class="launcher-sec-label">Operations &amp; Lab</div>
-          <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
-            <a *ngIf="showNavSection('dashboard')" routerLink="/dashboard" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-blue">dashboard</span>
-              <span class="tile-lbl">Dashboard</span>
-              <span *ngIf="dashboardAlertCount > 0" class="tile-badge is-danger">{{ dashboardAlertCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('simulators')" routerLink="/simulators" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-teal">flight_takeoff</span>
-              <span class="tile-lbl">Test Env</span>
-              <span *ngIf="testEnvActiveCount > 0" class="tile-badge is-live">{{ testEnvActiveCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('operations')" routerLink="/operations" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-indigo">calendar_month</span>
-              <span class="tile-lbl">24h Schedule</span>
-              <span *ngIf="activeOpsCount > 0" class="tile-badge">{{ activeOpsCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('shifts')" routerLink="/shifts" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-purple">schedule</span>
-              <span class="tile-lbl">Shifts</span>
-              <span *ngIf="todayShiftsCount > 0" class="tile-badge">{{ todayShiftsCount }}</span>
-            </a>
+        <div class="launcher-scroll">
+          <a routerLink="/profile" routerLinkActive="active" class="launcher-profile-card" (click)="closeMobileLauncher()">
+            <div class="launcher-avatar">
+              @if (currentUser?.avatar_url; as avatar) {
+                <img [src]="avatar" [alt]="fullName">
+              }
+              @if (!currentUser?.avatar_url) {
+                <span>{{ initials }}</span>
+              }
+            </div>
+            <div class="launcher-user-info">
+              <strong>{{ fullName || currentUser?.username }}</strong>
+              <span>{{ (currentUser?.role?.name || 'User') | titlecase }}</span>
+            </div>
+            <span class="launcher-chevron" aria-hidden="true">chevron_right</span>
+          </a>
+          <div class="launcher-quick-pills">
+            <button type="button" class="launcher-qpill" (click)="openCommandPalette()">
+              <span class="qpill-ico">search</span>
+              <span>Search</span>
+            </button>
+            @if (showGlobalDateFilter) {
+              <button type="button" class="launcher-qpill" (click)="openDatePicker()">
+                <span class="qpill-ico">date_range</span>
+                <span>{{ dateLabel }}</span>
+              </button>
+            }
+            <button type="button" class="launcher-qpill" [class.active]="compactMode" (click)="toggleDensity()">
+              <span class="qpill-ico">density_small</span>
+              <span>{{ compactMode ? 'Compact' : 'Comfort' }}</span>
+            </button>
+            <button type="button" class="launcher-qpill" (click)="toggleNotifications($event)">
+              <span class="qpill-ico">notifications</span>
+              <span>Alerts@if (unreadNotifications > 0) {
+                ({{ unreadNotifications }})
+              }</span>
+            </button>
           </div>
+          @if (showAnyNavSection(['dashboard','simulators','operations','shifts'])) {
+            <div class="launcher-section">
+              <div class="launcher-sec-label">Operations &amp; Lab</div>
+              <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
+                @if (showNavSection('dashboard')) {
+                  <a routerLink="/dashboard" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-blue">dashboard</span>
+                    <span class="tile-lbl">Dashboard</span>
+                    @if (dashboardAlertCount > 0) {
+                      <span class="tile-badge is-danger">{{ dashboardAlertCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('simulators')) {
+                  <a routerLink="/simulators" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-teal">flight_takeoff</span>
+                    <span class="tile-lbl">Test Env</span>
+                    @if (testEnvActiveCount > 0) {
+                      <span class="tile-badge is-live">{{ testEnvActiveCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('operations')) {
+                  <a routerLink="/operations" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-indigo">calendar_month</span>
+                    <span class="tile-lbl">24h Schedule</span>
+                    @if (activeOpsCount > 0) {
+                      <span class="tile-badge">{{ activeOpsCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('shifts')) {
+                  <a routerLink="/shifts" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-purple">schedule</span>
+                    <span class="tile-lbl">Shifts</span>
+                    @if (todayShiftsCount > 0) {
+                      <span class="tile-badge">{{ todayShiftsCount }}</span>
+                    }
+                  </a>
+                }
+              </div>
+            </div>
+          }
+          @if (showAnyNavSection(['simulators','maintenance','warehouse','tasks'])) {
+            <div class="launcher-section">
+              <div class="launcher-sec-label">Maintenance &amp; Stock</div>
+              <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
+                @if (showNavSection('simulators')) {
+                  <a routerLink="/test-devices" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-sky">devices</span>
+                    <span class="tile-lbl">Test Devices</span>
+                    @if (simulatorsAlertCount > 0) {
+                      <span class="tile-badge is-danger">{{ simulatorsAlertCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('maintenance')) {
+                  <a routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-amber">build_circle</span>
+                    <span class="tile-lbl">Maintenance</span>
+                    @if (pendingMaintCount > 0) {
+                      <span class="tile-badge">{{ pendingMaintCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('maintenance')) {
+                  <a routerLink="/maintenance/planned" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-orange">event_repeat</span>
+                    <span class="tile-lbl">Planned Maint</span>
+                    @if (pendingPlannedMaintCount > 0) {
+                      <span class="tile-badge is-warn">{{ pendingPlannedMaintCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('warehouse')) {
+                  <a routerLink="/warehouse" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-emerald">inventory_2</span>
+                    <span class="tile-lbl">Warehouse</span>
+                    @if (lowStockCount > 0) {
+                      <span class="tile-badge is-warn">{{ lowStockCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('tasks')) {
+                  <a routerLink="/tasks" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-blue">task_alt</span>
+                    <span class="tile-lbl">Tasks</span>
+                    @if (openTasksCount > 0) {
+                      <span class="tile-badge">{{ openTasksCount }}</span>
+                    }
+                  </a>
+                }
+              </div>
+            </div>
+          }
+          @if (showAnyNavSection(['analytics','wiki','admin'])) {
+            <div class="launcher-section">
+              <div class="launcher-sec-label">Workspace</div>
+              <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
+                @if (showNavSection('analytics')) {
+                  <a routerLink="/analytics" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-violet">insights</span>
+                    <span class="tile-lbl">Analytics</span>
+                  </a>
+                }
+                @if (showNavSection('wiki')) {
+                  <a routerLink="/wiki" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-cyan">menu_book</span>
+                    <span class="tile-lbl">Wiki &amp; Docs</span>
+                    @if (wikiPendingCount > 0) {
+                      <span class="tile-badge">{{ wikiPendingCount }}</span>
+                    }
+                  </a>
+                }
+                @if (showNavSection('admin')) {
+                  <a routerLink="/admin" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
+                    <span class="tile-ico is-slate">admin_panel_settings</span>
+                    <span class="tile-lbl">Admin</span>
+                  </a>
+                }
+              </div>
+            </div>
+          }
+          <button type="button" class="launcher-logout-btn" (click)="closeMobileLauncher(); logout()">
+            <span class="qpill-ico">logout</span>
+            <span>Sign Out</span>
+          </button>
         </div>
-
-        <div class="launcher-section" *ngIf="showAnyNavSection(['simulators','maintenance','warehouse','tasks'])">
-          <div class="launcher-sec-label">Maintenance &amp; Stock</div>
-          <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
-            <a *ngIf="showNavSection('simulators')" routerLink="/test-devices" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-sky">devices</span>
-              <span class="tile-lbl">Test Devices</span>
-              <span *ngIf="simulatorsAlertCount > 0" class="tile-badge is-danger">{{ simulatorsAlertCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('maintenance')" routerLink="/maintenance" routerLinkActive="active" [routerLinkActiveOptions]="{ paths: 'exact', queryParams: 'ignored', matrixParams: 'ignored', fragment: 'ignored' }" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-amber">build_circle</span>
-              <span class="tile-lbl">Maintenance</span>
-              <span *ngIf="pendingMaintCount > 0" class="tile-badge">{{ pendingMaintCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('maintenance')" routerLink="/maintenance/planned" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-orange">event_repeat</span>
-              <span class="tile-lbl">Planned Maint</span>
-              <span *ngIf="pendingPlannedMaintCount > 0" class="tile-badge is-warn">{{ pendingPlannedMaintCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('warehouse')" routerLink="/warehouse" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-emerald">inventory_2</span>
-              <span class="tile-lbl">Warehouse</span>
-              <span *ngIf="lowStockCount > 0" class="tile-badge is-warn">{{ lowStockCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('tasks')" routerLink="/tasks" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-blue">task_alt</span>
-              <span class="tile-lbl">Tasks</span>
-              <span *ngIf="openTasksCount > 0" class="tile-badge">{{ openTasksCount }}</span>
-            </a>
-          </div>
-        </div>
-
-        <div class="launcher-section" *ngIf="showAnyNavSection(['analytics','wiki','admin'])">
-          <div class="launcher-sec-label">Workspace</div>
-          <div class="launcher-grid" appMotionStagger=".launcher-tile" [motionStaggerStep]="26" [motionStaggerMax]="12" [motionStaggerDistance]="10">
-            <a *ngIf="showNavSection('analytics')" routerLink="/analytics" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-violet">insights</span>
-              <span class="tile-lbl">Analytics</span>
-            </a>
-            <a *ngIf="showNavSection('wiki')" routerLink="/wiki" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-cyan">menu_book</span>
-              <span class="tile-lbl">Wiki &amp; Docs</span>
-              <span *ngIf="wikiPendingCount > 0" class="tile-badge">{{ wikiPendingCount }}</span>
-            </a>
-            <a *ngIf="showNavSection('admin')" routerLink="/admin" routerLinkActive="active" class="launcher-tile" (click)="closeMobileLauncher()">
-              <span class="tile-ico is-slate">admin_panel_settings</span>
-              <span class="tile-lbl">Admin</span>
-            </a>
-          </div>
-        </div>
-
-        <button type="button" class="launcher-logout-btn" (click)="closeMobileLauncher(); logout()">
-          <span class="qpill-ico">logout</span>
-          <span>Sign Out</span>
-        </button>
       </div>
     </div>
-  </div>
+  }
 
   <app-toast></app-toast>
   <app-confirm></app-confirm>
@@ -536,146 +676,147 @@
 </div>
 
 <!-- Date Picker Modal -->
-<div class="modal-overlay" *ngIf="showDatePicker" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeDatePicker($event)">
-  <div class="modal date-picker-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Select Time Period">
-    <div class="modal-header">
-      <h3>Filter by Time Period</h3>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showDatePicker=false" aria-label="Close">
-        <span class="btn-icon" aria-hidden="true">close</span>
-      </button>
-    </div>
-    <div class="modal-body">
-      <div class="date-modal-presets">
-        <span class="date-modal-label">Quick Presets</span>
-        <div class="preset-chips">
-          <button type="button" class="chip" [class.active]="!hasDateFilter" (click)="clearDate()">All time</button>
-          <button type="button" class="chip" [class.active]="activePreset==='today'" (click)="selectQuickPreset('today')">Today</button>
-          <button type="button" class="chip" [class.active]="activePreset==='week'" (click)="selectQuickPreset('week')">Last 7 days</button>
-          <button type="button" class="chip" [class.active]="activePreset==='month'" (click)="selectQuickPreset('month')">Last 30 days</button>
-          <button type="button" class="chip" [class.active]="activePreset==='quarter'" (click)="selectQuickPreset('quarter')">Last 90 days</button>
-          <button type="button" class="chip" [class.active]="activePreset==='year'" (click)="selectQuickPreset('year')">This year</button>
+@if (showDatePicker) {
+  <div class="modal-overlay" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeDatePicker($event)">
+    <div class="modal date-picker-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Select Time Period">
+      <div class="modal-header">
+        <h3>Filter by Time Period</h3>
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="showDatePicker=false" aria-label="Close">
+          <span class="btn-icon" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="date-modal-presets">
+          <span class="date-modal-label">Quick Presets</span>
+          <div class="preset-chips">
+            <button type="button" class="chip" [class.active]="!hasDateFilter" (click)="clearDate()">All time</button>
+            <button type="button" class="chip" [class.active]="activePreset==='today'" (click)="selectQuickPreset('today')">Today</button>
+            <button type="button" class="chip" [class.active]="activePreset==='week'" (click)="selectQuickPreset('week')">Last 7 days</button>
+            <button type="button" class="chip" [class.active]="activePreset==='month'" (click)="selectQuickPreset('month')">Last 30 days</button>
+            <button type="button" class="chip" [class.active]="activePreset==='quarter'" (click)="selectQuickPreset('quarter')">Last 90 days</button>
+            <button type="button" class="chip" [class.active]="activePreset==='year'" (click)="selectQuickPreset('year')">This year</button>
+          </div>
+        </div>
+        <div class="date-modal-divider"><span>Or custom range</span></div>
+        <div class="form-row">
+          <div class="form-group date-modal-field">
+            <label class="form-label">From Date &amp; Time</label>
+            <app-datetime-picker
+              class="form-control"
+              mode="datetime"
+              defaultTime="00:00"
+              [(ngModel)]="pickerFrom"
+              placeholder="Start date &amp; time">
+            </app-datetime-picker>
+          </div>
+          <div class="form-group date-modal-field">
+            <label class="form-label">To Date &amp; Time</label>
+            <app-datetime-picker
+              class="form-control"
+              mode="datetime"
+              defaultTime="23:59"
+              [(ngModel)]="pickerTo"
+              placeholder="End date &amp; time">
+            </app-datetime-picker>
+          </div>
         </div>
       </div>
-
-      <div class="date-modal-divider"><span>Or custom range</span></div>
-
-      <div class="form-row">
-        <div class="form-group date-modal-field">
-          <label class="form-label">From Date &amp; Time</label>
-          <app-datetime-picker
-            class="form-control"
-            mode="datetime"
-            defaultTime="00:00"
-            [(ngModel)]="pickerFrom"
-            placeholder="Start date &amp; time">
-          </app-datetime-picker>
-        </div>
-        <div class="form-group date-modal-field">
-          <label class="form-label">To Date &amp; Time</label>
-          <app-datetime-picker
-            class="form-control"
-            mode="datetime"
-            defaultTime="23:59"
-            [(ngModel)]="pickerTo"
-            placeholder="End date &amp; time">
-          </app-datetime-picker>
-        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-ghost" (click)="clearDate()">Reset to All time</button>
+        <button type="button" class="btn btn-primary" (click)="applyDatePicker()">Apply Custom Range</button>
       </div>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="clearDate()">Reset to All time</button>
-      <button type="button" class="btn btn-primary" (click)="applyDatePicker()">Apply Custom Range</button>
     </div>
   </div>
-</div>
+}
 
 <!-- Keyboard Shortcuts Modal -->
-<div class="modal-overlay" *ngIf="showShortcutsModal" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeShortcutsModal($event)">
-  <div class="modal shortcuts-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
-    <div class="modal-header">
-      <h3>Keyboard Shortcuts</h3>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showShortcutsModal=false" aria-label="Close">
-        <span class="btn-icon" aria-hidden="true">close</span>
-      </button>
-    </div>
-    <div class="modal-body">
-      <div class="shortcut-list">
-        <div class="shortcut-row">
-          <span class="shortcut-desc">Open Command Palette (search devices, tasks, wiki &amp; pages)</span>
-          <span class="shortcut-keys">
-            <kbd class="shortcut-kbd">{{ isMac ? '⌘' : 'Ctrl' }}</kbd>
-            <kbd class="shortcut-kbd">K</kbd>
-          </span>
+@if (showShortcutsModal) {
+  <div class="modal-overlay" [@overlayBackdrop] [@.disabled]="reduceMotion" (click)="closeShortcutsModal($event)">
+    <div class="modal shortcuts-modal" [@modalPanel] cdkTrapFocus [cdkTrapFocusAutoCapture]="true" role="dialog" aria-modal="true" aria-label="Keyboard Shortcuts">
+      <div class="modal-header">
+        <h3>Keyboard Shortcuts</h3>
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="showShortcutsModal=false" aria-label="Close">
+          <span class="btn-icon" aria-hidden="true">close</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-list">
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Open Command Palette (search devices, tasks, wiki &amp; pages)</span>
+            <span class="shortcut-keys">
+              <kbd class="shortcut-kbd">{{ isMac ? '⌘' : 'Ctrl' }}</kbd>
+              <kbd class="shortcut-kbd">K</kbd>
+            </span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Toggle this Keyboard Shortcuts guide</span>
+            <span class="shortcut-keys">
+              <kbd class="shortcut-kbd">?</kbd>
+            </span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Close open modal, popover, or mobile drawer</span>
+            <span class="shortcut-keys">
+              <kbd class="shortcut-kbd">Esc</kbd>
+            </span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Navigate &amp; confirm inside Command Palette and menus</span>
+            <span class="shortcut-keys">
+              <kbd class="shortcut-kbd">↑</kbd>
+              <kbd class="shortcut-kbd">↓</kbd>
+              <kbd class="shortcut-kbd">Enter</kbd>
+            </span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">Go to Dashboard / 24h Schedule / Tasks / Simulators / Wiki</span>
+            <span class="shortcut-keys">
+              <kbd class="shortcut-kbd">G</kbd>
+              <kbd class="shortcut-kbd">D</kbd>
+              <kbd class="shortcut-kbd">O</kbd>
+              <kbd class="shortcut-kbd">T</kbd>
+              <kbd class="shortcut-kbd">S</kbd>
+              <kbd class="shortcut-kbd">W</kbd>
+            </span>
+          </div>
+          <div class="shortcut-row">
+            <span class="shortcut-desc">24h Timeline: Prev/Next day, Today, Toggle 24h / 06–22</span>
+            <span class="shortcut-keys">
+              <kbd class="shortcut-kbd">[</kbd>
+              <kbd class="shortcut-kbd">]</kbd>
+              <kbd class="shortcut-kbd">T</kbd>
+              <kbd class="shortcut-kbd">W</kbd>
+            </span>
+          </div>
         </div>
-        <div class="shortcut-row">
-          <span class="shortcut-desc">Toggle this Keyboard Shortcuts guide</span>
-          <span class="shortcut-keys">
-            <kbd class="shortcut-kbd">?</kbd>
-          </span>
-        </div>
-        <div class="shortcut-row">
-          <span class="shortcut-desc">Close open modal, popover, or mobile drawer</span>
-          <span class="shortcut-keys">
-            <kbd class="shortcut-kbd">Esc</kbd>
-          </span>
-        </div>
-        <div class="shortcut-row">
-          <span class="shortcut-desc">Navigate &amp; confirm inside Command Palette and menus</span>
-          <span class="shortcut-keys">
-            <kbd class="shortcut-kbd">↑</kbd>
-            <kbd class="shortcut-kbd">↓</kbd>
-            <kbd class="shortcut-kbd">Enter</kbd>
-          </span>
-        </div>
-        <div class="shortcut-row">
-          <span class="shortcut-desc">Go to Dashboard / 24h Schedule / Tasks / Simulators / Wiki</span>
-          <span class="shortcut-keys">
-            <kbd class="shortcut-kbd">G</kbd>
-            <kbd class="shortcut-kbd">D</kbd>
-            <kbd class="shortcut-kbd">O</kbd>
-            <kbd class="shortcut-kbd">T</kbd>
-            <kbd class="shortcut-kbd">S</kbd>
-            <kbd class="shortcut-kbd">W</kbd>
-          </span>
-        </div>
-        <div class="shortcut-row">
-          <span class="shortcut-desc">24h Timeline: Prev/Next day, Today, Toggle 24h / 06–22</span>
-          <span class="shortcut-keys">
-            <kbd class="shortcut-kbd">[</kbd>
-            <kbd class="shortcut-kbd">]</kbd>
-            <kbd class="shortcut-kbd">T</kbd>
-            <kbd class="shortcut-kbd">W</kbd>
-          </span>
+        <div class="shortcut-density-card">
+          <div class="shortcut-density-info">
+            <strong>Display Density</strong>
+            <span>{{ compactMode ? 'Tighter tables &amp; cards for dense operations' : 'Balanced spacing for everyday operations' }}</span>
+          </div>
+          <div class="ux-segmented-tabs density-segmented" appSlidingTabs role="group" aria-label="Display density">
+            <button type="button"
+              class="ux-seg-tab"
+              [class.active]="!compactMode"
+              [attr.aria-pressed]="!compactMode"
+              (click)="setDensity(false)">
+              <span class="mat-i" aria-hidden="true">view_agenda</span>
+              Comfortable
+            </button>
+            <button type="button"
+              class="ux-seg-tab"
+              [class.active]="compactMode"
+              [attr.aria-pressed]="compactMode"
+              (click)="setDensity(true)">
+              <span class="mat-i" aria-hidden="true">view_headline</span>
+              Compact
+            </button>
+          </div>
         </div>
       </div>
-
-      <div class="shortcut-density-card">
-        <div class="shortcut-density-info">
-          <strong>Display Density</strong>
-          <span>{{ compactMode ? 'Tighter tables &amp; cards for dense operations' : 'Balanced spacing for everyday operations' }}</span>
-        </div>
-        <div class="ux-segmented-tabs density-segmented" appSlidingTabs role="group" aria-label="Display density">
-          <button type="button"
-                  class="ux-seg-tab"
-                  [class.active]="!compactMode"
-                  [attr.aria-pressed]="!compactMode"
-                  (click)="setDensity(false)">
-            <span class="mat-i" aria-hidden="true">view_agenda</span>
-            Comfortable
-          </button>
-          <button type="button"
-                  class="ux-seg-tab"
-                  [class.active]="compactMode"
-                  [attr.aria-pressed]="compactMode"
-                  (click)="setDensity(true)">
-            <span class="mat-i" aria-hidden="true">view_headline</span>
-            Compact
-          </button>
-        </div>
+      <div class="modal-footer">
+        <button type="button" class="btn btn-primary" (click)="showShortcutsModal=false">Done</button>
       </div>
-    </div>
-    <div class="modal-footer">
-      <button type="button" class="btn btn-primary" (click)="showShortcutsModal=false">Done</button>
     </div>
   </div>
-</div>
+}

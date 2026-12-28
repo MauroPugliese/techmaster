@@ -23,12 +23,11 @@ export interface UrgentQueueRow {
 }
 
 @Component({
-  selector: 'app-dashboard-urgent-center',
-  standalone: true,
-  imports: [CommonModule, DatePipe, RouterLink, HairlineFigureComponent, SlidingTabsDirective, MotionStaggerDirective],
-  templateUrl: './dashboard-urgent-center.component.html',
-  styleUrls: ['./dashboard-urgent-center.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-dashboard-urgent-center',
+    imports: [CommonModule, RouterLink, HairlineFigureComponent, SlidingTabsDirective, MotionStaggerDirective],
+    templateUrl: './dashboard-urgent-center.component.html',
+    styleUrls: ['./dashboard-urgent-center.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardUrgentCenterComponent {
   @Input() alerts: DashboardUrgentAlerts | null = null;

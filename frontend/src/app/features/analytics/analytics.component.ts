@@ -38,25 +38,24 @@ import {
 import { DeviceClassFilter } from '../simulators/simulator-helpers';
 
 @Component({
-  selector: 'app-analytics',
-  standalone: true,
-  imports: [
-    CommonModule,
-    ExportMenuComponent,
-    ExecutiveOverviewChartsComponent,
-    OperationsDeepDiveComponent,
-    MaintenanceAnalyticsComponent,
-    WorkforceWarehouseAnalyticsComponent,
-    ReportsCenterComponent,
-    CountUpDirective,
-    SlidingTabsDirective,
-    MotionStaggerDirective,
-    MotionSpotlightDirective,
-    MotionCountUpDirective
-  ],
-  templateUrl: './analytics.component.html',
-  styleUrls: ['./analytics.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-analytics',
+    imports: [
+        CommonModule,
+        ExportMenuComponent,
+        ExecutiveOverviewChartsComponent,
+        OperationsDeepDiveComponent,
+        MaintenanceAnalyticsComponent,
+        WorkforceWarehouseAnalyticsComponent,
+        ReportsCenterComponent,
+        CountUpDirective,
+        SlidingTabsDirective,
+        MotionStaggerDirective,
+        MotionSpotlightDirective,
+        MotionCountUpDirective
+    ],
+    templateUrl: './analytics.component.html',
+    styleUrls: ['./analytics.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AnalyticsComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();

@@ -3,6 +3,8 @@
    Light Mode + Dark Blue Sidebar | Plus Jakarta Sans & JetBrains Mono
    ============================================================================= */
 
+@use 'sass:meta';
+
 @import '@angular/cdk/overlay-prebuilt.css';
 
 
@@ -1977,8 +1979,8 @@ a,
 }
 
 /* ── Global Wiki Prose & TipTap Surface Typography ─────────────────────────── */
-@import './app/features/wiki/styles/wiki-prose';
-@import './app/shared/styles/entity-detail-modal';
+@include meta.load-css('./app/features/wiki/styles/wiki-prose');
+@include meta.load-css('./app/shared/styles/entity-detail-modal');
 
 /* ── Shared Progressive Disclosure & Clean Toolbar UX Primitives ───────────── */
 .ux-filter-toggle {

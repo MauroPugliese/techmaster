@@ -35,20 +35,19 @@ import {
 } from '../../task-helpers';
 
 @Component({
-  selector: 'app-task-detail-drawer',
-  standalone: true,
-  imports: [
-    CommonModule,
-    FormsModule,
-    A11yModule,
-    DateTimePickerComponent,
-    DropdownComponent,
-    DropdownOptionComponent
-  ],
-  templateUrl: './task-detail-drawer.component.html',
-  styleUrls: ['./task-detail-drawer.component.scss'],
-  animations: [overlayBackdropAnimation, drawerSlideAnimation],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-task-detail-drawer',
+    imports: [
+        CommonModule,
+        FormsModule,
+        A11yModule,
+        DateTimePickerComponent,
+        DropdownComponent,
+        DropdownOptionComponent
+    ],
+    templateUrl: './task-detail-drawer.component.html',
+    styleUrls: ['./task-detail-drawer.component.scss'],
+    animations: [overlayBackdropAnimation, drawerSlideAnimation],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   @Input() open = false;
@@ -179,7 +178,7 @@ export class TaskDetailDrawerComponent implements OnChanges, OnDestroy {
   }
 
   @HostListener('document:keydown.escape', ['$event'])
-  onEsc(event: KeyboardEvent): void {
+  onEsc(event: Event): void {
     if (!this.open) return;
     if (hasBlockingTopOverlay()) {
       return;

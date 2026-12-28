@@ -9,23 +9,25 @@
 
     <div class="mnt-head-actions">
       <app-export-menu endpoint="maintenance"
-                       filename="Maintenance_Records"
-                       [params]="workOrdersExportParams"></app-export-menu>
+        filename="Maintenance_Records"
+      [params]="workOrdersExportParams"></app-export-menu>
 
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="triggerPrimaryAction()">
-        <span class="btn-icon">add</span> {{primaryActionLabel}}
-      </button>
+      @if (auth.canWrite) {
+        <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="triggerPrimaryAction()">
+          <span class="btn-icon">add</span> {{primaryActionLabel}}
+        </button>
+      }
     </div>
   </div>
 
   <!-- ── Main Maintenance 3-Tab Switcher (Planned Maintenance is standalone) -->
   <div class="mnt-tab-bar" appSlidingTabs role="tablist" aria-label="Maintenance sections">
     <button type="button"
-            role="tab"
-            class="mnt-tab-btn"
-            [class.active]="activeTab === 'work-orders'"
-            [attr.aria-selected]="activeTab === 'work-orders'"
-            (click)="selectTab('work-orders')">
+      role="tab"
+      class="mnt-tab-btn"
+      [class.active]="activeTab === 'work-orders'"
+      [attr.aria-selected]="activeTab === 'work-orders'"
+      (click)="selectTab('work-orders')">
       <span class="mat-i">build_circle</span>
       <span>Work Orders</span>
       <span class="mnt-tab-pill" [class.warn]="(maintSummary?.overdue_count ?? 0) > 0">
@@ -34,69 +36,72 @@
     </button>
 
     <button type="button"
-            role="tab"
-            class="mnt-tab-btn"
-            [class.active]="activeTab === 'assets'"
-            [attr.aria-selected]="activeTab === 'assets'"
-            (click)="selectTab('assets')">
+      role="tab"
+      class="mnt-tab-btn"
+      [class.active]="activeTab === 'assets'"
+      [attr.aria-selected]="activeTab === 'assets'"
+      (click)="selectTab('assets')">
       <span class="mat-i">devices</span>
       <span>Assets Registry</span>
       <span class="mnt-tab-pill">{{assets.length}}</span>
     </button>
 
     <button type="button"
-            role="tab"
-            class="mnt-tab-btn"
-            [class.active]="activeTab === 'qtg'"
-            [attr.aria-selected]="activeTab === 'qtg'"
-            (click)="selectTab('qtg')">
+      role="tab"
+      class="mnt-tab-btn"
+      [class.active]="activeTab === 'qtg'"
+      [attr.aria-selected]="activeTab === 'qtg'"
+      (click)="selectTab('qtg')">
       <span class="mat-i">fact_check</span>
       <span>QTG Compliance</span>
     </button>
   </div>
 
   <!-- ── Active Tab Panel ────────────────────────────────────────────────── -->
-  <app-maintenance-work-orders
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'work-orders'"
-    [simulators]="simulators"
-    [assets]="assets"
-    [uiPrefs]="uiPrefs"
-    [refreshTick]="refreshTick"
-    [externalStatusFilter]="externalStatusFilter"
-    [externalSearch]="externalSearch"
-    [externalSimulatorId]="externalSimulatorId"
-    (logWorkOrderRequested)="openAddWorkOrder()"
-    (editWorkOrderRequested)="openEditWorkOrder($event)"
-    (detailRequested)="openWorkOrderDetail($event)"
-    (statusChangeRequested)="changeWorkOrderStatus($event)"
-    (deleteRequested)="deleteWorkOrder($event)"
-    (openAssetsTabRequested)="selectTab('assets')"
-    (exportParamsChange)="workOrdersExportParams = $event"
-    (summaryChange)="maintSummary = $event"
-    (mutated)="onMutated()">
-  </app-maintenance-work-orders>
+  @if (activeTab === 'work-orders') {
+    <app-maintenance-work-orders
+      class="tab-panel-enter"
+      [simulators]="simulators"
+      [assets]="assets"
+      [uiPrefs]="uiPrefs"
+      [refreshTick]="refreshTick"
+      [externalStatusFilter]="externalStatusFilter"
+      [externalSearch]="externalSearch"
+      [externalSimulatorId]="externalSimulatorId"
+      (logWorkOrderRequested)="openAddWorkOrder()"
+      (editWorkOrderRequested)="openEditWorkOrder($event)"
+      (detailRequested)="openWorkOrderDetail($event)"
+      (statusChangeRequested)="changeWorkOrderStatus($event)"
+      (deleteRequested)="deleteWorkOrder($event)"
+      (openAssetsTabRequested)="selectTab('assets')"
+      (exportParamsChange)="workOrdersExportParams = $event"
+      (summaryChange)="maintSummary = $event"
+      (mutated)="onMutated()">
+    </app-maintenance-work-orders>
+  }
 
-  <app-maintenance-assets
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'assets'"
-    [assetCategories]="assetCategories"
-    [refreshTick]="refreshTick"
-    (addAssetRequested)="openAddAsset()"
-    (editAssetRequested)="openEditAsset($event)"
-    (logMaintenanceRequested)="logWorkOrderForAsset($event)"
-    (assetsMutated)="onAssetsMutated()">
-  </app-maintenance-assets>
+  @if (activeTab === 'assets') {
+    <app-maintenance-assets
+      class="tab-panel-enter"
+      [assetCategories]="assetCategories"
+      [refreshTick]="refreshTick"
+      (addAssetRequested)="openAddAsset()"
+      (editAssetRequested)="openEditAsset($event)"
+      (logMaintenanceRequested)="logWorkOrderForAsset($event)"
+      (assetsMutated)="onAssetsMutated()">
+    </app-maintenance-assets>
+  }
 
-  <app-maintenance-qtg
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'qtg'"
-    [simulators]="simulators"
-    [preselectedSimulatorId]="externalSimulatorId"
-    [refreshTick]="refreshTick"
-    (createWorkOrderRequested)="createWorkOrderFromQtg($event)"
-    (mutated)="onMutated()">
-  </app-maintenance-qtg>
+  @if (activeTab === 'qtg') {
+    <app-maintenance-qtg
+      class="tab-panel-enter"
+      [simulators]="simulators"
+      [preselectedSimulatorId]="externalSimulatorId"
+      [refreshTick]="refreshTick"
+      (createWorkOrderRequested)="createWorkOrderFromQtg($event)"
+      (mutated)="onMutated()">
+    </app-maintenance-qtg>
+  }
 
 </div>
 

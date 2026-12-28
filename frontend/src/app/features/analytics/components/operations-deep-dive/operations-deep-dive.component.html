@@ -1,15 +1,17 @@
 <div class="an-deep-dive">
 
   <!-- ── Transient Load Error Banner ──────────────────────────────────────── -->
-  <div *ngIf="loadError" class="an-error-banner" role="alert">
-    <div class="an-error-banner-left">
-      <span class="mat-i">cloud_off</span>
-      <span>Unable to load test devices metrics. {{payload ? 'Showing last loaded snapshot.' : 'Check your connection or retry.'}}</span>
+  @if (loadError) {
+    <div class="an-error-banner" role="alert">
+      <div class="an-error-banner-left">
+        <span class="mat-i">cloud_off</span>
+        <span>Unable to load test devices metrics. {{payload ? 'Showing last loaded snapshot.' : 'Check your connection or retry.'}}</span>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()" [disabled]="loading">
+        <span class="btn-icon">refresh</span> Retry
+      </button>
     </div>
-    <button type="button" class="btn btn-secondary btn-sm" (click)="retryLoad()" [disabled]="loading">
-      <span class="btn-icon">refresh</span> Retry
-    </button>
-  </div>
+  }
 
   <!-- ── 6 Horizontal Testing Hours & Device Utilization KPIs ─────────────── -->
   <div class="an-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="12">
@@ -82,11 +84,13 @@
       <div class="an-insight-detail an-num">{{testingMetrics?.peakDayHours ?? 0}}h actual testing recorded</div>
     </div>
 
-    <div class="an-insight-card" *ngIf="simulatorMetrics.reliability as rel">
-      <div class="an-insight-domain">Fleet MTBF / MTTR</div>
-      <div class="an-insight-val an-num">{{ rel.mtbfHours !== null ? (rel.mtbfHours + 'h') : 'N/A' }} · {{ rel.mttrHours }}h</div>
-      <div class="an-insight-detail">{{ rel.preventiveCount }} Prev · {{ rel.correctiveCount }} Corr work orders</div>
-    </div>
+    @if (simulatorMetrics.reliability; as rel) {
+      <div class="an-insight-card">
+        <div class="an-insight-domain">Fleet MTBF / MTTR</div>
+        <div class="an-insight-val an-num">{{ rel.mtbfHours !== null ? (rel.mtbfHours + 'h') : 'N/A' }} · {{ rel.mttrHours }}h</div>
+        <div class="an-insight-detail">{{ rel.preventiveCount }} Prev · {{ rel.correctiveCount }} Corr work orders</div>
+      </div>
+    }
   </div>
 
   <!-- ── Scheduled vs Actual Testing Hours Trend ─────────────────────────── -->
@@ -98,32 +102,34 @@
       </div>
 
       <div class="an-seg-group" appSlidingTabs role="group" aria-label="Trend granularity">
-        <button *ngFor="let g of granularities"
-                type="button"
-                class="an-seg-btn"
-                [class.active]="granularity === g.value"
-                (click)="setGranularity(g.value)">
-          {{g.label}}
-        </button>
+        @for (g of granularities; track g) {
+          <button
+            type="button"
+            class="an-seg-btn"
+            [class.active]="granularity === g.value"
+            (click)="setGranularity(g.value)">
+            {{g.label}}
+          </button>
+        }
       </div>
     </div>
 
     <div class="an-series-pills">
       <button type="button"
-              class="an-series-pill"
-              [class.muted]="!visibleTrend.scheduled"
-              [attr.aria-pressed]="visibleTrend.scheduled"
-              (click)="toggleTrendSeries('scheduled')">
+        class="an-series-pill"
+        [class.muted]="!visibleTrend.scheduled"
+        [attr.aria-pressed]="visibleTrend.scheduled"
+        (click)="toggleTrendSeries('scheduled')">
         <span class="an-series-dot an-dot-dashed"></span>
         <span>Scheduled Capacity</span>
         <strong class="an-num">{{trendScheduledTotal}}h</strong>
       </button>
 
       <button type="button"
-              class="an-series-pill"
-              [class.muted]="!visibleTrend.actual"
-              [attr.aria-pressed]="visibleTrend.actual"
-              (click)="toggleTrendSeries('actual')">
+        class="an-series-pill"
+        [class.muted]="!visibleTrend.actual"
+        [attr.aria-pressed]="visibleTrend.actual"
+        (click)="toggleTrendSeries('actual')">
         <span class="an-series-dot" [style.background]="domainColors.testing"></span>
         <span>Actual Testing</span>
         <strong class="an-num">{{trendActualTotal}}h</strong>
@@ -131,247 +137,268 @@
     </div>
 
     <div class="an-canvas-wrap tall">
-      <div class="sk-bone an-chart-skeleton" *ngIf="loading" aria-hidden="true"></div>
+      @if (loading) {
+        <div class="sk-bone an-chart-skeleton" aria-hidden="true"></div>
+      }
       <canvas #trendCanvas role="img" [attr.aria-label]="'Scheduled versus actual testing hours trend by ' + granularity"></canvas>
-      <div class="an-empty-overlay" *ngIf="!loading && !hasTrendData">
-        <span class="mat-i">timeline</span>
-        <span>No test shift hours match the current filter</span>
-      </div>
+      @if (!loading && !hasTrendData) {
+        <div class="an-empty-overlay">
+          <span class="mat-i">timeline</span>
+          <span>No test shift hours match the current filter</span>
+        </div>
+      }
     </div>
   </div>
 
   <!-- ── Hours by Device Class & Shift Usage Distribution (skipped when embedded in Analytics to avoid duplicating Executive Overview) ── -->
-  <div class="an-grid-2" *ngIf="!embedded">
+  @if (!embedded) {
+    <div class="an-grid-2">
+      <div class="card an-card">
+        <div class="an-card-head">
+          <div>
+            <h3>Testing Hours by Device Class</h3>
+            <p>Scheduled vs actual testing hours across Test Places, IOS &amp; Proc. Devices</p>
+          </div>
+          <span class="an-badge-pill an-num">{{distUtilPct}}% util</span>
+        </div>
+        <div class="an-series-pills">
+          <button type="button"
+            class="an-series-pill"
+            [class.muted]="!visibleDist.scheduled"
+            (click)="toggleDistSeries('scheduled')">
+            <span class="an-series-dot" style="background:#93C5FD"></span>
+            <span>Scheduled</span>
+            <strong class="an-num">{{distScheduledTotal}}h</strong>
+          </button>
+          <button type="button"
+            class="an-series-pill"
+            [class.muted]="!visibleDist.actual"
+            (click)="toggleDistSeries('actual')">
+            <span class="an-series-dot" style="background:#2563EB"></span>
+            <span>Actual Testing</span>
+            <strong class="an-num">{{distActualTotal}}h</strong>
+          </button>
+        </div>
+        <div class="an-canvas-wrap">
+          <canvas #timeDistCanvas role="img" aria-label="Device class scheduled versus actual testing hours bar chart"></canvas>
+          @if (!loading && !hasTimeDistData) {
+            <div class="an-empty-overlay">
+              <span class="mat-i">bar_chart</span>
+              <span>No device class hours recorded</span>
+            </div>
+          }
+        </div>
+      </div>
+      <div class="card an-card">
+        <div class="an-card-head">
+          <div>
+            <h3>Shift Usage Breakdown</h3>
+            <p>Distribution of In Use, Ready, and NA shift entries</p>
+          </div>
+          <span class="an-badge-pill">Status</span>
+        </div>
+        <div class="an-ops-donut-layout">
+          <div class="an-donut-stage-dark">
+            <div class="an-ops-donut-box">
+              <canvas #statusCanvas role="img" aria-label="Shift usage status distribution doughnut chart"></canvas>
+              <div class="an-donut-center-dark">
+                <div class="an-donut-total-dark an-num">{{statusTotal}}</div>
+                <div class="an-donut-sub-dark">Entries</div>
+              </div>
+            </div>
+          </div>
+          @if (statusLegend.length > 0) {
+            <div class="an-ops-legend">
+              @for (item of statusLegend; track item; let i = $index) {
+                <div
+                  class="an-legend-card"
+                  role="button"
+                  tabindex="0"
+                  [class.is-active]="hoveredStatusIndex === i"
+                  (click)="onStatusHover(hoveredStatusIndex === i ? null : i)"
+                  (mouseenter)="onStatusHover(i)"
+                  (mouseleave)="onStatusHover(null)"
+                  (focus)="onStatusHover(i)"
+                  (blur)="onStatusHover(null)">
+                  <div class="an-legend-top">
+                    <span class="an-legend-left">
+                      <span class="an-legend-dot" [style.background]="item.color"></span>
+                      <span>{{item.label}}</span>
+                    </span>
+                    <span class="an-legend-right an-num">
+                      <strong>{{item.count}}</strong>
+                      <span class="text-muted">({{item.pct}}%)</span>
+                    </span>
+                  </div>
+                  <div class="an-legend-bar-track">
+                    <div class="an-legend-bar-fill"
+                      [style.width.%]="item.pct"
+                    [style.background]="item.color"></div>
+                  </div>
+                </div>
+              }
+            </div>
+          }
+          @if (!loading && !hasStatusData) {
+            <div class="an-empty-overlay">
+              <span class="mat-i">pie_chart_outline</span>
+              <span>No shift usage data available</span>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- Compact Utilization Strip when embedded inside Analytics (replaces duplicate charts) -->
+  @if (embedded && (testingCharts?.byKind?.length || statusLegend.length)) {
     <div class="card an-card">
       <div class="an-card-head">
         <div>
-          <h3>Testing Hours by Device Class</h3>
-          <p>Scheduled vs actual testing hours across Test Places, IOS &amp; Proc. Devices</p>
+          <h3>Fleet Capacity &amp; Status Summary</h3>
+          <p>Device class utilization &amp; shift status mix — full charts available in Executive Overview</p>
         </div>
         <span class="an-badge-pill an-num">{{distUtilPct}}% util</span>
       </div>
-
       <div class="an-series-pills">
-        <button type="button"
-                class="an-series-pill"
-                [class.muted]="!visibleDist.scheduled"
-                (click)="toggleDistSeries('scheduled')">
-          <span class="an-series-dot" style="background:#93C5FD"></span>
-          <span>Scheduled</span>
-          <strong class="an-num">{{distScheduledTotal}}h</strong>
-        </button>
-
-        <button type="button"
-                class="an-series-pill"
-                [class.muted]="!visibleDist.actual"
-                (click)="toggleDistSeries('actual')">
-          <span class="an-series-dot" style="background:#2563EB"></span>
-          <span>Actual Testing</span>
-          <strong class="an-num">{{distActualTotal}}h</strong>
-        </button>
-      </div>
-
-      <div class="an-canvas-wrap">
-        <canvas #timeDistCanvas role="img" aria-label="Device class scheduled versus actual testing hours bar chart"></canvas>
-        <div class="an-empty-overlay" *ngIf="!loading && !hasTimeDistData">
-          <span class="mat-i">bar_chart</span>
-          <span>No device class hours recorded</span>
-        </div>
+        @for (row of testingCharts?.byKind || []; track row) {
+          <span class="an-move-pill an-num">
+            <span class="an-move-lbl">{{row.label}}</span>
+            <strong>{{row.actualHours}}h / {{row.scheduledHours}}h</strong>
+          </span>
+        }
+        @for (item of statusLegend; track item) {
+          <span class="an-move-pill an-num">
+            <span class="an-series-dot" [style.background]="item.color"></span>
+            <span class="an-move-lbl">{{item.label}}</span>
+            <strong>{{item.pct}}%</strong>
+          </span>
+        }
       </div>
     </div>
+  }
 
+  <!-- ── Test Devices Utilization Scorecard ──────────────────────────────── -->
+  @if (simulatorMetrics.bySimulator.length > 0) {
     <div class="card an-card">
       <div class="an-card-head">
         <div>
-          <h3>Shift Usage Breakdown</h3>
-          <p>Distribution of In Use, Ready, and NA shift entries</p>
+          <h3>Test Devices Utilization Scorecard</h3>
+          <p>Per-device scheduled vs actual testing hours, sessions, and downtime</p>
         </div>
-        <span class="an-badge-pill">Status</span>
+        <span class="an-badge-pill">Test Fleet</span>
       </div>
-
-      <div class="an-ops-donut-layout">
-        <div class="an-donut-stage-dark">
-          <div class="an-ops-donut-box">
-            <canvas #statusCanvas role="img" aria-label="Shift usage status distribution doughnut chart"></canvas>
-            <div class="an-donut-center-dark">
-              <div class="an-donut-total-dark an-num">{{statusTotal}}</div>
-              <div class="an-donut-sub-dark">Entries</div>
-            </div>
-          </div>
-        </div>
-
-        <div class="an-ops-legend" *ngIf="statusLegend.length > 0">
-          <div *ngFor="let item of statusLegend; let i = index"
-               class="an-legend-card"
-               role="button"
-               tabindex="0"
-               [class.is-active]="hoveredStatusIndex === i"
-               (click)="onStatusHover(hoveredStatusIndex === i ? null : i)"
-               (mouseenter)="onStatusHover(i)"
-               (mouseleave)="onStatusHover(null)"
-               (focus)="onStatusHover(i)"
-               (blur)="onStatusHover(null)">
-            <div class="an-legend-top">
-              <span class="an-legend-left">
-                <span class="an-legend-dot" [style.background]="item.color"></span>
-                <span>{{item.label}}</span>
-              </span>
-              <span class="an-legend-right an-num">
-                <strong>{{item.count}}</strong>
-                <span class="text-muted">({{item.pct}}%)</span>
-              </span>
-            </div>
-            <div class="an-legend-bar-track">
-              <div class="an-legend-bar-fill"
-                   [style.width.%]="item.pct"
-                   [style.background]="item.color"></div>
-            </div>
-          </div>
-        </div>
-
-        <div class="an-empty-overlay" *ngIf="!loading && !hasStatusData">
-          <span class="mat-i">pie_chart_outline</span>
-          <span>No shift usage data available</span>
-        </div>
+      <div class="an-sim-table-wrap m-hide-mobile">
+        <table class="data-table an-sim-table">
+          <thead>
+            <tr>
+              <th>Code</th>
+              <th>Device</th>
+              <th>Class</th>
+              <th>Sessions</th>
+              <th>Scheduled Hrs</th>
+              <th>Actual Testing Hrs</th>
+              <th>Utilization</th>
+              <th>Downtime</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (row of simulatorMetrics.bySimulator; track row) {
+              <tr>
+                <td><span class="an-bay-badge an-num">{{row.bay_code}}</span></td>
+                <td class="an-num font-bold">{{row.simulator_code}}</td>
+                <td>{{stationKindLabel(row.station_kind)}}</td>
+                <td class="an-num">{{row.sessions_count ?? 0}}</td>
+                <td class="an-num">{{row.scheduled_testing_hours ?? 0}}h</td>
+                <td class="an-num font-bold">{{row.actual_testing_hours ?? row.shift_hours ?? 0}}h</td>
+                <td>
+                  <div class="an-rel-cell">
+                    <div class="an-rel-track">
+                      <div class="an-rel-fill"
+                        [style.width.%]="row.utilization_pct ?? 0"
+                      [style.background]="(row.utilization_pct ?? 0) >= 60 ? 'linear-gradient(90deg, #2563EB, #0EA5E9)' : ((row.utilization_pct ?? 0) >= 25 ? 'linear-gradient(90deg, #10B981, #34D399)' : '#94A3B8')"></div>
+                    </div>
+                    <strong class="an-num">{{row.utilization_pct ?? 0}}%</strong>
+                  </div>
+                </td>
+                <td class="an-num" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#DC2626' : '#64748B'">
+                  {{row.downtime_hours ?? 0}}h
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
       </div>
-    </div>
-  </div>
-
-  <!-- Compact Utilization Strip when embedded inside Analytics (replaces duplicate charts) -->
-  <div class="card an-card" *ngIf="embedded && (testingCharts?.byKind?.length || statusLegend.length)">
-    <div class="an-card-head">
-      <div>
-        <h3>Fleet Capacity &amp; Status Summary</h3>
-        <p>Device class utilization &amp; shift status mix — full charts available in Executive Overview</p>
-      </div>
-      <span class="an-badge-pill an-num">{{distUtilPct}}% util</span>
-    </div>
-    <div class="an-series-pills">
-      <span class="an-move-pill an-num" *ngFor="let row of testingCharts?.byKind || []">
-        <span class="an-move-lbl">{{row.label}}</span>
-        <strong>{{row.actualHours}}h / {{row.scheduledHours}}h</strong>
-      </span>
-      <span class="an-move-pill an-num" *ngFor="let item of statusLegend">
-        <span class="an-series-dot" [style.background]="item.color"></span>
-        <span class="an-move-lbl">{{item.label}}</span>
-        <strong>{{item.pct}}%</strong>
-      </span>
-    </div>
-  </div>
-
-  <!-- ── Test Devices Utilization Scorecard ──────────────────────────────── -->
-  <div class="card an-card" *ngIf="simulatorMetrics.bySimulator.length > 0">
-    <div class="an-card-head">
-      <div>
-        <h3>Test Devices Utilization Scorecard</h3>
-        <p>Per-device scheduled vs actual testing hours, sessions, and downtime</p>
-      </div>
-      <span class="an-badge-pill">Test Fleet</span>
-    </div>
-
-    <div class="an-sim-table-wrap m-hide-mobile">
-      <table class="data-table an-sim-table">
-        <thead>
-          <tr>
-            <th>Code</th>
-            <th>Device</th>
-            <th>Class</th>
-            <th>Sessions</th>
-            <th>Scheduled Hrs</th>
-            <th>Actual Testing Hrs</th>
-            <th>Utilization</th>
-            <th>Downtime</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let row of simulatorMetrics.bySimulator">
-            <td><span class="an-bay-badge an-num">{{row.bay_code}}</span></td>
-            <td class="an-num font-bold">{{row.simulator_code}}</td>
-            <td>{{stationKindLabel(row.station_kind)}}</td>
-            <td class="an-num">{{row.sessions_count ?? 0}}</td>
-            <td class="an-num">{{row.scheduled_testing_hours ?? 0}}h</td>
-            <td class="an-num font-bold">{{row.actual_testing_hours ?? row.shift_hours ?? 0}}h</td>
-            <td>
-              <div class="an-rel-cell">
-                <div class="an-rel-track">
-                  <div class="an-rel-fill"
-                       [style.width.%]="row.utilization_pct ?? 0"
-                       [style.background]="(row.utilization_pct ?? 0) >= 60 ? 'linear-gradient(90deg, #2563EB, #0EA5E9)' : ((row.utilization_pct ?? 0) >= 25 ? 'linear-gradient(90deg, #10B981, #34D399)' : '#94A3B8')"></div>
+      @if (simulatorMetrics.bySimulator.length > 0) {
+        <div class="m-card-feed m-only-flex">
+          @for (row of simulatorMetrics.bySimulator; track row) {
+            <div
+              class="m-card has-accent"
+              [style.--m-accent]="(row.utilization_pct ?? 0) >= 60 ? '#2563EB' : ((row.utilization_pct ?? 0) >= 25 ? '#10B981' : '#94A3B8')">
+              <div class="m-card-top">
+                <div class="m-card-badges">
+                  <span class="an-bay-badge an-num">{{ row.bay_code }}</span>
+                  <span class="m-card-title">{{ row.simulator_code }}</span>
                 </div>
-                <strong class="an-num">{{row.utilization_pct ?? 0}}%</strong>
+                <strong class="an-num text-primary">{{ row.utilization_pct ?? 0 }}%</strong>
               </div>
-            </td>
-            <td class="an-num" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#DC2626' : '#64748B'">
-              {{row.downtime_hours ?? 0}}h
-            </td>
-          </tr>
-        </tbody>
-      </table>
+              <div class="m-card-sub">{{ stationKindLabel(row.station_kind) }}</div>
+              <div class="an-rel-track">
+                <div class="an-rel-fill"
+                  [style.width.%]="row.utilization_pct ?? 0"
+                [style.background]="(row.utilization_pct ?? 0) >= 60 ? 'linear-gradient(90deg, #2563EB, #0EA5E9)' : ((row.utilization_pct ?? 0) >= 25 ? 'linear-gradient(90deg, #10B981, #34D399)' : '#94A3B8')"></div>
+              </div>
+              <div class="m-card-meta-grid">
+                <div class="m-card-meta-item">
+                  <span class="m-meta-lbl">Sessions</span>
+                  <span class="m-meta-val">{{ row.sessions_count ?? 0 }}</span>
+                </div>
+                <div class="m-card-meta-item">
+                  <span class="m-meta-lbl">Scheduled Hrs</span>
+                  <span class="m-meta-val">{{ row.scheduled_testing_hours ?? 0 }}h</span>
+                </div>
+                <div class="m-card-meta-item">
+                  <span class="m-meta-lbl">Actual Testing</span>
+                  <span class="m-meta-val">{{ row.actual_testing_hours ?? row.shift_hours ?? 0 }}h</span>
+                </div>
+                <div class="m-card-meta-item">
+                  <span class="m-meta-lbl">Downtime</span>
+                  <span class="m-meta-val" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#DC2626' : '#64748B'">{{ row.downtime_hours ?? 0 }}h</span>
+                </div>
+              </div>
+            </div>
+          }
+        </div>
+      }
     </div>
-
-    <div class="m-card-feed m-only-flex" *ngIf="simulatorMetrics.bySimulator.length > 0">
-      <div *ngFor="let row of simulatorMetrics.bySimulator"
-           class="m-card has-accent"
-           [style.--m-accent]="(row.utilization_pct ?? 0) >= 60 ? '#2563EB' : ((row.utilization_pct ?? 0) >= 25 ? '#10B981' : '#94A3B8')">
-        <div class="m-card-top">
-          <div class="m-card-badges">
-            <span class="an-bay-badge an-num">{{ row.bay_code }}</span>
-            <span class="m-card-title">{{ row.simulator_code }}</span>
-          </div>
-          <strong class="an-num text-primary">{{ row.utilization_pct ?? 0 }}%</strong>
-        </div>
-
-        <div class="m-card-sub">{{ stationKindLabel(row.station_kind) }}</div>
-
-        <div class="an-rel-track">
-          <div class="an-rel-fill"
-               [style.width.%]="row.utilization_pct ?? 0"
-               [style.background]="(row.utilization_pct ?? 0) >= 60 ? 'linear-gradient(90deg, #2563EB, #0EA5E9)' : ((row.utilization_pct ?? 0) >= 25 ? 'linear-gradient(90deg, #10B981, #34D399)' : '#94A3B8')"></div>
-        </div>
-
-        <div class="m-card-meta-grid">
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Sessions</span>
-            <span class="m-meta-val">{{ row.sessions_count ?? 0 }}</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Scheduled Hrs</span>
-            <span class="m-meta-val">{{ row.scheduled_testing_hours ?? 0 }}h</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Actual Testing</span>
-            <span class="m-meta-val">{{ row.actual_testing_hours ?? row.shift_hours ?? 0 }}h</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Downtime</span>
-            <span class="m-meta-val" [style.color]="(row.downtime_hours ?? 0) > 0 ? '#DC2626' : '#64748B'">{{ row.downtime_hours ?? 0 }}h</span>
-          </div>
-        </div>
-      </div>
-    </div>
-  </div>
+  }
 
   <!-- ── Maintenance Faults by Subsystem ─────────────────────────────────── -->
-  <div class="card an-card" *ngIf="simulatorMetrics.snagsBySubsystem.length > 0">
-    <div class="an-card-head">
-      <div>
-        <h3>Maintenance Faults by Subsystem</h3>
-        <p>Fault frequency across Test Device subsystems &amp; components</p>
-      </div>
-      <span class="an-badge-pill">Subsystems</span>
-    </div>
-
-    <div class="an-bar-list">
-      <div class="an-bar-row" *ngFor="let s of simulatorMetrics.snagsBySubsystem">
-        <div class="an-bar-top">
-          <strong>{{s.subsystem}}</strong>
-          <span class="an-num text-muted">{{s.count}} WO(s) · {{s.lost_hours}}h downtime<ng-container *ngIf="s.aog_count > 0"> · <span style="color:#DC2626;font-weight:700">{{s.aog_count}} critical</span></ng-container></span>
+  @if (simulatorMetrics.snagsBySubsystem.length > 0) {
+    <div class="card an-card">
+      <div class="an-card-head">
+        <div>
+          <h3>Maintenance Faults by Subsystem</h3>
+          <p>Fault frequency across Test Device subsystems &amp; components</p>
         </div>
-        <div class="an-bar-track">
-          <div class="an-bar-fill" style="background:linear-gradient(90deg, #F59E0B, #FBBF24)" [style.width.%]="(s.count / maxSubSnags) * 100"></div>
-        </div>
+        <span class="an-badge-pill">Subsystems</span>
+      </div>
+      <div class="an-bar-list">
+        @for (s of simulatorMetrics.snagsBySubsystem; track s) {
+          <div class="an-bar-row">
+            <div class="an-bar-top">
+              <strong>{{s.subsystem}}</strong>
+              <span class="an-num text-muted">{{s.count}} WO(s) · {{s.lost_hours}}h downtime@if (s.aog_count > 0) {
+                · <span style="color:#DC2626;font-weight:700">{{s.aog_count}} critical</span>
+              }</span>
+            </div>
+            <div class="an-bar-track">
+              <div class="an-bar-fill" style="background:linear-gradient(90deg, #F59E0B, #FBBF24)" [style.width.%]="(s.count / maxSubSnags) * 100"></div>
+            </div>
+          </div>
+        }
       </div>
     </div>
-  </div>
+  }
 
 </div>

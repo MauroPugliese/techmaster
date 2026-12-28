@@ -14,7 +14,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { Subject, of } from 'rxjs';
 import { catchError, debounceTime, switchMap, takeUntil, timeout } from 'rxjs/operators';
 import { Chart } from 'chart.js';
@@ -55,12 +55,11 @@ import { MotionCountUpDirective, MotionSpotlightDirective, MotionStaggerDirectiv
 registerSmartCharts();
 
 @Component({
-  selector: 'app-operations-deep-dive',
-  standalone: true,
-  imports: [CommonModule, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './operations-deep-dive.component.html',
-  styleUrls: ['./operations-deep-dive.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-operations-deep-dive',
+    imports: [SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './operations-deep-dive.component.html',
+    styleUrls: ['./operations-deep-dive.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationsDeepDiveComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('trendCanvas') trendCanvas?: ElementRef<HTMLCanvasElement>;

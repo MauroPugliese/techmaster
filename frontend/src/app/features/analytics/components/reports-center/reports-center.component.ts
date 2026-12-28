@@ -49,12 +49,11 @@ function fmtHumanDate(d: Date): string {
 }
 
 @Component({
-  selector: 'app-reports-center',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective],
-  templateUrl: './reports-center.component.html',
-  styleUrls: ['./reports-center.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-reports-center',
+    imports: [CommonModule, FormsModule, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent, SlidingTabsDirective, MotionStaggerDirective, MotionSpotlightDirective],
+    templateUrl: './reports-center.component.html',
+    styleUrls: ['./reports-center.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ReportsCenterComponent implements OnInit, OnChanges, OnDestroy {
   @Input() dateLabel = 'All time';

@@ -6,7 +6,7 @@ import {
   OnInit,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { Subject } from 'rxjs';
 import { takeUntil } from 'rxjs/operators';
@@ -18,12 +18,11 @@ import { AnalyticsPeriod, OperationsMetricsPayload } from '../analytics/analytic
 import { SlidingTabsDirective } from '../../shared/directives/sliding-tabs.directive';
 
 @Component({
-  selector: 'app-operations-analytics',
-  standalone: true,
-  imports: [CommonModule, RouterLink, ExportMenuComponent, OperationsDeepDiveComponent, SlidingTabsDirective],
-  templateUrl: './operations-analytics.component.html',
-  styleUrls: ['./operations-analytics.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-operations-analytics',
+    imports: [RouterLink, ExportMenuComponent, OperationsDeepDiveComponent, SlidingTabsDirective],
+    templateUrl: './operations-analytics.component.html',
+    styleUrls: ['./operations-analytics.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationsAnalyticsComponent implements OnInit, OnDestroy {
   @ViewChild(OperationsDeepDiveComponent) deepDive?: OperationsDeepDiveComponent;

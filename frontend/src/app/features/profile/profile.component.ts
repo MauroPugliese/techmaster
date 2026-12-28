@@ -26,12 +26,11 @@ interface SessionRow {
 }
 
 @Component({
-  selector: 'app-profile',
-  standalone: true,
-  imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionSpotlightDirective],
-  templateUrl: './profile.component.html',
-  styleUrls: ['./profile.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-profile',
+    imports: [CommonModule, FormsModule, MotionStaggerDirective, MotionSpotlightDirective],
+    templateUrl: './profile.component.html',
+    styleUrls: ['./profile.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ProfileComponent implements OnInit, OnDestroy {
   private destroy$ = new Subject<void>();

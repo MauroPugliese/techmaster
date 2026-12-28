@@ -26,12 +26,11 @@ import { formatEnumLabel, getAssetStatusMeta } from '../maintenance-helpers';
 import { MotionStaggerDirective } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-maintenance-assets',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
-  templateUrl: './maintenance-assets.component.html',
-  styleUrls: ['./maintenance-assets.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-maintenance-assets',
+    imports: [CommonModule, FormsModule, DatePipe, DropdownComponent, DropdownOptionComponent, MotionStaggerDirective],
+    templateUrl: './maintenance-assets.component.html',
+    styleUrls: ['./maintenance-assets.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceAssetsComponent implements OnInit, OnChanges, OnDestroy {
   @Input() assetCategories: AssetCategory[] = [];

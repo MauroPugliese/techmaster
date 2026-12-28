@@ -1,6 +1,6 @@
 <!-- ==========================================================================
-     tasks.component.html — Full-Width Task Manager (Kanban, List, Swimlanes)
-     ========================================================================== -->
+tasks.component.html — Full-Width Task Manager (Kanban, List, Swimlanes)
+========================================================================== -->
 
 <div class="tasks-page fade-in" [class.density-compact]="density==='compact'">
 
@@ -13,11 +13,13 @@
 
     <div class="toolbar-primary-actions">
       <app-export-menu endpoint="tasks" filename="Tasks"
-                       [params]="exportParams"></app-export-menu>
+      [params]="exportParams"></app-export-menu>
 
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openDrawerForCreate('TODO', auth.isAdmin && taskScope === 'private')" title="New task (N)">
-        <span class="btn-icon">add</span> New Task
-      </button>
+      @if (auth.canWrite) {
+        <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openDrawerForCreate('TODO', auth.isAdmin && taskScope === 'private')" title="New task (N)">
+          <span class="btn-icon">add</span> New Task
+        </button>
+      }
     </div>
   </header>
 
@@ -28,638 +30,762 @@
         <div class="search-box">
           <span class="mat-i">search</span>
           <input #searchInput
-                 type="text"
-                 class="form-control"
-                 placeholder="Search tasks, assignee or tags"
-                 [(ngModel)]="searchTerm"
-                 (ngModelChange)="onClientFilterChange()">
-          <button *ngIf="searchTerm" class="clear" type="button" (click)="clearSearch()" title="Clear search">
-            <span class="mat-i">close</span>
+            type="text"
+            class="form-control"
+            placeholder="Search tasks, assignee or tags"
+            [(ngModel)]="searchTerm"
+            (ngModelChange)="onClientFilterChange()">
+            @if (searchTerm) {
+              <button class="clear" type="button" (click)="clearSearch()" title="Clear search">
+                <span class="mat-i">close</span>
+              </button>
+            }
+          </div>
+
+          @if (currentUser) {
+            <button
+              type="button"
+              class="pill-toggle"
+              [class.active]="isMyTasksActive"
+              (click)="toggleMyTasks()">
+              <span class="mat-i">person</span> My Tasks
+            </button>
+          }
+
+          @if (auth.isAdmin || privateTasksCount > 0 || taskScope !== 'all') {
+            <div class="scope-tabs" appSlidingTabs role="tablist" aria-label="Task visibility scope">
+              <button type="button" class="scope-btn" [class.active]="taskScope === 'all'" (click)="setTaskScope('all')">
+                All <span class="scope-cnt">{{tasks.length}}</span>
+              </button>
+              <button type="button" class="scope-btn" [class.active]="taskScope === 'team'" (click)="setTaskScope('team')">
+                Team <span class="scope-cnt">{{teamTasksCount}}</span>
+              </button>
+              <button type="button" class="scope-btn is-private" [class.active]="taskScope === 'private'" (click)="setTaskScope('private')">
+                <span class="mat-i">lock</span> Private <span class="scope-cnt">{{privateTasksCount}}</span>
+              </button>
+            </div>
+          }
+
+          <button type="button"
+            class="ux-filter-toggle"
+            [class.active]="showAdvancedFilters"
+            [class.has-active]="advancedFilterCount > 0"
+            [attr.aria-expanded]="showAdvancedFilters"
+            (click)="showAdvancedFilters = !showAdvancedFilters">
+            <span class="mat-i">tune</span>
+            <span>Filters</span>
+            @if (advancedFilterCount > 0) {
+              <span class="ux-count-pill">{{advancedFilterCount}}</span>
+            }
           </button>
+
+          @if (activeFilterCount > 0) {
+            <button
+              type="button"
+              class="btn-clear-filters"
+              (click)="clearFilters()">
+              <span class="mat-i">filter_alt_off</span> Clear ({{activeFilterCount}})
+            </button>
+          }
         </div>
 
-        <button *ngIf="currentUser"
-                type="button"
-                class="pill-toggle"
-                [class.active]="isMyTasksActive"
-                (click)="toggleMyTasks()">
-          <span class="mat-i">person</span> My Tasks
-        </button>
-
-        <div *ngIf="auth.isAdmin || privateTasksCount > 0 || taskScope !== 'all'" class="scope-tabs" appSlidingTabs role="tablist" aria-label="Task visibility scope">
-          <button type="button" class="scope-btn" [class.active]="taskScope === 'all'" (click)="setTaskScope('all')">
-            All <span class="scope-cnt">{{tasks.length}}</span>
+        <div class="view-switcher" appSlidingTabs role="group" aria-label="Task view mode">
+          <button type="button" class="view-btn" [class.active]="viewMode==='kanban'" (click)="setViewMode('kanban')">
+            <span class="mat-i">view_kanban</span> Kanban
           </button>
-          <button type="button" class="scope-btn" [class.active]="taskScope === 'team'" (click)="setTaskScope('team')">
-            Team <span class="scope-cnt">{{teamTasksCount}}</span>
+          <button type="button" class="view-btn" [class.active]="viewMode==='list'" (click)="setViewMode('list')">
+            <span class="mat-i">table_rows</span> List
           </button>
-          <button type="button" class="scope-btn is-private" [class.active]="taskScope === 'private'" (click)="setTaskScope('private')">
-            <span class="mat-i">lock</span> Private <span class="scope-cnt">{{privateTasksCount}}</span>
+          <button type="button" class="view-btn" [class.active]="viewMode==='swimlanes'" (click)="setViewMode('swimlanes')">
+            <span class="mat-i">view_agenda</span> Swimlanes
+          </button>
+          <button type="button" class="view-btn archive-tab" [class.active]="viewMode==='archive'" (click)="setViewMode('archive')" title="Archived Tasks">
+            <span class="mat-i">inventory_2</span> Archive
+            @if (archivedCount > 0) {
+              <span class="view-badge">{{archivedCount}}</span>
+            }
           </button>
         </div>
-
-        <button type="button"
-                class="ux-filter-toggle"
-                [class.active]="showAdvancedFilters"
-                [class.has-active]="advancedFilterCount > 0"
-                [attr.aria-expanded]="showAdvancedFilters"
-                (click)="showAdvancedFilters = !showAdvancedFilters">
-          <span class="mat-i">tune</span>
-          <span>Filters</span>
-          <span class="ux-count-pill" *ngIf="advancedFilterCount > 0">{{advancedFilterCount}}</span>
-        </button>
-
-        <button *ngIf="activeFilterCount > 0"
-                type="button"
-                class="btn-clear-filters"
-                (click)="clearFilters()">
-          <span class="mat-i">filter_alt_off</span> Clear ({{activeFilterCount}})
-        </button>
       </div>
 
-      <div class="view-switcher" appSlidingTabs role="group" aria-label="Task view mode">
-        <button type="button" class="view-btn" [class.active]="viewMode==='kanban'" (click)="setViewMode('kanban')">
-          <span class="mat-i">view_kanban</span> Kanban
-        </button>
-        <button type="button" class="view-btn" [class.active]="viewMode==='list'" (click)="setViewMode('list')">
-          <span class="mat-i">table_rows</span> List
-        </button>
-        <button type="button" class="view-btn" [class.active]="viewMode==='swimlanes'" (click)="setViewMode('swimlanes')">
-          <span class="mat-i">view_agenda</span> Swimlanes
-        </button>
-        <button type="button" class="view-btn archive-tab" [class.active]="viewMode==='archive'" (click)="setViewMode('archive')" title="Archived Tasks">
-          <span class="mat-i">inventory_2</span> Archive
-          <span class="view-badge" *ngIf="archivedCount > 0">{{archivedCount}}</span>
-        </button>
-      </div>
-    </div>
+      <!-- Removable Active Filter Chips -->
+      @if (searchTerm || priorityFilter || (statusFilter && viewMode !== 'archive') || simulatorFilter !== '') {
+        <div class="filter-chip-bar" aria-label="Active task filters">
+          @if (searchTerm) {
+            <span class="filter-chip" [@chipPop]>
+              Search: {{searchTerm}}
+              <button type="button" class="filter-chip-rm" (click)="clearSearch()" aria-label="Remove search filter">close</button>
+            </span>
+          }
+          @if (priorityFilter) {
+            <span class="filter-chip" [@chipPop]>
+              Priority: {{priorityFilter}}
+              <button type="button" class="filter-chip-rm" (click)="priorityFilter = ''; onClientFilterChange()" aria-label="Remove priority filter">close</button>
+            </span>
+          }
+          @if (statusFilter && viewMode !== 'archive') {
+            <span class="filter-chip" [@chipPop]>
+              Status: {{statusFilter}}
+              <button type="button" class="filter-chip-rm" (click)="statusFilter = ''; onClientFilterChange()" aria-label="Remove status filter">close</button>
+            </span>
+          }
+          @if (simulatorFilter !== '') {
+            <span class="filter-chip" [@chipPop]>
+              Device filtered
+              <button type="button" class="filter-chip-rm" (click)="simulatorFilter = ''; onClientFilterChange()" aria-label="Remove device filter">close</button>
+            </span>
+          }
+        </div>
+      }
 
-    <!-- Removable Active Filter Chips -->
-    <div class="filter-chip-bar" *ngIf="searchTerm || priorityFilter || (statusFilter && viewMode !== 'archive') || simulatorFilter !== ''" aria-label="Active task filters">
-      <span class="filter-chip" *ngIf="searchTerm" [@chipPop]>
-        Search: {{searchTerm}}
-        <button type="button" class="filter-chip-rm" (click)="clearSearch()" aria-label="Remove search filter">close</button>
-      </span>
-      <span class="filter-chip" *ngIf="priorityFilter" [@chipPop]>
-        Priority: {{priorityFilter}}
-        <button type="button" class="filter-chip-rm" (click)="priorityFilter = ''; onClientFilterChange()" aria-label="Remove priority filter">close</button>
-      </span>
-      <span class="filter-chip" *ngIf="statusFilter && viewMode !== 'archive'" [@chipPop]>
-        Status: {{statusFilter}}
-        <button type="button" class="filter-chip-rm" (click)="statusFilter = ''; onClientFilterChange()" aria-label="Remove status filter">close</button>
-      </span>
-      <span class="filter-chip" *ngIf="simulatorFilter !== ''" [@chipPop]>
-        Device filtered
-        <button type="button" class="filter-chip-rm" (click)="simulatorFilter = ''; onClientFilterChange()" aria-label="Remove device filter">close</button>
-      </span>
-    </div>
-
-    <!-- Collapsible Secondary Filters, Cadence & Display Controls -->
-    <div class="ux-advanced-drawer" *ngIf="showAdvancedFilters" [@expandCollapse]>
-      <div class="drawer-row">
-        <span class="ux-drawer-label">Filters</span>
-        <app-dropdown class="form-control control-sm"
-                      [(ngModel)]="priorityFilter"
-                      (ngModelChange)="onClientFilterChange()"
-                      placeholder="All Priorities">
-          <app-dropdown-option value="">All Priorities</app-dropdown-option>
-          <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
-          <app-dropdown-option value="HIGH">High</app-dropdown-option>
-          <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
-          <app-dropdown-option value="LOW">Low</app-dropdown-option>
-        </app-dropdown>
-
-        <app-dropdown *ngIf="viewMode!=='archive'"
-                      class="form-control control-sm"
-                      [ngModel]="statusFilter"
-                      (ngModelChange)="onStatusFilterChange($event)"
-                      placeholder="All Status">
-          <app-dropdown-option value="">All Status</app-dropdown-option>
-          <app-dropdown-option value="TODO">To Do</app-dropdown-option>
-          <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
-          <app-dropdown-option value="REVIEW">In Review</app-dropdown-option>
-          <app-dropdown-option value="DONE">Done</app-dropdown-option>
-          <app-dropdown-option value="OVERDUE">Overdue</app-dropdown-option>
-        </app-dropdown>
-
-        <app-dropdown class="form-control control-md"
-                      [(ngModel)]="assigneeFilter"
-                      (ngModelChange)="onClientFilterChange()"
-                      placeholder="All Assignees">
-          <app-dropdown-option value="">All Assignees</app-dropdown-option>
-          <app-dropdown-option value="unassigned">Unassigned</app-dropdown-option>
-          <app-dropdown-option *ngFor="let u of assignees" [value]="u.id" [label]="userName(u)">
-            {{userName(u)}}
-          </app-dropdown-option>
-        </app-dropdown>
-
-        <app-dropdown *ngIf="simulators.length > 0"
-                      class="form-control control-md"
-                      [(ngModel)]="simulatorFilter"
-                      (ngModelChange)="onClientFilterChange()"
-                      placeholder="All Test Devices">
-          <app-dropdown-option [ngValue]="''">All Test Devices</app-dropdown-option>
-          <app-dropdown-option *ngFor="let s of simulators" [ngValue]="s.id">
-            {{s.bay_code || s.code}} · {{s.name}}
-          </app-dropdown-option>
-        </app-dropdown>
-      </div>
-
-      <div class="drawer-row">
-        <span class="ux-drawer-label">Cadence</span>
-        <div class="interval-tabs">
-          <button *ngFor="let tab of intervals"
+      <!-- Collapsible Secondary Filters, Cadence & Display Controls -->
+      @if (showAdvancedFilters) {
+        <div class="ux-advanced-drawer" [@expandCollapse]>
+          <div class="drawer-row">
+            <span class="ux-drawer-label">Filters</span>
+            <app-dropdown class="form-control control-sm"
+              [(ngModel)]="priorityFilter"
+              (ngModelChange)="onClientFilterChange()"
+              placeholder="All Priorities">
+              <app-dropdown-option value="">All Priorities</app-dropdown-option>
+              <app-dropdown-option value="CRITICAL">Critical</app-dropdown-option>
+              <app-dropdown-option value="HIGH">High</app-dropdown-option>
+              <app-dropdown-option value="MEDIUM">Medium</app-dropdown-option>
+              <app-dropdown-option value="LOW">Low</app-dropdown-option>
+            </app-dropdown>
+            @if (viewMode!=='archive') {
+              <app-dropdown
+                class="form-control control-sm"
+                [ngModel]="statusFilter"
+                (ngModelChange)="onStatusFilterChange($event)"
+                placeholder="All Status">
+                <app-dropdown-option value="">All Status</app-dropdown-option>
+                <app-dropdown-option value="TODO">To Do</app-dropdown-option>
+                <app-dropdown-option value="IN_PROGRESS">In Progress</app-dropdown-option>
+                <app-dropdown-option value="REVIEW">In Review</app-dropdown-option>
+                <app-dropdown-option value="DONE">Done</app-dropdown-option>
+                <app-dropdown-option value="OVERDUE">Overdue</app-dropdown-option>
+              </app-dropdown>
+            }
+            <app-dropdown class="form-control control-md"
+              [(ngModel)]="assigneeFilter"
+              (ngModelChange)="onClientFilterChange()"
+              placeholder="All Assignees">
+              <app-dropdown-option value="">All Assignees</app-dropdown-option>
+              <app-dropdown-option value="unassigned">Unassigned</app-dropdown-option>
+              @for (u of assignees; track u) {
+                <app-dropdown-option [value]="u.id" [label]="userName(u)">
+                  {{userName(u)}}
+                </app-dropdown-option>
+              }
+            </app-dropdown>
+            @if (simulators.length > 0) {
+              <app-dropdown
+                class="form-control control-md"
+                [(ngModel)]="simulatorFilter"
+                (ngModelChange)="onClientFilterChange()"
+                placeholder="All Test Devices">
+                <app-dropdown-option [ngValue]="''">All Test Devices</app-dropdown-option>
+                @for (s of simulators; track s) {
+                  <app-dropdown-option [ngValue]="s.id">
+                    {{s.bay_code || s.code}} · {{s.name}}
+                  </app-dropdown-option>
+                }
+              </app-dropdown>
+            }
+          </div>
+          <div class="drawer-row">
+            <span class="ux-drawer-label">Cadence</span>
+            <div class="interval-tabs">
+              @for (tab of intervals; track tab) {
+                <button
                   type="button"
                   class="tab-btn"
                   [class.active]="activeInterval===tab.value"
                   (click)="setInterval(tab.value)">
-            <span class="mat-i">{{tab.icon}}</span>
-            <span class="tab-label">{{tab.label}}</span>
-          </button>
-        </div>
-
-        <span class="drawer-divider"></span>
-
-        <div class="sort-group" role="group" aria-label="Sort tasks">
-          <button *ngFor="let s of sortOptions"
+                  <span class="mat-i">{{tab.icon}}</span>
+                  <span class="tab-label">{{tab.label}}</span>
+                </button>
+              }
+            </div>
+            <span class="drawer-divider"></span>
+            <div class="sort-group" role="group" aria-label="Sort tasks">
+              @for (s of sortOptions; track s) {
+                <button
                   type="button"
                   class="sort-btn"
                   [class.active]="sortKey===s.k"
                   (click)="setSort(s.k)"
                   [title]="'Sort by ' + s.l">
-            {{s.l}}
-            <span *ngIf="sortKey===s.k" class="mat-i">{{sortAsc ? 'arrow_upward' : 'arrow_downward'}}</span>
-          </button>
-        </div>
-
-        <div *ngIf="viewMode==='swimlanes'" class="sort-group" role="group" aria-label="Group swimlanes by">
-          <button type="button" class="sort-btn" [class.active]="swimlaneBy==='assignee'" (click)="setSwimlaneBy('assignee')">
-            By Assignee
-          </button>
-          <button type="button" class="sort-btn" [class.active]="swimlaneBy==='priority'" (click)="setSwimlaneBy('priority')">
-            By Priority
-          </button>
-        </div>
-
-        <div *ngIf="viewMode!=='list' && viewMode!=='archive'" class="density-toggle" role="group" aria-label="Density">
-          <button type="button" class="d-btn" [class.active]="density==='comfortable'"
+                  {{s.l}}
+                  @if (sortKey===s.k) {
+                    <span class="mat-i">{{sortAsc ? 'arrow_upward' : 'arrow_downward'}}</span>
+                  }
+                </button>
+              }
+            </div>
+            @if (viewMode==='swimlanes') {
+              <div class="sort-group" role="group" aria-label="Group swimlanes by">
+                <button type="button" class="sort-btn" [class.active]="swimlaneBy==='assignee'" (click)="setSwimlaneBy('assignee')">
+                  By Assignee
+                </button>
+                <button type="button" class="sort-btn" [class.active]="swimlaneBy==='priority'" (click)="setSwimlaneBy('priority')">
+                  By Priority
+                </button>
+              </div>
+            }
+            @if (viewMode!=='list' && viewMode!=='archive') {
+              <div class="density-toggle" role="group" aria-label="Density">
+                <button type="button" class="d-btn" [class.active]="density==='comfortable'"
                   (click)="setDensity('comfortable')" title="Comfortable">
-            <span class="mat-i">density_medium</span>
-          </button>
-          <button type="button" class="d-btn" [class.active]="density==='compact'"
+                  <span class="mat-i">density_medium</span>
+                </button>
+                <button type="button" class="d-btn" [class.active]="density==='compact'"
                   (click)="setDensity('compact')" title="Compact">
-            <span class="mat-i">density_small</span>
-          </button>
-        </div>
-
-        <button *ngIf="viewMode==='kanban' && hasCustomWeights"
+                  <span class="mat-i">density_small</span>
+                </button>
+              </div>
+            }
+            @if (viewMode==='kanban' && hasCustomWeights) {
+              <button
                 type="button"
                 class="btn btn-ghost btn-sm"
                 (click)="resetColumnWidths()"
                 title="Reset column proportions">
-          <span class="btn-icon">view_column</span> Reset cols
+                <span class="btn-icon">view_column</span> Reset cols
+              </button>
+            }
+          </div>
+        </div>
+      }
+    </div>
+
+    <!-- ── Archive Banner ───────────────────────────────────────────────────── -->
+    @if (viewMode==='archive') {
+      <div class="archive-banner">
+        <div class="archive-banner-copy">
+          <span class="mat-i">inventory_2</span>
+          <div>
+            <strong>Task Archive</strong>
+            <span>{{archivedCount}} archived task{{archivedCount === 1 ? '' : 's'}} · Restored tasks return immediately to the active board.</span>
+          </div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-sm" (click)="setViewMode('kanban')">
+          <span class="btn-icon">arrow_back</span> Back to Board
         </button>
       </div>
-    </div>
-  </div>
+    }
 
-  <!-- ── Archive Banner ───────────────────────────────────────────────────── -->
-  <div class="archive-banner" *ngIf="viewMode==='archive'">
-    <div class="archive-banner-copy">
-      <span class="mat-i">inventory_2</span>
-      <div>
-        <strong>Task Archive</strong>
-        <span>{{archivedCount}} archived task{{archivedCount === 1 ? '' : 's'}} · Restored tasks return immediately to the active board.</span>
-      </div>
-    </div>
-    <button type="button" class="btn btn-secondary btn-sm" (click)="setViewMode('kanban')">
-      <span class="btn-icon">arrow_back</span> Back to Board
-    </button>
-  </div>
-
-  <!-- ── Interactive KPI Stat Cards ───────────────────────────────────────── -->
-  <div class="stats-grid" *ngIf="viewMode!=='archive'">
-    <button *ngFor="let stat of taskStats"
+    <!-- ── Interactive KPI Stat Cards ───────────────────────────────────────── -->
+    @if (viewMode!=='archive') {
+      <div class="stats-grid">
+        @for (stat of taskStats; track stat) {
+          <button
             type="button"
             class="stat-card"
             [class.selected]="statFilter===stat.key && stat.key!=='all'"
             (click)="toggleStatFilter(stat.key)">
-      <div class="stat-icon" [style.background]="stat.color + '18'" [style.color]="stat.color">
-        <span class="mat-i">{{stat.icon}}</span>
+            <div class="stat-icon" [style.background]="stat.color + '18'" [style.color]="stat.color">
+              <span class="mat-i">{{stat.icon}}</span>
+            </div>
+            <div class="stat-body">
+              <div class="stat-count">{{stat.count}}</div>
+              <div class="stat-label">{{stat.label}}</div>
+              <div class="stat-sub text-muted">{{stat.sub}}</div>
+            </div>
+          </button>
+        }
       </div>
-      <div class="stat-body">
-        <div class="stat-count">{{stat.count}}</div>
-        <div class="stat-label">{{stat.label}}</div>
-        <div class="stat-sub text-muted">{{stat.sub}}</div>
-      </div>
-    </button>
-  </div>
+    }
 
-  <!-- ── Loading Skeleton ────────────────────────────────────────────────── -->
-  <div *ngIf="loading" class="sk-board" aria-busy="true" aria-label="Loading tasks">
-    <div class="sk-board-col" *ngFor="let col of [1,2,3,4]">
-      <div class="sk-row-between">
-        <span class="sk-bone sk-line" style="width:55%"></span>
-        <span class="sk-bone sk-pill" style="width:32px;height:18px"></span>
+    <!-- ── Loading Skeleton ────────────────────────────────────────────────── -->
+    @if (loading) {
+      <div class="sk-board" aria-busy="true" aria-label="Loading tasks">
+        @for (col of [1,2,3,4]; track col) {
+          <div class="sk-board-col">
+            <div class="sk-row-between">
+              <span class="sk-bone sk-line" style="width:55%"></span>
+              <span class="sk-bone sk-pill" style="width:32px;height:18px"></span>
+            </div>
+            @for (c of [1,2]; track c) {
+              <div class="sk-card">
+                <span class="sk-bone sk-line" style="width:82%"></span>
+                <span class="sk-bone sk-line-sm" style="width:60%"></span>
+                <div class="sk-row-between">
+                  <span class="sk-bone sk-pill" style="width:64px"></span>
+                  <span class="sk-bone sk-circle" style="width:24px;height:24px"></span>
+                </div>
+              </div>
+            }
+          </div>
+        }
       </div>
-      <div class="sk-card" *ngFor="let c of [1,2]">
-        <span class="sk-bone sk-line" style="width:82%"></span>
-        <span class="sk-bone sk-line-sm" style="width:60%"></span>
-        <div class="sk-row-between">
-          <span class="sk-bone sk-pill" style="width:64px"></span>
-          <span class="sk-bone sk-circle" style="width:24px;height:24px"></span>
-        </div>
-      </div>
-    </div>
-  </div>
+    }
 
-  <!-- ════════════════════════════════════════════════════════════════════════
-       VIEW 1: FLUID 100%-WIDTH KANBAN BOARD
-       ════════════════════════════════════════════════════════════════════════ -->
-  <div class="mobile-kanban-view m-only" *ngIf="!loading && viewMode==='kanban'">
-    <div class="m-chip-strip m-kanban-tabs" role="tablist" aria-label="Task status">
-      <button *ngFor="let col of columns"
+    <!-- ════════════════════════════════════════════════════════════════════════
+    VIEW 1: FLUID 100%-WIDTH KANBAN BOARD
+    ════════════════════════════════════════════════════════════════════════ -->
+    @if (!loading && viewMode==='kanban') {
+      <div class="mobile-kanban-view m-only">
+        <div class="m-chip-strip m-kanban-tabs" role="tablist" aria-label="Task status">
+          @for (col of columns; track col) {
+            <button
               type="button"
               class="m-kanban-tab"
               [class.active]="mobileKanbanStatus === col.status"
               (click)="setMobileKanbanStatus(col.status)">
-        <span class="m-ktab-dot" [style.background]="col.color"></span>
-        <span>{{ col.label }}</span>
-        <span class="m-ktab-cnt">{{ getColumnTasks(col.status).length }}</span>
-      </button>
-    </div>
-
-    <div class="m-kanban-head">
-      <span class="m-kanban-hours">
-        <ng-container *ngIf="colEstHours(mobileKanbanStatus) > 0">{{ colEstHours(mobileKanbanStatus) }}h est · </ng-container>{{ getColumnTasks(mobileKanbanStatus).length }} tasks
-      </span>
-      <div class="m-card-badges">
-        <button *ngIf="mobileKanbanStatus === 'DONE' && auth.canWrite && getColumnTasks('DONE').length > 0"
-                type="button"
-                class="btn btn-secondary btn-sm"
-                (click)="archiveAllDone()">
-          <span class="btn-icon">inventory_2</span> Archive Done
-        </button>
-        <button *ngIf="auth.canWrite"
-                type="button"
-                class="btn btn-primary btn-sm"
-                (click)="openDrawerForCreate(mobileKanbanStatus, auth.isAdmin && taskScope === 'private')">
-          <span class="btn-icon">add</span> New Task
-        </button>
-      </div>
-    </div>
-
-    <div class="m-card-feed"
-         cdkDropList
-         [cdkDropListDisabled]="true"
-         *ngIf="getColumnTasks(mobileKanbanStatus).length > 0; else mobileEmptyColTpl">
-      <ng-container *ngFor="let task of getColumnTasks(mobileKanbanStatus); trackBy: trackById">
-        <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task, isMobile: true }"></ng-container>
-      </ng-container>
-    </div>
-
-    <ng-template #mobileEmptyColTpl>
-      <div class="m-kanban-empty">
-        <app-hairline-figure variant="task-board" tone="light" [size]="96"></app-hairline-figure>
-        <p>No tasks in this stage.</p>
-        <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openDrawerForCreate(mobileKanbanStatus, auth.isAdmin && taskScope === 'private')">
-          + Add Task Here
-        </button>
-      </div>
-    </ng-template>
-  </div>
-
-  <div class="kanban-scroll m-hide-mobile" *ngIf="!loading && viewMode==='kanban'">
-    <div #kanbanBoardEl class="kanban-board">
-      <ng-container *ngFor="let col of columns; let i = index; let last = last">
-        <section class="kanban-col"
-                 [style.flex]="colWeights[i] + ' 1 0%'"
-                 [style.min-width.px]="MIN_COL_PX">
-
-          <!-- Sticky Column Header -->
-          <div class="col-header">
-            <div class="col-title">
-              <span class="col-dot" [style.background]="col.color"></span>
-              <span class="mat-i col-ic" [style.color]="col.color">{{col.icon}}</span>
-              <span class="col-label">{{col.label}}</span>
-            </div>
-            <div class="col-actions">
-              <button *ngIf="col.status === 'DONE' && auth.canWrite && getColumnTasks('DONE').length > 0"
-                      type="button"
-                      class="col-archive-done"
-                      title="Move all Done tasks in this view to Archive"
-                      (click)="archiveAllDone()">
-                <span class="mat-i">archive</span> Archive Done
-              </button>
-              <span class="col-hours" *ngIf="colEstHours(col.status) > 0" title="Estimated column hours">
-                {{colEstHours(col.status)}}h
-              </span>
-              <span class="col-count">{{getColumnTasks(col.status).length}}</span>
-              <button *ngIf="auth.canWrite" type="button" class="col-add" title="Create task in {{col.label}}"
-                      (click)="openDrawerForCreate(col.status)">
-                <span class="mat-i">add</span>
-              </button>
+              <span class="m-ktab-dot" [style.background]="col.color"></span>
+              <span>{{ col.label }}</span>
+              <span class="m-ktab-cnt">{{ getColumnTasks(col.status).length }}</span>
+            </button>
+          }
+        </div>
+        <div class="m-kanban-head">
+          <span class="m-kanban-hours">
+            @if (colEstHours(mobileKanbanStatus) > 0) {
+              {{ colEstHours(mobileKanbanStatus) }}h est ·
+              }{{ getColumnTasks(mobileKanbanStatus).length }} tasks
+            </span>
+            <div class="m-card-badges">
+              @if (mobileKanbanStatus === 'DONE' && auth.canWrite && getColumnTasks('DONE').length > 0) {
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-sm"
+                  (click)="archiveAllDone()">
+                  <span class="btn-icon">inventory_2</span> Archive Done
+                </button>
+              }
+              @if (auth.canWrite) {
+                <button
+                  type="button"
+                  class="btn btn-primary btn-sm"
+                  (click)="openDrawerForCreate(mobileKanbanStatus, auth.isAdmin && taskScope === 'private')">
+                  <span class="btn-icon">add</span> New Task
+                </button>
+              }
             </div>
           </div>
-
-          <!-- Scrollable Drop Zone -->
-          <div class="col-body"
-               cdkDropList
-               [id]="'col-' + col.status"
-               [cdkDropListData]="getColumnTasks(col.status)"
-               [cdkDropListConnectedTo]="dropListIds"
-               [cdkDropListDisabled]="!auth.canWrite"
-               (cdkDropListDropped)="onTaskDrop($event, col.status)">
-
-            <ng-container *ngFor="let task of getColumnTasks(col.status); trackBy: trackById">
-              <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task }"></ng-container>
-            </ng-container>
-
-            <!-- Empty Column Placeholder -->
-            <div *ngIf="!getColumnTasks(col.status).length && quickAddStatus !== col.status" class="col-empty">
-              <span class="mat-i">{{col.icon}}</span>
-              <p>No tasks here</p>
-              <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-sm" (click)="openQuickAdd(col.status)">
-                <span class="btn-icon">add</span> Quick add
-              </button>
+          @if (getColumnTasks(mobileKanbanStatus).length > 0) {
+            <div class="m-card-feed"
+              cdkDropList
+              [cdkDropListDisabled]="true"
+              >
+              @for (task of getColumnTasks(mobileKanbanStatus); track trackById($index, task)) {
+                <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task, isMobile: true }"></ng-container>
+              }
             </div>
+          } @else {
+            <div class="m-kanban-empty">
+              <app-hairline-figure variant="task-board" tone="light" [size]="96"></app-hairline-figure>
+              <p>No tasks in this stage.</p>
+              @if (auth.canWrite) {
+                <button type="button" class="btn btn-secondary btn-sm" (click)="openDrawerForCreate(mobileKanbanStatus, auth.isAdmin && taskScope === 'private')">
+                  + Add Task Here
+                </button>
+              }
+            </div>
+          }
+        </div>
+      }
 
-            <!-- Inline Quick-Add Form -->
-            <div *ngIf="auth.canWrite && quickAddStatus === col.status" class="quick-add-box" (click)="$event.stopPropagation()">
-              <input #quickAddInput
-                     type="text"
-                     class="form-control quick-input"
-                     [(ngModel)]="quickAddTitle"
-                     (keydown.enter)="$event.preventDefault(); submitQuickAdd(col.status)"
-                     (keydown.escape)="cancelQuickAdd()"
-                     [disabled]="savingQuickAdd"
-                     placeholder="Task title… (Enter to save)">
-              <div class="quick-add-actions">
-                <button type="button"
-                        class="btn btn-primary btn-xs"
-                        (click)="submitQuickAdd(col.status)"
-                        [disabled]="savingQuickAdd || !quickAddTitle.trim()">
-                  {{savingQuickAdd ? 'Adding…' : 'Add'}}
-                </button>
-                <button type="button" class="btn btn-ghost btn-xs" (click)="cancelQuickAdd()">Cancel</button>
-                <button type="button"
-                        class="expand-btn"
-                        (click)="expandQuickAddToDrawer(col.status)"
-                        title="Open full form">
-                  <span class="mat-i">open_in_full</span>
-                </button>
+      @if (!loading && viewMode==='kanban') {
+        <div class="kanban-scroll m-hide-mobile">
+          <div #kanbanBoardEl class="kanban-board">
+            @for (col of columns; track col; let i = $index; let last = $last) {
+              <section class="kanban-col"
+                [style.flex]="colWeights[i] + ' 1 0%'"
+                [style.min-width.px]="MIN_COL_PX">
+                <!-- Sticky Column Header -->
+                <div class="col-header">
+                  <div class="col-title">
+                    <span class="col-dot" [style.background]="col.color"></span>
+                    <span class="mat-i col-ic" [style.color]="col.color">{{col.icon}}</span>
+                    <span class="col-label">{{col.label}}</span>
+                  </div>
+                  <div class="col-actions">
+                    @if (col.status === 'DONE' && auth.canWrite && getColumnTasks('DONE').length > 0) {
+                      <button
+                        type="button"
+                        class="col-archive-done"
+                        title="Move all Done tasks in this view to Archive"
+                        (click)="archiveAllDone()">
+                        <span class="mat-i">archive</span> Archive Done
+                      </button>
+                    }
+                    @if (colEstHours(col.status) > 0) {
+                      <span class="col-hours" title="Estimated column hours">
+                        {{colEstHours(col.status)}}h
+                      </span>
+                    }
+                    <span class="col-count">{{getColumnTasks(col.status).length}}</span>
+                    @if (auth.canWrite) {
+                      <button type="button" class="col-add" title="Create task in {{col.label}}"
+                        (click)="openDrawerForCreate(col.status)">
+                        <span class="mat-i">add</span>
+                      </button>
+                    }
+                  </div>
+                </div>
+                <!-- Scrollable Drop Zone -->
+                <div class="col-body"
+                  cdkDropList
+                  [id]="'col-' + col.status"
+                  [cdkDropListData]="getColumnTasks(col.status)"
+                  [cdkDropListConnectedTo]="dropListIds"
+                  [cdkDropListDisabled]="!auth.canWrite"
+                  (cdkDropListDropped)="onTaskDrop($event, col.status)">
+                  @for (task of getColumnTasks(col.status); track trackById($index, task)) {
+                    <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task }"></ng-container>
+                  }
+                  <!-- Empty Column Placeholder -->
+                  @if (!getColumnTasks(col.status).length && quickAddStatus !== col.status) {
+                    <div class="col-empty">
+                      <span class="mat-i">{{col.icon}}</span>
+                      <p>No tasks here</p>
+                      @if (auth.canWrite) {
+                        <button type="button" class="btn btn-ghost btn-sm" (click)="openQuickAdd(col.status)">
+                          <span class="btn-icon">add</span> Quick add
+                        </button>
+                      }
+                    </div>
+                  }
+                  <!-- Inline Quick-Add Form -->
+                  @if (auth.canWrite && quickAddStatus === col.status) {
+                    <div class="quick-add-box" (click)="$event.stopPropagation()">
+                      <input #quickAddInput
+                        type="text"
+                        class="form-control quick-input"
+                        [(ngModel)]="quickAddTitle"
+                        (keydown.enter)="$event.preventDefault(); submitQuickAdd(col.status)"
+                        (keydown.escape)="cancelQuickAdd()"
+                        [disabled]="savingQuickAdd"
+                        placeholder="Task title… (Enter to save)">
+                        <div class="quick-add-actions">
+                          <button type="button"
+                            class="btn btn-primary btn-xs"
+                            (click)="submitQuickAdd(col.status)"
+                            [disabled]="savingQuickAdd || !quickAddTitle.trim()">
+                            {{savingQuickAdd ? 'Adding…' : 'Add'}}
+                          </button>
+                          <button type="button" class="btn btn-ghost btn-xs" (click)="cancelQuickAdd()">Cancel</button>
+                          <button type="button"
+                            class="expand-btn"
+                            (click)="expandQuickAddToDrawer(col.status)"
+                            title="Open full form">
+                            <span class="mat-i">open_in_full</span>
+                          </button>
+                        </div>
+                      </div>
+                    }
+                    <!-- Inline Quick-Add Trigger -->
+                    @if (auth.canWrite && getColumnTasks(col.status).length && quickAddStatus !== col.status) {
+                      <button type="button"
+                        class="col-add-inline"
+                        (click)="openQuickAdd(col.status)"
+                        >
+                        <span class="mat-i">add</span> Add task
+                      </button>
+                    }
+                  </div>
+                </section>
+                <!-- Proportional Column Resizer (double-click to reset) -->
+                @if (!last) {
+                  <div
+                    class="col-resizer"
+                    (mousedown)="startResize($event, i)"
+                    (dblclick)="resetColumnWidths()"
+                    title="Drag to resize columns · Double-click to reset">
+                    <div class="grip"></div>
+                  </div>
+                }
+              }
+            </div>
+          </div>
+        }
+
+        <!-- ════════════════════════════════════════════════════════════════════════
+        VIEW 2 & 4: FULL-WIDTH LIST / ARCHIVE TABLE VIEW WITH BULK ACTIONS
+        ════════════════════════════════════════════════════════════════════════ -->
+        @if (!loading && (viewMode==='list' || viewMode==='archive')) {
+          <app-task-list-view
+            [tasks]="filteredTasks"
+            [assignees]="assignees"
+            [sortKey]="sortKey"
+            [sortAsc]="sortAsc"
+            [busyBulk]="busyBulk"
+            [archiveMode]="viewMode==='archive'"
+            (taskClick)="openDrawerForEdit($event)"
+            (sortChange)="setSort($event)"
+            (inlineUpdate)="onListInlineUpdate($event)"
+            (duplicate)="duplicateTask($event)"
+            (archive)="archiveTask($event)"
+            (unarchive)="unarchiveTask($event)"
+            (remove)="deleteTask($event)"
+            (bulkAction)="onBulkAction($event)">
+          </app-task-list-view>
+        }
+
+        <!-- ════════════════════════════════════════════════════════════════════════
+        VIEW 3: SWIMLANES VIEW (BY ASSIGNEE OR PRIORITY)
+        ════════════════════════════════════════════════════════════════════════ -->
+        @if (!loading && viewMode==='swimlanes') {
+          <div class="swimlanes-wrap" cdkDropListGroup>
+            @if (!swimlanes.length) {
+              <div class="swim-empty">
+                <span class="mat-i">view_agenda</span>
+                <p>No tasks match the active filters.</p>
+              </div>
+            }
+            @for (lane of swimlanes; track trackByKey($index, lane)) {
+              <section class="swimlane">
+                <header class="lane-header" (click)="toggleLaneCollapse(lane.key)">
+                  <span class="mat-i lane-chevron">
+                    {{collapsedLanes.has(lane.key) ? 'chevron_right' : 'expand_more'}}
+                  </span>
+                  @if (lane.initials) {
+                    <span class="lane-avatar" [style.background]="lane.color">{{lane.initials}}</span>
+                  }
+                  @if (!lane.initials) {
+                    <span class="lane-dot" [style.background]="lane.color"></span>
+                  }
+                  <div class="lane-titles">
+                    <span class="lane-name">{{lane.label}}</span>
+                    @if (lane.sublabel) {
+                      <span class="lane-sub">{{lane.sublabel}}</span>
+                    }
+                  </div>
+                  <span class="lane-meta">
+                    @if (laneEstHours(lane) > 0) {
+                      <span class="lane-hours">{{laneEstHours(lane)}}h est.</span>
+                    }
+                    <span class="lane-count">{{lane.tasks.length}} tasks</span>
+                  </span>
+                </header>
+                @if (!collapsedLanes.has(lane.key)) {
+                  <div class="lane-grid">
+                    @for (col of columns; track col) {
+                      <div
+                        class="lane-col"
+                        cdkDropList
+                        [cdkDropListData]="getLaneColumnTasks(lane, col.status)"
+                        [cdkDropListDisabled]="!auth.canWrite"
+                        (cdkDropListDropped)="onSwimlaneDrop($event, col.status, lane)">
+                        <div class="lane-col-head">
+                          <span class="dot" [style.background]="col.color"></span>
+                          <span>{{col.label}}</span>
+                          <span class="cnt">{{getLaneColumnTasks(lane, col.status).length}}</span>
+                        </div>
+                        <div class="lane-cards">
+                          @for (task of getLaneColumnTasks(lane, col.status); track trackById($index, task)) {
+                            <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task }"></ng-container>
+                          }
+                        </div>
+                      </div>
+                    }
+                  </div>
+                }
+              </section>
+            }
+          </div>
+        }
+      </div>
+
+      <!-- ── Shared Task Card Template ────────────────────────────────────────────── -->
+      <ng-template #taskCardTpl let-task let-isMobile="isMobile">
+        <div class="task-card"
+          [class.is-mobile-card]="isMobile"
+          [class.overdue]="isOverdue(task)"
+          [class.done]="task.status==='DONE'"
+          cdkDrag
+          [cdkDragDisabled]="!auth.canWrite || isMobile"
+          [cdkDragData]="task"
+          (click)="openDrawerForEdit(task)">
+
+          <div class="task-placeholder" *cdkDragPlaceholder></div>
+
+          <div class="card-tags">
+            @if (task.is_private) {
+              <span class="tag private-tag" [title]="privateTooltip(task)">
+                <span class="mat-i">lock</span>{{privateBadgeLabel(task)}}
+              </span>
+            }
+            @if (task.simulator?.bay_code || task.simulator?.code) {
+              <span class="tag bay-tag">{{task.simulator?.bay_code || task.simulator?.code}}</span>
+            }
+            <span class="tag interval-tag">{{recurrenceBadge(task)}}</span>
+            <span class="tag priority-tag"
+              [style.background]="priorityColor(task.priority) + '1A'"
+              [style.color]="priorityColor(task.priority)">
+              <span class="mat-i">flag</span>{{task.priority}}
+            </span>
+            @if (task.status === 'OVERDUE') {
+              <span class="tag overdue-badge">OVERDUE</span>
+            }
+            @for (tag of (task.tags || []).slice(0,2); track tag) {
+              <span class="tag">#{{tag}}</span>
+            }
+            @if ((task.tags || []).length > 2) {
+              <span class="tag more">+{{task.tags!.length - 2}}</span>
+            }
+          </div>
+
+          <div class="card-title">{{task.title}}</div>
+          @if (task.description) {
+            <div class="card-desc">{{task.description}}</div>
+          }
+
+          <!-- Subtasks progress -->
+          @if (task.subtasks?.length) {
+            <div class="subtasks">
+              <div class="subtasks-head">
+                <span><span class="mat-i">account_tree</span> Subtasks</span>
+                <span>{{getDoneSubtasks(task)}} / {{task.subtasks!.length}}</span>
+              </div>
+              <div class="progress-bar">
+                <div class="progress-fill"
+                  [style.transform]="'scaleX(' + (task.subtasks!.length ? (getDoneSubtasks(task) / task.subtasks!.length) : 0) + ')'"
+                  [style.background]="getDoneSubtasks(task)===task.subtasks!.length ? 'var(--success)' : 'var(--primary)'">
+                </div>
               </div>
             </div>
+          }
 
-            <!-- Inline Quick-Add Trigger -->
-            <button type="button"
-                    class="col-add-inline"
-                    (click)="openQuickAdd(col.status)"
-                    *ngIf="auth.canWrite && getColumnTasks(col.status).length && quickAddStatus !== col.status">
-              <span class="mat-i">add</span> Add task
-            </button>
-          </div>
-        </section>
+          <!-- Footer -->
+          <div class="card-footer">
+            <div class="due-chip"
+              [class.overdue]="isOverdue(task)"
+              [class.soon]="!isOverdue(task) && daysUntilDue(task)!==null && daysUntilDue(task)! <= 2 && task.status!=='DONE'">
+              <span class="mat-i">schedule</span>
+              <span>{{dueLabel(task)}}</span>
+            </div>
 
-        <!-- Proportional Column Resizer (double-click to reset) -->
-        <div *ngIf="!last"
-             class="col-resizer"
-             (mousedown)="startResize($event, i)"
-             (dblclick)="resetColumnWidths()"
-             title="Drag to resize columns · Double-click to reset">
-          <div class="grip"></div>
-        </div>
-      </ng-container>
-    </div>
-  </div>
-
-  <!-- ════════════════════════════════════════════════════════════════════════
-       VIEW 2 & 4: FULL-WIDTH LIST / ARCHIVE TABLE VIEW WITH BULK ACTIONS
-       ════════════════════════════════════════════════════════════════════════ -->
-  <app-task-list-view
-    *ngIf="!loading && (viewMode==='list' || viewMode==='archive')"
-    [tasks]="filteredTasks"
-    [assignees]="assignees"
-    [sortKey]="sortKey"
-    [sortAsc]="sortAsc"
-    [busyBulk]="busyBulk"
-    [archiveMode]="viewMode==='archive'"
-    (taskClick)="openDrawerForEdit($event)"
-    (sortChange)="setSort($event)"
-    (inlineUpdate)="onListInlineUpdate($event)"
-    (duplicate)="duplicateTask($event)"
-    (archive)="archiveTask($event)"
-    (unarchive)="unarchiveTask($event)"
-    (remove)="deleteTask($event)"
-    (bulkAction)="onBulkAction($event)">
-  </app-task-list-view>
-
-  <!-- ════════════════════════════════════════════════════════════════════════
-       VIEW 3: SWIMLANES VIEW (BY ASSIGNEE OR PRIORITY)
-       ════════════════════════════════════════════════════════════════════════ -->
-  <div class="swimlanes-wrap" *ngIf="!loading && viewMode==='swimlanes'" cdkDropListGroup>
-    <div *ngIf="!swimlanes.length" class="swim-empty">
-      <span class="mat-i">view_agenda</span>
-      <p>No tasks match the active filters.</p>
-    </div>
-
-    <section *ngFor="let lane of swimlanes; trackBy: trackByKey" class="swimlane">
-      <header class="lane-header" (click)="toggleLaneCollapse(lane.key)">
-        <span class="mat-i lane-chevron">
-          {{collapsedLanes.has(lane.key) ? 'chevron_right' : 'expand_more'}}
-        </span>
-        <span *ngIf="lane.initials" class="lane-avatar" [style.background]="lane.color">{{lane.initials}}</span>
-        <span *ngIf="!lane.initials" class="lane-dot" [style.background]="lane.color"></span>
-        <div class="lane-titles">
-          <span class="lane-name">{{lane.label}}</span>
-          <span class="lane-sub" *ngIf="lane.sublabel">{{lane.sublabel}}</span>
-        </div>
-        <span class="lane-meta">
-          <span class="lane-hours" *ngIf="laneEstHours(lane) > 0">{{laneEstHours(lane)}}h est.</span>
-          <span class="lane-count">{{lane.tasks.length}} tasks</span>
-        </span>
-      </header>
-
-      <div class="lane-grid" *ngIf="!collapsedLanes.has(lane.key)">
-        <div *ngFor="let col of columns"
-             class="lane-col"
-             cdkDropList
-             [cdkDropListData]="getLaneColumnTasks(lane, col.status)"
-             [cdkDropListDisabled]="!auth.canWrite"
-             (cdkDropListDropped)="onSwimlaneDrop($event, col.status, lane)">
-          <div class="lane-col-head">
-            <span class="dot" [style.background]="col.color"></span>
-            <span>{{col.label}}</span>
-            <span class="cnt">{{getLaneColumnTasks(lane, col.status).length}}</span>
+            <div class="footer-meta">
+              @if (task.comments_count) {
+                <span class="meta-chip" title="Comments">
+                  <span class="mat-i">chat_bubble_outline</span>{{task.comments_count}}
+                </span>
+              }
+              @if (hoursProgress(task); as hp) {
+                @if (hp.estimated > 0 || hp.actual > 0) {
+                  <span
+                    class="meta-chip"
+                    [class.overrun]="hp.isOverrun"
+                    title="Actual / Estimated hours">
+                    <span class="mat-i">timer</span>
+                    {{hp.actual > 0 ? (hp.actual + '/' + (hp.estimated || '—')) : hp.estimated}}h
+                  </span>
+                }
+              }
+              @if (task.assignee) {
+                <div
+                  class="avatar"
+                  [style.background]="getAvatarColor(task.assignee)"
+                  [title]="userName(task.assignee)">
+                  {{getInitials(task.assignee)}}
+                </div>
+              }
+            </div>
           </div>
 
-          <div class="lane-cards">
-            <ng-container *ngFor="let task of getLaneColumnTasks(lane, col.status); trackBy: trackById">
-              <ng-container *ngTemplateOutlet="taskCardTpl; context: { $implicit: task }"></ng-container>
-            </ng-container>
-          </div>
+          <!-- Hover quick actions (desktop/swimlanes) -->
+          @if (auth.canWrite && !isMobile) {
+            <div class="task-actions" (click)="$event.stopPropagation()">
+              @if (task.status === 'DONE' && !task.is_archived) {
+                <button
+                  type="button"
+                  class="ta-btn archive"
+                  title="Archive task"
+                  (click)="archiveTask(task, $event)">
+                  <span class="mat-i">archive</span>
+                </button>
+              }
+              <button type="button" class="ta-btn" title="Advance status" (click)="quickStatusChange(task, $event)">
+                <span class="mat-i">check_circle</span>
+              </button>
+              <button type="button" class="ta-btn" title="Duplicate" (click)="duplicateTask(task, $event)">
+                <span class="mat-i">content_copy</span>
+              </button>
+              @if (auth.canManage) {
+                <button type="button" class="ta-btn danger" title="Delete" (click)="deleteTask(task, $event)">
+                  <span class="mat-i">delete</span>
+                </button>
+              }
+            </div>
+          }
+
+          <!-- Native Mobile Stage Picker & Actions -->
+          @if (isMobile && (auth.canWrite || auth.canManage)) {
+            <div class="m-task-card-bar" (click)="$event.stopPropagation()">
+              @if (auth.canWrite) {
+                <app-dropdown
+                  class="form-control m-task-stage-dd"
+                  [ngModel]="task.status"
+                  (ngModelChange)="onListInlineUpdate({ task: task, patch: { status: $event } })"
+                  ariaLabel="Move task to stage">
+                  @for (col of columns; track col) {
+                    <app-dropdown-option [value]="col.status">{{ col.label }}</app-dropdown-option>
+                  }
+                </app-dropdown>
+              }
+              @if (task.status === 'DONE' && !task.is_archived && auth.canWrite) {
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-icon-only btn-sm"
+                  title="Archive task"
+                  aria-label="Archive task"
+                  (click)="archiveTask(task, $event)">
+                  <span class="btn-icon">archive</span>
+                </button>
+              }
+              @if (auth.canWrite) {
+                <button
+                  type="button"
+                  class="btn btn-secondary btn-icon-only btn-sm"
+                  title="Duplicate task"
+                  aria-label="Duplicate task"
+                  (click)="duplicateTask(task, $event)">
+                  <span class="btn-icon">content_copy</span>
+                </button>
+              }
+              @if (auth.canManage) {
+                <button
+                  type="button"
+                  class="btn btn-ghost btn-icon-only btn-sm"
+                  title="Delete task"
+                  aria-label="Delete task"
+                  (click)="deleteTask(task, $event)">
+                  <span class="btn-icon" style="color:#DC2626">delete</span>
+                </button>
+              }
+            </div>
+          }
+
+          @if (auth.canWrite && !isMobile) {
+            <div class="drag-handle" cdkDragHandle title="Drag to move">
+              <span class="mat-i">drag_indicator</span>
+            </div>
+          }
         </div>
-      </div>
-    </section>
-  </div>
-</div>
+      </ng-template>
 
-<!-- ── Shared Task Card Template ────────────────────────────────────────────── -->
-<ng-template #taskCardTpl let-task let-isMobile="isMobile">
-  <div class="task-card"
-       [class.is-mobile-card]="isMobile"
-       [class.overdue]="isOverdue(task)"
-       [class.done]="task.status==='DONE'"
-       cdkDrag
-       [cdkDragDisabled]="!auth.canWrite || isMobile"
-       [cdkDragData]="task"
-       (click)="openDrawerForEdit(task)">
-
-    <div class="task-placeholder" *cdkDragPlaceholder></div>
-
-    <div class="card-tags">
-      <span class="tag private-tag" *ngIf="task.is_private" [title]="privateTooltip(task)">
-        <span class="mat-i">lock</span>{{privateBadgeLabel(task)}}
-      </span>
-      <span class="tag bay-tag" *ngIf="task.simulator?.bay_code || task.simulator?.code">{{task.simulator?.bay_code || task.simulator?.code}}</span>
-      <span class="tag interval-tag">{{recurrenceBadge(task)}}</span>
-      <span class="tag priority-tag"
-            [style.background]="priorityColor(task.priority) + '1A'"
-            [style.color]="priorityColor(task.priority)">
-        <span class="mat-i">flag</span>{{task.priority}}
-      </span>
-      <span *ngIf="task.status === 'OVERDUE'" class="tag overdue-badge">OVERDUE</span>
-      <span *ngFor="let tag of (task.tags || []).slice(0,2)" class="tag">#{{tag}}</span>
-      <span *ngIf="(task.tags || []).length > 2" class="tag more">+{{task.tags!.length - 2}}</span>
-    </div>
-
-    <div class="card-title">{{task.title}}</div>
-    <div class="card-desc" *ngIf="task.description">{{task.description}}</div>
-
-    <!-- Subtasks progress -->
-    <div class="subtasks" *ngIf="task.subtasks?.length">
-      <div class="subtasks-head">
-        <span><span class="mat-i">account_tree</span> Subtasks</span>
-        <span>{{getDoneSubtasks(task)}} / {{task.subtasks!.length}}</span>
-      </div>
-      <div class="progress-bar">
-        <div class="progress-fill"
-             [style.transform]="'scaleX(' + (task.subtasks!.length ? (getDoneSubtasks(task) / task.subtasks!.length) : 0) + ')'"
-             [style.background]="getDoneSubtasks(task)===task.subtasks!.length ? 'var(--success)' : 'var(--primary)'">
-        </div>
-      </div>
-    </div>
-
-    <!-- Footer -->
-    <div class="card-footer">
-      <div class="due-chip"
-           [class.overdue]="isOverdue(task)"
-           [class.soon]="!isOverdue(task) && daysUntilDue(task)!==null && daysUntilDue(task)! <= 2 && task.status!=='DONE'">
-        <span class="mat-i">schedule</span>
-        <span>{{dueLabel(task)}}</span>
-      </div>
-
-      <div class="footer-meta">
-        <span *ngIf="task.comments_count" class="meta-chip" title="Comments">
-          <span class="mat-i">chat_bubble_outline</span>{{task.comments_count}}
-        </span>
-        <ng-container *ngIf="hoursProgress(task) as hp">
-          <span *ngIf="hp.estimated > 0 || hp.actual > 0"
-                class="meta-chip"
-                [class.overrun]="hp.isOverrun"
-                title="Actual / Estimated hours">
-            <span class="mat-i">timer</span>
-            {{hp.actual > 0 ? (hp.actual + '/' + (hp.estimated || '—')) : hp.estimated}}h
-          </span>
-        </ng-container>
-        <div *ngIf="task.assignee"
-             class="avatar"
-             [style.background]="getAvatarColor(task.assignee)"
-             [title]="userName(task.assignee)">
-          {{getInitials(task.assignee)}}
-        </div>
-      </div>
-    </div>
-
-    <!-- Hover quick actions (desktop/swimlanes) -->
-    <div class="task-actions" *ngIf="auth.canWrite && !isMobile" (click)="$event.stopPropagation()">
-      <button *ngIf="task.status === 'DONE' && !task.is_archived"
-              type="button"
-              class="ta-btn archive"
-              title="Archive task"
-              (click)="archiveTask(task, $event)">
-        <span class="mat-i">archive</span>
-      </button>
-      <button type="button" class="ta-btn" title="Advance status" (click)="quickStatusChange(task, $event)">
-        <span class="mat-i">check_circle</span>
-      </button>
-      <button type="button" class="ta-btn" title="Duplicate" (click)="duplicateTask(task, $event)">
-        <span class="mat-i">content_copy</span>
-      </button>
-      <button *ngIf="auth.canManage" type="button" class="ta-btn danger" title="Delete" (click)="deleteTask(task, $event)">
-        <span class="mat-i">delete</span>
-      </button>
-    </div>
-
-    <!-- Native Mobile Stage Picker & Actions -->
-    <div class="m-task-card-bar" *ngIf="isMobile && (auth.canWrite || auth.canManage)" (click)="$event.stopPropagation()">
-      <app-dropdown *ngIf="auth.canWrite"
-                    class="form-control m-task-stage-dd"
-                    [ngModel]="task.status"
-                    (ngModelChange)="onListInlineUpdate({ task: task, patch: { status: $event } })"
-                    ariaLabel="Move task to stage">
-        <app-dropdown-option *ngFor="let col of columns" [value]="col.status">{{ col.label }}</app-dropdown-option>
-      </app-dropdown>
-      <button *ngIf="task.status === 'DONE' && !task.is_archived && auth.canWrite"
-              type="button"
-              class="btn btn-secondary btn-icon-only btn-sm"
-              title="Archive task"
-              aria-label="Archive task"
-              (click)="archiveTask(task, $event)">
-        <span class="btn-icon">archive</span>
-      </button>
-      <button *ngIf="auth.canWrite"
-              type="button"
-              class="btn btn-secondary btn-icon-only btn-sm"
-              title="Duplicate task"
-              aria-label="Duplicate task"
-              (click)="duplicateTask(task, $event)">
-        <span class="btn-icon">content_copy</span>
-      </button>
-      <button *ngIf="auth.canManage"
-              type="button"
-              class="btn btn-ghost btn-icon-only btn-sm"
-              title="Delete task"
-              aria-label="Delete task"
-              (click)="deleteTask(task, $event)">
-        <span class="btn-icon" style="color:#DC2626">delete</span>
-      </button>
-    </div>
-
-    <div class="drag-handle" *ngIf="auth.canWrite && !isMobile" cdkDragHandle title="Drag to move">
-      <span class="mat-i">drag_indicator</span>
-    </div>
-  </div>
-</ng-template>
-
-<!-- ── Slide-Over Task Detail & @Mentions Drawer ───────────────────────────── -->
-<app-task-detail-drawer
-  [open]="drawerOpen"
-  [task]="editingTask"
-  [defaultStatus]="drawerStatus"
-  [defaultInterval]="activeInterval || 'ONCE'"
-  [defaultTitle]="drawerPreTitle"
-  [defaultPrivate]="drawerDefaultPrivate"
-  [assignees]="assignees"
-  [simulators]="simulators"
-  [allTasks]="allTasks"
-  [currentUser]="currentUser"
-  [uiPrefs]="uiPrefs"
-  [saving]="saving"
-  (close)="closeDrawer()"
-  (save)="onDrawerSave($event)"
-  (archiveTask)="archiveTask($event)"
-  (unarchiveTask)="unarchiveTask($event)"
-  (deleteTask)="deleteTask($event)"
-  (taskMutated)="onTaskMutatedFromDrawer($event)">
-</app-task-detail-drawer>
+      <!-- ── Slide-Over Task Detail & @Mentions Drawer ───────────────────────────── -->
+      <app-task-detail-drawer
+        [open]="drawerOpen"
+        [task]="editingTask"
+        [defaultStatus]="drawerStatus"
+        [defaultInterval]="activeInterval || 'ONCE'"
+        [defaultTitle]="drawerPreTitle"
+        [defaultPrivate]="drawerDefaultPrivate"
+        [assignees]="assignees"
+        [simulators]="simulators"
+        [allTasks]="allTasks"
+        [currentUser]="currentUser"
+        [uiPrefs]="uiPrefs"
+        [saving]="saving"
+        (close)="closeDrawer()"
+        (save)="onDrawerSave($event)"
+        (archiveTask)="archiveTask($event)"
+        (unarchiveTask)="unarchiveTask($event)"
+        (deleteTask)="deleteTask($event)"
+        (taskMutated)="onTaskMutatedFromDrawer($event)">
+      </app-task-detail-drawer>

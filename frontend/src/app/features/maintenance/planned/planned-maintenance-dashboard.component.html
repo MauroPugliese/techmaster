@@ -1,21 +1,25 @@
 <div class="pm-dashboard fade-in">
 
   <!-- ── Standalone Header (Planned Maintenance is a dedicated module) ──── -->
-  <div class="mnt-page-head" *ngIf="!embedded">
-    <div>
-      <h2>Planned Maintenance</h2>
-      <p>Recurring Daily, Weekly &amp; Monthly preventive schedules, calendar occurrences, and printable daily checklists.</p>
+  @if (!embedded) {
+    <div class="mnt-page-head">
+      <div>
+        <h2>Planned Maintenance</h2>
+        <p>Recurring Daily, Weekly &amp; Monthly preventive schedules, calendar occurrences, and printable daily checklists.</p>
+      </div>
+      <div class="mnt-head-actions">
+        <app-export-menu endpoint="planned-maintenance"
+          filename="Planned_Maintenance"
+          [params]="exportParams">
+        </app-export-menu>
+        @if (auth.canWrite) {
+          <button type="button" class="btn btn-primary" (click)="openModal()">
+            <span class="btn-icon">add</span> New Planned Task
+          </button>
+        }
+      </div>
     </div>
-    <div class="mnt-head-actions">
-      <app-export-menu endpoint="planned-maintenance"
-                       filename="Planned_Maintenance"
-                       [params]="exportParams">
-      </app-export-menu>
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" (click)="openModal()">
-        <span class="btn-icon">add</span> New Planned Task
-      </button>
-    </div>
-  </div>
+  }
 
   <!-- ── Compact Monthly KPI Strip ───────────────────────────────────────── -->
   <div class="mnt-kpi-grid mnt-kpi-4" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
@@ -64,22 +68,24 @@
   <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px">
     <div class="ux-segmented-tabs" appSlidingTabs role="tablist" aria-label="Planned maintenance views">
       <button type="button"
-              role="tab"
-              class="ux-seg-tab"
-              [class.active]="activeView === 'agenda'"
-              [attr.aria-selected]="activeView === 'agenda'"
-              (click)="activeView = 'agenda'">
+        role="tab"
+        class="ux-seg-tab"
+        [class.active]="activeView === 'agenda'"
+        [attr.aria-selected]="activeView === 'agenda'"
+        (click)="activeView = 'agenda'">
         <span class="mat-i">calendar_month</span>
         <span>Today's Agenda &amp; Calendar</span>
-        <span class="ux-seg-count" *ngIf="(summary?.due_today_todo ?? 0) > 0">{{summary?.due_today_todo}} open</span>
+        @if ((summary?.due_today_todo ?? 0) > 0) {
+          <span class="ux-seg-count">{{summary?.due_today_todo}} open</span>
+        }
       </button>
 
       <button type="button"
-              role="tab"
-              class="ux-seg-tab"
-              [class.active]="activeView === 'series'"
-              [attr.aria-selected]="activeView === 'series'"
-              (click)="activeView = 'series'">
+        role="tab"
+        class="ux-seg-tab"
+        [class.active]="activeView === 'series'"
+        [attr.aria-selected]="activeView === 'series'"
+        (click)="activeView = 'series'">
         <span class="mat-i">event_repeat</span>
         <span>Recurring Schedules (Series)</span>
         <span class="ux-seg-count">{{summary?.total_series ?? total}}</span>
@@ -88,615 +94,708 @@
   </div>
 
   <!-- ── VIEW 1 (DEFAULT): Calendar & Daily Agenda Grid Immediately Visible ─ -->
-  <div class="bottom-row tab-panel-enter" *ngIf="activeView === 'agenda'">
-
-    <!-- Monthly Recurrence Calendar -->
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <h3>{{monthLabel}}</h3>
-          <p>Click a date to inspect or check off scheduled tasks</p>
-        </div>
-        <div class="mnt-head-actions">
-          <button type="button" class="btn btn-secondary btn-sm" (click)="goToToday()">Today</button>
-          <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="prevMonth()" title="Previous month">
-            <span class="btn-icon">chevron_left</span>
-          </button>
-          <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="nextMonth()" title="Next month">
-            <span class="btn-icon">chevron_right</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="calendar-grid">
-        <div class="cal-header" *ngFor="let wd of weekDays">{{wd}}</div>
-        <div class="cal-day"
-             *ngFor="let day of calendarDays"
-             [class.empty]="!day"
-             [class.today]="isToday(day)"
-             [class.selected]="isSelected(day)"
-             (click)="selectDay(day)">
-          <span class="day-number mnt-num" *ngIf="day">{{day}}</span>
-          <div class="day-indicators" *ngIf="day && getIndicators(day).length">
-            <span class="dot"
-                  *ngFor="let ind of getIndicators(day)"
-                  [style.background]="ind.color"
-                  [title]="ind.count + ' task(s)'"></span>
+  @if (activeView === 'agenda') {
+    <div class="bottom-row tab-panel-enter">
+      <!-- Monthly Recurrence Calendar -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>{{monthLabel}}</h3>
+            <p>Click a date to inspect or check off scheduled tasks</p>
           </div>
-        </div>
-      </div>
-
-      <div class="cal-legend">
-        <span class="cal-legend-item"><span class="dot" style="background:#0288D1"></span> Daily</span>
-        <span class="cal-legend-item"><span class="dot" style="background:#F59E0B"></span> Weekly</span>
-        <span class="cal-legend-item"><span class="dot" style="background:#EF4444"></span> Monthly</span>
-        <span class="cal-legend-item"><span class="dot" style="background:#10B981"></span> Done</span>
-      </div>
-    </div>
-
-    <!-- Daily Occurrence Agenda -->
-    <div class="card">
-      <div class="card-header">
-        <div>
-          <h3>{{selectedDateLabel}}</h3>
-          <p class="mnt-num">{{dayTasks.length}} scheduled occurrence{{dayTasks.length === 1 ? '' : 's'}}</p>
-        </div>
-
-        <div class="mnt-menu-wrap">
-          <button type="button" class="btn btn-secondary btn-sm" (click)="toggleDailyExport($event)">
-            <span class="btn-icon">download</span>
-            <span>Daily Export</span>
-            <span class="btn-icon">expand_more</span>
-          </button>
-
-          <div class="mnt-row-menu" *ngIf="dailyExportOpen" (click)="$event.stopPropagation()">
-            <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('checklist', 'docx')">
-              <span class="mat-i text-primary">description</span>
-              <span>Checklist (DOCX)</span>
+          <div class="mnt-head-actions">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="goToToday()">Today</button>
+            <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="prevMonth()" title="Previous month">
+              <span class="btn-icon">chevron_left</span>
             </button>
-            <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('checklist', 'pdf')">
-              <span class="mat-i text-primary">picture_as_pdf</span>
-              <span>Checklist (PDF)</span>
-            </button>
-            <div class="mnt-menu-divider"></div>
-            <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('report', 'docx')">
-              <span class="mat-i text-muted">description</span>
-              <span>Daily Report (DOCX)</span>
-            </button>
-            <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('report', 'pdf')">
-              <span class="mat-i text-muted">picture_as_pdf</span>
-              <span>Daily Report (PDF)</span>
+            <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="nextMonth()" title="Next month">
+              <span class="btn-icon">chevron_right</span>
             </button>
           </div>
         </div>
+        <div class="calendar-grid">
+          @for (wd of weekDays; track wd) {
+            <div class="cal-header">{{wd}}</div>
+          }
+          @for (day of calendarDays; track day) {
+            <div class="cal-day"
+              [class.empty]="!day"
+              [class.today]="isToday(day)"
+              [class.selected]="isSelected(day)"
+              (click)="selectDay(day)">
+              @if (day) {
+                <span class="day-number mnt-num">{{day}}</span>
+              }
+              @if (day && getIndicators(day).length) {
+                <div class="day-indicators">
+                  @for (ind of getIndicators(day); track ind) {
+                    <span class="dot"
+                      [style.background]="ind.color"
+                    [title]="ind.count + ' task(s)'"></span>
+                  }
+                </div>
+              }
+            </div>
+          }
+        </div>
+        <div class="cal-legend">
+          <span class="cal-legend-item"><span class="dot" style="background:#0288D1"></span> Daily</span>
+          <span class="cal-legend-item"><span class="dot" style="background:#F59E0B"></span> Weekly</span>
+          <span class="cal-legend-item"><span class="dot" style="background:#EF4444"></span> Monthly</span>
+          <span class="cal-legend-item"><span class="dot" style="background:#10B981"></span> Done</span>
+        </div>
       </div>
-
-      <div class="event-list">
-        <div class="event-item" *ngFor="let t of dayTasks" (click)="openDetailModal(t, true)">
-          <div class="event-color" [style.background]="getTypeColor(t.repeatTaskType)"></div>
-
-          <button *ngIf="auth.canWrite"
+      <!-- Daily Occurrence Agenda -->
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3>{{selectedDateLabel}}</h3>
+            <p class="mnt-num">{{dayTasks.length}} scheduled occurrence{{dayTasks.length === 1 ? '' : 's'}}</p>
+          </div>
+          <div class="mnt-menu-wrap">
+            <button type="button" class="btn btn-secondary btn-sm" (click)="toggleDailyExport($event)">
+              <span class="btn-icon">download</span>
+              <span>Daily Export</span>
+              <span class="btn-icon">expand_more</span>
+            </button>
+            @if (dailyExportOpen) {
+              <div class="mnt-row-menu" (click)="$event.stopPropagation()">
+                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('checklist', 'docx')">
+                  <span class="mat-i text-primary">description</span>
+                  <span>Checklist (DOCX)</span>
+                </button>
+                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('checklist', 'pdf')">
+                  <span class="mat-i text-primary">picture_as_pdf</span>
+                  <span>Checklist (PDF)</span>
+                </button>
+                <div class="mnt-menu-divider"></div>
+                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('report', 'docx')">
+                  <span class="mat-i text-muted">description</span>
+                  <span>Daily Report (DOCX)</span>
+                </button>
+                <button type="button" class="mnt-menu-item" (click)="exportDailyTemplate('report', 'pdf')">
+                  <span class="mat-i text-muted">picture_as_pdf</span>
+                  <span>Daily Report (PDF)</span>
+                </button>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="event-list">
+          @for (t of dayTasks; track t) {
+            <div class="event-item" (click)="openDetailModal(t, true)">
+              <div class="event-color" [style.background]="getTypeColor(t.repeatTaskType)"></div>
+              @if (auth.canWrite) {
+                <button
                   type="button"
                   class="btn btn-ghost btn-icon-only btn-sm"
                   (click)="$event.stopPropagation(); toggleStatus(t, true)"
                   [title]="t.status === 'DONE' ? 'Mark occurrence TODO' : 'Complete occurrence'">
-            <span class="btn-icon" [style.color]="t.status === 'DONE' ? '#16A34A' : 'var(--text-subtle)'">
-              {{t.status === 'DONE' ? 'check_circle' : 'radio_button_unchecked'}}
-            </span>
-          </button>
-
-          <div class="event-info">
-            <div class="event-title" [class.done-text]="t.status === 'DONE'">{{t.task}}</div>
-            <div class="event-meta">
-              {{t.system}} &rsaquo; {{t.subsystem}}
-              <span *ngIf="t.isOccurrence"> · Customized</span>
-            </div>
-          </div>
-
-          <span class="badge" [ngClass]="getStatusBadgeClass(t.status)">{{t.status}}</span>
-
-          <div class="mnt-row-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
-            <button type="button"
+                  <span class="btn-icon" [style.color]="t.status === 'DONE' ? '#16A34A' : 'var(--text-subtle)'">
+                    {{t.status === 'DONE' ? 'check_circle' : 'radio_button_unchecked'}}
+                  </span>
+                </button>
+              }
+              <div class="event-info">
+                <div class="event-title" [class.done-text]="t.status === 'DONE'">{{t.task}}</div>
+                <div class="event-meta">
+                  {{t.system}} &rsaquo; {{t.subsystem}}
+                  @if (t.isOccurrence) {
+                    <span> · Customized</span>
+                  }
+                </div>
+              </div>
+              <span class="badge" [ngClass]="getStatusBadgeClass(t.status)">{{t.status}}</span>
+              @if (auth.canWrite) {
+                <div class="mnt-row-actions" (click)="$event.stopPropagation()">
+                  <button type="button"
                     class="btn btn-ghost btn-icon-only btn-sm"
                     (click)="openOccurrenceModal(t)"
                     title="Edit Occurrence">
-              <span class="btn-icon">event_repeat</span>
-            </button>
-            <button *ngIf="auth.canManage"
-                    type="button"
-                    class="btn btn-ghost btn-icon-only btn-sm"
-                    (click)="deleteOccurrence(t)"
-                    title="Delete Occurrence">
-              <span class="btn-icon" style="color:#DC2626">delete</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="empty-state" *ngIf="!dayTasks.length" style="padding:28px 16px">
-          <span class="empty-icon" style="font-size:36px">event_busy</span>
-          <p class="text-sm text-muted">No recurring maintenance tasks on {{selectedDateLabel}}.</p>
+                    <span class="btn-icon">event_repeat</span>
+                  </button>
+                  @if (auth.canManage) {
+                    <button
+                      type="button"
+                      class="btn btn-ghost btn-icon-only btn-sm"
+                      (click)="deleteOccurrence(t)"
+                      title="Delete Occurrence">
+                      <span class="btn-icon" style="color:#DC2626">delete</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+          }
+          @if (!dayTasks.length) {
+            <div class="empty-state" style="padding:28px 16px">
+              <span class="empty-icon" style="font-size:36px">event_busy</span>
+              <p class="text-sm text-muted">No recurring maintenance tasks on {{selectedDateLabel}}.</p>
+            </div>
+          }
         </div>
       </div>
     </div>
-
-  </div>
+  }
 
   <!-- ── VIEW 2: Recurring Schedules Catalog & Filters ───────────────────── -->
-  <div class="tab-panel-enter" *ngIf="activeView === 'series'">
-    <div class="mnt-toolbar-card">
-      <div class="mnt-filter-row">
-        <div class="mnt-search-wrap">
-          <div class="search-bar">
-            <span class="search-icon">search</span>
-            <input #searchInput
-                   [ngModel]="searchTerm"
-                   (ngModelChange)="onSearchModelChange($event)"
-                   placeholder="Search system, subsystem, task, reference… ( / )"
-                   aria-label="Search planned tasks">
-            <button *ngIf="searchTerm" type="button" class="mnt-search-clear" (click)="clearSearch()" title="Clear search">
-              <span class="mat-i" style="font-size:16px">close</span>
-            </button>
+  @if (activeView === 'series') {
+    <div class="tab-panel-enter">
+      <div class="mnt-toolbar-card">
+        <div class="mnt-filter-row">
+          <div class="mnt-search-wrap">
+            <div class="search-bar">
+              <span class="search-icon">search</span>
+              <input #searchInput
+                [ngModel]="searchTerm"
+                (ngModelChange)="onSearchModelChange($event)"
+                placeholder="Search system, subsystem, task, reference… ( / )"
+                aria-label="Search planned tasks">
+                @if (searchTerm) {
+                  <button type="button" class="mnt-search-clear" (click)="clearSearch()" title="Clear search">
+                    <span class="mat-i" style="font-size:16px">close</span>
+                  </button>
+                }
+              </div>
+            </div>
+            <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="systemFilter" (change)="applyFilters()" placeholder="All Systems">
+              <app-dropdown-option value="">All Systems</app-dropdown-option>
+              @for (sys of systems; track sys) {
+                <app-dropdown-option [value]="sys">{{sys}}</app-dropdown-option>
+              }
+            </app-dropdown>
+            <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="repeatTypeFilter" (change)="applyFilters()" placeholder="All Frequencies">
+              <app-dropdown-option value="">All Frequencies</app-dropdown-option>
+              <app-dropdown-option value="DAY">Daily</app-dropdown-option>
+              <app-dropdown-option value="WEEK">Weekly</app-dropdown-option>
+              <app-dropdown-option value="MONTH">Monthly</app-dropdown-option>
+            </app-dropdown>
+            <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="statusFilter" (change)="applyFilters()" placeholder="All Statuses">
+              <app-dropdown-option value="">All Statuses</app-dropdown-option>
+              <app-dropdown-option value="TODO">TODO</app-dropdown-option>
+              <app-dropdown-option value="DONE">DONE</app-dropdown-option>
+            </app-dropdown>
+            @if (hasActiveFilters) {
+              <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
+                <span class="btn-icon">filter_alt_off</span> Reset
+              </button>
+            }
           </div>
         </div>
-
-        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="systemFilter" (change)="applyFilters()" placeholder="All Systems">
-          <app-dropdown-option value="">All Systems</app-dropdown-option>
-          <app-dropdown-option *ngFor="let sys of systems" [value]="sys">{{sys}}</app-dropdown-option>
-        </app-dropdown>
-
-        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="repeatTypeFilter" (change)="applyFilters()" placeholder="All Frequencies">
-          <app-dropdown-option value="">All Frequencies</app-dropdown-option>
-          <app-dropdown-option value="DAY">Daily</app-dropdown-option>
-          <app-dropdown-option value="WEEK">Weekly</app-dropdown-option>
-          <app-dropdown-option value="MONTH">Monthly</app-dropdown-option>
-        </app-dropdown>
-
-        <app-dropdown class="form-control mnt-filter-select" [(ngModel)]="statusFilter" (change)="applyFilters()" placeholder="All Statuses">
-          <app-dropdown-option value="">All Statuses</app-dropdown-option>
-          <app-dropdown-option value="TODO">TODO</app-dropdown-option>
-          <app-dropdown-option value="DONE">DONE</app-dropdown-option>
-        </app-dropdown>
-
-        <button *ngIf="hasActiveFilters" type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
-          <span class="btn-icon">filter_alt_off</span> Reset
-        </button>
-      </div>
-    </div>
-
-    <div class="table-container mnt-table-wrap">
-      <table class="data-table mnt-table m-hide-mobile">
-        <thead>
-          <tr>
-            <th *ngIf="showTableField('task') || showTableField('system') || showTableField('subsystem')">
-              <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'task'" (click)="toggleSort('task')">
-                <span>{{fieldLabel('table','task','Planned Task')}}</span>
-                <span class="mat-i">{{sortIcon('task')}}</span>
-              </button>
-            </th>
-
-            <th *ngIf="showTableField('repeat_type') || showTableField('start_date')">
-              <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'operation_date_start'" (click)="toggleSort('operation_date_start')">
-                <span>Schedule</span>
-                <span class="mat-i">{{sortIcon('operation_date_start')}}</span>
-              </button>
-            </th>
-
-            <th *ngIf="showTableField('repeat_until')">
-              <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'recurrence_end_date'" (click)="toggleSort('recurrence_end_date')">
-                <span>{{fieldLabel('table','repeat_until','Repeat Until')}}</span>
-                <span class="mat-i">{{sortIcon('recurrence_end_date')}}</span>
-              </button>
-            </th>
-
-            <th *ngIf="showTableField('status')">
-              <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'status'" (click)="toggleSort('status')">
-                <span>{{fieldLabel('table','status','Status')}}</span>
-                <span class="mat-i">{{sortIcon('status')}}</span>
-              </button>
-            </th>
-
-            <th class="mnt-col-actions">Actions</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr *ngFor="let t of tasks; let idx = index"
-              class="row-clickable"
-              (click)="openDetailModal(t)">
-            <td *ngIf="showTableField('task') || showTableField('system') || showTableField('subsystem')">
-              <div class="mnt-title-main" *ngIf="showTableField('task')">{{t.task}}</div>
-              <div class="mnt-subtext">
-                <span *ngIf="showTableField('system')">{{t.system}}</span>
-                <span *ngIf="showTableField('system') && showTableField('subsystem')"> &rsaquo; </span>
-                <span *ngIf="showTableField('subsystem')">{{t.subsystem}}</span>
-                <span *ngIf="t.reference"> · Ref {{t.reference}}</span>
-              </div>
-            </td>
-
-            <td *ngIf="showTableField('repeat_type') || showTableField('start_date')">
-              <span class="badge" [ngClass]="getRepeatBadgeClass(t.repeatTaskType)">
-                {{recurrenceLabel(t)}}
-              </span>
-              <div class="mnt-subtext" *ngIf="showTableField('start_date')">
-                Starts {{formatDate(t.operationDateStart)}}
-              </div>
-            </td>
-
-            <td class="text-sm mnt-num" *ngIf="showTableField('repeat_until')">
-              {{formatDate(t.recurrenceEndDate)}}
-            </td>
-
-            <td *ngIf="showTableField('status')">
-              <span class="badge" [ngClass]="getStatusBadgeClass(t.status)">{{t.status}}</span>
-              <div class="mnt-subtext" *ngIf="t.optional">Optional</div>
-            </td>
-
-            <td class="mnt-col-actions" (click)="$event.stopPropagation()">
-              <div class="mnt-row-actions">
-                <button *ngIf="auth.canWrite"
-                        type="button"
-                        class="btn btn-ghost btn-icon-only btn-sm"
-                        (click)="toggleStatus(t)"
-                        [title]="t.status === 'DONE' ? 'Mark TODO' : 'Mark DONE'">
-                  <span class="btn-icon" [style.color]="t.status === 'DONE' ? 'var(--text-muted)' : '#16A34A'">
-                    {{t.status === 'DONE' ? 'undo' : 'check_circle'}}
-                  </span>
-                </button>
-
-                <button *ngIf="auth.canWrite" type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openModal(t)" title="Edit">
-                  <span class="btn-icon">edit</span>
-                </button>
-
-                <div class="mnt-menu-wrap">
-                  <button type="button"
+        <div class="table-container mnt-table-wrap">
+          <table class="data-table mnt-table m-hide-mobile">
+            <thead>
+              <tr>
+                @if (showTableField('task') || showTableField('system') || showTableField('subsystem')) {
+                  <th>
+                    <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'task'" (click)="toggleSort('task')">
+                      <span>{{fieldLabel('table','task','Planned Task')}}</span>
+                      <span class="mat-i">{{sortIcon('task')}}</span>
+                    </button>
+                  </th>
+                }
+                @if (showTableField('repeat_type') || showTableField('start_date')) {
+                  <th>
+                    <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'operation_date_start'" (click)="toggleSort('operation_date_start')">
+                      <span>Schedule</span>
+                      <span class="mat-i">{{sortIcon('operation_date_start')}}</span>
+                    </button>
+                  </th>
+                }
+                @if (showTableField('repeat_until')) {
+                  <th>
+                    <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'recurrence_end_date'" (click)="toggleSort('recurrence_end_date')">
+                      <span>{{fieldLabel('table','repeat_until','Repeat Until')}}</span>
+                      <span class="mat-i">{{sortIcon('recurrence_end_date')}}</span>
+                    </button>
+                  </th>
+                }
+                @if (showTableField('status')) {
+                  <th>
+                    <button type="button" class="mnt-sort-btn" [class.active]="sortBy === 'status'" (click)="toggleSort('status')">
+                      <span>{{fieldLabel('table','status','Status')}}</span>
+                      <span class="mat-i">{{sortIcon('status')}}</span>
+                    </button>
+                  </th>
+                }
+                <th class="mnt-col-actions">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (t of tasks; track t; let idx = $index) {
+                <tr
+                  class="row-clickable"
+                  (click)="openDetailModal(t)">
+                  @if (showTableField('task') || showTableField('system') || showTableField('subsystem')) {
+                    <td>
+                      @if (showTableField('task')) {
+                        <div class="mnt-title-main">{{t.task}}</div>
+                      }
+                      <div class="mnt-subtext">
+                        @if (showTableField('system')) {
+                          <span>{{t.system}}</span>
+                        }
+                        @if (showTableField('system') && showTableField('subsystem')) {
+                          <span> &rsaquo; </span>
+                        }
+                        @if (showTableField('subsystem')) {
+                          <span>{{t.subsystem}}</span>
+                        }
+                        @if (t.reference) {
+                          <span> · Ref {{t.reference}}</span>
+                        }
+                      </div>
+                    </td>
+                  }
+                  @if (showTableField('repeat_type') || showTableField('start_date')) {
+                    <td>
+                      <span class="badge" [ngClass]="getRepeatBadgeClass(t.repeatTaskType)">
+                        {{recurrenceLabel(t)}}
+                      </span>
+                      @if (showTableField('start_date')) {
+                        <div class="mnt-subtext">
+                          Starts {{formatDate(t.operationDateStart)}}
+                        </div>
+                      }
+                    </td>
+                  }
+                  @if (showTableField('repeat_until')) {
+                    <td class="text-sm mnt-num">
+                      {{formatDate(t.recurrenceEndDate)}}
+                    </td>
+                  }
+                  @if (showTableField('status')) {
+                    <td>
+                      <span class="badge" [ngClass]="getStatusBadgeClass(t.status)">{{t.status}}</span>
+                      @if (t.optional) {
+                        <div class="mnt-subtext">Optional</div>
+                      }
+                    </td>
+                  }
+                  <td class="mnt-col-actions" (click)="$event.stopPropagation()">
+                    <div class="mnt-row-actions">
+                      @if (auth.canWrite) {
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-icon-only btn-sm"
+                          (click)="toggleStatus(t)"
+                          [title]="t.status === 'DONE' ? 'Mark TODO' : 'Mark DONE'">
+                          <span class="btn-icon" [style.color]="t.status === 'DONE' ? 'var(--text-muted)' : '#16A34A'">
+                            {{t.status === 'DONE' ? 'undo' : 'check_circle'}}
+                          </span>
+                        </button>
+                      }
+                      @if (auth.canWrite) {
+                        <button type="button" class="btn btn-ghost btn-icon-only btn-sm" (click)="openModal(t)" title="Edit">
+                          <span class="btn-icon">edit</span>
+                        </button>
+                      }
+                      <div class="mnt-menu-wrap">
+                        <button type="button"
                           class="btn btn-ghost btn-icon-only btn-sm"
                           [attr.aria-expanded]="openMenuTaskId === t.id"
                           (click)="toggleRowMenu(t.id, $event)"
                           title="More actions">
-                    <span class="btn-icon">more_vert</span>
-                  </button>
-
-                  <div class="mnt-row-menu"
-                       *ngIf="openMenuTaskId === t.id"
-                       [class.open-up]="tasks.length > 2 && idx >= tasks.length - 2"
-                       (click)="$event.stopPropagation()">
-                    <button type="button" class="mnt-menu-item" (click)="closeRowMenu(); openDetailModal(t)">
-                      <span class="mat-i text-muted">visibility</span>
-                      <span>View Details</span>
-                    </button>
-                    <ng-container *ngIf="auth.canManage">
-                      <div class="mnt-menu-divider"></div>
-                      <button type="button" class="mnt-menu-item danger" (click)="closeRowMenu(); deleteTask(t)">
-                        <span class="mat-i">delete</span>
-                        <span>Delete Series</span>
-                      </button>
-                    </ng-container>
+                          <span class="btn-icon">more_vert</span>
+                        </button>
+                        @if (openMenuTaskId === t.id) {
+                          <div class="mnt-row-menu"
+                            [class.open-up]="tasks.length > 2 && idx >= tasks.length - 2"
+                            (click)="$event.stopPropagation()">
+                            <button type="button" class="mnt-menu-item" (click)="closeRowMenu(); openDetailModal(t)">
+                              <span class="mat-i text-muted">visibility</span>
+                              <span>View Details</span>
+                            </button>
+                            @if (auth.canManage) {
+                              <div class="mnt-menu-divider"></div>
+                              <button type="button" class="mnt-menu-item danger" (click)="closeRowMenu(); deleteTask(t)">
+                                <span class="mat-i">delete</span>
+                                <span>Delete Series</span>
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+          @if (loading) {
+            <div class="sk-list m-only-flex" style="padding:8px 0;">
+              <div class="sk-card" style="height:104px;"></div>
+              <div class="sk-card" style="height:104px;"></div>
+            </div>
+          }
+          @if (!loading && tasks.length > 0) {
+            <div class="m-card-feed m-only-flex">
+              @for (t of tasks; track t) {
+                <div
+                  class="m-card has-accent is-clickable"
+                  [style.--m-accent]="t.status === 'DONE' ? '#16A34A' : '#2563EB'"
+                  (click)="openDetailModal(t)">
+                  <div class="m-card-top">
+                    <div class="m-card-badges">
+                      <span class="badge" [ngClass]="getRepeatBadgeClass(t.repeatTaskType)">
+                        {{ recurrenceLabel(t) }}
+                      </span>
+                      @if (t.optional) {
+                        <span class="badge badge-neutral">Optional</span>
+                      }
+                    </div>
+                    <span class="badge" [ngClass]="getStatusBadgeClass(t.status)">{{ t.status }}</span>
                   </div>
+                  <div>
+                    <div class="m-card-title">{{ t.task }}</div>
+                    <div class="m-card-sub">
+                      <span>{{ t.system }}</span>
+                      @if (t.subsystem) {
+                        <span> &rsaquo; {{ t.subsystem }}</span>
+                      }
+                      @if (t.reference) {
+                        <span> · Ref {{ t.reference }}</span>
+                      }
+                    </div>
+                  </div>
+                  <div class="m-card-meta-grid">
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Starts</span>
+                      <span class="m-meta-val">{{ formatDate(t.operationDateStart) }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Repeat Until</span>
+                      <span class="m-meta-val">{{ formatDate(t.recurrenceEndDate) }}</span>
+                    </div>
+                  </div>
+                  @if (auth.canWrite || auth.canManage) {
+                    <div class="m-card-actions" (click)="$event.stopPropagation()">
+                      @if (auth.canWrite) {
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-sm"
+                          (click)="toggleStatus(t)">
+                          <span class="btn-icon">{{ t.status === 'DONE' ? 'undo' : 'check_circle' }}</span>
+                          {{ t.status === 'DONE' ? 'Undo' : 'Done' }}
+                        </button>
+                      }
+                      @if (auth.canWrite) {
+                        <button type="button" class="btn btn-secondary btn-sm" (click)="openModal(t)">
+                          <span class="btn-icon">edit</span> Edit
+                        </button>
+                      }
+                      @if (auth.canManage) {
+                        <button
+                          type="button"
+                          class="btn btn-ghost btn-icon-only btn-sm"
+                          (click)="deleteTask(t)"
+                          title="Delete Series">
+                          <span class="btn-icon" style="color:#DC2626">delete</span>
+                        </button>
+                      }
+                    </div>
+                  }
                 </div>
+              }
+            </div>
+          }
+          @if (!tasks.length && !loading) {
+            <div class="empty-state">
+              <span class="empty-icon">event_note</span>
+              <h3>No planned maintenance tasks</h3>
+              @if (hasActiveFilters) {
+                <p>Try clearing one or more filters to view all recurring schedules.</p>
+              }
+              @if (!hasActiveFilters && auth.canWrite) {
+                <button type="button" class="btn btn-primary" (click)="openModal()">New Planned Task</button>
+              }
+              @if (hasActiveFilters) {
+                <button type="button" class="btn btn-secondary" (click)="resetFilters()">Reset Filters</button>
+              }
+            </div>
+          }
+          @if (total > 0) {
+            <div class="mnt-pagination-bar">
+              <div class="table-page-size-control">
+                <span class="text-sm text-muted mnt-num">
+                  Showing {{(page - 1) * pageSize + 1}}–{{Math.min(page * pageSize, total)}} of {{total}}
+                </span>
+                <app-dropdown class="form-control table-page-size-select"
+                  [(ngModel)]="pageSize"
+                  (change)="onPageSizeChange()"
+                  ariaLabel="Rows per page">
+                  @for (size of pageSizeOptions; track size) {
+                    <app-dropdown-option [ngValue]="size">{{size}}</app-dropdown-option>
+                  }
+                </app-dropdown>
               </div>
-            </td>
-          </tr>
-        </tbody>
-      </table>
-
-      <div class="sk-list m-only-flex" *ngIf="loading" style="padding:8px 0;">
-        <div class="sk-card" style="height:104px;"></div>
-        <div class="sk-card" style="height:104px;"></div>
+              <div class="flex items-center gap-2">
+                <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
+                  <span class="btn-icon">chevron_left</span>
+                </button>
+                <span class="mnt-page-indicator">{{page}} / {{totalPages}}</span>
+                <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
+                  <span class="btn-icon">chevron_right</span>
+                </button>
+              </div>
+            </div>
+          }
+        </div>
       </div>
+    }
+  </div>
 
-      <div class="m-card-feed m-only-flex" *ngIf="!loading && tasks.length > 0">
-        <div *ngFor="let t of tasks"
-             class="m-card has-accent is-clickable"
-             [style.--m-accent]="t.status === 'DONE' ? '#16A34A' : '#2563EB'"
-             (click)="openDetailModal(t)">
-          <div class="m-card-top">
-            <div class="m-card-badges">
-              <span class="badge" [ngClass]="getRepeatBadgeClass(t.repeatTaskType)">
-                {{ recurrenceLabel(t) }}
+  <!-- ── Create / Edit Planned Task Modal ────────────────────────────────────── -->
+  @if (showModal) {
+    <div class="modal-overlay" [@overlayBackdrop] (click)="closeModal($event)">
+      <div class="modal mnt-modal-wide" [@modalPanel] (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <h3>{{editing ? (editingScope === 'occurrence' ? 'Edit Occurrence' : 'Edit Planned Task') : 'New Planned Task'}}</h3>
+          <button type="button" class="btn btn-ghost btn-icon-only" (click)="showModal = false">
+            <span class="btn-icon">close</span>
+          </button>
+        </div>
+        <div class="modal-body">
+          @if (modalError) {
+            <div class="mnt-inline-error">
+              <span class="mat-i">error_outline</span>
+              <span>{{modalError}}</span>
+            </div>
+          }
+          @if (editingScope === 'occurrence') {
+            <div class="mnt-warn-banner mb-4" style="background:var(--primary-soft);border-color:var(--primary-border);color:var(--text-secondary)">
+              <span>Editing occurrence on <strong>{{occurrenceMeta?.occurrenceDate}}</strong> only. The master series remains unchanged.</span>
+            </div>
+          }
+          <div class="form-row">
+            @if (showFormField('system')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','system','System')}} *</label>
+                <app-dropdown class="form-control"
+                  [(ngModel)]="form.system"
+                  [searchable]="true"
+                  [creatable]="auth.canWrite"
+                  storageKey="planned_systems"
+                  createLabel="Create new system"
+                  createPlaceholder="e.g. Server Room"
+                  placeholder="— Select or create system —">
+                  @for (sys of systems; track sys) {
+                    <app-dropdown-option [value]="sys">{{sys}}</app-dropdown-option>
+                  }
+                </app-dropdown>
+              </div>
+            }
+            @if (showFormField('subsystem')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','subsystem','Subsystem')}} *</label>
+                <app-dropdown class="form-control"
+                  [(ngModel)]="form.subsystem"
+                  [searchable]="true"
+                  [creatable]="auth.canWrite"
+                  storageKey="planned_subsystems"
+                  createLabel="Create new subsystem"
+                  createPlaceholder="e.g. Dehumidifier"
+                  placeholder="— Select or create subsystem —">
+                  @for (sub of subsystemsList; track sub) {
+                    <app-dropdown-option [value]="sub">{{sub}}</app-dropdown-option>
+                  }
+                </app-dropdown>
+              </div>
+            }
+            @if (showFormField('task')) {
+              <div class="form-group" style="grid-column:1 / -1">
+                <label class="form-label">{{fieldLabel('form','task','Task Description')}} *</label>
+                <textarea class="form-control" style="min-height:68px" [(ngModel)]="form.task" placeholder="Inspect filters, clean coils…"></textarea>
+              </div>
+            }
+            @if (showFormField('operationDateStart')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','operationDateStart','Start Date & Time')}} *</label>
+                <app-datetime-picker class="form-control" mode="datetime" [(ngModel)]="form.operationDateStart" placeholder="Select start date & time">
+                </app-datetime-picker>
+              </div>
+            }
+            @if (showFormField('operationDateEnd')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','operationDateEnd','End Date & Time')}}</label>
+                <app-datetime-picker class="form-control" mode="datetime" [(ngModel)]="form.operationDateEnd" placeholder="Select end date & time">
+                </app-datetime-picker>
+              </div>
+            }
+            @if (editingScope === 'series' && showFormField('repeatTaskType')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','repeatTaskType','Repeat Type')}} *</label>
+                <app-dropdown class="form-control" [(ngModel)]="form.repeatTaskType">
+                  <app-dropdown-option value="DAY">Daily (Every N Days)</app-dropdown-option>
+                  <app-dropdown-option value="WEEK">Weekly (Every N Weeks)</app-dropdown-option>
+                  <app-dropdown-option value="MONTH">Monthly (Every N Months)</app-dropdown-option>
+                </app-dropdown>
+              </div>
+            }
+            @if (editingScope === 'series' && showFormField('repeatTaskNumber')) {
+              <div class="form-group">
+                <label class="form-label">
+                  {{fieldLabel('form','repeatTaskNumber','Interval')}} *
+                  <span class="mnt-subtext" style="display:inline;margin-left:6px">· {{formRecurrencePreview}}</span>
+                </label>
+                <input type="number" class="form-control" [(ngModel)]="form.repeatTaskNumber" min="1" max="365">
+              </div>
+            }
+            @if (editingScope === 'series' && showFormField('recurrenceEndDate')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','recurrenceEndDate','Repeat Until')}}</label>
+                <app-datetime-picker class="form-control" mode="date" [(ngModel)]="form.recurrenceEndDate" placeholder="Open-ended series">
+                </app-datetime-picker>
+              </div>
+            }
+            @if (showFormField('status')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','status','Status')}}</label>
+                <app-dropdown class="form-control" [(ngModel)]="form.status">
+                  <app-dropdown-option value="TODO">TODO</app-dropdown-option>
+                  <app-dropdown-option value="DONE">DONE</app-dropdown-option>
+                </app-dropdown>
+              </div>
+            }
+            @if (showFormField('reference')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','reference','Reference')}}</label>
+                <input class="form-control" [(ngModel)]="form.reference" placeholder="SOP / Doc ref (optional)">
+              </div>
+            }
+            @if (showFormField('reportTemplate')) {
+              <div class="form-group">
+                <label class="form-label">{{fieldLabel('form','reportTemplate','Report Template')}}</label>
+                <input class="form-control" [(ngModel)]="form.reportTemplate" placeholder="Template key (optional)">
+              </div>
+            }
+            @if (showFormField('optional')) {
+              <div class="form-group" style="grid-column:1 / -1">
+                <label class="mnt-check-label" style="align-self:flex-start">
+                  <input type="checkbox" class="mnt-checkbox" [(ngModel)]="form.optional">
+                  <span>Optional task (excluded from mandatory checklists)</span>
+                </label>
+              </div>
+            }
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn btn-ghost" (click)="showModal = false">Cancel</button>
+          <button type="button" class="btn btn-primary" (click)="save()" [disabled]="saving">
+            {{saving ? 'Saving…' : (editing ? 'Save Changes' : 'Create Task')}}
+          </button>
+        </div>
+      </div>
+    </div>
+  }
+
+  <!-- ── Planned Maintenance Detail Info Modal ──────────────────────────────── -->
+  @if (detailTask) {
+    <div class="modal-overlay" [@overlayBackdrop] (click)="closeDetailModal($event)">
+      <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="planned-detail-title" (click)="$event.stopPropagation()">
+        <div class="modal-header">
+          <div class="detail-header-title">
+            <div class="detail-head-meta">
+              <span class="detail-id-pill">#{{detailTask.masterId || detailTask.id}}</span>
+              @if (detailIsDayEvent || detailTask.isOccurrence) {
+                <span class="badge" style="background:#E0F2FE;color:#075985">
+                  Calendar Occurrence
+                </span>
+              }
+              @if (detailTask.system) {
+                <span class="detail-type-chip">
+                  {{detailTask.system}}@if (detailTask.subsystem) {
+                  <span> / {{detailTask.subsystem}}</span>
+                }
               </span>
-              <span class="badge badge-neutral" *ngIf="t.optional">Optional</span>
-            </div>
-            <span class="badge" [ngClass]="getStatusBadgeClass(t.status)">{{ t.status }}</span>
+            }
           </div>
-
-          <div>
-            <div class="m-card-title">{{ t.task }}</div>
-            <div class="m-card-sub">
-              <span>{{ t.system }}</span>
-              <span *ngIf="t.subsystem"> &rsaquo; {{ t.subsystem }}</span>
-              <span *ngIf="t.reference"> · Ref {{ t.reference }}</span>
-            </div>
-          </div>
-
-          <div class="m-card-meta-grid">
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Starts</span>
-              <span class="m-meta-val">{{ formatDate(t.operationDateStart) }}</span>
-            </div>
-            <div class="m-card-meta-item">
-              <span class="m-meta-lbl">Repeat Until</span>
-              <span class="m-meta-val">{{ formatDate(t.recurrenceEndDate) }}</span>
-            </div>
-          </div>
-
-          <div class="m-card-actions" *ngIf="auth.canWrite || auth.canManage" (click)="$event.stopPropagation()">
-            <button *ngIf="auth.canWrite"
-                    type="button"
-                    class="btn btn-primary btn-sm"
-                    (click)="toggleStatus(t)">
-              <span class="btn-icon">{{ t.status === 'DONE' ? 'undo' : 'check_circle' }}</span>
-              {{ t.status === 'DONE' ? 'Undo' : 'Done' }}
-            </button>
-            <button *ngIf="auth.canWrite" type="button" class="btn btn-secondary btn-sm" (click)="openModal(t)">
-              <span class="btn-icon">edit</span> Edit
-            </button>
-            <button *ngIf="auth.canManage"
-                    type="button"
-                    class="btn btn-ghost btn-icon-only btn-sm"
-                    (click)="deleteTask(t)"
-                    title="Delete Series">
-              <span class="btn-icon" style="color:#DC2626">delete</span>
-            </button>
-          </div>
+          <h2 id="planned-detail-title">{{detailTask.task}}</h2>
         </div>
-      </div>
-
-      <div class="empty-state" *ngIf="!tasks.length && !loading">
-        <span class="empty-icon">event_note</span>
-        <h3>No planned maintenance tasks</h3>
-        <p *ngIf="hasActiveFilters">Try clearing one or more filters to view all recurring schedules.</p>
-        <button *ngIf="!hasActiveFilters && auth.canWrite" type="button" class="btn btn-primary" (click)="openModal()">New Planned Task</button>
-        <button *ngIf="hasActiveFilters" type="button" class="btn btn-secondary" (click)="resetFilters()">Reset Filters</button>
-      </div>
-
-      <div class="mnt-pagination-bar" *ngIf="total > 0">
-        <div class="table-page-size-control">
-          <span class="text-sm text-muted mnt-num">
-            Showing {{(page - 1) * pageSize + 1}}–{{Math.min(page * pageSize, total)}} of {{total}}
-          </span>
-          <app-dropdown class="form-control table-page-size-select"
-                        [(ngModel)]="pageSize"
-                        (change)="onPageSizeChange()"
-                        ariaLabel="Rows per page">
-            <app-dropdown-option *ngFor="let size of pageSizeOptions" [ngValue]="size">{{size}}</app-dropdown-option>
-          </app-dropdown>
-        </div>
-        <div class="flex items-center gap-2">
-          <button type="button" class="btn btn-secondary btn-sm" [disabled]="page <= 1" (click)="changePage(page - 1)">
-            <span class="btn-icon">chevron_left</span>
-          </button>
-          <span class="mnt-page-indicator">{{page}} / {{totalPages}}</span>
-          <button type="button" class="btn btn-secondary btn-sm" [disabled]="page >= totalPages" (click)="changePage(page + 1)">
-            <span class="btn-icon">chevron_right</span>
-          </button>
-        </div>
-      </div>
-    </div>
-  </div>
-</div>
-
-<!-- ── Create / Edit Planned Task Modal ────────────────────────────────────── -->
-<div class="modal-overlay" *ngIf="showModal" [@overlayBackdrop] (click)="closeModal($event)">
-  <div class="modal mnt-modal-wide" [@modalPanel] (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <h3>{{editing ? (editingScope === 'occurrence' ? 'Edit Occurrence' : 'Edit Planned Task') : 'New Planned Task'}}</h3>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="showModal = false">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="mnt-inline-error" *ngIf="modalError">
-        <span class="mat-i">error_outline</span>
-        <span>{{modalError}}</span>
-      </div>
-
-      <div *ngIf="editingScope === 'occurrence'" class="mnt-warn-banner mb-4" style="background:var(--primary-soft);border-color:var(--primary-border);color:var(--text-secondary)">
-        <span>Editing occurrence on <strong>{{occurrenceMeta?.occurrenceDate}}</strong> only. The master series remains unchanged.</span>
-      </div>
-
-      <div class="form-row">
-        <div class="form-group" *ngIf="showFormField('system')">
-          <label class="form-label">{{fieldLabel('form','system','System')}} *</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="form.system"
-                        [searchable]="true"
-                        [creatable]="auth.canWrite"
-                        storageKey="planned_systems"
-                        createLabel="Create new system"
-                        createPlaceholder="e.g. Server Room"
-                        placeholder="— Select or create system —">
-            <app-dropdown-option *ngFor="let sys of systems" [value]="sys">{{sys}}</app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('subsystem')">
-          <label class="form-label">{{fieldLabel('form','subsystem','Subsystem')}} *</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="form.subsystem"
-                        [searchable]="true"
-                        [creatable]="auth.canWrite"
-                        storageKey="planned_subsystems"
-                        createLabel="Create new subsystem"
-                        createPlaceholder="e.g. Dehumidifier"
-                        placeholder="— Select or create subsystem —">
-            <app-dropdown-option *ngFor="let sub of subsystemsList" [value]="sub">{{sub}}</app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div class="form-group" style="grid-column:1 / -1" *ngIf="showFormField('task')">
-          <label class="form-label">{{fieldLabel('form','task','Task Description')}} *</label>
-          <textarea class="form-control" style="min-height:68px" [(ngModel)]="form.task" placeholder="Inspect filters, clean coils…"></textarea>
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('operationDateStart')">
-          <label class="form-label">{{fieldLabel('form','operationDateStart','Start Date & Time')}} *</label>
-          <app-datetime-picker class="form-control" mode="datetime" [(ngModel)]="form.operationDateStart" placeholder="Select start date & time">
-          </app-datetime-picker>
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('operationDateEnd')">
-          <label class="form-label">{{fieldLabel('form','operationDateEnd','End Date & Time')}}</label>
-          <app-datetime-picker class="form-control" mode="datetime" [(ngModel)]="form.operationDateEnd" placeholder="Select end date & time">
-          </app-datetime-picker>
-        </div>
-
-        <div *ngIf="editingScope === 'series' && showFormField('repeatTaskType')" class="form-group">
-          <label class="form-label">{{fieldLabel('form','repeatTaskType','Repeat Type')}} *</label>
-          <app-dropdown class="form-control" [(ngModel)]="form.repeatTaskType">
-            <app-dropdown-option value="DAY">Daily (Every N Days)</app-dropdown-option>
-            <app-dropdown-option value="WEEK">Weekly (Every N Weeks)</app-dropdown-option>
-            <app-dropdown-option value="MONTH">Monthly (Every N Months)</app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div *ngIf="editingScope === 'series' && showFormField('repeatTaskNumber')" class="form-group">
-          <label class="form-label">
-            {{fieldLabel('form','repeatTaskNumber','Interval')}} *
-            <span class="mnt-subtext" style="display:inline;margin-left:6px">· {{formRecurrencePreview}}</span>
-          </label>
-          <input type="number" class="form-control" [(ngModel)]="form.repeatTaskNumber" min="1" max="365">
-        </div>
-
-        <div *ngIf="editingScope === 'series' && showFormField('recurrenceEndDate')" class="form-group">
-          <label class="form-label">{{fieldLabel('form','recurrenceEndDate','Repeat Until')}}</label>
-          <app-datetime-picker class="form-control" mode="date" [(ngModel)]="form.recurrenceEndDate" placeholder="Open-ended series">
-          </app-datetime-picker>
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('status')">
-          <label class="form-label">{{fieldLabel('form','status','Status')}}</label>
-          <app-dropdown class="form-control" [(ngModel)]="form.status">
-            <app-dropdown-option value="TODO">TODO</app-dropdown-option>
-            <app-dropdown-option value="DONE">DONE</app-dropdown-option>
-          </app-dropdown>
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('reference')">
-          <label class="form-label">{{fieldLabel('form','reference','Reference')}}</label>
-          <input class="form-control" [(ngModel)]="form.reference" placeholder="SOP / Doc ref (optional)">
-        </div>
-
-        <div class="form-group" *ngIf="showFormField('reportTemplate')">
-          <label class="form-label">{{fieldLabel('form','reportTemplate','Report Template')}}</label>
-          <input class="form-control" [(ngModel)]="form.reportTemplate" placeholder="Template key (optional)">
-        </div>
-
-        <div class="form-group" style="grid-column:1 / -1" *ngIf="showFormField('optional')">
-          <label class="mnt-check-label" style="align-self:flex-start">
-            <input type="checkbox" class="mnt-checkbox" [(ngModel)]="form.optional">
-            <span>Optional task (excluded from mandatory checklists)</span>
-          </label>
-        </div>
-      </div>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="showModal = false">Cancel</button>
-      <button type="button" class="btn btn-primary" (click)="save()" [disabled]="saving">
-        {{saving ? 'Saving…' : (editing ? 'Save Changes' : 'Create Task')}}
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- ── Planned Maintenance Detail Info Modal ──────────────────────────────── -->
-<div class="modal-overlay" *ngIf="detailTask" [@overlayBackdrop] (click)="closeDetailModal($event)">
-  <div class="modal detail-modal" [@modalPanel] role="dialog" aria-modal="true" aria-labelledby="planned-detail-title" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div class="detail-header-title">
-        <div class="detail-head-meta">
-          <span class="detail-id-pill">#{{detailTask.masterId || detailTask.id}}</span>
-          <span class="badge" *ngIf="detailIsDayEvent || detailTask.isOccurrence" style="background:#E0F2FE;color:#075985">
-            Calendar Occurrence
-          </span>
-          <span class="detail-type-chip" *ngIf="detailTask.system">
-            {{detailTask.system}}<span *ngIf="detailTask.subsystem"> / {{detailTask.subsystem}}</span>
-          </span>
-        </div>
-        <h2 id="planned-detail-title">{{detailTask.task}}</h2>
-      </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="detailTask = null; detailIsDayEvent = false" title="Close">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="detail-badges">
-        <span class="badge" [ngClass]="getStatusBadgeClass(detailTask.status)">{{detailTask.status}}</span>
-        <span class="badge" [ngClass]="getRepeatBadgeClass(getDetailProp(detailTask, 'repeatTaskType', 'repeat_task_type'))">
-          {{recurrenceLabel(detailTask)}}
-        </span>
-        <span class="badge badge-gray" *ngIf="detailTask.optional">Optional</span>
-      </div>
-
-      <div class="detail-grid">
-        <div class="detail-field">
-          <span class="detail-label">System</span>
-          <span class="detail-value">{{detailTask.system || '—'}}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-label">Subsystem</span>
-          <span class="detail-value">{{detailTask.subsystem || '—'}}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-label">Reference</span>
-          <span class="detail-value mnt-num">{{detailTask.reference || '—'}}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-label">Optional Task</span>
-          <span class="detail-value">{{detailTask.optional ? 'Yes' : 'No'}}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-label">Start Date &amp; Time</span>
-          <span class="detail-value mnt-num">{{formatDateTime(getDetailProp(detailTask, 'operationDateStart', 'operation_date_start'))}}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-label">End Date &amp; Time</span>
-          <span class="detail-value mnt-num">{{formatDateTime(getDetailProp(detailTask, 'operationDateEnd', 'operation_date_end'))}}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-label">Repeat Schedule</span>
-          <span class="detail-value">{{recurrenceLabel(detailTask)}}</span>
-        </div>
-        <div class="detail-field">
-          <span class="detail-label">Repeat Until</span>
-          <span class="detail-value mnt-num">{{formatDateTime(getDetailProp(detailTask, 'recurrenceEndDate', 'recurrence_end_date'))}}</span>
-        </div>
-        <div class="detail-field full-span" *ngIf="detailIsDayEvent || detailTask.occurrenceDate">
-          <span class="detail-label">Occurrence Date</span>
-          <span class="detail-value mnt-num">{{formatDateTime(detailTask.occurrenceDate || selectedDate)}}</span>
-        </div>
-      </div>
-
-      <div class="detail-section">
-        <span class="detail-section-title">Task Description</span>
-        <div class="detail-text-box">{{detailTask.task || '—'}}</div>
-      </div>
-
-      <div class="detail-section" *ngIf="getDetailProp(detailTask, 'reportTemplate', 'report_template')">
-        <span class="detail-section-title">Report Template</span>
-        <div class="detail-text-box">{{getDetailProp(detailTask, 'reportTemplate', 'report_template')}}</div>
-      </div>
-    </div>
-
-    <div class="modal-footer detail-footer">
-      <button type="button" class="btn btn-ghost detail-delete-btn" (click)="deleteFromDetail()">
-        <span class="btn-icon">delete</span>
-        {{detailIsDayEvent ? 'Delete Occurrence' : 'Delete'}}
-      </button>
-      <div class="detail-footer-actions">
-        <button type="button" class="btn btn-secondary" (click)="detailTask = null; detailIsDayEvent = false">Close</button>
-        <button type="button" class="btn btn-secondary" (click)="toggleStatusFromDetail()">
-          <span class="btn-icon" [style.color]="detailTask.status === 'DONE' ? 'var(--text-muted)' : '#16A34A'">
-            {{detailTask.status === 'DONE' ? 'undo' : 'check_circle'}}
-          </span>
-          {{detailTask.status === 'DONE' ? 'Mark TODO' : 'Mark DONE'}}
-        </button>
-        <button type="button" class="btn btn-primary" (click)="editFromDetail()">
-          <span class="btn-icon">edit</span>
-          {{detailIsDayEvent ? 'Edit Occurrence' : 'Edit'}}
+        <button type="button" class="btn btn-ghost btn-icon-only" (click)="detailTask = null; detailIsDayEvent = false" title="Close">
+          <span class="btn-icon">close</span>
         </button>
       </div>
+      <div class="modal-body">
+        <div class="detail-badges">
+          <span class="badge" [ngClass]="getStatusBadgeClass(detailTask.status)">{{detailTask.status}}</span>
+          <span class="badge" [ngClass]="getRepeatBadgeClass(getDetailProp(detailTask, 'repeatTaskType', 'repeat_task_type'))">
+            {{recurrenceLabel(detailTask)}}
+          </span>
+          @if (detailTask.optional) {
+            <span class="badge badge-gray">Optional</span>
+          }
+        </div>
+        <div class="detail-grid">
+          <div class="detail-field">
+            <span class="detail-label">System</span>
+            <span class="detail-value">{{detailTask.system || '—'}}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Subsystem</span>
+            <span class="detail-value">{{detailTask.subsystem || '—'}}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Reference</span>
+            <span class="detail-value mnt-num">{{detailTask.reference || '—'}}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Optional Task</span>
+            <span class="detail-value">{{detailTask.optional ? 'Yes' : 'No'}}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Start Date &amp; Time</span>
+            <span class="detail-value mnt-num">{{formatDateTime(getDetailProp(detailTask, 'operationDateStart', 'operation_date_start'))}}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">End Date &amp; Time</span>
+            <span class="detail-value mnt-num">{{formatDateTime(getDetailProp(detailTask, 'operationDateEnd', 'operation_date_end'))}}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Repeat Schedule</span>
+            <span class="detail-value">{{recurrenceLabel(detailTask)}}</span>
+          </div>
+          <div class="detail-field">
+            <span class="detail-label">Repeat Until</span>
+            <span class="detail-value mnt-num">{{formatDateTime(getDetailProp(detailTask, 'recurrenceEndDate', 'recurrence_end_date'))}}</span>
+          </div>
+          @if (detailIsDayEvent || detailTask.occurrenceDate) {
+            <div class="detail-field full-span">
+              <span class="detail-label">Occurrence Date</span>
+              <span class="detail-value mnt-num">{{formatDateTime(detailTask.occurrenceDate || selectedDate)}}</span>
+            </div>
+          }
+        </div>
+        <div class="detail-section">
+          <span class="detail-section-title">Task Description</span>
+          <div class="detail-text-box">{{detailTask.task || '—'}}</div>
+        </div>
+        @if (getDetailProp(detailTask, 'reportTemplate', 'report_template')) {
+          <div class="detail-section">
+            <span class="detail-section-title">Report Template</span>
+            <div class="detail-text-box">{{getDetailProp(detailTask, 'reportTemplate', 'report_template')}}</div>
+          </div>
+        }
+      </div>
+      <div class="modal-footer detail-footer">
+        <button type="button" class="btn btn-ghost detail-delete-btn" (click)="deleteFromDetail()">
+          <span class="btn-icon">delete</span>
+          {{detailIsDayEvent ? 'Delete Occurrence' : 'Delete'}}
+        </button>
+        <div class="detail-footer-actions">
+          <button type="button" class="btn btn-secondary" (click)="detailTask = null; detailIsDayEvent = false">Close</button>
+          <button type="button" class="btn btn-secondary" (click)="toggleStatusFromDetail()">
+            <span class="btn-icon" [style.color]="detailTask.status === 'DONE' ? 'var(--text-muted)' : '#16A34A'">
+              {{detailTask.status === 'DONE' ? 'undo' : 'check_circle'}}
+            </span>
+            {{detailTask.status === 'DONE' ? 'Mark TODO' : 'Mark DONE'}}
+          </button>
+          <button type="button" class="btn btn-primary" (click)="editFromDetail()">
+            <span class="btn-icon">edit</span>
+            {{detailIsDayEvent ? 'Edit Occurrence' : 'Edit'}}
+          </button>
+        </div>
+      </div>
     </div>
   </div>
-</div>
+}

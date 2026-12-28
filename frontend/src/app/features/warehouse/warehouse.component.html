@@ -9,23 +9,25 @@
 
     <div class="wh-head-actions">
       <app-export-menu endpoint="warehouse"
-                       filename="Warehouse_Inventory"
-                       [params]="exportParams"></app-export-menu>
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openAddItem()">
-        <span class="btn-icon">add</span> Add Item
-      </button>
+        filename="Warehouse_Inventory"
+      [params]="exportParams"></app-export-menu>
+      @if (auth.canWrite) {
+        <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openAddItem()">
+          <span class="btn-icon">add</span> Add Item
+        </button>
+      }
     </div>
   </div>
 
   <!-- ── Compact Global KPI Strip (Clickable Quick Filters) ──────────────── -->
   <div class="wh-kpi-grid" appMotionStagger=".kpi-card" [motionStaggerStep]="38" [motionStaggerDistance]="10">
     <button type="button"
-            class="kpi-card wh-kpi-card wh-kpi-clickable"
-            appMotionSpotlight="dark"
-            [motionBorderGlow]="true"
-            [class.active]="activeTab === 'inventory' && externalStatusFilter === 'all'"
-            style="--kpi-color: var(--primary)"
-            (click)="filterByKpi('all')">
+      class="kpi-card wh-kpi-card wh-kpi-clickable"
+      appMotionSpotlight="dark"
+      [motionBorderGlow]="true"
+      [class.active]="activeTab === 'inventory' && externalStatusFilter === 'all'"
+      style="--kpi-color: var(--primary)"
+      (click)="filterByKpi('all')">
       <div class="kpi-icon-wrap">inventory_2</div>
       <div class="wh-kpi-body">
         <div class="wh-kpi-value" [appCountUp]="summary?.total_skus ?? 0">{{summary?.total_skus ?? 0}}</div>
@@ -34,11 +36,11 @@
     </button>
 
     <button type="button"
-            class="kpi-card wh-kpi-card wh-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            style="--kpi-color: var(--info)"
-            (click)="selectTab('inventory')">
+      class="kpi-card wh-kpi-card wh-kpi-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      style="--kpi-color: var(--info)"
+      (click)="selectTab('inventory')">
       <div class="kpi-icon-wrap">account_balance_wallet</div>
       <div class="wh-kpi-body">
         <div class="wh-kpi-value" [appMotionCountUp]="summary?.total_value ?? 0" motionPrefix="€" [motionDecimals]="2">{{money(summary?.total_value ?? 0)}}</div>
@@ -47,12 +49,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card wh-kpi-card wh-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="activeTab === 'inventory' && externalStatusFilter === 'healthy'"
-            style="--kpi-color: var(--success)"
-            (click)="filterByKpi('healthy')">
+      class="kpi-card wh-kpi-card wh-kpi-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="activeTab === 'inventory' && externalStatusFilter === 'healthy'"
+      style="--kpi-color: var(--success)"
+      (click)="filterByKpi('healthy')">
       <div class="kpi-icon-wrap">check_circle</div>
       <div class="wh-kpi-body">
         <div class="wh-kpi-value" [appCountUp]="summary?.healthy_count ?? 0">{{summary?.healthy_count ?? 0}}</div>
@@ -61,12 +63,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card wh-kpi-card wh-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="activeTab === 'inventory' && externalStatusFilter === 'low'"
-            style="--kpi-color: var(--warning)"
-            (click)="filterByKpi('low')">
+      class="kpi-card wh-kpi-card wh-kpi-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="activeTab === 'inventory' && externalStatusFilter === 'low'"
+      style="--kpi-color: var(--warning)"
+      (click)="filterByKpi('low')">
       <div class="kpi-icon-wrap">warning</div>
       <div class="wh-kpi-body">
         <div class="wh-kpi-value" [appCountUp]="summary?.low_count ?? 0">{{summary?.low_count ?? 0}}</div>
@@ -75,12 +77,12 @@
     </button>
 
     <button type="button"
-            class="kpi-card wh-kpi-card wh-kpi-clickable"
-            appMotionSpotlight="light"
-            [motionBorderGlow]="true"
-            [class.active]="activeTab === 'inventory' && externalStatusFilter === 'out'"
-            style="--kpi-color: var(--danger)"
-            (click)="filterByKpi('out')">
+      class="kpi-card wh-kpi-card wh-kpi-clickable"
+      appMotionSpotlight="light"
+      [motionBorderGlow]="true"
+      [class.active]="activeTab === 'inventory' && externalStatusFilter === 'out'"
+      style="--kpi-color: var(--danger)"
+      (click)="filterByKpi('out')">
       <div class="kpi-icon-wrap">remove_shopping_cart</div>
       <div class="wh-kpi-body">
         <div class="wh-kpi-value" [appCountUp]="summary?.out_of_stock_count ?? 0">{{summary?.out_of_stock_count ?? 0}}</div>
@@ -92,33 +94,33 @@
   <!-- ── Multi-Tab Switcher ──────────────────────────────────────────────── -->
   <div class="wh-tab-bar" appSlidingTabs role="tablist" aria-label="Warehouse sections">
     <button type="button"
-            role="tab"
-            class="wh-tab-btn"
-            [class.active]="activeTab === 'inventory'"
-            [attr.aria-selected]="activeTab === 'inventory'"
-            (click)="selectTab('inventory')">
+      role="tab"
+      class="wh-tab-btn"
+      [class.active]="activeTab === 'inventory'"
+      [attr.aria-selected]="activeTab === 'inventory'"
+      (click)="selectTab('inventory')">
       <span class="mat-i">inventory_2</span>
       <span>Inventory Catalog</span>
       <span class="wh-tab-pill">{{summary?.total_skus ?? 0}}</span>
     </button>
 
     <button type="button"
-            role="tab"
-            class="wh-tab-btn"
-            [class.active]="activeTab === 'movements'"
-            [attr.aria-selected]="activeTab === 'movements'"
-            (click)="selectTab('movements')">
+      role="tab"
+      class="wh-tab-btn"
+      [class.active]="activeTab === 'movements'"
+      [attr.aria-selected]="activeTab === 'movements'"
+      (click)="selectTab('movements')">
       <span class="mat-i">receipt_long</span>
       <span>Movements Ledger</span>
       <span class="wh-tab-pill">{{summary?.movements_7d ?? 0}} / 7d</span>
     </button>
 
     <button type="button"
-            role="tab"
-            class="wh-tab-btn"
-            [class.active]="activeTab === 'reorder'"
-            [attr.aria-selected]="activeTab === 'reorder'"
-            (click)="selectTab('reorder')">
+      role="tab"
+      class="wh-tab-btn"
+      [class.active]="activeTab === 'reorder'"
+      [attr.aria-selected]="activeTab === 'reorder'"
+      (click)="selectTab('reorder')">
       <span class="mat-i">add_shopping_cart</span>
       <span>Reorder Planner</span>
       <span class="wh-tab-pill" [class.warn]="reorderBadgeCount > 0">{{reorderBadgeCount}}</span>
@@ -126,44 +128,47 @@
   </div>
 
   <!-- ── Active Tab Content ──────────────────────────────────────────────── -->
-  <app-warehouse-inventory
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'inventory'"
-    [categories]="categories"
-    [locations]="locations"
-    [suppliers]="suppliers"
-    [uiPrefs]="uiPrefs"
-    [refreshTick]="refreshTick"
-    [externalSearch]="externalSearch"
-    [externalStatusFilter]="externalStatusFilter"
-    [externalLocationFilter]="externalLocationFilter"
-    (addItemRequested)="openAddItem()"
-    (editItemRequested)="openEditItem($event)"
-    (detailRequested)="openDetail($event)"
-    (movementRequested)="openMovement($event)"
-    (historyRequested)="openHistory($event)"
-    (deleteRequested)="deleteItem($event)"
-    (statusFilterChanged)="onStatusFilterFromChild($event)"
-    (exportParamsChange)="exportParams = $event"
-    (mutated)="onMutated()">
-  </app-warehouse-inventory>
+  @if (activeTab === 'inventory') {
+    <app-warehouse-inventory
+      class="tab-panel-enter"
+      [categories]="categories"
+      [locations]="locations"
+      [suppliers]="suppliers"
+      [uiPrefs]="uiPrefs"
+      [refreshTick]="refreshTick"
+      [externalSearch]="externalSearch"
+      [externalStatusFilter]="externalStatusFilter"
+      [externalLocationFilter]="externalLocationFilter"
+      (addItemRequested)="openAddItem()"
+      (editItemRequested)="openEditItem($event)"
+      (detailRequested)="openDetail($event)"
+      (movementRequested)="openMovement($event)"
+      (historyRequested)="openHistory($event)"
+      (deleteRequested)="deleteItem($event)"
+      (statusFilterChanged)="onStatusFilterFromChild($event)"
+      (exportParamsChange)="exportParams = $event"
+      (mutated)="onMutated()">
+    </app-warehouse-inventory>
+  }
 
-  <app-warehouse-movements
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'movements'"
-    [refreshTick]="refreshTick"
-    [externalSearch]="externalSearch">
-  </app-warehouse-movements>
+  @if (activeTab === 'movements') {
+    <app-warehouse-movements
+      class="tab-panel-enter"
+      [refreshTick]="refreshTick"
+      [externalSearch]="externalSearch">
+    </app-warehouse-movements>
+  }
 
-  <app-warehouse-reorder
-    class="tab-panel-enter"
-    *ngIf="activeTab === 'reorder'"
-    [refreshTick]="refreshTick"
-    [externalSearch]="externalSearch"
-    (quickRestockRequested)="openQuickRestock($event)"
-    (detailRequested)="openDetail($event)"
-    (mutated)="onMutated()">
-  </app-warehouse-reorder>
+  @if (activeTab === 'reorder') {
+    <app-warehouse-reorder
+      class="tab-panel-enter"
+      [refreshTick]="refreshTick"
+      [externalSearch]="externalSearch"
+      (quickRestockRequested)="openQuickRestock($event)"
+      (detailRequested)="openDetail($event)"
+      (mutated)="onMutated()">
+    </app-warehouse-reorder>
+  }
 
 </div>
 

@@ -11,9 +11,11 @@
       <a class="btn btn-secondary btn-sm" routerLink="/simulators">
         <span class="btn-icon">fact_check</span> Daily Sheet
       </a>
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openQuickShiftEntry()">
-        <span class="btn-icon">add</span> Log Shift Entry
-      </button>
+      @if (auth.canWrite) {
+        <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openQuickShiftEntry()">
+          <span class="btn-icon">add</span> Log Shift Entry
+        </button>
+      }
     </div>
   </div>
 
@@ -24,12 +26,13 @@
       <div class="ops-kpi-body">
         <div class="ops-kpi-value ops-num" [appCountUp]="hoursSummary?.scheduledHours ?? 0" [countUpDecimals]="1" countUpSuffix="h">{{hoursSummary?.scheduledHours ?? 0}}h</div>
         <div class="ops-kpi-title">Scheduled Testing Hours</div>
-        <div class="ops-kpi-sub ops-num" *ngIf="(hoursSummary?.plannedSubjectsFlgDst ?? 0) > 0 || (hoursSummary?.plannedSubjectsJtac ?? 0) > 0; else schedDevicesSub">
-          Plan: {{hoursSummary?.plannedSubjectsFlgDst ?? 0}} FlgDst · {{hoursSummary?.plannedSubjectsJtac ?? 0}} JTAC
-        </div>
-        <ng-template #schedDevicesSub>
+        @if ((hoursSummary?.plannedSubjectsFlgDst ?? 0) > 0 || (hoursSummary?.plannedSubjectsJtac ?? 0) > 0) {
+          <div class="ops-kpi-sub ops-num">
+            Plan: {{hoursSummary?.plannedSubjectsFlgDst ?? 0}} FlgDst · {{hoursSummary?.plannedSubjectsJtac ?? 0}} JTAC
+          </div>
+        } @else {
           <div class="ops-kpi-sub ops-num">{{hoursSummary?.operationalDevicesCount ?? simulators.length}} scheduled devices</div>
-        </ng-template>
+        }
       </div>
     </div>
 
@@ -71,94 +74,100 @@
   </div>
 
   <!-- ── Compact Device Class Filter Strip & Expandable Cards ──────────────── -->
-  <div class="ops-fleet-deck" *ngIf="simulators.length > 0">
-    <div class="ops-fleet-compact-bar">
-      <div class="ops-deck-kind-pills" role="group" aria-label="Filter by Test Device class">
-        <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'ALL'" (click)="setDeckKindFilter('ALL')">
-          All {{simulators.length}}
-        </button>
-        <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'TEST_PLACE'" (click)="setDeckKindFilter('TEST_PLACE')">
-          Test Places {{testPlaceCount}}
-        </button>
-        <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'IOS_CONSOLE'" (click)="setDeckKindFilter('IOS_CONSOLE')">
-          IOS Consoles {{iosConsoleCount}}
-        </button>
-        <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'PROC_DEVICE'" (click)="setDeckKindFilter('PROC_DEVICE')">
-          Proc. Devices {{procDeviceCount}}
-        </button>
-      </div>
-
-      <div class="ops-bay-chip-strip" role="group" aria-label="Active device filter">
-        <span class="text-sm text-muted ops-num" *ngIf="simulatorFilter === ''">
-          Showing {{deckSimulators.length}} device{{deckSimulators.length === 1 ? '' : 's'}}
-        </span>
-
-        <button *ngIf="simulatorFilter !== ''"
-                type="button"
-                class="ops-bay-clear-btn ops-bay-clear-pill"
-                (click)="simulatorFilter = ''; applyFilters()"
-                title="Clear device filter">
-          <span class="mat-i">close</span>
-          <span class="text-xs font-bold">Clear device filter</span>
-        </button>
-      </div>
-
-      <div class="ops-deck-controls">
-        <a *ngIf="todayPlantLog"
-           class="ops-plant-hours-pill ops-num"
-           routerLink="/simulators"
-           [queryParams]="{ view: 'test-places', date: timelineDate }"
-           [title]="'Operating Hours · Readiness ' + todayPlantLog.system_readiness_time + ' · Post-Test ' + todayPlantLog.post_testing_time + ' · Logout ' + todayPlantLog.logout_time">
-          <span class="mat-i">schedule</span>
-          <span>{{todayPlantLog.system_readiness_time}}–{{todayPlantLog.logout_time}}</span>
-        </a>
-
-        <button type="button" class="btn btn-ghost btn-sm" (click)="showFleetDeck = !showFleetDeck">
-          <span class="btn-icon">{{showFleetDeck ? 'expand_less' : 'expand_more'}}</span>
-          {{showFleetDeck ? 'Hide Device Cards' : 'Device Cards'}}
-        </button>
-      </div>
-    </div>
-
-    <div class="ops-fleet-strip" *ngIf="showFleetDeck" [@expandCollapse]>
-      <div
-        class="ops-deck-card"
-        *ngFor="let sim of deckSimulators; trackBy: trackBySimId"
-        [class.active]="simulatorFilter === sim.id"
-        [class.deck-aog]="sim.status === 'AOG' || timelineShiftStatuses[sim.id] === 'NA'"
-        [class.deck-degraded]="sim.status === 'DEGRADED' || sim.status === 'MAINTENANCE'"
-        (click)="selectDeckSimulator(sim.id)">
-        <div class="deck-card-top">
-          <span class="ops-bay-pill">{{sim.bay_code}}</span>
-          <span
-            class="ops-sim-st-pill"
-            [style.background]="simModeMeta(sim).bg"
-            [style.color]="simModeMeta(sim).color">
-            {{simModeMeta(sim).short}}
-          </span>
-          <span
-            class="ops-sim-st-pill"
-            [style.background]="deckChipDotColor(sim) + '18'"
-            [style.color]="deckChipDotColor(sim)">
-            {{deckChipStatusLabel(sim)}}
-          </span>
+  @if (simulators.length > 0) {
+    <div class="ops-fleet-deck">
+      <div class="ops-fleet-compact-bar">
+        <div class="ops-deck-kind-pills" role="group" aria-label="Filter by Test Device class">
+          <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'ALL'" (click)="setDeckKindFilter('ALL')">
+            All {{simulators.length}}
+          </button>
+          <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'TEST_PLACE'" (click)="setDeckKindFilter('TEST_PLACE')">
+            Test Places {{testPlaceCount}}
+          </button>
+          <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'IOS_CONSOLE'" (click)="setDeckKindFilter('IOS_CONSOLE')">
+            IOS Consoles {{iosConsoleCount}}
+          </button>
+          <button type="button" class="ops-kind-pill" [class.active]="deckKindFilter === 'PROC_DEVICE'" (click)="setDeckKindFilter('PROC_DEVICE')">
+            Proc. Devices {{procDeviceCount}}
+          </button>
         </div>
-        <div class="deck-sim-code">{{sim.code}}</div>
-        <div class="deck-sim-aircraft">{{sim.name}}</div>
-        <div class="deck-card-foot">
-          <span class="ops-num">Actual {{deviceActualHours(sim)}}h / Sched {{deviceScheduledHours(sim)}}h</span>
-          <span class="deck-foot-links">
-            <button type="button" class="deck-link-btn" (click)="openStationMnt(sim, $event)" title="Maintenance Records">
-              MNT
+        <div class="ops-bay-chip-strip" role="group" aria-label="Active device filter">
+          @if (simulatorFilter === '') {
+            <span class="text-sm text-muted ops-num">
+              Showing {{deckSimulators.length}} device{{deckSimulators.length === 1 ? '' : 's'}}
+            </span>
+          }
+          @if (simulatorFilter !== '') {
+            <button
+              type="button"
+              class="ops-bay-clear-btn ops-bay-clear-pill"
+              (click)="simulatorFilter = ''; applyFilters()"
+              title="Clear device filter">
+              <span class="mat-i">close</span>
+              <span class="text-xs font-bold">Clear device filter</span>
             </button>
-            <button type="button" class="deck-link-btn" (click)="openSimulatorWorkspace(sim.id, $event)">
-              Overview
-            </button>
-          </span>
+          }
+        </div>
+        <div class="ops-deck-controls">
+          @if (todayPlantLog) {
+            <a
+              class="ops-plant-hours-pill ops-num"
+              routerLink="/simulators"
+              [queryParams]="{ view: 'test-places', date: timelineDate }"
+              [title]="'Operating Hours · Readiness ' + todayPlantLog.system_readiness_time + ' · Post-Test ' + todayPlantLog.post_testing_time + ' · Logout ' + todayPlantLog.logout_time">
+              <span class="mat-i">schedule</span>
+              <span>{{todayPlantLog.system_readiness_time}}–{{todayPlantLog.logout_time}}</span>
+            </a>
+          }
+          <button type="button" class="btn btn-ghost btn-sm" (click)="showFleetDeck = !showFleetDeck">
+            <span class="btn-icon">{{showFleetDeck ? 'expand_less' : 'expand_more'}}</span>
+            {{showFleetDeck ? 'Hide Device Cards' : 'Device Cards'}}
+          </button>
         </div>
       </div>
+      @if (showFleetDeck) {
+        <div class="ops-fleet-strip" [@expandCollapse]>
+          @for (sim of deckSimulators; track trackBySimId($index, sim)) {
+            <div
+              class="ops-deck-card"
+              [class.active]="simulatorFilter === sim.id"
+              [class.deck-aog]="sim.status === 'AOG' || timelineShiftStatuses[sim.id] === 'NA'"
+              [class.deck-degraded]="sim.status === 'DEGRADED' || sim.status === 'MAINTENANCE'"
+              (click)="selectDeckSimulator(sim.id)">
+              <div class="deck-card-top">
+                <span class="ops-bay-pill">{{sim.bay_code}}</span>
+                <span
+                  class="ops-sim-st-pill"
+                  [style.background]="simModeMeta(sim).bg"
+                  [style.color]="simModeMeta(sim).color">
+                  {{simModeMeta(sim).short}}
+                </span>
+                <span
+                  class="ops-sim-st-pill"
+                  [style.background]="deckChipDotColor(sim) + '18'"
+                  [style.color]="deckChipDotColor(sim)">
+                  {{deckChipStatusLabel(sim)}}
+                </span>
+              </div>
+              <div class="deck-sim-code">{{sim.code}}</div>
+              <div class="deck-sim-aircraft">{{sim.name}}</div>
+              <div class="deck-card-foot">
+                <span class="ops-num">Actual {{deviceActualHours(sim)}}h / Sched {{deviceScheduledHours(sim)}}h</span>
+                <span class="deck-foot-links">
+                  <button type="button" class="deck-link-btn" (click)="openStationMnt(sim, $event)" title="Maintenance Records">
+                    MNT
+                  </button>
+                  <button type="button" class="deck-link-btn" (click)="openSimulatorWorkspace(sim.id, $event)">
+                    Overview
+                  </button>
+                </span>
+              </div>
+            </div>
+          }
+        </div>
+      }
     </div>
-  </div>
+  }
 
   <!-- ── Search & View Switcher Toolbar ────────────────────────────────────── -->
   <div class="ops-toolbar-card">
@@ -167,230 +176,277 @@
         <div class="search-bar">
           <span class="search-icon">search</span>
           <input #searchInput
-                 [ngModel]="searchQuery"
-                 (ngModelChange)="onSearchModelChange($event)"
-                 placeholder="Search device, shift or program"
-                 aria-label="Search test shifts">
-          <button *ngIf="searchQuery"
-                  type="button"
-                  class="ops-search-clear"
-                  (click)="clearSearch()"
-                  title="Clear search">
-            <span class="mat-i" style="font-size:16px">close</span>
+            [ngModel]="searchQuery"
+            (ngModelChange)="onSearchModelChange($event)"
+            placeholder="Search device, shift or program"
+            aria-label="Search test shifts">
+            @if (searchQuery) {
+              <button
+                type="button"
+                class="ops-search-clear"
+                (click)="clearSearch()"
+                title="Clear search">
+                <span class="mat-i" style="font-size:16px">close</span>
+              </button>
+            }
+          </div>
+        </div>
+
+        <app-dropdown class="form-control ops-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Devices">
+          <app-dropdown-option [ngValue]="''">All {{deckKindFilter === 'ALL' ? 'Test Devices' : (deckKindFilter === 'TEST_PLACE' ? 'Test Places' : (deckKindFilter === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}}</app-dropdown-option>
+          @for (s of kindScopedSimulators; track s) {
+            <app-dropdown-option [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
+          }
+        </app-dropdown>
+
+        @if (hasActiveFilters || deckKindFilter !== 'ALL') {
+          <button type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
+            <span class="btn-icon">filter_alt_off</span> Reset
+          </button>
+        }
+
+        <div class="ops-view-toggle" appSlidingTabs role="group" aria-label="View mode">
+          <button type="button" class="ops-view-btn" [class.active]="viewMode === 'timeline'" (click)="viewMode = 'timeline'">
+            <span class="mat-i">view_timeline</span> 24h Timeline
+          </button>
+          <button type="button" class="ops-view-btn" [class.active]="viewMode === 'log'" (click)="viewMode = 'log'">
+            <span class="mat-i">table_rows</span> Shift Log
           </button>
         </div>
       </div>
-
-      <app-dropdown class="form-control ops-filter-select" [(ngModel)]="simulatorFilter" (change)="applyFilters()" placeholder="All Devices">
-        <app-dropdown-option [ngValue]="''">All {{deckKindFilter === 'ALL' ? 'Test Devices' : (deckKindFilter === 'TEST_PLACE' ? 'Test Places' : (deckKindFilter === 'IOS_CONSOLE' ? 'IOS Consoles' : 'Proc. Devices'))}}</app-dropdown-option>
-        <app-dropdown-option *ngFor="let s of kindScopedSimulators" [ngValue]="s.id">{{s.bay_code}} · {{s.code}}</app-dropdown-option>
-      </app-dropdown>
-
-      <button *ngIf="hasActiveFilters || deckKindFilter !== 'ALL'" type="button" class="btn btn-ghost btn-sm" (click)="resetFilters()">
-        <span class="btn-icon">filter_alt_off</span> Reset
-      </button>
-
-      <div class="ops-view-toggle" appSlidingTabs role="group" aria-label="View mode">
-        <button type="button" class="ops-view-btn" [class.active]="viewMode === 'timeline'" (click)="viewMode = 'timeline'">
-          <span class="mat-i">view_timeline</span> 24h Timeline
-        </button>
-        <button type="button" class="ops-view-btn" [class.active]="viewMode === 'log'" (click)="viewMode = 'log'">
-          <span class="mat-i">table_rows</span> Shift Log
-        </button>
-      </div>
-    </div>
-  </div>
-
-  <!-- ── VIEW 0: 24-Hour Test Devices Shift Schedule ───────────────────────── -->
-  <app-sortie-bay-timeline
-    class="tab-panel-enter"
-    *ngIf="viewMode === 'timeline'"
-    [simulators]="timelineSimulators"
-    [shiftBlocks]="timelineShiftBlocks"
-    [maintenanceBlocks]="timelineMaintenanceBlocks"
-    [shiftStatusBySimulator]="timelineShiftStatuses"
-    [hoursSummary]="hoursSummary"
-    [selectedDate]="timelineDate"
-    [canWrite]="auth.canWrite"
-    (dateChange)="onTimelineDateChange($event)"
-    (selectShiftBlock)="openShiftBlockInSimulators($event)"
-    (selectMaintenance)="openMaintenanceBlock($event)"
-    (scheduleSlot)="onTimelineScheduleSlot($event)"
-    (openSimulator)="openSimulatorWorkspace($event)">
-  </app-sortie-bay-timeline>
-
-  <!-- ── VIEW 1: Daily Shift Log Table ─────────────────────────────────────── -->
-  <div class="table-container ops-table-wrap tab-panel-enter" *ngIf="viewMode === 'log'">
-    <div class="ops-mobile-log-datebar m-only-flex">
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="shiftTimelineDay(-1)" aria-label="Previous day">
-        <span class="btn-icon">chevron_left</span>
-      </button>
-      <strong class="ops-num">{{ timelineDate }}</strong>
-      <div class="ops-mobile-log-date-actions">
-        <button type="button" class="btn btn-ghost btn-sm" [class.btn-primary]="isTimelineToday" (click)="goTimelineToday()">
-          Today
-        </button>
-        <button type="button" class="btn btn-ghost btn-icon-only" (click)="shiftTimelineDay(1)" aria-label="Next day">
-          <span class="btn-icon">chevron_right</span>
-        </button>
-      </div>
     </div>
 
-    <table class="data-table ops-table m-hide-mobile" *ngIf="filteredShiftLogBlocks.length > 0">
-      <thead>
-        <tr>
-          <th>Device</th>
-          <th>Class</th>
-          <th>Shift</th>
-          <th>Status</th>
-          <th>Time Window</th>
-          <th>Actual Hours</th>
-          <th>Test Program / Notes</th>
-          <th>Actions</th>
-        </tr>
-      </thead>
-      <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="timelineDate + ':' + filteredShiftLogBlocks.length">
-        <tr *ngFor="let block of filteredShiftLogBlocks; trackBy: trackByBlockId"
-            class="ops-row-clickable"
-            (click)="openShiftBlockInSimulators(block)">
-          <td>
-            <div class="font-bold ops-num">
-              <span class="ops-bay-pill" *ngIf="blockDevice(block)?.bay_code">{{blockDevice(block)?.bay_code}}</span>
-              {{blockDevice(block)?.code || ('Device #' + block.simulator_id)}}
-            </div>
-            <div class="ops-subtext" *ngIf="blockDevice(block)?.name">{{blockDevice(block)?.name}}</div>
-          </td>
-          <td>{{blockKindLabel(block)}}</td>
-          <td class="ops-num font-bold">{{block.shift_name}}</td>
-          <td>
-            <span class="ops-sim-st-pill"
-                  [style.background]="blockStatusMeta(block).bg"
-                  [style.color]="blockStatusMeta(block).color">
-              {{blockStatusMeta(block).label}}
-            </span>
-          </td>
-          <td class="ops-num">
-            {{block.usage_status === 'NA' ? 'Not Available' : (block.start_time + ' – ' + block.end_time)}}
-          </td>
-          <td class="ops-num font-bold">{{blockDurationLabel(block)}}</td>
-          <td>
-            <ng-container *ngIf="block.test_program as prog; else legacyMissionTpl">
-              <span *ngIf="programStyle(prog) as ps; else plainProgTpl"
-                    class="ops-sim-st-pill"
-                    [style.background]="ps.bg"
-                    [style.color]="ps.color"
-                    style="border:1px solid transparent"
-                    [style.border-color]="ps.border">
-                {{ ps.label }}
-              </span>
-              <ng-template #plainProgTpl>
-                <span class="font-bold">{{ prog }}</span>
-              </ng-template>
-            </ng-container>
-            <ng-template #legacyMissionTpl>
-              <span *ngIf="block.mission_name" class="font-bold">{{ block.mission_name }}</span>
-            </ng-template>
-            <span *ngIf="block.test_leader_name" class="ops-subtext">
-              {{ (block.test_program || block.mission_name) ? ' · ' : '' }}{{ block.test_leader_name }}
-            </span>
-            <span *ngIf="block.notes" class="ops-subtext">
-              {{ (block.test_program || block.mission_name || block.test_leader_name) ? ' · ' : '' }}{{ block.notes }}
-            </span>
-            <span *ngIf="!block.test_program && !block.mission_name && !block.test_leader_name && !block.notes" class="text-muted">—</span>
-          </td>
-          <td (click)="$event.stopPropagation()">
-            <button *ngIf="auth.canWrite"
-                    type="button"
-                    class="btn btn-ghost btn-sm"
-                    (click)="openShiftBlockInSimulators(block)"
-                    title="Edit shift entry">
-              <span class="btn-icon">edit</span> Edit
+    <!-- ── VIEW 0: 24-Hour Test Devices Shift Schedule ───────────────────────── -->
+    @if (viewMode === 'timeline') {
+      <app-sortie-bay-timeline
+        class="tab-panel-enter"
+        [simulators]="timelineSimulators"
+        [shiftBlocks]="timelineShiftBlocks"
+        [maintenanceBlocks]="timelineMaintenanceBlocks"
+        [shiftStatusBySimulator]="timelineShiftStatuses"
+        [hoursSummary]="hoursSummary"
+        [selectedDate]="timelineDate"
+        [canWrite]="auth.canWrite"
+        (dateChange)="onTimelineDateChange($event)"
+        (selectShiftBlock)="openShiftBlockInSimulators($event)"
+        (selectMaintenance)="openMaintenanceBlock($event)"
+        (scheduleSlot)="onTimelineScheduleSlot($event)"
+        (openSimulator)="openSimulatorWorkspace($event)">
+      </app-sortie-bay-timeline>
+    }
+
+    <!-- ── VIEW 1: Daily Shift Log Table ─────────────────────────────────────── -->
+    @if (viewMode === 'log') {
+      <div class="table-container ops-table-wrap tab-panel-enter">
+        <div class="ops-mobile-log-datebar m-only-flex">
+          <button type="button" class="btn btn-ghost btn-icon-only" (click)="shiftTimelineDay(-1)" aria-label="Previous day">
+            <span class="btn-icon">chevron_left</span>
+          </button>
+          <strong class="ops-num">{{ timelineDate }}</strong>
+          <div class="ops-mobile-log-date-actions">
+            <button type="button" class="btn btn-ghost btn-sm" [class.btn-primary]="isTimelineToday" (click)="goTimelineToday()">
+              Today
             </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="m-card-feed m-only-flex ops-mobile-log-feed" *ngIf="filteredShiftLogBlocks.length > 0">
-      <div *ngFor="let block of filteredShiftLogBlocks; trackBy: trackByBlockId"
-           class="m-card has-accent is-clickable"
-           [style.--m-accent]="blockStatusMeta(block).dot"
-           (click)="openShiftBlockInSimulators(block)">
-        <div class="m-card-top">
-          <div style="min-width:0;flex:1;">
-            <div class="m-card-title">
-              <span class="ops-bay-pill" *ngIf="blockDevice(block)?.bay_code">{{ blockDevice(block)?.bay_code }}</span>
-              {{ blockDevice(block)?.code || ('Device #' + block.simulator_id) }}
-            </div>
-            <div class="m-card-sub">
-              <ng-container *ngIf="blockDevice(block)?.name">{{ blockDevice(block)?.name }} · </ng-container>{{ blockKindLabel(block) }}
-            </div>
-          </div>
-          <span class="ops-sim-st-pill"
-                [style.background]="blockStatusMeta(block).bg"
-                [style.color]="blockStatusMeta(block).color">
-            {{ blockStatusMeta(block).label }}
-          </span>
-        </div>
-
-        <div class="m-card-meta-grid">
-          <div class="m-card-meta-item span-2">
-            <span class="m-meta-lbl">Shift / Window</span>
-            <span class="m-meta-val">{{ block.shift_name }} · {{ block.usage_status === 'NA' ? 'Not Available' : (block.start_time + ' – ' + block.end_time) }}</span>
-          </div>
-          <div class="m-card-meta-item">
-            <span class="m-meta-lbl">Actual Hours</span>
-            <span class="m-meta-val">{{ blockDurationLabel(block) }}</span>
-          </div>
-          <div class="m-card-meta-item" *ngIf="block.test_program as prog">
-            <span class="m-meta-lbl">Test Program</span>
-            <span class="m-meta-val">
-              <span *ngIf="programStyle(prog) as ps; else plainMobProg"
-                    class="ops-sim-st-pill"
-                    [style.background]="ps.bg"
-                    [style.color]="ps.color">
-                {{ ps.label }}
-              </span>
-              <ng-template #plainMobProg>{{ prog }}</ng-template>
-            </span>
-          </div>
-          <div class="m-card-meta-item span-2" *ngIf="block.mission_name || block.test_leader_name || block.notes">
-            <span class="m-meta-lbl">Details &amp; Notes</span>
-            <span class="m-meta-val">
-              {{ (!block.test_program && block.mission_name) ? block.mission_name : '' }}<ng-container *ngIf="block.test_leader_name">{{ (!block.test_program && block.mission_name) ? ' · ' : '' }}{{ block.test_leader_name }}</ng-container><ng-container *ngIf="block.notes">{{ ((!block.test_program && block.mission_name) || block.test_leader_name) ? ' · ' : '' }}{{ block.notes }}</ng-container>
-            </span>
+            <button type="button" class="btn btn-ghost btn-icon-only" (click)="shiftTimelineDay(1)" aria-label="Next day">
+              <span class="btn-icon">chevron_right</span>
+            </button>
           </div>
         </div>
-
-        <div class="m-card-actions" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
-          <button type="button" class="btn btn-secondary btn-sm" (click)="openShiftBlockInSimulators(block)">
-            <span class="btn-icon">edit</span> Edit Entry
-          </button>
-        </div>
+        @if (filteredShiftLogBlocks.length > 0) {
+          <table class="data-table ops-table m-hide-mobile">
+            <thead>
+              <tr>
+                <th>Device</th>
+                <th>Class</th>
+                <th>Shift</th>
+                <th>Status</th>
+                <th>Time Window</th>
+                <th>Actual Hours</th>
+                <th>Test Program / Notes</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody appMotionStagger="tr" [motionStaggerStep]="20" [motionStaggerMax]="14" [motionStaggerDistance]="6" [motionStaggerKey]="timelineDate + ':' + filteredShiftLogBlocks.length">
+              @for (block of filteredShiftLogBlocks; track trackByBlockId($index, block)) {
+                <tr
+                  class="ops-row-clickable"
+                  (click)="openShiftBlockInSimulators(block)">
+                  <td>
+                    <div class="font-bold ops-num">
+                      @if (blockDevice(block)?.bay_code) {
+                        <span class="ops-bay-pill">{{blockDevice(block)?.bay_code}}</span>
+                      }
+                      {{blockDevice(block)?.code || ('Device #' + block.simulator_id)}}
+                    </div>
+                    @if (blockDevice(block)?.name) {
+                      <div class="ops-subtext">{{blockDevice(block)?.name}}</div>
+                    }
+                  </td>
+                  <td>{{blockKindLabel(block)}}</td>
+                  <td class="ops-num font-bold">{{block.shift_name}}</td>
+                  <td>
+                    <span class="ops-sim-st-pill"
+                      [style.background]="blockStatusMeta(block).bg"
+                      [style.color]="blockStatusMeta(block).color">
+                      {{blockStatusMeta(block).label}}
+                    </span>
+                  </td>
+                  <td class="ops-num">
+                    {{block.usage_status === 'NA' ? 'Not Available' : (block.start_time + ' – ' + block.end_time)}}
+                  </td>
+                  <td class="ops-num font-bold">{{blockDurationLabel(block)}}</td>
+                  <td>
+                    @if (block.test_program; as prog) {
+                      @if (programStyle(prog); as ps) {
+                        <span
+                          class="ops-sim-st-pill"
+                          [style.background]="ps.bg"
+                          [style.color]="ps.color"
+                          style="border:1px solid transparent"
+                          [style.border-color]="ps.border">
+                          {{ ps.label }}
+                        </span>
+                      } @else {
+                        <span class="font-bold">{{ prog }}</span>
+                      }
+                    } @else {
+                      @if (block.mission_name) {
+                        <span class="font-bold">{{ block.mission_name }}</span>
+                      }
+                    }
+                    @if (block.test_leader_name) {
+                      <span class="ops-subtext">
+                        {{ (block.test_program || block.mission_name) ? ' · ' : '' }}{{ block.test_leader_name }}
+                      </span>
+                    }
+                    @if (block.notes) {
+                      <span class="ops-subtext">
+                        {{ (block.test_program || block.mission_name || block.test_leader_name) ? ' · ' : '' }}{{ block.notes }}
+                      </span>
+                    }
+                    @if (!block.test_program && !block.mission_name && !block.test_leader_name && !block.notes) {
+                      <span class="text-muted">—</span>
+                    }
+                  </td>
+                  <td (click)="$event.stopPropagation()">
+                    @if (auth.canWrite) {
+                      <button
+                        type="button"
+                        class="btn btn-ghost btn-sm"
+                        (click)="openShiftBlockInSimulators(block)"
+                        title="Edit shift entry">
+                        <span class="btn-icon">edit</span> Edit
+                      </button>
+                    }
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        }
+        @if (filteredShiftLogBlocks.length > 0) {
+          <div class="m-card-feed m-only-flex ops-mobile-log-feed">
+            @for (block of filteredShiftLogBlocks; track trackByBlockId($index, block)) {
+              <div
+                class="m-card has-accent is-clickable"
+                [style.--m-accent]="blockStatusMeta(block).dot"
+                (click)="openShiftBlockInSimulators(block)">
+                <div class="m-card-top">
+                  <div style="min-width:0;flex:1;">
+                    <div class="m-card-title">
+                      @if (blockDevice(block)?.bay_code) {
+                        <span class="ops-bay-pill">{{ blockDevice(block)?.bay_code }}</span>
+                      }
+                      {{ blockDevice(block)?.code || ('Device #' + block.simulator_id) }}
+                    </div>
+                    <div class="m-card-sub">
+                      @if (blockDevice(block)?.name) {
+                        {{ blockDevice(block)?.name }} ·
+                        }{{ blockKindLabel(block) }}
+                      </div>
+                    </div>
+                    <span class="ops-sim-st-pill"
+                      [style.background]="blockStatusMeta(block).bg"
+                      [style.color]="blockStatusMeta(block).color">
+                      {{ blockStatusMeta(block).label }}
+                    </span>
+                  </div>
+                  <div class="m-card-meta-grid">
+                    <div class="m-card-meta-item span-2">
+                      <span class="m-meta-lbl">Shift / Window</span>
+                      <span class="m-meta-val">{{ block.shift_name }} · {{ block.usage_status === 'NA' ? 'Not Available' : (block.start_time + ' – ' + block.end_time) }}</span>
+                    </div>
+                    <div class="m-card-meta-item">
+                      <span class="m-meta-lbl">Actual Hours</span>
+                      <span class="m-meta-val">{{ blockDurationLabel(block) }}</span>
+                    </div>
+                    @if (block.test_program; as prog) {
+                      <div class="m-card-meta-item">
+                        <span class="m-meta-lbl">Test Program</span>
+                        <span class="m-meta-val">
+                          @if (programStyle(prog); as ps) {
+                            <span
+                              class="ops-sim-st-pill"
+                              [style.background]="ps.bg"
+                              [style.color]="ps.color">
+                              {{ ps.label }}
+                            </span>
+                          } @else {
+                            {{ prog }}
+                          }
+                        </span>
+                      </div>
+                    }
+                    @if (block.mission_name || block.test_leader_name || block.notes) {
+                      <div class="m-card-meta-item span-2">
+                        <span class="m-meta-lbl">Details &amp; Notes</span>
+                        <span class="m-meta-val">
+                          {{ (!block.test_program && block.mission_name) ? block.mission_name : '' }}@if (block.test_leader_name) {
+                          {{ (!block.test_program && block.mission_name) ? ' · ' : '' }}{{ block.test_leader_name }}
+                          }@if (block.notes) {
+                          {{ ((!block.test_program && block.mission_name) || block.test_leader_name) ? ' · ' : '' }}{{ block.notes }}
+                        }
+                      </span>
+                    </div>
+                  }
+                </div>
+                @if (auth.canWrite) {
+                  <div class="m-card-actions" (click)="$event.stopPropagation()">
+                    <button type="button" class="btn btn-secondary btn-sm" (click)="openShiftBlockInSimulators(block)">
+                      <span class="btn-icon">edit</span> Edit Entry
+                    </button>
+                  </div>
+                }
+              </div>
+            }
+          </div>
+        }
+        @if (filteredShiftLogBlocks.length === 0) {
+          <div class="ops-empty">
+            <span class="mat-i">event_note</span>
+            <h3>No shift entries for {{timelineDate}}</h3>
+            <p>Click on any hour slot in the 24h Timeline or use Log Shift Entry to record testing hours.</p>
+            @if (auth.canWrite) {
+              <button type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openQuickShiftEntry()">
+                <span class="btn-icon">add</span> Log Shift Entry
+              </button>
+            }
+          </div>
+        }
       </div>
-    </div>
-
-    <div class="ops-empty" *ngIf="filteredShiftLogBlocks.length === 0">
-      <span class="mat-i">event_note</span>
-      <h3>No shift entries for {{timelineDate}}</h3>
-      <p>Click on any hour slot in the 24h Timeline or use Log Shift Entry to record testing hours.</p>
-      <button *ngIf="auth.canWrite" type="button" class="btn btn-primary" [appMotionMagnetic]="0.16" (click)="openQuickShiftEntry()">
-        <span class="btn-icon">add</span> Log Shift Entry
-      </button>
-    </div>
+    }
   </div>
-</div>
 
-<!-- ── Shared Modals ─────────────────────────────────────────────────────── -->
-<app-operation-modals
-  [simulators]="simulators"
-  [shiftsByKind]="timelineShiftsByKind"
-  [crewSuggestions]="crewSuggestions"
-  (openFullDailySheet)="navigateToDailySheet($event)"
-  (mutated)="onMutated()">
-</app-operation-modals>
+  <!-- ── Shared Modals ─────────────────────────────────────────────────────── -->
+  <app-operation-modals
+    [simulators]="simulators"
+    [shiftsByKind]="timelineShiftsByKind"
+    [crewSuggestions]="crewSuggestions"
+    (openFullDailySheet)="navigateToDailySheet($event)"
+    (mutated)="onMutated()">
+  </app-operation-modals>
 
-<app-station-mnt-records-modal
-  #mntRecordsModal
-  (mutated)="onMntMutated()">
-</app-station-mnt-records-modal>
+  <app-station-mnt-records-modal
+    #mntRecordsModal
+    (mutated)="onMntMutated()">
+  </app-station-mnt-records-modal>

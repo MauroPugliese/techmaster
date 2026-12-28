@@ -2,7 +2,7 @@
 # docker/prebuilt-frontend/Dockerfile
 # Lightweight production image serving Angular static files already built on PC.
 # =============================================================================
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
+FROM nginxinc/nginx-unprivileged:1.30-alpine AS production
 
 USER root
 RUN rm -rf /usr/share/nginx/html/*

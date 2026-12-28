@@ -25,17 +25,16 @@ import {
 } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-admin-audit-logs',
-  standalone: true,
-  imports: [
-    CommonModule, FormsModule, DatePipe, DecimalPipe,
-    ExportMenuComponent, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent,
-    MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective, MotionCopyMorphDirective
-  ],
-  templateUrl: './admin-audit-logs.component.html',
-  styleUrls: ['./admin-audit-logs.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush,
+    selector: 'app-admin-audit-logs',
+    imports: [
+        CommonModule, FormsModule, DatePipe, DecimalPipe,
+        ExportMenuComponent, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent,
+        MotionStaggerDirective, MotionSpotlightDirective, MotionCountUpDirective, MotionCopyMorphDirective
+    ],
+    templateUrl: './admin-audit-logs.component.html',
+    styleUrls: ['./admin-audit-logs.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class AdminAuditLogsComponent implements OnInit, OnDestroy {
   Math = Math;

@@ -15,7 +15,7 @@ import {
   OnInit,
   SimpleChanges
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { SlidingTabsDirective } from '../directives/sliding-tabs.directive';
 import { reducedMotionEnabled } from '../animations/smart-animations';
 import { MotionEnterDirective } from '../animations';
@@ -29,25 +29,30 @@ export interface SectionNavItem {
 @Component({
   selector: 'app-ui-section-nav',
   standalone: true,
-  imports: [CommonModule, SlidingTabsDirective, MotionEnterDirective],
+  imports: [SlidingTabsDirective, MotionEnterDirective],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
-    <nav class="ui-sec-nav" *ngIf="sections.length > 1" appMotionEnter="down" [motionDistance]="8" motionSpring="snappy" aria-label="Jump to section">
-      <div class="ui-sec-pill" appSlidingTabs role="tablist">
-        <button
-          *ngFor="let sec of sections; trackBy: trackById"
-          type="button"
-          role="tab"
-          class="ui-sec-btn"
-          [class.active]="activeId === sec.id"
-          [attr.aria-selected]="activeId === sec.id"
-          (click)="jumpTo(sec.id)">
-          <span class="mat-i ui-sec-ic" *ngIf="sec.icon" aria-hidden="true">{{ sec.icon }}</span>
-          <span>{{ sec.label }}</span>
-        </button>
-      </div>
-    </nav>
-  `,
+    @if (sections.length > 1) {
+      <nav class="ui-sec-nav" appMotionEnter="down" [motionDistance]="8" motionSpring="snappy" aria-label="Jump to section">
+        <div class="ui-sec-pill" appSlidingTabs role="tablist">
+          @for (sec of sections; track trackById($index, sec)) {
+            <button
+              type="button"
+              role="tab"
+              class="ui-sec-btn"
+              [class.active]="activeId === sec.id"
+              [attr.aria-selected]="activeId === sec.id"
+              (click)="jumpTo(sec.id)">
+              @if (sec.icon) {
+                <span class="mat-i ui-sec-ic" aria-hidden="true">{{ sec.icon }}</span>
+              }
+              <span>{{ sec.label }}</span>
+            </button>
+          }
+        </div>
+      </nav>
+    }
+    `,
   styles: [`
     :host {
       display: block;

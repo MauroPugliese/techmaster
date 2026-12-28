@@ -11,7 +11,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { MotionSpotlightDirective } from '../../../../shared/animations';
 import { Chart } from 'chart.js';
 import {
@@ -49,12 +49,11 @@ export interface StatusLegendRow {
 }
 
 @Component({
-  selector: 'app-executive-overview-charts',
-  standalone: true,
-  imports: [CommonModule, MotionSpotlightDirective],
-  templateUrl: './executive-overview-charts.component.html',
-  styleUrls: ['./executive-overview-charts.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-executive-overview-charts',
+    imports: [MotionSpotlightDirective],
+    templateUrl: './executive-overview-charts.component.html',
+    styleUrls: ['./executive-overview-charts.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ExecutiveOverviewChartsComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('velocityCanvas') velocityCanvas?: ElementRef<HTMLCanvasElement>;

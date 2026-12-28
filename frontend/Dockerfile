@@ -1,15 +1,10 @@
 # =============================================================================
-# Stage 1 — BUILD
+# Stage 1 — DEPENDENCIES
 # Use the official Node LTS on Alpine for the smallest possible builder image.
 # =============================================================================
-FROM node:20-alpine AS builder
+FROM node:24-alpine AS deps
 
-# Build-time argument so the same Dockerfile works for every environment.
-# Override at build time:  docker build --build-arg API_URL=https://api.example.com
-ARG API_URL=http://localhost:3000/api
-ENV API_URL=${API_URL}
-
-# Set a dedicated work directory
+ENV NG_CLI_ANALYTICS=false
 WORKDIR /app
 
 # ── Dependency install (layer-cached unless package files change) ─────────────
@@ -17,11 +12,25 @@ WORKDIR /app
 # independently of source-code changes.
 COPY package.json package-lock.json* ./
 
-# ci is faster and stricter than install; --legacy-peer-deps handles Angular
-# Material peer-dep quirks in some setups.
-RUN if [ -f package-lock.json ]; then npm ci --legacy-peer-deps; else npm install --legacy-peer-deps; fi
+RUN npm ci
 
-# ── Copy source ───────────────────────────────────────────────────────────────
+# =============================================================================
+# DEV — live-reload server, used only by docker-compose.dev.yml
+# =============================================================================
+FROM deps AS dev
+COPY . .
+EXPOSE 4200
+CMD ["npx", "ng", "serve", "--host", "0.0.0.0", "--port", "4200"]
+
+# =============================================================================
+# Stage 2 — BUILD
+# =============================================================================
+FROM deps AS builder
+
+# Build-time argument so the same Dockerfile works for every environment.
+# Override at build time:  docker build --build-arg API_URL=https://api.example.com/api
+ARG API_URL=/api
+
 COPY . .
 
 # ── Inject runtime API URL into Angular environments ─────────────────────────
@@ -30,15 +39,19 @@ COPY . .
 RUN sed -i "s|__API_URL__|${API_URL}|g" src/environments/environment.prod.ts
 
 # ── Build for production ──────────────────────────────────────────────────────
-# --output-path keeps the artifact in a predictable location.
-RUN npx ng build --configuration production --output-path=/app/dist/smart
+RUN npx ng build --configuration production
+
+# Only the compiled files, for build-for-nas.ps1:
+#   docker build --target static --output <folder> frontend
+FROM scratch AS static
+COPY --from=builder /app/dist/smart /
 
 # =============================================================================
-# Stage 2 — SERVE
+# Stage 3 — SERVE
 # Discard the 1 GB+ Node image completely; copy only the compiled static files
 # into a non-root Nginx Alpine image.
 # =============================================================================
-FROM nginxinc/nginx-unprivileged:1.27-alpine AS production
+FROM nginxinc/nginx-unprivileged:1.30-alpine AS production
 
 USER root
 # Remove default Nginx welcome files cleanly, then restore non-root ownership

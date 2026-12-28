@@ -6,1122 +6,1218 @@
       <!-- Row 1: Shift Switcher (left) + Date Navigator (right) -->
       <div class="bar-primary-group">
         <!-- Inline Shift Switcher -->
-        <div class="shift-pills" *ngIf="sheet" role="tablist" aria-label="Daily shifts">
-          <div
-            class="shift-tab-wrap"
-            *ngFor="let s of sheet.shifts; trackBy: trackByShiftId"
-            [class.active]="activeShift?.id === s.id">
-            <button type="button" class="shift-tab-btn" (click)="selectShift(s)">
-              <span>{{ s.shift_name }}</span>
-              <span class="shift-count sim-num" title="Active stations in this shift">{{ countShiftInUse(s) }}</span>
-              <span class="shift-na-dot" *ngIf="countShiftNa(s) > 0" [title]="countShiftNa(s) + ' station(s) NA'"></span>
-              <span class="mat-i shift-lock-ico" *ngIf="s.signed_off_at" title="Shift locked">lock</span>
-            </button>
-            <button
-              type="button"
-              class="shift-del-btn"
-              *ngIf="auth.canManage && sheet.shifts.length > 1 && !s.signed_off_at"
-              (click)="deleteShift(s, $event)"
-              [title]="'Remove ' + s.shift_name">
-              <span class="mat-i">close</span>
-            </button>
-          </div>
-
-          <button
-            *ngIf="auth.canWrite"
-            type="button"
-            class="add-shift-pill"
-            [disabled]="addingShift"
-            (click)="addShift()"
-            title="Add another shift">
-            <span class="mat-i">add</span>
-            <span>{{ addingShift ? 'Adding...' : 'Shift' }}</span>
-          </button>
-
-          <div class="add-custom-shift-wrap" *ngIf="auth.canWrite" (click)="$event.stopPropagation()">
-            <button
-              type="button"
-              class="add-custom-shift-pill"
-              [class.active]="showCustomShiftMenu"
-              [disabled]="addingShift"
-              (click)="toggleCustomShiftMenu($event)"
-              title="Add a custom-named shift (e.g. DEMO, TRAINING)">
-              <span class="mat-i">edit_calendar</span>
-              <span>Custom</span>
-            </button>
-
-            <div class="custom-shift-popover" *ngIf="showCustomShiftMenu" [@popover]>
-              <div class="custom-pop-title">New Custom Shift</div>
-              <input
-                #customShiftInput
-                type="text"
-                class="form-control custom-shift-input"
-                [(ngModel)]="customShiftName"
-                maxlength="40"
-                placeholder="e.g. DEMO, TRAINING..."
-                (keydown.enter)="$event.preventDefault(); submitCustomShift()"
-                (keydown.escape)="showCustomShiftMenu = false">
-
-              <div class="custom-preset-chips">
-                <button
-                  *ngFor="let preset of customShiftPresets"
-                  type="button"
-                  class="preset-chip"
-                  [class.selected]="customShiftName.trim().toUpperCase() === preset"
-                  (click)="applyCustomShiftPreset(preset)">
-                  {{ preset }}
-                </button>
-              </div>
-
-              <div class="custom-popover-actions">
-                <button type="button" class="btn btn-ghost btn-xs" (click)="showCustomShiftMenu = false">Cancel</button>
-                <button
-                  type="button"
-                  class="btn btn-primary btn-xs"
-                  [disabled]="addingShift || !customShiftName.trim()"
-                  (click)="submitCustomShift()">
-                  <span class="btn-icon">add</span> Create
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <!-- Date Navigator -->
-        <div class="date-nav-pill" role="group" aria-label="Operating date navigation">
-          <button type="button" class="date-nav-arrow" (click)="prevDay()" title="Previous day">
-            <span class="mat-i">chevron_left</span>
-          </button>
-
-          <app-datetime-picker
-            class="daily-date-picker"
-            mode="date"
-            [clearable]="false"
-            ariaLabel="Select operating date"
-            [ngModel]="selectedDateObj"
-            (ngModelChange)="onDatePick($event)">
-          </app-datetime-picker>
-
-          <button type="button" class="date-nav-arrow" (click)="nextDay()" title="Next day">
-            <span class="mat-i">chevron_right</span>
-          </button>
-
-          <button type="button" class="today-mini-btn" *ngIf="!isToday" (click)="goToday()">
-            Today
-          </button>
-        </div>
-      </div>
-
-      <!-- Row 2: Status Filters & Hours (left) + All Action Buttons (right) -->
-      <div class="bar-secondary-group">
-        <!-- Compact Inline Status Filter Strip -->
-        <div class="inline-status-pills" *ngIf="sheet" role="group" aria-label="Filter by status">
-          <button
-            type="button"
-            class="stat-pill"
-            [class.active]="statusFilter === 'ALL'"
-            (click)="statusFilter = 'ALL'">
-            All <strong class="sim-num">{{ activeShiftStats.total }}</strong>
-          </button>
-
-          <button
-            type="button"
-            class="stat-pill tone-in-use"
-            [class.active]="statusFilter === 'IN_USE'"
-            (click)="statusFilter = statusFilter === 'IN_USE' ? 'ALL' : 'IN_USE'">
-            <span class="dot"></span>
-            <strong class="sim-num">{{ activeShiftStats.inUse }}</strong> In Use
-          </button>
-
-          <button
-            type="button"
-            class="stat-pill tone-ready"
-            [class.active]="statusFilter === 'READY'"
-            (click)="statusFilter = statusFilter === 'READY' ? 'ALL' : 'READY'">
-            <span class="dot"></span>
-            <strong class="sim-num">{{ activeShiftStats.ready }}</strong> Ready
-          </button>
-
-          <button
-            type="button"
-            class="stat-pill tone-na"
-            [class.active]="statusFilter === 'NA'"
-            [class.has-alert]="activeShiftStats.na > 0"
-            (click)="statusFilter = statusFilter === 'NA' ? 'ALL' : 'NA'">
-            <span class="dot"></span>
-            <strong class="sim-num">{{ activeShiftStats.na }}</strong> NA
-          </button>
-
-          <span
-            class="hours-chip sim-num"
-            [title]="'Day total across all shifts: ' + fmtDuration(sheet.summary.total_session_minutes)">
-            {{ fmtDuration(activeShiftStats.shiftMinutes) }}
-          </span>
-        </div>
-
-        <!-- Right Actions: Day Setup Toggle + Export + Bulk Program + Bulk Times -->
-        <div class="inline-plant-times bar-actions-group">
-          <button
-            type="button"
-            class="ux-filter-toggle day-setup-toggle"
-            [class.active]="showDaySettings"
-            [class.has-active]="hasDailyNote || !!activeShift?.signed_off_at"
-            [attr.aria-expanded]="showDaySettings"
-            (click)="showDaySettings = !showDaySettings"
-            title="Configure plant times, Pre-Flight, Shift Lock &amp; Daily Brief">
-            <span class="mat-i" [style.color]="activeShift?.signed_off_at ? '#D97706' : ''">
-              {{ activeShift?.signed_off_at ? 'lock' : 'tune' }}
-            </span>
-            <span class="sim-num">Day Setup · {{ logDraft.system_readiness_time }}–{{ logDraft.logout_time }}</span>
-            <span class="mat-i">{{ showDaySettings ? 'expand_less' : 'expand_more' }}</span>
-          </button>
-
-          <button
-            *ngIf="isTestPlace && auth.canWrite"
-            type="button"
-            class="btn btn-secondary btn-sm"
-            (click)="openScheduleModal('import')"
-            title="Import Test Place Excel (.xlsx / .csv) schedule">
-            <span class="btn-icon">upload_file</span>
-            Import Excel
-          </button>
-
-          <button
-            *ngIf="isTestPlace && !auth.canWrite"
-            type="button"
-            class="btn btn-secondary btn-sm"
-            (click)="openScheduleModal('schedule')"
-            title="View imported Test Place schedule">
-            <span class="btn-icon">calendar_month</span>
-            Schedule
-          </button>
-
-          <app-export-menu
-            class="daily-export-menu"
-            endpoint="daily-station-ops"
-            [filename]="'daily_station_ops_' + stationKind.toLowerCase() + '_' + selectedDate"
-            [params]="exportParams"
-            [includeDateRange]="false"
-            label="Export">
-          </app-export-menu>
-
-          <button
-            *ngIf="showTestProgramColumn && activeShift && canEditSheet"
-            type="button"
-            class="btn btn-secondary btn-sm"
-            (click)="openBulkProgram()"
-            title="Apply Test Program across selected stations in one click">
-            <span class="btn-icon">playlist_add_check</span>
-            Bulk Program
-          </button>
-
-          <button
-            *ngIf="activeShift && canEditSheet"
-            type="button"
-            class="btn btn-primary btn-sm"
-            (click)="openBulk('both')"
-            title="Apply Start or End testing time across selected stations in one click">
-            <span class="btn-icon">bolt</span>
-            Bulk Times
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <!-- Collapsible Day & Shift Setup Drawer (Readiness -> Pre-Flight -> Post-Test -> Logout + Shift Lock & Brief) -->
-    <div class="ux-advanced-drawer day-setup-drawer" *ngIf="showDaySettings">
-      <div class="day-setup-row">
-        <div class="inline-plant-times">
-          <span class="ux-drawer-label">Plant &amp; Shift Times</span>
-
-          <div class="inline-time-chip" title="System Readiness">
-            <span class="chip-lbl">Readiness</span>
-            <app-time-picker
-              [compact]="true"
-              [borderless]="true"
-              [allowReset]="false"
-              [showIcon]="false"
-              [disabled]="!auth.canWrite"
-              ariaLabel="System Readiness Time"
-              [(ngModel)]="logDraft.system_readiness_time"
-              (valueChange)="saveOperatingHours()">
-            </app-time-picker>
-          </div>
-
-          <div class="inline-time-chip inline-name-chip" *ngIf="activeShift && canEditSheet" title="Rename active shift">
-            <span class="chip-lbl">Shift Label</span>
-            <input
-              type="text"
-              class="shift-rename-input"
-              [(ngModel)]="shiftNameDraft"
-              maxlength="40"
-              aria-label="Active shift label"
-              (keydown.enter)="$event.preventDefault(); saveShiftName()"
-              (blur)="saveShiftName()">
-          </div>
-
-          <div class="inline-time-chip" *ngIf="activeShift" [title]="preFlightTooltip">
-            <span class="chip-lbl">Pre-Flight</span>
-            <app-time-picker
-              [compact]="true"
-              [borderless]="true"
-              [allowReset]="false"
-              [showIcon]="false"
-              [disabled]="!canEditSheet"
-              [ariaLabel]="preFlightTooltip"
-              [(ngModel)]="preFlightDraft"
-              (valueChange)="savePreFlightTime()">
-            </app-time-picker>
-          </div>
-
-          <div class="inline-time-chip" title="Post Testing Routine">
-            <span class="chip-lbl">Post-Test</span>
-            <app-time-picker
-              [compact]="true"
-              [borderless]="true"
-              [allowReset]="false"
-              [showIcon]="false"
-              [disabled]="!auth.canWrite"
-              ariaLabel="Post Testing Routine Time"
-              [(ngModel)]="logDraft.post_testing_time"
-              (valueChange)="saveOperatingHours()">
-            </app-time-picker>
-          </div>
-
-          <div class="inline-time-chip" title="Plant Logout">
-            <span class="chip-lbl">Logout</span>
-            <app-time-picker
-              [compact]="true"
-              [borderless]="true"
-              [allowReset]="false"
-              [showIcon]="false"
-              [disabled]="!auth.canWrite"
-              ariaLabel="Plant Logout Time"
-              [(ngModel)]="logDraft.logout_time"
-              (valueChange)="saveOperatingHours()">
-            </app-time-picker>
-          </div>
-        </div>
-
-        <div class="inline-plant-times" *ngIf="activeShift">
-          <button
-            *ngIf="auth.canManage && !activeShift.signed_off_at"
-            type="button"
-            class="signoff-pill-btn"
-            [disabled]="signingOff"
-            (click)="signOffShift()"
-            title="Lock shift to prevent further edits">
-            <span class="mat-i">lock</span>
-            <span>{{ signingOff ? 'Locking…' : 'Lock Shift' }}</span>
-          </button>
-
-          <span
-            *ngIf="activeShift.signed_off_at"
-            class="signoff-pill-btn is-locked"
-            [title]="activeShift.signer ? ('Locked by ' + activeShift.signer.first_name + ' ' + activeShift.signer.last_name) : 'Shift is locked against edits'">
-            <span class="mat-i">lock</span>
-            <span>
-              Locked · {{ activeShift.signer ? (activeShift.signer.first_name + ' ' + (activeShift.signer.last_name || '').slice(0, 1) + '.') : 'Read-only' }}
-            </span>
-          </span>
-
-          <button
-            *ngIf="auth.canManage && activeShift.signed_off_at"
-            type="button"
-            class="note-toggle-btn"
-            [disabled]="unlockingShift"
-            (click)="unlockShift()"
-            title="Unlock shift to allow edits">
-            <span class="mat-i">lock_open</span>
-            <span>{{ unlockingShift ? 'Unlocking…' : 'Unlock' }}</span>
-          </button>
-
-          <button
-            *ngIf="canEditSheet"
-            type="button"
-            class="note-toggle-btn"
-            [disabled]="copyingPrev"
-            (click)="copyPreviousDay()"
-            title="Copy previous operating day schedule and carry over unresolved NA stations">
-            <span class="mat-i">content_copy</span>
-            <span>{{ copyingPrev ? 'Copying…' : 'Copy Prev Day' }}</span>
-          </button>
-        </div>
-      </div>
-
-      <div class="daily-note-drawer" style="margin-top:0;padding-top:0;border-top:none">
-        <span class="mat-i drawer-ico">sticky_note_2</span>
-        <input
-          type="text"
-          class="form-control drawer-input"
-          [readonly]="!auth.canWrite"
-          placeholder="Daily plant brief / shift handover note..."
-          [(ngModel)]="logDraft.general_notes"
-          (blur)="auth.canWrite && saveOperatingHours()"
-          (keydown.enter)="auth.canWrite && saveOperatingHours()" />
-        <span class="save-badge" *ngIf="savingLog">Saving...</span>
-      </div>
-    </div>
-  </section>
-
-  <!-- Imported Test Place Schedule Plan Banner (when present for this date) -->
-  <section class="card tp-plan-banner"
-           *ngIf="isTestPlace && sheet?.schedule_plan as plan"
-           [class.is-leave]="plan.day_status === 'VACATION' || plan.day_status === 'ABSENT' || plan.day_status === 'HOLIDAY'">
-    <div class="tp-plan-left">
-      <span class="mat-i tp-plan-ico">event_note</span>
-      <span class="tp-plan-kw sim-num" *ngIf="plan.calendar_week">Week {{ plan.calendar_week }}</span>
-      <span class="tp-plan-chip is-full sim-num" *ngIf="plan.full_test_subjects > 0">
-        <strong>{{ plan.full_test_subjects }}</strong> Full Test {{ plan.full_test_subjects === 1 ? 'subject' : 'subjects' }} (all tests)
-      </span>
-      <span class="tp-plan-chip is-jtac sim-num" *ngIf="plan.jtac_subjects > 0">
-        <strong>{{ plan.jtac_subjects }}</strong> JTAC {{ plan.jtac_subjects === 1 ? 'subject' : 'subjects' }} (2 tests)
-      </span>
-      <span class="tp-plan-chip is-idle"
-            *ngIf="plan.full_test_subjects === 0 && plan.jtac_subjects === 0">
-        {{ plan.notes || (plan.day_status === 'VACATION' ? 'Vacation' : plan.day_status === 'ABSENT' ? 'Absent' : plan.day_status === 'HOLIDAY' ? 'Public Holiday' : 'No Testing') }}
-      </span>
-      <span class="tp-plan-cap-warn" *ngIf="schedulePlanCapacityGap > 0">
-        <span class="mat-i">warning_amber</span>
-        +{{ schedulePlanCapacityGap }} above {{ sheet?.stations?.length || 0 }} Test Places
-      </span>
-    </div>
-    <button type="button" class="btn btn-ghost btn-sm" (click)="openScheduleModal('schedule')">
-      <span class="btn-icon">calendar_month</span>
-      View Schedule
-    </button>
-  </section>
-
-  <!-- Layout-Matched Loading Skeleton -->
-  <div class="daily-matrix-skeleton" *ngIf="loading && !sheet" aria-busy="true" aria-label="Loading daily stations">
-    <div class="sk-bone" style="height:40px;border-radius:8px;margin-bottom:10px"></div>
-    <div class="sk-bone" style="height:52px;border-radius:8px;margin-bottom:8px" *ngFor="let _ of [1,2,3,4,5]"></div>
-  </div>
-
-  <!-- ══ UNIFIED POLISHED MULTI-STATION TABLE ══════════════════════════ -->
-  <section class="table-container daily-matrix-card m-hide-mobile" *ngIf="sheet && activeShift">
-    <table class="data-table daily-matrix-table">
-      <thead>
-        <tr>
-          <th style="width: 222px">Station</th>
-          <th style="width: 126px">Status</th>
-          <th style="width: 122px">
-            <button
-              *ngIf="canEditSheet; else startHdrStatic"
-              type="button"
-              class="th-bulk-btn"
-              (click)="openBulk('start')"
-              title="Click for One-Click Bulk Entry on Sim Testing Start">
-              <span>Start</span>
-              <span class="mat-i">bolt</span>
-            </button>
-            <ng-template #startHdrStatic><span>Start</span></ng-template>
-          </th>
-          <th style="width: 122px">
-            <button
-              *ngIf="canEditSheet; else endHdrStatic"
-              type="button"
-              class="th-bulk-btn"
-              (click)="openBulk('end')"
-              title="Click for One-Click Bulk Entry on Sim Testing End">
-              <span>End</span>
-              <span class="mat-i">bolt</span>
-            </button>
-            <ng-template #endHdrStatic><span>End</span></ng-template>
-          </th>
-          <th class="hours-th">Hours</th>
-          <th class="program-th" *ngIf="showTestProgramColumn">
-            <button
-              *ngIf="canEditSheet; else progHdrStatic"
-              type="button"
-              class="th-bulk-btn"
-              (click)="openBulkProgram()"
-              title="Click to assign the same Test Program across multiple stations">
-              <span>Test Program</span>
-              <span class="mat-i">bolt</span>
-            </button>
-            <ng-template #progHdrStatic><span>Test Program</span></ng-template>
-          </th>
-          <th class="leader-th" *ngIf="isIosConsole">
-            <span>Test Leader</span>
-          </th>
-          <th style="width: 190px" *ngIf="!isIosConsole && showMissionCrewColumn">Mission &amp; Crew</th>
-          <th>Handover Notes</th>
-          <th class="text-right" style="width: 86px">Actions</th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr
-          *ngFor="let entry of visibleEntries; let i = index; trackBy: trackByEntryId"
-          class="daily-row"
-          [class.row-in-use]="entry.usage_status === 'IN_USE'"
-          [class.row-ready]="entry.usage_status === 'READY'"
-          [class.row-na]="entry.usage_status === 'NA'">
-
-          <!-- Station Cell: Click -> MNT Records -->
-          <td>
-            <div class="station-cell">
-              <button
-                type="button"
-                class="station-mnt-btn"
-                (click)="triggerMntModal(entry)"
-                title="Open Rapid Maintenance History (MNT Records)">
-                <span class="station-code-pill sim-num">{{ entry.station?.code || ('ST-' + entry.simulator_id) }}</span>
-                <strong class="station-name-txt">{{ entry.station?.name || ('Station #' + entry.simulator_id) }}</strong>
-                <span class="station-mnt-chip">MNT</span>
-              </button>
-            </div>
-          </td>
-
-          <!-- Single Interactive Status Pill + 3-Option Floating Popover -->
-          <td class="status-cell">
-            <div class="status-menu-anchor">
-              <button
-                type="button"
-                class="status-trigger-pill"
-                [disabled]="!canEditSheet"
-                [style.background]="statusMeta(entry.usage_status).bg"
-                [style.color]="statusMeta(entry.usage_status).color"
-                [style.border-color]="statusMeta(entry.usage_status).border"
-                (click)="canEditSheet && toggleStatusMenu(entry.id, $event)"
-                [title]="canEditSheet ? 'Change station status' : (isShiftLocked ? 'Shift is locked' : 'Read-only')">
-                <span class="st-dot" [style.background]="statusMeta(entry.usage_status).dot"></span>
-                <span>{{ statusMeta(entry.usage_status).label }}</span>
-                <span *ngIf="canEditSheet" class="mat-i st-chev">expand_more</span>
-              </button>
-
+        @if (sheet) {
+          <div class="shift-pills" role="tablist" aria-label="Daily shifts">
+            @for (s of sheet.shifts; track trackByShiftId($index, s)) {
               <div
-                class="status-popover"
-                *ngIf="canEditSheet && openStatusMenuEntryId === entry.id"
-                [class.open-up]="visibleEntries.length >= 4 && i >= visibleEntries.length - 2"
-                (click)="$event.stopPropagation()">
+                class="shift-tab-wrap"
+                [class.active]="activeShift?.id === s.id">
+                <button type="button" class="shift-tab-btn" (click)="selectShift(s)">
+                  <span>{{ s.shift_name }}</span>
+                  <span class="shift-count sim-num" title="Active stations in this shift">{{ countShiftInUse(s) }}</span>
+                  @if (countShiftNa(s) > 0) {
+                    <span class="shift-na-dot" [title]="countShiftNa(s) + ' station(s) NA'"></span>
+                  }
+                  @if (s.signed_off_at) {
+                    <span class="mat-i shift-lock-ico" title="Shift locked">lock</span>
+                  }
+                </button>
+                @if (auth.canManage && sheet.shifts.length > 1 && !s.signed_off_at) {
+                  <button
+                    type="button"
+                    class="shift-del-btn"
+                    (click)="deleteShift(s, $event)"
+                    [title]="'Remove ' + s.shift_name">
+                    <span class="mat-i">close</span>
+                  </button>
+                }
+              </div>
+            }
+            @if (auth.canWrite) {
+              <button
+                type="button"
+                class="add-shift-pill"
+                [disabled]="addingShift"
+                (click)="addShift()"
+                title="Add another shift">
+                <span class="mat-i">add</span>
+                <span>{{ addingShift ? 'Adding...' : 'Shift' }}</span>
+              </button>
+            }
+            @if (auth.canWrite) {
+              <div class="add-custom-shift-wrap" (click)="$event.stopPropagation()">
                 <button
                   type="button"
-                  class="st-pop-opt"
-                  *ngFor="let st of statusChoices"
-                  [class.opt-in-use]="st === 'IN_USE'"
-                  [class.opt-ready]="st === 'READY'"
-                  [class.opt-na]="st === 'NA'"
-                  [class.current]="entry.usage_status === st"
-                  (click)="pickStatus(entry, st, $event)">
-                  <span class="st-dot" [style.background]="statusMeta(st).dot"></span>
-                  <span>{{ statusMeta(st).label }}</span>
-                  <span class="mat-i st-check" *ngIf="entry.usage_status === st">check</span>
+                  class="add-custom-shift-pill"
+                  [class.active]="showCustomShiftMenu"
+                  [disabled]="addingShift"
+                  (click)="toggleCustomShiftMenu($event)"
+                  title="Add a custom-named shift (e.g. DEMO, TRAINING)">
+                  <span class="mat-i">edit_calendar</span>
+                  <span>Custom</span>
                 </button>
-              </div>
+                @if (showCustomShiftMenu) {
+                  <div class="custom-shift-popover" [@popover]>
+                    <div class="custom-pop-title">New Custom Shift</div>
+                    <input
+                      #customShiftInput
+                      type="text"
+                      class="form-control custom-shift-input"
+                      [(ngModel)]="customShiftName"
+                      maxlength="40"
+                      placeholder="e.g. DEMO, TRAINING..."
+                      (keydown.enter)="$event.preventDefault(); submitCustomShift()"
+                      (keydown.escape)="showCustomShiftMenu = false">
+                      <div class="custom-preset-chips">
+                        @for (preset of customShiftPresets; track preset) {
+                          <button
+                            type="button"
+                            class="preset-chip"
+                            [class.selected]="customShiftName.trim().toUpperCase() === preset"
+                            (click)="applyCustomShiftPreset(preset)">
+                            {{ preset }}
+                          </button>
+                        }
+                      </div>
+                      <div class="custom-popover-actions">
+                        <button type="button" class="btn btn-ghost btn-xs" (click)="showCustomShiftMenu = false">Cancel</button>
+                        <button
+                          type="button"
+                          class="btn btn-primary btn-xs"
+                          [disabled]="addingShift || !customShiftName.trim()"
+                          (click)="submitCustomShift()">
+                          <span class="btn-icon">add</span> Create
+                        </button>
+                      </div>
+                    </div>
+                  }
+                </div>
+              }
             </div>
-          </td>
+          }
 
-          <!-- Start Time (SMaRT Custom Time Picker) -->
-          <td>
-            <app-time-picker
-              class="row-time-picker"
-              [compact]="true"
-              [dimZero]="true"
-              [allowReset]="true"
-              [disabled]="!canEditSheet"
-              [ngModel]="entry.sim_testing_start"
-              (valueChange)="onEntryTimeChange(entry, 'start', $event)"
-              [ariaLabel]="'Start time for ' + (entry.station?.name || 'station')">
-            </app-time-picker>
-          </td>
+          <!-- Date Navigator -->
+          <div class="date-nav-pill" role="group" aria-label="Operating date navigation">
+            <button type="button" class="date-nav-arrow" (click)="prevDay()" title="Previous day">
+              <span class="mat-i">chevron_left</span>
+            </button>
 
-          <!-- End Time (SMaRT Custom Time Picker) -->
-          <td>
-            <app-time-picker
-              class="row-time-picker"
-              [compact]="true"
-              [dimZero]="true"
-              [allowReset]="true"
-              [disabled]="!canEditSheet"
-              [ngModel]="entry.sim_testing_end"
-              (valueChange)="onEntryTimeChange(entry, 'end', $event)"
-              [ariaLabel]="'End time for ' + (entry.station?.name || 'station')">
-            </app-time-picker>
-          </td>
+            <app-datetime-picker
+              class="daily-date-picker"
+              mode="date"
+              [clearable]="false"
+              ariaLabel="Select operating date"
+              [ngModel]="selectedDateObj"
+              (ngModelChange)="onDatePick($event)">
+            </app-datetime-picker>
 
-          <!-- Hours (strictly single-line nowrap) -->
-          <td class="hours-td">
-            <span class="hours-pill sim-num" [class.has-val]="(entry.duration_minutes || 0) > 0">
-              {{ fmtHoursCell(entry.duration_minutes) }}
-            </span>
-          </td>
+            <button type="button" class="date-nav-arrow" (click)="nextDay()" title="Next day">
+              <span class="mat-i">chevron_right</span>
+            </button>
 
-          <!-- Test Program (Test Places & Proc. Devices: individual inline choice + Bulk Program header/button) -->
-          <td class="program-td" *ngIf="showTestProgramColumn">
-            <app-dropdown
-              class="inline-table-dd program-inline-dd"
-              [class.has-value]="!!entry.test_program"
-              [disabled]="!canEditSheet"
-              [searchable]="true"
-              [creatable]="canEditSheet"
-              createLabel="Add Test Program"
-              createPlaceholder="Type program (e.g. Full, PMT, SMT)..."
-              searchPlaceholder="Search or add program..."
-              placeholder="None"
-              ariaLabel="Test Program"
-              [ngModel]="entry.test_program || null"
-              (ngModelChange)="onEntryTestProgramChange(entry, $event)"
-              (createOption)="onCreateTestProgram(entry, $event)">
-              <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
-              <app-dropdown-option *ngFor="let prog of testProgramOptions; trackBy: trackByString" [value]="prog">
-                {{ prog }}
-              </app-dropdown-option>
-            </app-dropdown>
-          </td>
+            @if (!isToday) {
+              <button type="button" class="today-mini-btn" (click)="goToday()">
+                Today
+              </button>
+            }
+          </div>
+        </div>
 
-          <!-- IOS Console: External Customer Test Leader -->
-          <td class="leader-td" *ngIf="isIosConsole">
-            <app-dropdown
-              class="inline-table-dd leader-inline-dd"
-              [class.has-value]="!!entry.test_leader_name"
-              [disabled]="!canEditSheet"
-              [searchable]="true"
-              [creatable]="canEditSheet"
-              createLabel="Add Test Leader"
-              createPlaceholder="Type Test Leader name..."
-              searchPlaceholder="Search or add Test Leader..."
-              placeholder="None"
-              ariaLabel="Test Leader"
-              [ngModel]="entry.test_leader_name || null"
-              (ngModelChange)="onEntryTestLeaderChange(entry, $event)"
-              (createOption)="onCreateTestLeader(entry, $event)">
-              <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
-              <app-dropdown-option *ngFor="let tl of testLeaderOptions; trackBy: trackByString" [value]="tl">
-                {{ tl }}
-              </app-dropdown-option>
-            </app-dropdown>
-          </td>
+        <!-- Row 2: Status Filters & Hours (left) + All Action Buttons (right) -->
+        <div class="bar-secondary-group">
+          <!-- Compact Inline Status Filter Strip -->
+          @if (sheet) {
+            <div class="inline-status-pills" role="group" aria-label="Filter by status">
+              <button
+                type="button"
+                class="stat-pill"
+                [class.active]="statusFilter === 'ALL'"
+                (click)="statusFilter = 'ALL'">
+                All <strong class="sim-num">{{ activeShiftStats.total }}</strong>
+              </button>
+              <button
+                type="button"
+                class="stat-pill tone-in-use"
+                [class.active]="statusFilter === 'IN_USE'"
+                (click)="statusFilter = statusFilter === 'IN_USE' ? 'ALL' : 'IN_USE'">
+                <span class="dot"></span>
+                <strong class="sim-num">{{ activeShiftStats.inUse }}</strong> In Use
+              </button>
+              <button
+                type="button"
+                class="stat-pill tone-ready"
+                [class.active]="statusFilter === 'READY'"
+                (click)="statusFilter = statusFilter === 'READY' ? 'ALL' : 'READY'">
+                <span class="dot"></span>
+                <strong class="sim-num">{{ activeShiftStats.ready }}</strong> Ready
+              </button>
+              <button
+                type="button"
+                class="stat-pill tone-na"
+                [class.active]="statusFilter === 'NA'"
+                [class.has-alert]="activeShiftStats.na > 0"
+                (click)="statusFilter = statusFilter === 'NA' ? 'ALL' : 'NA'">
+                <span class="dot"></span>
+                <strong class="sim-num">{{ activeShiftStats.na }}</strong> NA
+              </button>
+              <span
+                class="hours-chip sim-num"
+                [title]="'Day total across all shifts: ' + fmtDuration(sheet.summary.total_session_minutes)">
+                {{ fmtDuration(activeShiftStats.shiftMinutes) }}
+              </span>
+            </div>
+          }
 
-          <!-- Test Places / Proc. Devices / IOS Consoles: Optional Session Details -->
-          <td *ngIf="!isIosConsole && showMissionCrewColumn">
+          <!-- Right Actions: Day Setup Toggle + Export + Bulk Program + Bulk Times -->
+          <div class="inline-plant-times bar-actions-group">
             <button
               type="button"
-              class="shift-crew-cell-btn"
-              [class.has-data]="hasEntryMissionOrCrew(entry)"
-              [disabled]="!canEditSheet && !hasEntryMissionOrCrew(entry)"
-              (click)="openSessionModal(entry, $event)"
-              [title]="canEditSheet ? 'Set optional mission, instructor, pilot, scenario or weather' : 'View mission & crew details'">
-              <ng-container *ngIf="hasEntryMissionOrCrew(entry); else emptyCrewTpl">
-                <div class="shift-mission-line" *ngIf="entry.mission_name || entry.scenario_code">
-                  <span class="mat-i">flag</span>
-                  <span>{{ entry.mission_name || entry.scenario_code }}</span>
-                </div>
-                <div class="shift-crew-line" *ngIf="entryCrewSummary(entry)">
-                  {{ entryCrewSummary(entry) }}
-                </div>
-                <div class="shift-crew-line" *ngIf="!entry.mission_name && !entryCrewSummary(entry) && entry.weather_profile">
-                  {{ entry.weather_profile }}
-                </div>
-              </ng-container>
-              <ng-template #emptyCrewTpl>
-                <span class="shift-crew-placeholder" *ngIf="canEditSheet">
-                  <span class="mat-i">person_add</span>
-                  <span>Mission / Crew</span>
-                </span>
-                <span class="text-xs text-muted" *ngIf="!canEditSheet">—</span>
-              </ng-template>
+              class="ux-filter-toggle day-setup-toggle"
+              [class.active]="showDaySettings"
+              [class.has-active]="hasDailyNote || !!activeShift?.signed_off_at"
+              [attr.aria-expanded]="showDaySettings"
+              (click)="showDaySettings = !showDaySettings"
+              title="Configure plant times, Pre-Flight, Shift Lock &amp; Daily Brief">
+              <span class="mat-i" [style.color]="activeShift?.signed_off_at ? '#D97706' : ''">
+                {{ activeShift?.signed_off_at ? 'lock' : 'tune' }}
+              </span>
+              <span class="sim-num">Day Setup · {{ logDraft.system_readiness_time }}–{{ logDraft.logout_time }}</span>
+              <span class="mat-i">{{ showDaySettings ? 'expand_less' : 'expand_more' }}</span>
             </button>
-          </td>
 
-          <!-- Multi-line Auto-Growing Handover Notes -->
-          <td class="note-td">
-            <div class="note-cell-wrap">
-              <textarea
-                class="daily-note-input"
-                [rows]="noteRowCount(entry.id)"
-                [readonly]="!canEditSheet"
-                [class.is-dirty]="canEditSheet && isNoteDirty(entry)"
-                [class.has-text]="!!(noteDrafts[entry.id] || '').trim()"
-                [class.is-alert]="entry.usage_status === 'NA' && !!(noteDrafts[entry.id] || '').trim()"
-                [(ngModel)]="noteDrafts[entry.id]"
-                [placeholder]="canEditSheet ? 'Add handover note...' : '—'"
-                (input)="autoResizeTextarea($event)"
-                (blur)="canEditSheet && saveEntryNote(entry)"
-                (keydown)="canEditSheet && onNoteKeydown($event, entry)"></textarea>
-
-              <div class="note-cell-actions">
-                <button
-                  type="button"
-                  class="note-save-mini"
-                  *ngIf="canEditSheet && isNoteDirty(entry)"
-                  [disabled]="savingEntryIds.has(entry.id)"
-                  (click)="saveEntryNote(entry)"
-                  title="Save note">
-                  <span class="mat-i">check</span>
-                </button>
-
-                <span class="note-saved-ico" *ngIf="savedEntryId === entry.id && !isNoteDirty(entry)" title="Saved">
-                  <span class="mat-i">check_circle</span>
-                </span>
-
-                <button
-                  type="button"
-                  class="note-expand-btn"
-                  [class.always-show]="(noteDrafts[entry.id] || '').length > 42"
-                  (click)="openNoteModal(entry, $event)"
-                  title="Expand note editor">
-                  <span class="mat-i">open_in_full</span>
-                </button>
-              </div>
-            </div>
-          </td>
-
-          <!-- Dedicated Row Actions Column (Log WO on NA + Station Shortcuts) -->
-          <td class="actions-td text-right">
-            <div class="row-actions-group">
+            @if (isTestPlace && auth.canWrite) {
               <button
-                type="button"
-                class="na-log-wo-btn"
-                *ngIf="auth.canWrite && entry.usage_status === 'NA'"
-                (click)="openFaultWoModal(entry, $event)"
-                aria-label="Log Corrective Work Order"
-                title="Log Corrective Work Order (Maintenance)">
-                <span class="mat-i">build_circle</span>
-              </button>
-
-              <button
-                type="button"
-                class="mini-ico-btn"
-                *ngIf="!(auth.canWrite && entry.usage_status === 'NA')"
-                (click)="triggerMntModal(entry)"
-                title="Open Rapid Maintenance History (MNT Records)">
-                <span class="mat-i">history</span>
-              </button>
-
-              <button
-                type="button"
-                class="mini-ico-btn"
-                (click)="triggerWorkspace(entry, $event)"
-                title="Open Technical Dossier">
-                <span class="mat-i">open_in_new</span>
-              </button>
-            </div>
-          </td>
-        </tr>
-
-        <tr *ngIf="visibleEntries.length === 0">
-          <td [attr.colspan]="tableColCount" class="empty-matrix-cell">
-            <ng-container *ngIf="sheet.stations.length === 0; else filteredEmptyTpl">
-              No stations of this type are currently configured in <strong>Shifts</strong> mode. Switch a station to <strong>Shifts</strong> in Test Devices or create a new one.
-            </ng-container>
-            <ng-template #filteredEmptyTpl>
-              No stations match this status filter.
-              <button type="button" class="btn btn-ghost btn-sm" (click)="statusFilter = 'ALL'">
-                Show all
-              </button>
-            </ng-template>
-          </td>
-        </tr>
-      </tbody>
-    </table>
-
-    <div class="matrix-slim-footer">
-      <div class="slim-legend">
-        <span class="leg-item leg-in-use"><span class="dot"></span> IN USE</span>
-        <span class="leg-item leg-ready"><span class="dot"></span> READY</span>
-        <span class="leg-item leg-na"><span class="dot"></span> NA</span>
-      </div>
-      <span class="slim-hint">
-        Click a station for MNT Records · Click Start / End{{ showTestProgramColumn ? ' / Test Program' : '' }} headers for bulk entry
-      </span>
-    </div>
-  </section>
-
-  <!-- ══ NATIVE MOBILE STATION CONTROL CARDS (<= 768px) ══════════════════ -->
-  <section class="mobile-ops-deck m-only-flex" *ngIf="sheet && activeShift">
-    <div *ngFor="let entry of visibleEntries; trackBy: trackByEntryId"
-         class="m-card has-accent m-ops-card"
-         [style.--m-accent]="statusMeta(entry.usage_status).dot">
-      <div class="m-card-top">
-        <button type="button" class="m-ops-station-btn" (click)="triggerWorkspace(entry, $event)">
-          <span class="station-code-pill sim-num">{{ entry.station?.code || ('ST-' + entry.simulator_id) }}</span>
-          <span class="m-ops-station-name">{{ entry.station?.name || ('Station #' + entry.simulator_id) }}</span>
-        </button>
-        <div class="m-ops-head-right">
-          <span class="hours-pill sim-num" [class.has-val]="(entry.duration_minutes || 0) > 0">
-            {{ fmtHoursCell(entry.duration_minutes) }}
-          </span>
-          <button type="button" class="btn btn-secondary btn-sm m-ops-mnt-btn" (click)="triggerMntModal(entry, $event)" title="MNT Records">
-            <span class="btn-icon">history</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Direct 3-way Touch Status Switcher -->
-      <div class="m-status-seg" role="group" aria-label="Station status">
-        <button *ngFor="let st of statusChoices"
-                type="button"
-                class="m-status-seg-btn"
-                [class.active]="entry.usage_status === st"
-                [disabled]="!canEditSheet || savingEntryIds.has(entry.id)"
-                [style.--st-dot]="statusMeta(st).dot"
-                [style.--st-bg]="statusMeta(st).bg"
-                [style.--st-color]="statusMeta(st).color"
-                [style.--st-border]="statusMeta(st).border"
-                (click)="setEntryStatus(entry, st)">
-          <span class="st-dot"></span>
-          <span>{{ statusMeta(st).label }}</span>
-        </button>
-      </div>
-
-      <!-- Start / End Times when IN_USE -->
-      <div class="m-ops-times" *ngIf="entry.usage_status === 'IN_USE'">
-        <div class="m-ops-time-col">
-          <span class="m-meta-lbl">Start</span>
-          <app-time-picker
-            [compact]="true"
-            [dimZero]="true"
-            [allowReset]="true"
-            [disabled]="!canEditSheet"
-            [ngModel]="entry.sim_testing_start"
-            (valueChange)="onEntryTimeChange(entry, 'start', $event)"
-            [ariaLabel]="'Start time for ' + (entry.station?.name || 'station')">
-          </app-time-picker>
-        </div>
-        <div class="m-ops-time-col">
-          <span class="m-meta-lbl">End</span>
-          <app-time-picker
-            [compact]="true"
-            [dimZero]="true"
-            [allowReset]="true"
-            [disabled]="!canEditSheet"
-            [ngModel]="entry.sim_testing_end"
-            (valueChange)="onEntryTimeChange(entry, 'end', $event)"
-            [ariaLabel]="'End time for ' + (entry.station?.name || 'station')">
-          </app-time-picker>
-        </div>
-      </div>
-
-      <!-- Test Program / Test Leader Dropdowns -->
-      <div class="m-ops-field" *ngIf="showTestProgramColumn">
-        <span class="m-meta-lbl">Test Program</span>
-        <app-dropdown
-          [disabled]="!canEditSheet"
-          [searchable]="true"
-          [creatable]="canEditSheet"
-          createLabel="Add Test Program"
-          createPlaceholder="Type program (e.g. Full, PMT, SMT)..."
-          searchPlaceholder="Search or add program..."
-          placeholder="None"
-          ariaLabel="Test Program"
-          [ngModel]="entry.test_program || null"
-          (ngModelChange)="onEntryTestProgramChange(entry, $event)"
-          (createOption)="onCreateTestProgram(entry, $event)">
-          <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
-          <app-dropdown-option *ngFor="let prog of testProgramOptions; trackBy: trackByString" [value]="prog">
-            {{ prog }}
-          </app-dropdown-option>
-        </app-dropdown>
-      </div>
-
-      <div class="m-ops-field" *ngIf="isIosConsole">
-        <span class="m-meta-lbl">Test Leader</span>
-        <app-dropdown
-          [disabled]="!canEditSheet"
-          [searchable]="true"
-          [creatable]="canEditSheet"
-          createLabel="Add Test Leader"
-          createPlaceholder="Type Test Leader name..."
-          searchPlaceholder="Search or add Test Leader..."
-          placeholder="None"
-          ariaLabel="Test Leader"
-          [ngModel]="entry.test_leader_name || null"
-          (ngModelChange)="onEntryTestLeaderChange(entry, $event)"
-          (createOption)="onCreateTestLeader(entry, $event)">
-          <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
-          <app-dropdown-option *ngFor="let tl of testLeaderOptions; trackBy: trackByString" [value]="tl">
-            {{ tl }}
-          </app-dropdown-option>
-        </app-dropdown>
-      </div>
-
-      <!-- Handover Notes & Actions -->
-      <div class="m-ops-note-preview" *ngIf="noteDrafts[entry.id]?.trim()">
-        {{ noteDrafts[entry.id] }}
-      </div>
-
-      <div class="m-card-actions m-ops-footer" *ngIf="canEditSheet || noteDrafts[entry.id]?.trim() || (auth.canWrite && entry.usage_status === 'NA')">
-        <button *ngIf="canEditSheet || noteDrafts[entry.id]?.trim()"
                 type="button"
                 class="btn btn-secondary btn-sm"
-                (click)="openNoteModal(entry, $event)">
-          <span class="btn-icon">sticky_note_2</span>
-          {{ canEditSheet ? (noteDrafts[entry.id]?.trim() ? 'Edit Note' : 'Add Note') : 'View Note' }}
-        </button>
-        <button *ngIf="auth.canWrite && entry.usage_status === 'NA'"
+                (click)="openScheduleModal('import')"
+                title="Import Test Place Excel (.xlsx / .csv) schedule">
+                <span class="btn-icon">upload_file</span>
+                Import Excel
+              </button>
+            }
+
+            @if (isTestPlace && !auth.canWrite) {
+              <button
                 type="button"
-                class="btn btn-danger btn-sm"
-                (click)="openFaultWoModal(entry, $event)">
-          <span class="btn-icon">build_circle</span> Log Fault WO
-        </button>
-      </div>
-    </div>
+                class="btn btn-secondary btn-sm"
+                (click)="openScheduleModal('schedule')"
+                title="View imported Test Place schedule">
+                <span class="btn-icon">calendar_month</span>
+                Schedule
+              </button>
+            }
 
-    <div class="m-ops-empty" *ngIf="visibleEntries.length === 0">
-      <ng-container *ngIf="sheet.stations.length === 0; else mobileFilteredEmptyTpl">
-        No stations of this type are currently configured in <strong>Shifts</strong> mode. Switch a station to <strong>Shifts</strong> in Test Devices or create a new one.
-      </ng-container>
-      <ng-template #mobileFilteredEmptyTpl>
-        No stations match this status filter.
-        <button type="button" class="btn btn-secondary btn-sm" (click)="statusFilter = 'ALL'">Show all</button>
-      </ng-template>
-    </div>
-  </section>
-</div>
+            <app-export-menu
+              class="daily-export-menu"
+              endpoint="daily-station-ops"
+              [filename]="'daily_station_ops_' + stationKind.toLowerCase() + '_' + selectedDate"
+              [params]="exportParams"
+              [includeDateRange]="false"
+              label="Export">
+            </app-export-menu>
 
-<app-bulk-sim-time-modal #bulkTimeModal (applied)="onBulkApplied()"></app-bulk-sim-time-modal>
-<app-bulk-test-program-modal #bulkProgramModal (applied)="onBulkProgramApplied($event)"></app-bulk-test-program-modal>
+            @if (showTestProgramColumn && activeShift && canEditSheet) {
+              <button
+                type="button"
+                class="btn btn-secondary btn-sm"
+                (click)="openBulkProgram()"
+                title="Apply Test Program across selected stations in one click">
+                <span class="btn-icon">playlist_add_check</span>
+                Bulk Program
+              </button>
+            }
 
-<!-- Expanded Handover Note Modal for Long Multi-Line Notes -->
-<div class="modal-overlay" *ngIf="noteModalEntry" (click)="closeNoteModal()">
-  <div class="modal note-editor-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div>
-        <h3>Handover Note · {{ noteModalEntry.station?.name || noteModalEntry.station?.code }}</h3>
-        <p class="note-modal-sub">{{ formattedDateShort }} · {{ activeShift?.shift_name }}</p>
-      </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeNoteModal()" title="Close">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <textarea
-        class="form-control note-modal-textarea"
-        rows="7"
-        [readonly]="!canEditSheet"
-        [(ngModel)]="noteModalText"
-        placeholder="Write full shift handover, troubleshooting steps, restarts or fault notes..."></textarea>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="closeNoteModal()">{{ canEditSheet ? 'Cancel' : 'Close' }}</button>
-      <button *ngIf="canEditSheet" type="button" class="btn btn-primary" (click)="saveNoteFromModal()">
-        <span class="btn-icon">save</span>
-        Save Note
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- 1-Click Fault -> Corrective Maintenance WO Modal for NA Stations -->
-<div class="modal-overlay" *ngIf="faultWoEntry" (click)="closeFaultWoModal()">
-  <div class="modal fault-wo-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div>
-        <h3>Log Corrective Work Order · {{ faultWoEntry.station?.name || faultWoEntry.station?.code }}</h3>
-        <p class="note-modal-sub">{{ formattedDateShort }} · {{ activeShift?.shift_name }} · Linked directly to Maintenance</p>
-      </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeFaultWoModal()" title="Close">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="form-group">
-        <label class="form-label">Fault Summary / WO Title *</label>
-        <input class="form-control" [(ngModel)]="faultWoForm.title" placeholder="e.g. Power supply failure / Not starting" />
-      </div>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Severity</label>
-          <app-dropdown class="form-control" [(ngModel)]="faultWoForm.severity" ariaLabel="Fault Severity">
-            <app-dropdown-option value="AOG">AOG (Station Grounded / NA)</app-dropdown-option>
-            <app-dropdown-option value="DEGRADED">Degraded (Partial Operation)</app-dropdown-option>
-            <app-dropdown-option value="MINOR">Minor (Observation)</app-dropdown-option>
-          </app-dropdown>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Affected Category</label>
-          <app-dropdown class="form-control" [(ngModel)]="faultWoForm.subsystem_code" ariaLabel="Affected Category">
-            <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.code">
-              {{ opt.label }}
-            </app-dropdown-option>
-          </app-dropdown>
-        </div>
-      </div>
-      <div class="form-group">
-        <label class="form-label">Technical Symptoms &amp; Handover Context</label>
-        <textarea class="form-control" rows="3" [(ngModel)]="faultWoForm.description"></textarea>
-      </div>
-      <div class="form-group" style="margin-top: 6px;">
-        <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;cursor:pointer;">
-          <input type="checkbox" [(ngModel)]="faultWoForm.component_replaced" />
-          <span>Component replaced now (syncs Subsystems, MNT Overview &amp; Fleet Tracker)</span>
-        </label>
-      </div>
-      <ng-container *ngIf="faultWoForm.component_replaced">
-        <div class="form-group">
-          <label class="form-label">Replaced Component Name *</label>
-          <app-dropdown class="form-control"
-                        [(ngModel)]="faultWoForm.component_name"
-                        [searchable]="true"
-                        [creatable]="true"
-                        searchPlaceholder="Search or type component (e.g. Camera PSU (PoE))…"
-                        createLabel="Track component"
-                        createPlaceholder="e.g. Camera PSU (PoE)"
-                        (createOption)="onCreateFaultComponentName($event)"
-                        placeholder="— Select or type replaced component —">
-            <app-dropdown-option *ngFor="let name of knownComponentNames" [ngValue]="name" [searchText]="name">
-              {{ name }}
-            </app-dropdown-option>
-          </app-dropdown>
-        </div>
-        <div class="form-row">
-          <div class="form-group">
-            <label class="form-label">Part Number (P/N)</label>
-            <input class="form-control" [(ngModel)]="faultWoForm.part_number" placeholder="Optional P/N" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">Removed S/N</label>
-            <input class="form-control" [(ngModel)]="faultWoForm.broken_serial_number" placeholder="Old S/N" />
-          </div>
-          <div class="form-group">
-            <label class="form-label">New S/N</label>
-            <input class="form-control" [(ngModel)]="faultWoForm.new_serial_number" placeholder="New S/N" />
+            @if (activeShift && canEditSheet) {
+              <button
+                type="button"
+                class="btn btn-primary btn-sm"
+                (click)="openBulk('both')"
+                title="Apply Start or End testing time across selected stations in one click">
+                <span class="btn-icon">bolt</span>
+                Bulk Times
+              </button>
+            }
           </div>
         </div>
-      </ng-container>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="closeFaultWoModal()">Cancel</button>
-      <button
-        type="button"
-        class="btn btn-primary"
-        [disabled]="savingFaultWo || !faultWoForm.title.trim() || (faultWoForm.component_replaced && !faultWoForm.component_name.trim())"
-        (click)="submitFaultWo()">
-        <span class="btn-icon">build_circle</span>
-        {{ savingFaultWo ? 'Creating WO…' : 'Create Maintenance WO' }}
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- Optional Shift Mission & External Crew Details Modal -->
-<div class="modal-overlay" *ngIf="showMissionCrewColumn && sessionModalEntry" (click)="closeSessionModal()">
-  <div class="modal fault-wo-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
-    <div class="modal-header">
-      <div>
-        <h3>Shift Session Details · {{ sessionModalEntry.station?.name || sessionModalEntry.station?.code }}</h3>
-        <p class="note-modal-sub">{{ formattedDateShort }} · {{ activeShift?.shift_name }} · All fields optional</p>
-      </div>
-      <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeSessionModal()" title="Close">
-        <span class="btn-icon">close</span>
-      </button>
-    </div>
-
-    <div class="modal-body">
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Start Time</label>
-          <app-time-picker
-            [compact]="true"
-            [allowReset]="true"
-            [(ngModel)]="sessionForm.sim_testing_start"
-            ariaLabel="Session start time">
-          </app-time-picker>
-        </div>
-        <div class="form-group">
-          <label class="form-label">End Time</label>
-          <app-time-picker
-            [compact]="true"
-            [allowReset]="true"
-            [(ngModel)]="sessionForm.sim_testing_end"
-            ariaLabel="Session end time">
-          </app-time-picker>
-        </div>
       </div>
 
-      <div class="shift-preset-chips" *ngIf="sessionModalPresets().length > 0">
-        <button
-          type="button"
-          class="shift-preset-chip sim-num"
-          *ngFor="let p of sessionModalPresets()"
-          (click)="applySessionPreset(p)">
-          {{ p.name }}: {{ p.start }}–{{ p.end }}
-        </button>
+      <!-- Collapsible Day & Shift Setup Drawer (Readiness -> Pre-Flight -> Post-Test -> Logout + Shift Lock & Brief) -->
+      @if (showDaySettings) {
+        <div class="ux-advanced-drawer day-setup-drawer">
+          <div class="day-setup-row">
+            <div class="inline-plant-times">
+              <span class="ux-drawer-label">Plant &amp; Shift Times</span>
+              <div class="inline-time-chip" title="System Readiness">
+                <span class="chip-lbl">Readiness</span>
+                <app-time-picker
+                  [compact]="true"
+                  [borderless]="true"
+                  [allowReset]="false"
+                  [showIcon]="false"
+                  [disabled]="!auth.canWrite"
+                  ariaLabel="System Readiness Time"
+                  [(ngModel)]="logDraft.system_readiness_time"
+                  (valueChange)="saveOperatingHours()">
+                </app-time-picker>
+              </div>
+              @if (activeShift && canEditSheet) {
+                <div class="inline-time-chip inline-name-chip" title="Rename active shift">
+                  <span class="chip-lbl">Shift Label</span>
+                  <input
+                    type="text"
+                    class="shift-rename-input"
+                    [(ngModel)]="shiftNameDraft"
+                    maxlength="40"
+                    aria-label="Active shift label"
+                    (keydown.enter)="$event.preventDefault(); saveShiftName()"
+                    (blur)="saveShiftName()">
+                  </div>
+                }
+                @if (activeShift) {
+                  <div class="inline-time-chip" [title]="preFlightTooltip">
+                    <span class="chip-lbl">Pre-Flight</span>
+                    <app-time-picker
+                      [compact]="true"
+                      [borderless]="true"
+                      [allowReset]="false"
+                      [showIcon]="false"
+                      [disabled]="!canEditSheet"
+                      [ariaLabel]="preFlightTooltip"
+                      [(ngModel)]="preFlightDraft"
+                      (valueChange)="savePreFlightTime()">
+                    </app-time-picker>
+                  </div>
+                }
+                <div class="inline-time-chip" title="Post Testing Routine">
+                  <span class="chip-lbl">Post-Test</span>
+                  <app-time-picker
+                    [compact]="true"
+                    [borderless]="true"
+                    [allowReset]="false"
+                    [showIcon]="false"
+                    [disabled]="!auth.canWrite"
+                    ariaLabel="Post Testing Routine Time"
+                    [(ngModel)]="logDraft.post_testing_time"
+                    (valueChange)="saveOperatingHours()">
+                  </app-time-picker>
+                </div>
+                <div class="inline-time-chip" title="Plant Logout">
+                  <span class="chip-lbl">Logout</span>
+                  <app-time-picker
+                    [compact]="true"
+                    [borderless]="true"
+                    [allowReset]="false"
+                    [showIcon]="false"
+                    [disabled]="!auth.canWrite"
+                    ariaLabel="Plant Logout Time"
+                    [(ngModel)]="logDraft.logout_time"
+                    (valueChange)="saveOperatingHours()">
+                  </app-time-picker>
+                </div>
+              </div>
+              @if (activeShift) {
+                <div class="inline-plant-times">
+                  @if (auth.canManage && !activeShift.signed_off_at) {
+                    <button
+                      type="button"
+                      class="signoff-pill-btn"
+                      [disabled]="signingOff"
+                      (click)="signOffShift()"
+                      title="Lock shift to prevent further edits">
+                      <span class="mat-i">lock</span>
+                      <span>{{ signingOff ? 'Locking…' : 'Lock Shift' }}</span>
+                    </button>
+                  }
+                  @if (activeShift.signed_off_at) {
+                    <span
+                      class="signoff-pill-btn is-locked"
+                      [title]="activeShift.signer ? ('Locked by ' + activeShift.signer.first_name + ' ' + activeShift.signer.last_name) : 'Shift is locked against edits'">
+                      <span class="mat-i">lock</span>
+                      <span>
+                        Locked · {{ activeShift.signer ? (activeShift.signer.first_name + ' ' + (activeShift.signer.last_name || '').slice(0, 1) + '.') : 'Read-only' }}
+                      </span>
+                    </span>
+                  }
+                  @if (auth.canManage && activeShift.signed_off_at) {
+                    <button
+                      type="button"
+                      class="note-toggle-btn"
+                      [disabled]="unlockingShift"
+                      (click)="unlockShift()"
+                      title="Unlock shift to allow edits">
+                      <span class="mat-i">lock_open</span>
+                      <span>{{ unlockingShift ? 'Unlocking…' : 'Unlock' }}</span>
+                    </button>
+                  }
+                  @if (canEditSheet) {
+                    <button
+                      type="button"
+                      class="note-toggle-btn"
+                      [disabled]="copyingPrev"
+                      (click)="copyPreviousDay()"
+                      title="Copy previous operating day schedule and carry over unresolved NA stations">
+                      <span class="mat-i">content_copy</span>
+                      <span>{{ copyingPrev ? 'Copying…' : 'Copy Prev Day' }}</span>
+                    </button>
+                  }
+                </div>
+              }
+            </div>
+            <div class="daily-note-drawer" style="margin-top:0;padding-top:0;border-top:none">
+              <span class="mat-i drawer-ico">sticky_note_2</span>
+              <input
+                type="text"
+                class="form-control drawer-input"
+                [readonly]="!auth.canWrite"
+                placeholder="Daily plant brief / shift handover note..."
+                [(ngModel)]="logDraft.general_notes"
+                (blur)="auth.canWrite && saveOperatingHours()"
+                (keydown.enter)="auth.canWrite && saveOperatingHours()" />
+                @if (savingLog) {
+                  <span class="save-badge">Saving...</span>
+                }
+              </div>
+            </div>
+          }
+        </section>
+
+        <!-- Imported Test Place Schedule Plan Banner (when present for this date) -->
+        @if (isTestPlace && sheet?.schedule_plan; as plan) {
+          <section class="card tp-plan-banner"
+            [class.is-leave]="plan.day_status === 'VACATION' || plan.day_status === 'ABSENT' || plan.day_status === 'HOLIDAY'">
+            <div class="tp-plan-left">
+              <span class="mat-i tp-plan-ico">event_note</span>
+              @if (plan.calendar_week) {
+                <span class="tp-plan-kw sim-num">Week {{ plan.calendar_week }}</span>
+              }
+              @if (plan.full_test_subjects > 0) {
+                <span class="tp-plan-chip is-full sim-num">
+                  <strong>{{ plan.full_test_subjects }}</strong> Full Test {{ plan.full_test_subjects === 1 ? 'subject' : 'subjects' }} (all tests)
+                </span>
+              }
+              @if (plan.jtac_subjects > 0) {
+                <span class="tp-plan-chip is-jtac sim-num">
+                  <strong>{{ plan.jtac_subjects }}</strong> JTAC {{ plan.jtac_subjects === 1 ? 'subject' : 'subjects' }} (2 tests)
+                </span>
+              }
+              @if (plan.full_test_subjects === 0 && plan.jtac_subjects === 0) {
+                <span class="tp-plan-chip is-idle"
+                  >
+                  {{ plan.notes || (plan.day_status === 'VACATION' ? 'Vacation' : plan.day_status === 'ABSENT' ? 'Absent' : plan.day_status === 'HOLIDAY' ? 'Public Holiday' : 'No Testing') }}
+                </span>
+              }
+              @if (schedulePlanCapacityGap > 0) {
+                <span class="tp-plan-cap-warn">
+                  <span class="mat-i">warning_amber</span>
+                  +{{ schedulePlanCapacityGap }} above {{ sheet?.stations?.length || 0 }} Test Places
+                </span>
+              }
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" (click)="openScheduleModal('schedule')">
+              <span class="btn-icon">calendar_month</span>
+              View Schedule
+            </button>
+          </section>
+        }
+
+        <!-- Layout-Matched Loading Skeleton -->
+        @if (loading && !sheet) {
+          <div class="daily-matrix-skeleton" aria-busy="true" aria-label="Loading daily stations">
+            <div class="sk-bone" style="height:40px;border-radius:8px;margin-bottom:10px"></div>
+            @for (_ of [1,2,3,4,5]; track _) {
+              <div class="sk-bone" style="height:52px;border-radius:8px;margin-bottom:8px"></div>
+            }
+          </div>
+        }
+
+        <!-- ══ UNIFIED POLISHED MULTI-STATION TABLE ══════════════════════════ -->
+        @if (sheet && activeShift) {
+          <section class="table-container daily-matrix-card m-hide-mobile">
+            <table class="data-table daily-matrix-table">
+              <thead>
+                <tr>
+                  <th style="width: 222px">Station</th>
+                  <th style="width: 126px">Status</th>
+                  <th style="width: 122px">
+                    @if (canEditSheet) {
+                      <button
+                        type="button"
+                        class="th-bulk-btn"
+                        (click)="openBulk('start')"
+                        title="Click for One-Click Bulk Entry on Sim Testing Start">
+                        <span>Start</span>
+                        <span class="mat-i">bolt</span>
+                      </button>
+                    } @else {
+                      <span>Start</span>
+                    }
+                  </th>
+                  <th style="width: 122px">
+                    @if (canEditSheet) {
+                      <button
+                        type="button"
+                        class="th-bulk-btn"
+                        (click)="openBulk('end')"
+                        title="Click for One-Click Bulk Entry on Sim Testing End">
+                        <span>End</span>
+                        <span class="mat-i">bolt</span>
+                      </button>
+                    } @else {
+                      <span>End</span>
+                    }
+                  </th>
+                  <th class="hours-th">Hours</th>
+                  @if (showTestProgramColumn) {
+                    <th class="program-th">
+                      @if (canEditSheet) {
+                        <button
+                          type="button"
+                          class="th-bulk-btn"
+                          (click)="openBulkProgram()"
+                          title="Click to assign the same Test Program across multiple stations">
+                          <span>Test Program</span>
+                          <span class="mat-i">bolt</span>
+                        </button>
+                      } @else {
+                        <span>Test Program</span>
+                      }
+                    </th>
+                  }
+                  @if (isIosConsole) {
+                    <th class="leader-th">
+                      <span>Test Leader</span>
+                    </th>
+                  }
+                  @if (!isIosConsole && showMissionCrewColumn) {
+                    <th style="width: 190px">Mission &amp; Crew</th>
+                  }
+                  <th>Handover Notes</th>
+                  <th class="text-right" style="width: 86px">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (entry of visibleEntries; track trackByEntryId(i, entry); let i = $index) {
+                  <tr
+                    class="daily-row"
+                    [class.row-in-use]="entry.usage_status === 'IN_USE'"
+                    [class.row-ready]="entry.usage_status === 'READY'"
+                    [class.row-na]="entry.usage_status === 'NA'">
+                    <!-- Station Cell: Click -> MNT Records -->
+                    <td>
+                      <div class="station-cell">
+                        <button
+                          type="button"
+                          class="station-mnt-btn"
+                          (click)="triggerMntModal(entry)"
+                          title="Open Rapid Maintenance History (MNT Records)">
+                          <span class="station-code-pill sim-num">{{ entry.station?.code || ('ST-' + entry.simulator_id) }}</span>
+                          <strong class="station-name-txt">{{ entry.station?.name || ('Station #' + entry.simulator_id) }}</strong>
+                          <span class="station-mnt-chip">MNT</span>
+                        </button>
+                      </div>
+                    </td>
+                    <!-- Single Interactive Status Pill + 3-Option Floating Popover -->
+                    <td class="status-cell">
+                      <div class="status-menu-anchor">
+                        <button
+                          type="button"
+                          class="status-trigger-pill"
+                          [disabled]="!canEditSheet"
+                          [style.background]="statusMeta(entry.usage_status).bg"
+                          [style.color]="statusMeta(entry.usage_status).color"
+                          [style.border-color]="statusMeta(entry.usage_status).border"
+                          (click)="canEditSheet && toggleStatusMenu(entry.id, $event)"
+                          [title]="canEditSheet ? 'Change station status' : (isShiftLocked ? 'Shift is locked' : 'Read-only')">
+                          <span class="st-dot" [style.background]="statusMeta(entry.usage_status).dot"></span>
+                          <span>{{ statusMeta(entry.usage_status).label }}</span>
+                          @if (canEditSheet) {
+                            <span class="mat-i st-chev">expand_more</span>
+                          }
+                        </button>
+                        @if (canEditSheet && openStatusMenuEntryId === entry.id) {
+                          <div
+                            class="status-popover"
+                            [class.open-up]="visibleEntries.length >= 4 && i >= visibleEntries.length - 2"
+                            (click)="$event.stopPropagation()">
+                            @for (st of statusChoices; track st) {
+                              <button
+                                type="button"
+                                class="st-pop-opt"
+                                [class.opt-in-use]="st === 'IN_USE'"
+                                [class.opt-ready]="st === 'READY'"
+                                [class.opt-na]="st === 'NA'"
+                                [class.current]="entry.usage_status === st"
+                                (click)="pickStatus(entry, st, $event)">
+                                <span class="st-dot" [style.background]="statusMeta(st).dot"></span>
+                                <span>{{ statusMeta(st).label }}</span>
+                                @if (entry.usage_status === st) {
+                                  <span class="mat-i st-check">check</span>
+                                }
+                              </button>
+                            }
+                          </div>
+                        }
+                      </div>
+                    </td>
+                    <!-- Start Time (SMaRT Custom Time Picker) -->
+                    <td>
+                      <app-time-picker
+                        class="row-time-picker"
+                        [compact]="true"
+                        [dimZero]="true"
+                        [allowReset]="true"
+                        [disabled]="!canEditSheet"
+                        [ngModel]="entry.sim_testing_start"
+                        (valueChange)="onEntryTimeChange(entry, 'start', $event)"
+                        [ariaLabel]="'Start time for ' + (entry.station?.name || 'station')">
+                      </app-time-picker>
+                    </td>
+                    <!-- End Time (SMaRT Custom Time Picker) -->
+                    <td>
+                      <app-time-picker
+                        class="row-time-picker"
+                        [compact]="true"
+                        [dimZero]="true"
+                        [allowReset]="true"
+                        [disabled]="!canEditSheet"
+                        [ngModel]="entry.sim_testing_end"
+                        (valueChange)="onEntryTimeChange(entry, 'end', $event)"
+                        [ariaLabel]="'End time for ' + (entry.station?.name || 'station')">
+                      </app-time-picker>
+                    </td>
+                    <!-- Hours (strictly single-line nowrap) -->
+                    <td class="hours-td">
+                      <span class="hours-pill sim-num" [class.has-val]="(entry.duration_minutes || 0) > 0">
+                        {{ fmtHoursCell(entry.duration_minutes) }}
+                      </span>
+                    </td>
+                    <!-- Test Program (Test Places & Proc. Devices: individual inline choice + Bulk Program header/button) -->
+                    @if (showTestProgramColumn) {
+                      <td class="program-td">
+                        <app-dropdown
+                          class="inline-table-dd program-inline-dd"
+                          [class.has-value]="!!entry.test_program"
+                          [disabled]="!canEditSheet"
+                          [searchable]="true"
+                          [creatable]="canEditSheet"
+                          createLabel="Add Test Program"
+                          createPlaceholder="Type program (e.g. Full, PMT, SMT)..."
+                          searchPlaceholder="Search or add program..."
+                          placeholder="None"
+                          ariaLabel="Test Program"
+                          [ngModel]="entry.test_program || null"
+                          (ngModelChange)="onEntryTestProgramChange(entry, $event)"
+                          (createOption)="onCreateTestProgram(entry, $event)">
+                          <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
+                          @for (prog of testProgramOptions; track trackByString($index, prog)) {
+                            <app-dropdown-option [value]="prog">
+                              {{ prog }}
+                            </app-dropdown-option>
+                          }
+                        </app-dropdown>
+                      </td>
+                    }
+                    <!-- IOS Console: External Customer Test Leader -->
+                    @if (isIosConsole) {
+                      <td class="leader-td">
+                        <app-dropdown
+                          class="inline-table-dd leader-inline-dd"
+                          [class.has-value]="!!entry.test_leader_name"
+                          [disabled]="!canEditSheet"
+                          [searchable]="true"
+                          [creatable]="canEditSheet"
+                          createLabel="Add Test Leader"
+                          createPlaceholder="Type Test Leader name..."
+                          searchPlaceholder="Search or add Test Leader..."
+                          placeholder="None"
+                          ariaLabel="Test Leader"
+                          [ngModel]="entry.test_leader_name || null"
+                          (ngModelChange)="onEntryTestLeaderChange(entry, $event)"
+                          (createOption)="onCreateTestLeader(entry, $event)">
+                          <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
+                          @for (tl of testLeaderOptions; track trackByString($index, tl)) {
+                            <app-dropdown-option [value]="tl">
+                              {{ tl }}
+                            </app-dropdown-option>
+                          }
+                        </app-dropdown>
+                      </td>
+                    }
+                    <!-- Test Places / Proc. Devices / IOS Consoles: Optional Session Details -->
+                    @if (!isIosConsole && showMissionCrewColumn) {
+                      <td>
+                        <button
+                          type="button"
+                          class="shift-crew-cell-btn"
+                          [class.has-data]="hasEntryMissionOrCrew(entry)"
+                          [disabled]="!canEditSheet && !hasEntryMissionOrCrew(entry)"
+                          (click)="openSessionModal(entry, $event)"
+                          [title]="canEditSheet ? 'Set optional mission, instructor, pilot, scenario or weather' : 'View mission & crew details'">
+                          @if (hasEntryMissionOrCrew(entry)) {
+                            @if (entry.mission_name || entry.scenario_code) {
+                              <div class="shift-mission-line">
+                                <span class="mat-i">flag</span>
+                                <span>{{ entry.mission_name || entry.scenario_code }}</span>
+                              </div>
+                            }
+                            @if (entryCrewSummary(entry)) {
+                              <div class="shift-crew-line">
+                                {{ entryCrewSummary(entry) }}
+                              </div>
+                            }
+                            @if (!entry.mission_name && !entryCrewSummary(entry) && entry.weather_profile) {
+                              <div class="shift-crew-line">
+                                {{ entry.weather_profile }}
+                              </div>
+                            }
+                          } @else {
+                            @if (canEditSheet) {
+                              <span class="shift-crew-placeholder">
+                                <span class="mat-i">person_add</span>
+                                <span>Mission / Crew</span>
+                              </span>
+                            }
+                            @if (!canEditSheet) {
+                              <span class="text-xs text-muted">—</span>
+                            }
+                          }
+                        </button>
+                      </td>
+                    }
+                    <!-- Multi-line Auto-Growing Handover Notes -->
+                    <td class="note-td">
+                      <div class="note-cell-wrap">
+                        <textarea
+                          class="daily-note-input"
+                          [rows]="noteRowCount(entry.id)"
+                          [readonly]="!canEditSheet"
+                          [class.is-dirty]="canEditSheet && isNoteDirty(entry)"
+                          [class.has-text]="!!(noteDrafts[entry.id] || '').trim()"
+                          [class.is-alert]="entry.usage_status === 'NA' && !!(noteDrafts[entry.id] || '').trim()"
+                          [(ngModel)]="noteDrafts[entry.id]"
+                          [placeholder]="canEditSheet ? 'Add handover note...' : '—'"
+                          (input)="autoResizeTextarea($event)"
+                          (blur)="canEditSheet && saveEntryNote(entry)"
+                        (keydown)="canEditSheet && onNoteKeydown($event, entry)"></textarea>
+                        <div class="note-cell-actions">
+                          @if (canEditSheet && isNoteDirty(entry)) {
+                            <button
+                              type="button"
+                              class="note-save-mini"
+                              [disabled]="savingEntryIds.has(entry.id)"
+                              (click)="saveEntryNote(entry)"
+                              title="Save note">
+                              <span class="mat-i">check</span>
+                            </button>
+                          }
+                          @if (savedEntryId === entry.id && !isNoteDirty(entry)) {
+                            <span class="note-saved-ico" title="Saved">
+                              <span class="mat-i">check_circle</span>
+                            </span>
+                          }
+                          <button
+                            type="button"
+                            class="note-expand-btn"
+                            [class.always-show]="(noteDrafts[entry.id] || '').length > 42"
+                            (click)="openNoteModal(entry, $event)"
+                            title="Expand note editor">
+                            <span class="mat-i">open_in_full</span>
+                          </button>
+                        </div>
+                      </div>
+                    </td>
+                    <!-- Dedicated Row Actions Column (Log WO on NA + Station Shortcuts) -->
+                    <td class="actions-td text-right">
+                      <div class="row-actions-group">
+                        @if (auth.canWrite && entry.usage_status === 'NA') {
+                          <button
+                            type="button"
+                            class="na-log-wo-btn"
+                            (click)="openFaultWoModal(entry, $event)"
+                            aria-label="Log Corrective Work Order"
+                            title="Log Corrective Work Order (Maintenance)">
+                            <span class="mat-i">build_circle</span>
+                          </button>
+                        }
+                        @if (!(auth.canWrite && entry.usage_status === 'NA')) {
+                          <button
+                            type="button"
+                            class="mini-ico-btn"
+                            (click)="triggerMntModal(entry)"
+                            title="Open Rapid Maintenance History (MNT Records)">
+                            <span class="mat-i">history</span>
+                          </button>
+                        }
+                        <button
+                          type="button"
+                          class="mini-ico-btn"
+                          (click)="triggerWorkspace(entry, $event)"
+                          title="Open Technical Dossier">
+                          <span class="mat-i">open_in_new</span>
+                        </button>
+                      </div>
+                    </td>
+                  </tr>
+                }
+                @if (visibleEntries.length === 0) {
+                  <tr>
+                    <td [attr.colspan]="tableColCount" class="empty-matrix-cell">
+                      @if (sheet.stations.length === 0) {
+                        No stations of this type are currently configured in <strong>Shifts</strong> mode. Switch a station to <strong>Shifts</strong> in Test Devices or create a new one.
+                      } @else {
+                        No stations match this status filter.
+                        <button type="button" class="btn btn-ghost btn-sm" (click)="statusFilter = 'ALL'">
+                          Show all
+                        </button>
+                      }
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+            <div class="matrix-slim-footer">
+              <div class="slim-legend">
+                <span class="leg-item leg-in-use"><span class="dot"></span> IN USE</span>
+                <span class="leg-item leg-ready"><span class="dot"></span> READY</span>
+                <span class="leg-item leg-na"><span class="dot"></span> NA</span>
+              </div>
+              <span class="slim-hint">
+                Click a station for MNT Records · Click Start / End{{ showTestProgramColumn ? ' / Test Program' : '' }} headers for bulk entry
+              </span>
+            </div>
+          </section>
+        }
+
+        <!-- ══ NATIVE MOBILE STATION CONTROL CARDS (<= 768px) ══════════════════ -->
+        @if (sheet && activeShift) {
+          <section class="mobile-ops-deck m-only-flex">
+            @for (entry of visibleEntries; track trackByEntryId($index, entry)) {
+              <div
+                class="m-card has-accent m-ops-card"
+                [style.--m-accent]="statusMeta(entry.usage_status).dot">
+                <div class="m-card-top">
+                  <button type="button" class="m-ops-station-btn" (click)="triggerWorkspace(entry, $event)">
+                    <span class="station-code-pill sim-num">{{ entry.station?.code || ('ST-' + entry.simulator_id) }}</span>
+                    <span class="m-ops-station-name">{{ entry.station?.name || ('Station #' + entry.simulator_id) }}</span>
+                  </button>
+                  <div class="m-ops-head-right">
+                    <span class="hours-pill sim-num" [class.has-val]="(entry.duration_minutes || 0) > 0">
+                      {{ fmtHoursCell(entry.duration_minutes) }}
+                    </span>
+                    <button type="button" class="btn btn-secondary btn-sm m-ops-mnt-btn" (click)="triggerMntModal(entry, $event)" title="MNT Records">
+                      <span class="btn-icon">history</span>
+                    </button>
+                  </div>
+                </div>
+                <!-- Direct 3-way Touch Status Switcher -->
+                <div class="m-status-seg" role="group" aria-label="Station status">
+                  @for (st of statusChoices; track st) {
+                    <button
+                      type="button"
+                      class="m-status-seg-btn"
+                      [class.active]="entry.usage_status === st"
+                      [disabled]="!canEditSheet || savingEntryIds.has(entry.id)"
+                      [style.--st-dot]="statusMeta(st).dot"
+                      [style.--st-bg]="statusMeta(st).bg"
+                      [style.--st-color]="statusMeta(st).color"
+                      [style.--st-border]="statusMeta(st).border"
+                      (click)="setEntryStatus(entry, st)">
+                      <span class="st-dot"></span>
+                      <span>{{ statusMeta(st).label }}</span>
+                    </button>
+                  }
+                </div>
+                <!-- Start / End Times when IN_USE -->
+                @if (entry.usage_status === 'IN_USE') {
+                  <div class="m-ops-times">
+                    <div class="m-ops-time-col">
+                      <span class="m-meta-lbl">Start</span>
+                      <app-time-picker
+                        [compact]="true"
+                        [dimZero]="true"
+                        [allowReset]="true"
+                        [disabled]="!canEditSheet"
+                        [ngModel]="entry.sim_testing_start"
+                        (valueChange)="onEntryTimeChange(entry, 'start', $event)"
+                        [ariaLabel]="'Start time for ' + (entry.station?.name || 'station')">
+                      </app-time-picker>
+                    </div>
+                    <div class="m-ops-time-col">
+                      <span class="m-meta-lbl">End</span>
+                      <app-time-picker
+                        [compact]="true"
+                        [dimZero]="true"
+                        [allowReset]="true"
+                        [disabled]="!canEditSheet"
+                        [ngModel]="entry.sim_testing_end"
+                        (valueChange)="onEntryTimeChange(entry, 'end', $event)"
+                        [ariaLabel]="'End time for ' + (entry.station?.name || 'station')">
+                      </app-time-picker>
+                    </div>
+                  </div>
+                }
+                <!-- Test Program / Test Leader Dropdowns -->
+                @if (showTestProgramColumn) {
+                  <div class="m-ops-field">
+                    <span class="m-meta-lbl">Test Program</span>
+                    <app-dropdown
+                      [disabled]="!canEditSheet"
+                      [searchable]="true"
+                      [creatable]="canEditSheet"
+                      createLabel="Add Test Program"
+                      createPlaceholder="Type program (e.g. Full, PMT, SMT)..."
+                      searchPlaceholder="Search or add program..."
+                      placeholder="None"
+                      ariaLabel="Test Program"
+                      [ngModel]="entry.test_program || null"
+                      (ngModelChange)="onEntryTestProgramChange(entry, $event)"
+                      (createOption)="onCreateTestProgram(entry, $event)">
+                      <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
+                      @for (prog of testProgramOptions; track trackByString($index, prog)) {
+                        <app-dropdown-option [value]="prog">
+                          {{ prog }}
+                        </app-dropdown-option>
+                      }
+                    </app-dropdown>
+                  </div>
+                }
+                @if (isIosConsole) {
+                  <div class="m-ops-field">
+                    <span class="m-meta-lbl">Test Leader</span>
+                    <app-dropdown
+                      [disabled]="!canEditSheet"
+                      [searchable]="true"
+                      [creatable]="canEditSheet"
+                      createLabel="Add Test Leader"
+                      createPlaceholder="Type Test Leader name..."
+                      searchPlaceholder="Search or add Test Leader..."
+                      placeholder="None"
+                      ariaLabel="Test Leader"
+                      [ngModel]="entry.test_leader_name || null"
+                      (ngModelChange)="onEntryTestLeaderChange(entry, $event)"
+                      (createOption)="onCreateTestLeader(entry, $event)">
+                      <app-dropdown-option [ngValue]="null">None</app-dropdown-option>
+                      @for (tl of testLeaderOptions; track trackByString($index, tl)) {
+                        <app-dropdown-option [value]="tl">
+                          {{ tl }}
+                        </app-dropdown-option>
+                      }
+                    </app-dropdown>
+                  </div>
+                }
+                <!-- Handover Notes & Actions -->
+                @if (noteDrafts[entry.id]?.trim()) {
+                  <div class="m-ops-note-preview">
+                    {{ noteDrafts[entry.id] }}
+                  </div>
+                }
+                @if (canEditSheet || noteDrafts[entry.id]?.trim() || (auth.canWrite && entry.usage_status === 'NA')) {
+                  <div class="m-card-actions m-ops-footer">
+                    @if (canEditSheet || noteDrafts[entry.id]?.trim()) {
+                      <button
+                        type="button"
+                        class="btn btn-secondary btn-sm"
+                        (click)="openNoteModal(entry, $event)">
+                        <span class="btn-icon">sticky_note_2</span>
+                        {{ canEditSheet ? (noteDrafts[entry.id]?.trim() ? 'Edit Note' : 'Add Note') : 'View Note' }}
+                      </button>
+                    }
+                    @if (auth.canWrite && entry.usage_status === 'NA') {
+                      <button
+                        type="button"
+                        class="btn btn-danger btn-sm"
+                        (click)="openFaultWoModal(entry, $event)">
+                        <span class="btn-icon">build_circle</span> Log Fault WO
+                      </button>
+                    }
+                  </div>
+                }
+              </div>
+            }
+            @if (visibleEntries.length === 0) {
+              <div class="m-ops-empty">
+                @if (sheet.stations.length === 0) {
+                  No stations of this type are currently configured in <strong>Shifts</strong> mode. Switch a station to <strong>Shifts</strong> in Test Devices or create a new one.
+                } @else {
+                  No stations match this status filter.
+                  <button type="button" class="btn btn-secondary btn-sm" (click)="statusFilter = 'ALL'">Show all</button>
+                }
+              </div>
+            }
+          </section>
+        }
       </div>
 
-      <div class="form-group" *ngIf="showTestProgramColumn">
-        <label class="form-label">Test Program (Optional)</label>
-        <input class="form-control" list="daily-program-list" [(ngModel)]="sessionForm.test_program" placeholder="e.g. Full, PMT, SMT" />
-        <datalist id="daily-program-list">
-          <option *ngFor="let prog of testProgramOptions; trackBy: trackByString" [value]="prog"></option>
-        </datalist>
-      </div>
+      <app-bulk-sim-time-modal #bulkTimeModal (applied)="onBulkApplied()"></app-bulk-sim-time-modal>
+      <app-bulk-test-program-modal #bulkProgramModal (applied)="onBulkProgramApplied($event)"></app-bulk-test-program-modal>
 
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Mission (Optional)</label>
-          <input class="form-control" list="daily-mission-list" [(ngModel)]="sessionForm.mission_name" placeholder="e.g. LOFT-04 / SMT Checkout" />
+      <!-- Expanded Handover Note Modal for Long Multi-Line Notes -->
+      @if (noteModalEntry) {
+        <div class="modal-overlay" (click)="closeNoteModal()">
+          <div class="modal note-editor-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <div>
+                <h3>Handover Note · {{ noteModalEntry.station?.name || noteModalEntry.station?.code }}</h3>
+                <p class="note-modal-sub">{{ formattedDateShort }} · {{ activeShift?.shift_name }}</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeNoteModal()" title="Close">
+                <span class="btn-icon">close</span>
+              </button>
+            </div>
+            <div class="modal-body">
+              <textarea
+                class="form-control note-modal-textarea"
+                rows="7"
+                [readonly]="!canEditSheet"
+                [(ngModel)]="noteModalText"
+              placeholder="Write full shift handover, troubleshooting steps, restarts or fault notes..."></textarea>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" (click)="closeNoteModal()">{{ canEditSheet ? 'Cancel' : 'Close' }}</button>
+              @if (canEditSheet) {
+                <button type="button" class="btn btn-primary" (click)="saveNoteFromModal()">
+                  <span class="btn-icon">save</span>
+                  Save Note
+                </button>
+              }
+            </div>
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Scenario / ICAO (Optional)</label>
-          <input class="form-control" list="daily-scenario-list" [(ngModel)]="sessionForm.scenario_code" placeholder="e.g. LIRF-LIML RNAV" />
+      }
+
+      <!-- 1-Click Fault -> Corrective Maintenance WO Modal for NA Stations -->
+      @if (faultWoEntry) {
+        <div class="modal-overlay" (click)="closeFaultWoModal()">
+          <div class="modal fault-wo-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <div>
+                <h3>Log Corrective Work Order · {{ faultWoEntry.station?.name || faultWoEntry.station?.code }}</h3>
+                <p class="note-modal-sub">{{ formattedDateShort }} · {{ activeShift?.shift_name }} · Linked directly to Maintenance</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeFaultWoModal()" title="Close">
+                <span class="btn-icon">close</span>
+              </button>
+            </div>
+            <div class="modal-body">
+              <div class="form-group">
+                <label class="form-label">Fault Summary / WO Title *</label>
+                <input class="form-control" [(ngModel)]="faultWoForm.title" placeholder="e.g. Power supply failure / Not starting" />
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Severity</label>
+                  <app-dropdown class="form-control" [(ngModel)]="faultWoForm.severity" ariaLabel="Fault Severity">
+                    <app-dropdown-option value="AOG">AOG (Station Grounded / NA)</app-dropdown-option>
+                    <app-dropdown-option value="DEGRADED">Degraded (Partial Operation)</app-dropdown-option>
+                    <app-dropdown-option value="MINOR">Minor (Observation)</app-dropdown-option>
+                  </app-dropdown>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Affected Category</label>
+                  <app-dropdown class="form-control" [(ngModel)]="faultWoForm.subsystem_code" ariaLabel="Affected Category">
+                    @for (opt of deviceSubsystemOptions; track opt) {
+                      <app-dropdown-option [ngValue]="opt.code">
+                        {{ opt.label }}
+                      </app-dropdown-option>
+                    }
+                  </app-dropdown>
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Technical Symptoms &amp; Handover Context</label>
+                <textarea class="form-control" rows="3" [(ngModel)]="faultWoForm.description"></textarea>
+              </div>
+              <div class="form-group" style="margin-top: 6px;">
+                <label style="display:inline-flex;align-items:center;gap:8px;font-size:0.82rem;font-weight:600;cursor:pointer;">
+                  <input type="checkbox" [(ngModel)]="faultWoForm.component_replaced" />
+                  <span>Component replaced now (syncs Subsystems, MNT Overview &amp; Fleet Tracker)</span>
+                </label>
+              </div>
+              @if (faultWoForm.component_replaced) {
+                <div class="form-group">
+                  <label class="form-label">Replaced Component Name *</label>
+                  <app-dropdown class="form-control"
+                    [(ngModel)]="faultWoForm.component_name"
+                    [searchable]="true"
+                    [creatable]="true"
+                    searchPlaceholder="Search or type component (e.g. Camera PSU (PoE))…"
+                    createLabel="Track component"
+                    createPlaceholder="e.g. Camera PSU (PoE)"
+                    (createOption)="onCreateFaultComponentName($event)"
+                    placeholder="— Select or type replaced component —">
+                    @for (name of knownComponentNames; track name) {
+                      <app-dropdown-option [ngValue]="name" [searchText]="name">
+                        {{ name }}
+                      </app-dropdown-option>
+                    }
+                  </app-dropdown>
+                </div>
+                <div class="form-row">
+                  <div class="form-group">
+                    <label class="form-label">Part Number (P/N)</label>
+                    <input class="form-control" [(ngModel)]="faultWoForm.part_number" placeholder="Optional P/N" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">Removed S/N</label>
+                    <input class="form-control" [(ngModel)]="faultWoForm.broken_serial_number" placeholder="Old S/N" />
+                  </div>
+                  <div class="form-group">
+                    <label class="form-label">New S/N</label>
+                    <input class="form-control" [(ngModel)]="faultWoForm.new_serial_number" placeholder="New S/N" />
+                  </div>
+                </div>
+              }
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" (click)="closeFaultWoModal()">Cancel</button>
+              <button
+                type="button"
+                class="btn btn-primary"
+                [disabled]="savingFaultWo || !faultWoForm.title.trim() || (faultWoForm.component_replaced && !faultWoForm.component_name.trim())"
+                (click)="submitFaultWo()">
+                <span class="btn-icon">build_circle</span>
+                {{ savingFaultWo ? 'Creating WO…' : 'Create Maintenance WO' }}
+              </button>
+            </div>
+          </div>
         </div>
-      </div>
+      }
 
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Instructor (External · Optional)</label>
-          <input class="form-control" list="daily-instructor-list" [(ngModel)]="sessionForm.instructor_name" placeholder="Type instructor name…" />
+      <!-- Optional Shift Mission & External Crew Details Modal -->
+      @if (showMissionCrewColumn && sessionModalEntry) {
+        <div class="modal-overlay" (click)="closeSessionModal()">
+          <div class="modal fault-wo-modal" role="dialog" aria-modal="true" (click)="$event.stopPropagation()">
+            <div class="modal-header">
+              <div>
+                <h3>Shift Session Details · {{ sessionModalEntry.station?.name || sessionModalEntry.station?.code }}</h3>
+                <p class="note-modal-sub">{{ formattedDateShort }} · {{ activeShift?.shift_name }} · All fields optional</p>
+              </div>
+              <button type="button" class="btn btn-ghost btn-icon-only" (click)="closeSessionModal()" title="Close">
+                <span class="btn-icon">close</span>
+              </button>
+            </div>
+            <div class="modal-body">
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Start Time</label>
+                  <app-time-picker
+                    [compact]="true"
+                    [allowReset]="true"
+                    [(ngModel)]="sessionForm.sim_testing_start"
+                    ariaLabel="Session start time">
+                  </app-time-picker>
+                </div>
+                <div class="form-group">
+                  <label class="form-label">End Time</label>
+                  <app-time-picker
+                    [compact]="true"
+                    [allowReset]="true"
+                    [(ngModel)]="sessionForm.sim_testing_end"
+                    ariaLabel="Session end time">
+                  </app-time-picker>
+                </div>
+              </div>
+              @if (sessionModalPresets().length > 0) {
+                <div class="shift-preset-chips">
+                  @for (p of sessionModalPresets(); track p) {
+                    <button
+                      type="button"
+                      class="shift-preset-chip sim-num"
+                      (click)="applySessionPreset(p)">
+                      {{ p.name }}: {{ p.start }}–{{ p.end }}
+                    </button>
+                  }
+                </div>
+              }
+              @if (showTestProgramColumn) {
+                <div class="form-group">
+                  <label class="form-label">Test Program (Optional)</label>
+                  <input class="form-control" list="daily-program-list" [(ngModel)]="sessionForm.test_program" placeholder="e.g. Full, PMT, SMT" />
+                  <datalist id="daily-program-list">
+                    @for (prog of testProgramOptions; track trackByString($index, prog)) {
+                      <option [value]="prog"></option>
+                    }
+                  </datalist>
+                </div>
+              }
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Mission (Optional)</label>
+                  <input class="form-control" list="daily-mission-list" [(ngModel)]="sessionForm.mission_name" placeholder="e.g. LOFT-04 / SMT Checkout" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Scenario / ICAO (Optional)</label>
+                  <input class="form-control" list="daily-scenario-list" [(ngModel)]="sessionForm.scenario_code" placeholder="e.g. LIRF-LIML RNAV" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Instructor (External · Optional)</label>
+                  <input class="form-control" list="daily-instructor-list" [(ngModel)]="sessionForm.instructor_name" placeholder="Type instructor name…" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Pilot / Trainee (External · Optional)</label>
+                  <input class="form-control" list="daily-pilot-list" [(ngModel)]="sessionForm.pilot_name" placeholder="Type pilot name…" />
+                </div>
+              </div>
+              <div class="form-row">
+                <div class="form-group">
+                  <label class="form-label">Co-Pilot / Pilot 2 (Optional)</label>
+                  <input class="form-control" list="daily-pilot-list" [(ngModel)]="sessionForm.copilot_name" placeholder="Optional second pilot…" />
+                </div>
+                <div class="form-group">
+                  <label class="form-label">Weather Profile (Optional)</label>
+                  <input class="form-control" list="daily-weather-list" [(ngModel)]="sessionForm.weather_profile" placeholder="e.g. CAT IIIB / CAVOK" />
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label">Handover / Session Notes (Optional)</label>
+                <textarea class="form-control" rows="3" [(ngModel)]="sessionForm.notes" placeholder="Optional notes…"></textarea>
+              </div>
+              <datalist id="daily-instructor-list">
+                @for (name of crewSuggestions.instructors; track name) {
+                  <option [value]="name"></option>
+                }
+              </datalist>
+              <datalist id="daily-pilot-list">
+                @for (name of crewSuggestions.pilots; track name) {
+                  <option [value]="name"></option>
+                }
+              </datalist>
+              <datalist id="daily-mission-list">
+                @for (m of crewSuggestions.missions; track m) {
+                  <option [value]="m"></option>
+                }
+              </datalist>
+              <datalist id="daily-scenario-list">
+                @for (s of crewSuggestions.scenarios; track s) {
+                  <option [value]="s"></option>
+                }
+              </datalist>
+              <datalist id="daily-weather-list">
+                @for (w of weatherPresets; track w) {
+                  <option [value]="w"></option>
+                }
+              </datalist>
+            </div>
+            <div class="modal-footer">
+              <button type="button" class="btn btn-ghost" (click)="closeSessionModal()">{{ canEditSheet ? 'Cancel' : 'Close' }}</button>
+              @if (canEditSheet) {
+                <button type="button" class="btn btn-primary" [disabled]="savingSessionModal" (click)="saveSessionModal()">
+                  <span class="btn-icon">save</span>
+                  {{ savingSessionModal ? 'Saving…' : 'Save Details' }}
+                </button>
+              }
+            </div>
+          </div>
         </div>
-        <div class="form-group">
-          <label class="form-label">Pilot / Trainee (External · Optional)</label>
-          <input class="form-control" list="daily-pilot-list" [(ngModel)]="sessionForm.pilot_name" placeholder="Type pilot name…" />
-        </div>
-      </div>
+      }
 
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">Co-Pilot / Pilot 2 (Optional)</label>
-          <input class="form-control" list="daily-pilot-list" [(ngModel)]="sessionForm.copilot_name" placeholder="Optional second pilot…" />
-        </div>
-        <div class="form-group">
-          <label class="form-label">Weather Profile (Optional)</label>
-          <input class="form-control" list="daily-weather-list" [(ngModel)]="sessionForm.weather_profile" placeholder="e.g. CAT IIIB / CAVOK" />
-        </div>
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">Handover / Session Notes (Optional)</label>
-        <textarea class="form-control" rows="3" [(ngModel)]="sessionForm.notes" placeholder="Optional notes…"></textarea>
-      </div>
-
-      <datalist id="daily-instructor-list">
-        <option *ngFor="let name of crewSuggestions.instructors" [value]="name"></option>
-      </datalist>
-      <datalist id="daily-pilot-list">
-        <option *ngFor="let name of crewSuggestions.pilots" [value]="name"></option>
-      </datalist>
-      <datalist id="daily-mission-list">
-        <option *ngFor="let m of crewSuggestions.missions" [value]="m"></option>
-      </datalist>
-      <datalist id="daily-scenario-list">
-        <option *ngFor="let s of crewSuggestions.scenarios" [value]="s"></option>
-      </datalist>
-      <datalist id="daily-weather-list">
-        <option *ngFor="let w of weatherPresets" [value]="w"></option>
-      </datalist>
-    </div>
-
-    <div class="modal-footer">
-      <button type="button" class="btn btn-ghost" (click)="closeSessionModal()">{{ canEditSheet ? 'Cancel' : 'Close' }}</button>
-      <button *ngIf="canEditSheet" type="button" class="btn btn-primary" [disabled]="savingSessionModal" (click)="saveSessionModal()">
-        <span class="btn-icon">save</span>
-        {{ savingSessionModal ? 'Saving…' : 'Save Details' }}
-      </button>
-    </div>
-  </div>
-</div>
-
-<!-- Test Place Schedule Excel / CSV Import & Browser Modal -->
-<app-test-place-import-modal
-  [open]="showScheduleModal"
-  [initialTab]="scheduleModalTab"
-  (close)="closeScheduleModal()"
-  (imported)="onScheduleImported()"
-  (selectDate)="onScheduleDateSelected($event)">
-</app-test-place-import-modal>
+      <!-- Test Place Schedule Excel / CSV Import & Browser Modal -->
+      <app-test-place-import-modal
+        [open]="showScheduleModal"
+        [initialTab]="scheduleModalTab"
+        (close)="closeScheduleModal()"
+        (imported)="onScheduleImported()"
+        (selectDate)="onScheduleDateSelected($event)">
+      </app-test-place-import-modal>

@@ -13,7 +13,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { FormsModule } from '@angular/forms';
 import { Subject } from 'rxjs';
 import { debounceTime, takeUntil } from 'rxjs/operators';
@@ -77,10 +77,8 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
 }
 
 @Component({
-  selector: 'app-station-daily-ops',
-  standalone: true,
-  imports: [
-    CommonModule,
+    selector: 'app-station-daily-ops',
+    imports: [
     FormsModule,
     BulkSimTimeModalComponent,
     BulkTestProgramModalComponent,
@@ -91,11 +89,11 @@ function shiftLocalDate(yyyyMmDd: string, deltaDays: number): string {
     DropdownOptionComponent,
     ExportMenuComponent,
     MotionEnterDirective
-  ],
-  templateUrl: './station-daily-ops.component.html',
-  styleUrls: ['./station-daily-ops.component.scss'],
-  animations: [popover],
-  changeDetection: ChangeDetectionStrategy.OnPush
+],
+    templateUrl: './station-daily-ops.component.html',
+    styleUrls: ['./station-daily-ops.component.scss'],
+    animations: [popover],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
   private readonly destroy$ = new Subject<void>();

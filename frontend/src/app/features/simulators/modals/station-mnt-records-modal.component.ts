@@ -22,308 +22,362 @@ import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util'
 import { modalPanel, overlayBackdrop } from '../../../shared/animations';
 
 @Component({
-  selector: 'app-station-mnt-records-modal',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent, ExportMenuComponent],
-  changeDetection: ChangeDetectionStrategy.OnPush,
-  animations: [overlayBackdrop, modalPanel],
-  template: `
-    <div class="modal-overlay" *ngIf="visible" [@overlayBackdrop] (click)="onBackdropClick($event)">
-      <div class="modal mnt-records-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Station MNT Records" (click)="$event.stopPropagation()">
-        <div class="modal-header">
-          <div>
-            <h3>{{ stationTitle }} · Maintenance records</h3>
-            <p class="mr-sub">Rapid Preventive (Gray) &amp; Corrective / Fault (Red) Maintenance History</p>
-          </div>
-          <div class="mr-head-right">
-            <app-export-menu
-              *ngIf="simulatorId"
-              [endpoint]="'simulators/' + simulatorId"
-              [filename]="exportFilename"
-              [params]="exportParams"
-              [includeDateRange]="false"
-              label="Export">
-            </app-export-menu>
-            <a *ngIf="simulatorId"
-               class="btn btn-secondary btn-sm"
-               [routerLink]="['/test-devices']"
-               [queryParams]="{ id: simulatorId, tab: 'overview' }"
-               (click)="close()">
-              <span class="btn-icon">devices</span> Open Device
-            </a>
-            <a *ngIf="simulatorId"
-               class="btn btn-secondary btn-sm"
-               [routerLink]="['/maintenance']"
-               [queryParams]="{ simulatorId: simulatorId }"
-               (click)="close()">
-              <span class="btn-icon">open_in_new</span> Full Maintenance
-            </a>
-            <button type="button" class="btn btn-ghost btn-icon-only" (click)="close()" title="Close">
-              <span class="btn-icon">close</span>
-            </button>
-          </div>
-        </div>
-
-        <div class="modal-body">
-          <!-- Rapid Device Hours & Replaced Components Overview -->
-          <div class="mr-overview-box" *ngIf="data && !loading">
-            <div class="mr-hours-strip mr-num" *ngIf="data.hours_summary as hs">
-              <div class="mr-hours-cell">
-                <span class="mr-hours-lbl">Power-On ({{ hs.power_schedule_label || '24/5' }})</span>
-                <strong class="mr-hours-val">{{ hs.effective_power_on_hours | number:'1.0-1' }}h</strong>
-              </div>
-              <div class="mr-hours-cell">
-                <span class="mr-hours-lbl">Actual Testing</span>
-                <strong class="mr-hours-val is-test">{{ hs.testing_hours | number:'1.0-1' }}h</strong>
-              </div>
-              <div class="mr-hours-cell">
-                <span class="mr-hours-lbl">Standby</span>
-                <strong class="mr-hours-val">{{ hs.standby_hours | number:'1.0-1' }}h</strong>
-              </div>
-              <div class="mr-hours-cell">
-                <span class="mr-hours-lbl">Offline (NA)</span>
-                <strong class="mr-hours-val is-off">{{ hs.offline_hours | number:'1.0-1' }}h</strong>
-              </div>
+    selector: 'app-station-mnt-records-modal',
+    imports: [CommonModule, FormsModule, DatePipe, RouterLink, DropdownComponent, DropdownOptionComponent, DateTimePickerComponent, ExportMenuComponent],
+    changeDetection: ChangeDetectionStrategy.OnPush,
+    animations: [overlayBackdrop, modalPanel],
+    template: `
+    @if (visible) {
+      <div class="modal-overlay" [@overlayBackdrop] (click)="onBackdropClick($event)">
+        <div class="modal mnt-records-modal" [@modalPanel] role="dialog" aria-modal="true" aria-label="Station MNT Records" (click)="$event.stopPropagation()">
+          <div class="modal-header">
+            <div>
+              <h3>{{ stationTitle }} · Maintenance records</h3>
+              <p class="mr-sub">Rapid Preventive (Gray) &amp; Corrective / Fault (Red) Maintenance History</p>
             </div>
-
-            <div class="mr-repl-strip" *ngIf="data.replaced_components as comps">
-              <ng-container *ngIf="comps.length > 0; else noReplCompsTpl">
-                <button type="button"
+            <div class="mr-head-right">
+              @if (simulatorId) {
+                <app-export-menu
+                  [endpoint]="'simulators/' + simulatorId"
+                  [filename]="exportFilename"
+                  [params]="exportParams"
+                  [includeDateRange]="false"
+                  label="Export">
+                </app-export-menu>
+              }
+              @if (simulatorId) {
+                <a
+                  class="btn btn-secondary btn-sm"
+                  [routerLink]="['/test-devices']"
+                  [queryParams]="{ id: simulatorId, tab: 'overview' }"
+                  (click)="close()">
+                  <span class="btn-icon">devices</span> Open Device
+                </a>
+              }
+              @if (simulatorId) {
+                <a
+                  class="btn btn-secondary btn-sm"
+                  [routerLink]="['/maintenance']"
+                  [queryParams]="{ simulatorId: simulatorId }"
+                  (click)="close()">
+                  <span class="btn-icon">open_in_new</span> Full Maintenance
+                </a>
+              }
+              <button type="button" class="btn btn-ghost btn-icon-only" (click)="close()" title="Close">
+                <span class="btn-icon">close</span>
+              </button>
+            </div>
+          </div>
+          <div class="modal-body">
+            <!-- Rapid Device Hours & Replaced Components Overview -->
+            @if (data && !loading) {
+              <div class="mr-overview-box">
+                @if (data.hours_summary; as hs) {
+                  <div class="mr-hours-strip mr-num">
+                    <div class="mr-hours-cell">
+                      <span class="mr-hours-lbl">Power-On ({{ hs.power_schedule_label || '24/5' }})</span>
+                      <strong class="mr-hours-val">{{ hs.effective_power_on_hours | number:'1.0-1' }}h</strong>
+                    </div>
+                    <div class="mr-hours-cell">
+                      <span class="mr-hours-lbl">Actual Testing</span>
+                      <strong class="mr-hours-val is-test">{{ hs.testing_hours | number:'1.0-1' }}h</strong>
+                    </div>
+                    <div class="mr-hours-cell">
+                      <span class="mr-hours-lbl">Standby</span>
+                      <strong class="mr-hours-val">{{ hs.standby_hours | number:'1.0-1' }}h</strong>
+                    </div>
+                    <div class="mr-hours-cell">
+                      <span class="mr-hours-lbl">Offline (NA)</span>
+                      <strong class="mr-hours-val is-off">{{ hs.offline_hours | number:'1.0-1' }}h</strong>
+                    </div>
+                  </div>
+                }
+                @if (data.replaced_components; as comps) {
+                  <div class="mr-repl-strip">
+                    @if (comps.length > 0) {
+                      <button type="button"
                         class="mr-repl-toggle-bar"
                         [attr.aria-expanded]="showReplacedParts"
                         (click)="showReplacedParts = !showReplacedParts">
-                  <div class="mr-repl-bar-left">
-                    <span class="mr-repl-title">Replaced Components ({{ comps.length }})</span>
-                    <span class="mr-repl-preview" *ngIf="!showReplacedParts">
-                      {{ comps[0].name }}<ng-container *ngIf="comps[1]">, {{ comps[1].name }}</ng-container><ng-container *ngIf="comps.length > 2"> (+{{ comps.length - 2 }} more)</ng-container>
-                    </span>
-                  </div>
-                  <span class="mr-repl-action">
-                    {{ showReplacedParts ? 'Hide' : 'Show' }}
-                    <span class="mat-i">{{ showReplacedParts ? 'expand_less' : 'expand_more' }}</span>
-                  </span>
-                </button>
-
-                <div class="mr-repl-table-wrap" *ngIf="showReplacedParts">
-                  <table class="mr-repl-table mr-num">
-                    <thead>
-                      <tr>
-                        <th>Component</th>
-                        <th>Installed</th>
-                        <th>Hours Since Swap</th>
-                        <th>Serial (S/N)</th>
-                      </tr>
-                    </thead>
-                    <tbody>
-                      <tr *ngFor="let c of comps">
-                        <td>
-                          <strong>{{ c.name }}</strong>
-                          <span class="mr-badge-new" *ngIf="c.is_recent">NEW</span>
-                          <span class="mr-badge-cnt" *ngIf="(c.replacement_count || 1) > 1">×{{ c.replacement_count }}</span>
-                        </td>
-                        <td>
-                          <span>{{ c.installed_at ? (c.installed_at | date:'dd MMM yyyy') : '—' }}</span>
-                          <span class="mr-muted-sub" *ngIf="c.installed_at"> · {{ formatElapsedSince(c) }}</span>
-                        </td>
-                        <td>
-                          <span>Power-on: <strong>{{ (c.component_hours?.effective_power_on_hours || 0) | number:'1.0-0' }}h</strong></span>
-                          <span class="mr-muted-sub"> · Testing: {{ (c.component_hours?.testing_hours || 0) | number:'1.0-1' }}h</span>
-                        </td>
-                        <td [title]="(c.previous_serial_number || '—') + ' -> ' + (c.serial_number || '—')">
-                          {{ c.serial_number || c.previous_serial_number || '—' }}
-                        </td>
-                      </tr>
-                    </tbody>
-                  </table>
+                        <div class="mr-repl-bar-left">
+                          <span class="mr-repl-title">Replaced Components ({{ comps.length }})</span>
+                          @if (!showReplacedParts) {
+                            <span class="mr-repl-preview">
+                              {{ comps[0].name }}@if (comps[1]) {
+                              , {{ comps[1].name }}
+                              }@if (comps.length > 2) {
+                              (+{{ comps.length - 2 }} more)
+                            }
+                          </span>
+                        }
+                      </div>
+                      <span class="mr-repl-action">
+                        {{ showReplacedParts ? 'Hide' : 'Show' }}
+                        <span class="mat-i">{{ showReplacedParts ? 'expand_less' : 'expand_more' }}</span>
+                      </span>
+                    </button>
+                    @if (showReplacedParts) {
+                      <div class="mr-repl-table-wrap">
+                        <table class="mr-repl-table mr-num">
+                          <thead>
+                            <tr>
+                              <th>Component</th>
+                              <th>Installed</th>
+                              <th>Hours Since Swap</th>
+                              <th>Serial (S/N)</th>
+                            </tr>
+                          </thead>
+                          <tbody>
+                            @for (c of comps; track c) {
+                              <tr>
+                                <td>
+                                  <strong>{{ c.name }}</strong>
+                                  @if (c.is_recent) {
+                                    <span class="mr-badge-new">NEW</span>
+                                  }
+                                  @if ((c.replacement_count || 1) > 1) {
+                                    <span class="mr-badge-cnt">×{{ c.replacement_count }}</span>
+                                  }
+                                </td>
+                                <td>
+                                  <span>{{ c.installed_at ? (c.installed_at | date:'dd MMM yyyy') : '—' }}</span>
+                                  @if (c.installed_at) {
+                                    <span class="mr-muted-sub"> · {{ formatElapsedSince(c) }}</span>
+                                  }
+                                </td>
+                                <td>
+                                  <span>Power-on: <strong>{{ (c.component_hours?.effective_power_on_hours || 0) | number:'1.0-0' }}h</strong></span>
+                                  <span class="mr-muted-sub"> · Testing: {{ (c.component_hours?.testing_hours || 0) | number:'1.0-1' }}h</span>
+                                </td>
+                                <td [title]="(c.previous_serial_number || '—') + ' -> ' + (c.serial_number || '—')">
+                                  {{ c.serial_number || c.previous_serial_number || '—' }}
+                                </td>
+                              </tr>
+                            }
+                          </tbody>
+                        </table>
+                      </div>
+                    }
+                  } @else {
+                    <div class="mr-repl-empty">All components remain original since delivery.</div>
+                  }
                 </div>
-              </ng-container>
-              <ng-template #noReplCompsTpl>
-                <div class="mr-repl-empty">All components remain original since delivery.</div>
-              </ng-template>
+              }
             </div>
-          </div>
-
+          }
           <!-- Controls & Year Filter + Summary Pills -->
           <div class="mr-toolbar">
             <div class="mr-year-chips">
               <button type="button"
-                      class="mr-year-btn"
-                      [class.active]="selectedYear === 'ALL'"
-                      (click)="changeYear('ALL')">
+                class="mr-year-btn"
+                [class.active]="selectedYear === 'ALL'"
+                (click)="changeYear('ALL')">
                 All Years
               </button>
-              <button *ngFor="let yr of availableYears"
-                      type="button"
-                      class="mr-year-btn mr-num"
-                      [class.active]="selectedYear === yr"
-                      (click)="changeYear(yr)">
-                {{ yr }}
-              </button>
+              @for (yr of availableYears; track yr) {
+                <button
+                  type="button"
+                  class="mr-year-btn mr-num"
+                  [class.active]="selectedYear === yr"
+                  (click)="changeYear(yr)">
+                  {{ yr }}
+                </button>
+              }
             </div>
-
             <div class="mr-actions">
-              <div class="mr-summary-pills mr-num" *ngIf="data">
-                <span class="mr-pill is-prev">Preventive: {{ data.counts.preventive }}</span>
-                <span class="mr-pill is-corr">Corrective / Fault: {{ data.counts.corrective }}</span>
-                <span class="mr-pill is-tot">Downtime: {{ data.counts.total_downtime_hours }}h</span>
-              </div>
-              <button *ngIf="auth.canWrite" type="button" class="btn btn-primary btn-sm" (click)="showQuickForm = !showQuickForm">
-                <span class="btn-icon">{{ showQuickForm ? 'expand_less' : 'add' }}</span>
-                {{ showQuickForm ? 'Hide Form' : 'Quick Log MNT' }}
-              </button>
+              @if (data) {
+                <div class="mr-summary-pills mr-num">
+                  <span class="mr-pill is-prev">Preventive: {{ data.counts.preventive }}</span>
+                  <span class="mr-pill is-corr">Corrective / Fault: {{ data.counts.corrective }}</span>
+                  <span class="mr-pill is-tot">Downtime: {{ data.counts.total_downtime_hours }}h</span>
+                </div>
+              }
+              @if (auth.canWrite) {
+                <button type="button" class="btn btn-primary btn-sm" (click)="showQuickForm = !showQuickForm">
+                  <span class="btn-icon">{{ showQuickForm ? 'expand_less' : 'add' }}</span>
+                  {{ showQuickForm ? 'Hide Form' : 'Quick Log MNT' }}
+                </button>
+              }
             </div>
           </div>
-
           <!-- Inline Quick MNT Form -->
-          <div class="mr-quick-form" *ngIf="auth.canWrite && showQuickForm">
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Record Classification</label>
-                <app-dropdown class="form-control" [(ngModel)]="quickForm.type" ariaLabel="Record Classification">
-                  <app-dropdown-option value="PREVENTIVE">Preventive (Routine / Lubrication / Check)</app-dropdown-option>
-                  <app-dropdown-option value="CORRECTIVE">Corrective (Fault / Repair / Power Issue)</app-dropdown-option>
-                </app-dropdown>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Summary Title *</label>
-                <input class="form-control" [(ngModel)]="quickForm.title" placeholder="e.g. Lubrication of pedals or New PSU installed" />
-              </div>
-            </div>
-            <div class="form-row">
-              <div class="form-group">
-                <label class="form-label">Scheduled / Event Date &amp; Time</label>
-                <app-datetime-picker
-                  class="form-control"
-                  mode="datetime"
-                  [clearable]="false"
-                  ariaLabel="Event Date and Time"
-                  [(ngModel)]="quickForm.scheduledDate">
-                </app-datetime-picker>
-              </div>
-              <div class="form-group">
-                <label class="form-label">Downtime Hours</label>
-                <input type="number" step="0.25" min="0" class="form-control mr-num" [(ngModel)]="quickForm.downtime_hours" />
-              </div>
-            </div>
-            <div class="form-group" style="margin-bottom:10px">
-              <label class="form-label">Notes / Resolution</label>
-              <textarea class="form-control" rows="2" [(ngModel)]="quickForm.description" placeholder="Action performed, replaced LRU, or corrective findings..."></textarea>
-            </div>
-            <label class="mr-repl-toggle">
-              <input type="checkbox" [(ngModel)]="quickForm.component_replaced" />
-              <span>Component replaced (auto-updates Subsystems &amp; Fleet tracker + resets component hours)</span>
-            </label>
-            <div class="mr-repl-fields" *ngIf="quickForm.component_replaced">
+          @if (auth.canWrite && showQuickForm) {
+            <div class="mr-quick-form">
               <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label">Replaced Component Name *</label>
-                  <app-dropdown class="form-control"
-                                [(ngModel)]="quickForm.component_name"
-                                [searchable]="true"
-                                [creatable]="true"
-                                searchPlaceholder="Search or type component (e.g. Camera PSU (PoE))…"
-                                createLabel="Add component name"
-                                createPlaceholder="e.g. Camera PSU (PoE)"
-                                (createOption)="onCreateQuickComponentName($event)"
-                                placeholder="— Select or type component —">
-                    <app-dropdown-option *ngFor="let name of (data?.known_component_names || [])"
-                                         [ngValue]="name"
-                                         [searchText]="name">
-                      {{ name }}
-                    </app-dropdown-option>
+                  <label class="form-label">Record Classification</label>
+                  <app-dropdown class="form-control" [(ngModel)]="quickForm.type" ariaLabel="Record Classification">
+                    <app-dropdown-option value="PREVENTIVE">Preventive (Routine / Lubrication / Check)</app-dropdown-option>
+                    <app-dropdown-option value="CORRECTIVE">Corrective (Fault / Repair / Power Issue)</app-dropdown-option>
                   </app-dropdown>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Subsystem Category</label>
-                  <app-dropdown class="form-control" [(ngModel)]="quickForm.subsystem_code" ariaLabel="Subsystem Category">
-                    <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.code">
-                      {{ opt.label }}
-                    </app-dropdown-option>
-                  </app-dropdown>
+                  <label class="form-label">Summary Title *</label>
+                  <input class="form-control" [(ngModel)]="quickForm.title" placeholder="e.g. Lubrication of pedals or New PSU installed" />
                 </div>
               </div>
-              <div class="mr-sn-row">
+              <div class="form-row">
                 <div class="form-group">
-                  <label class="form-label">Part Number (P/N)</label>
-                  <input class="form-control mr-num" [(ngModel)]="quickForm.part_number" placeholder="Optional P/N" />
+                  <label class="form-label">Scheduled / Event Date &amp; Time</label>
+                  <app-datetime-picker
+                    class="form-control"
+                    mode="datetime"
+                    [clearable]="false"
+                    ariaLabel="Event Date and Time"
+                    [(ngModel)]="quickForm.scheduledDate">
+                  </app-datetime-picker>
                 </div>
                 <div class="form-group">
-                  <label class="form-label">Removed S/N (Old)</label>
-                  <input class="form-control mr-num" [(ngModel)]="quickForm.broken_serial_number" placeholder="Failed unit S/N" />
-                </div>
-                <div class="form-group">
-                  <label class="form-label">Installed S/N (New)</label>
-                  <input class="form-control mr-num" [(ngModel)]="quickForm.new_serial_number" placeholder="New unit S/N" />
+                  <label class="form-label">Downtime Hours</label>
+                  <input type="number" step="0.25" min="0" class="form-control mr-num" [(ngModel)]="quickForm.downtime_hours" />
                 </div>
               </div>
+              <div class="form-group" style="margin-bottom:10px">
+                <label class="form-label">Notes / Resolution</label>
+                <textarea class="form-control" rows="2" [(ngModel)]="quickForm.description" placeholder="Action performed, replaced LRU, or corrective findings..."></textarea>
+              </div>
+              <label class="mr-repl-toggle">
+                <input type="checkbox" [(ngModel)]="quickForm.component_replaced" />
+                <span>Component replaced (auto-updates Subsystems &amp; Fleet tracker + resets component hours)</span>
+              </label>
+              @if (quickForm.component_replaced) {
+                <div class="mr-repl-fields">
+                  <div class="form-row">
+                    <div class="form-group">
+                      <label class="form-label">Replaced Component Name *</label>
+                      <app-dropdown class="form-control"
+                        [(ngModel)]="quickForm.component_name"
+                        [searchable]="true"
+                        [creatable]="true"
+                        searchPlaceholder="Search or type component (e.g. Camera PSU (PoE))…"
+                        createLabel="Add component name"
+                        createPlaceholder="e.g. Camera PSU (PoE)"
+                        (createOption)="onCreateQuickComponentName($event)"
+                        placeholder="— Select or type component —">
+                        @for (name of (data?.known_component_names || []); track name) {
+                          <app-dropdown-option
+                            [ngValue]="name"
+                            [searchText]="name">
+                            {{ name }}
+                          </app-dropdown-option>
+                        }
+                      </app-dropdown>
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Subsystem Category</label>
+                      <app-dropdown class="form-control" [(ngModel)]="quickForm.subsystem_code" ariaLabel="Subsystem Category">
+                        @for (opt of deviceSubsystemOptions; track opt) {
+                          <app-dropdown-option [ngValue]="opt.code">
+                            {{ opt.label }}
+                          </app-dropdown-option>
+                        }
+                      </app-dropdown>
+                    </div>
+                  </div>
+                  <div class="mr-sn-row">
+                    <div class="form-group">
+                      <label class="form-label">Part Number (P/N)</label>
+                      <input class="form-control mr-num" [(ngModel)]="quickForm.part_number" placeholder="Optional P/N" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Removed S/N (Old)</label>
+                      <input class="form-control mr-num" [(ngModel)]="quickForm.broken_serial_number" placeholder="Failed unit S/N" />
+                    </div>
+                    <div class="form-group">
+                      <label class="form-label">Installed S/N (New)</label>
+                      <input class="form-control mr-num" [(ngModel)]="quickForm.new_serial_number" placeholder="New unit S/N" />
+                    </div>
+                  </div>
+                </div>
+              }
+              <div class="mr-quick-actions">
+                <button type="button" class="btn btn-ghost btn-sm" (click)="showQuickForm = false">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm" [disabled]="savingQuick || !quickForm.title.trim() || (quickForm.component_replaced && !quickForm.component_name.trim())" (click)="submitQuickMnt()">
+                  {{ savingQuick ? 'Saving…' : 'Save Maintenance Entry' }}
+                </button>
+              </div>
             </div>
-            <div class="mr-quick-actions">
-              <button type="button" class="btn btn-ghost btn-sm" (click)="showQuickForm = false">Cancel</button>
-              <button type="button" class="btn btn-primary btn-sm" [disabled]="savingQuick || !quickForm.title.trim() || (quickForm.component_replaced && !quickForm.component_name.trim())" (click)="submitQuickMnt()">
-                {{ savingQuick ? 'Saving…' : 'Save Maintenance Entry' }}
-              </button>
-            </div>
-          </div>
-
+          }
           <!-- Loading / Empty -->
-          <div *ngIf="loading" class="mr-state">Loading station maintenance records...</div>
-          <div *ngIf="!loading && records.length === 0" class="mr-state">
-            No maintenance records found for {{ stationTitle }} in {{ selectedYear === 'ALL' ? 'any year' : selectedYear }}.
-          </div>
-
+          @if (loading) {
+            <div class="mr-state">Loading station maintenance records...</div>
+          }
+          @if (!loading && records.length === 0) {
+            <div class="mr-state">
+              No maintenance records found for {{ stationTitle }} in {{ selectedYear === 'ALL' ? 'any year' : selectedYear }}.
+            </div>
+          }
           <!-- Records Timeline List (Gray Preventive vs Red Corrective) -->
-          <div class="mr-list" *ngIf="!loading && records.length > 0">
-            <article
-              *ngFor="let rec of records; trackBy: trackById"
-              class="mr-row"
-              [class.is-corrective]="rec.is_corrective"
-              [class.is-preventive]="!rec.is_corrective">
-              <div class="mr-row-head">
-                <div class="mr-row-badges">
-                  <span class="mr-kind-badge" [class.corr]="rec.is_corrective" [class.prev]="!rec.is_corrective">
-                    {{ rec.is_corrective ? 'CORRECTIVE / FAULT' : 'PREVENTIVE' }}
-                  </span>
-                  <span class="mr-date-pill mr-num">
-                    {{ rec.scheduled_date | date:'dd MMM yyyy' }}
-                    <ng-container *ngIf="rec.time_window"> · {{ rec.time_window }}</ng-container>
-                  </span>
-                  <span class="mr-dt-pill mr-num" *ngIf="rec.downtime_hours && rec.downtime_hours > 0">
-                    {{ rec.downtime_hours }}h down
-                  </span>
-                  <span class="mr-comp-pill" *ngIf="$any(rec).component_name">
-                    Replaced: {{ $any(rec).component_name }}
-                  </span>
-                  <span class="mr-status-tag">{{ rec.status }}</span>
-                </div>
-
-                <a class="mr-full-link"
-                   [routerLink]="['/maintenance']"
-                   [queryParams]="{ simulatorId: simulatorId, search: rec.title }"
-                   (click)="close()"
-                   title="Open full Work Order in Maintenance module">
-                  Full Report <span class="mat-i" style="font-size:14px">arrow_outward</span>
-                </a>
-              </div>
-
-              <div class="mr-row-title">{{ rec.title }}</div>
-              <div class="mr-row-findings mr-num" *ngIf="$any(rec).part_number || $any(rec).broken_serial_number || $any(rec).new_serial_number">
-                <ng-container *ngIf="$any(rec).part_number"><strong>P/N:</strong> {{ $any(rec).part_number }}</ng-container>
-                <ng-container *ngIf="$any(rec).part_number && ($any(rec).broken_serial_number || $any(rec).new_serial_number)"> · </ng-container>
-                <ng-container *ngIf="$any(rec).broken_serial_number || $any(rec).new_serial_number">
-                  <strong>S/N:</strong> {{ $any(rec).broken_serial_number || '—' }} &rarr; {{ $any(rec).new_serial_number || '—' }}
-                </ng-container>
-              </div>
-              <div class="mr-row-desc" *ngIf="rec.description">{{ rec.description }}</div>
-              <div class="mr-row-findings" *ngIf="rec.findings">
-                <strong>Resolution:</strong> {{ rec.findings }}
-              </div>
-            </article>
-          </div>
+          @if (!loading && records.length > 0) {
+            <div class="mr-list">
+              @for (rec of records; track trackById($index, rec)) {
+                <article
+                  class="mr-row"
+                  [class.is-corrective]="rec.is_corrective"
+                  [class.is-preventive]="!rec.is_corrective">
+                  <div class="mr-row-head">
+                    <div class="mr-row-badges">
+                      <span class="mr-kind-badge" [class.corr]="rec.is_corrective" [class.prev]="!rec.is_corrective">
+                        {{ rec.is_corrective ? 'CORRECTIVE / FAULT' : 'PREVENTIVE' }}
+                      </span>
+                      <span class="mr-date-pill mr-num">
+                        {{ rec.scheduled_date | date:'dd MMM yyyy' }}
+                        @if (rec.time_window) {
+                          · {{ rec.time_window }}
+                        }
+                      </span>
+                      @if (rec.downtime_hours && rec.downtime_hours > 0) {
+                        <span class="mr-dt-pill mr-num">
+                          {{ rec.downtime_hours }}h down
+                        </span>
+                      }
+                      @if ($any(rec).component_name) {
+                        <span class="mr-comp-pill">
+                          Replaced: {{ $any(rec).component_name }}
+                        </span>
+                      }
+                      <span class="mr-status-tag">{{ rec.status }}</span>
+                    </div>
+                    <a class="mr-full-link"
+                      [routerLink]="['/maintenance']"
+                      [queryParams]="{ simulatorId: simulatorId, search: rec.title }"
+                      (click)="close()"
+                      title="Open full Work Order in Maintenance module">
+                      Full Report <span class="mat-i" style="font-size:14px">arrow_outward</span>
+                    </a>
+                  </div>
+                  <div class="mr-row-title">{{ rec.title }}</div>
+                  @if ($any(rec).part_number || $any(rec).broken_serial_number || $any(rec).new_serial_number) {
+                    <div class="mr-row-findings mr-num">
+                      @if ($any(rec).part_number) {
+                        <strong>P/N:</strong> {{ $any(rec).part_number }}
+                      }
+                      @if ($any(rec).part_number && ($any(rec).broken_serial_number || $any(rec).new_serial_number)) {
+                        ·
+                      }
+                      @if ($any(rec).broken_serial_number || $any(rec).new_serial_number) {
+                        <strong>S/N:</strong> {{ $any(rec).broken_serial_number || '—' }} &rarr; {{ $any(rec).new_serial_number || '—' }}
+                      }
+                    </div>
+                  }
+                  @if (rec.description) {
+                    <div class="mr-row-desc">{{ rec.description }}</div>
+                  }
+                  @if (rec.findings) {
+                    <div class="mr-row-findings">
+                      <strong>Resolution:</strong> {{ rec.findings }}
+                    </div>
+                  }
+                </article>
+              }
+            </div>
+          }
         </div>
       </div>
     </div>
-  `,
-  styles: [`
+    }
+    `,
+    styles: [`
     .mnt-records-modal {
       max-width: 860px;
       width: 95vw;

@@ -1,7 +1,7 @@
 // =============================================================================
 // features/auth/auth.component.ts — Login & Register Components
 // =============================================================================
-import { Component } from '@angular/core';
+import { Component, ChangeDetectionStrategy } from '@angular/core';
 import { CommonModule } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import { ActivatedRoute, RouterModule, Router } from '@angular/router';
@@ -13,12 +13,12 @@ import { resolveLandingUrl } from './landing-url';
 import { PasswordStrengthComponent } from './password-strength.component';
 
 @Component({
-  selector: 'app-login',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective],
-  animations: [shakeError],
-  styleUrls: ['./auth.component.scss'],
-  template: `
+    selector: 'app-login',
+    imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective],
+    animations: [shakeError],
+    styleUrls: ['./auth.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
 <div class="auth-page">
   <div class="auth-shell" [@shakeError]="shakeCount">
     <aside class="auth-showcase" aria-hidden="true">
@@ -54,78 +54,88 @@ import { PasswordStrengthComponent } from './password-strength.component';
         <p>Enter your operator credentials</p>
       </div>
 
-    <div class="auth-forgot-notice" *ngIf="pendingNotice" style="margin-bottom:14px">
-      <span class="mat-ic">info</span>
-      <span>
-        Account created successfully. Your account is pending administrator activation before you can sign in.
-      </span>
-    </div>
-
-    <form (ngSubmit)="login()" novalidate>
-      <div class="form-group">
-        <label class="form-label">Email address</label>
-        <input
-          type="email"
-          name="email"
-          autocomplete="email"
-          class="form-control auth-input"
-          [attr.aria-invalid]="submitted && !email ? 'true' : null"
-          [(ngModel)]="email"
-          placeholder="your&#64;email.com" />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label auth-label-row">
-          <span>Password</span>
-          <button type="button" class="auth-forgot-btn" (click)="toggleForgotHelp()">
-            Forgot password?
-          </button>
-        </label>
-        <div class="auth-pw-wrap">
-          <input
-            [type]="showPwd ? 'text' : 'password'"
-            name="password"
-            autocomplete="current-password"
-            class="form-control auth-input auth-input-pw"
-            [attr.aria-invalid]="submitted && !password ? 'true' : null"
-            [(ngModel)]="password"
-            placeholder="••••••••" />
-          <button
-            type="button"
-            class="auth-pw-eye"
-            (click)="showPwd = !showPwd"
-            aria-label="Toggle password visibility">
-            {{ showPwd ? 'visibility_off' : 'visibility' }}
-          </button>
-        </div>
-
-        <div class="auth-forgot-notice" *ngIf="showForgotHelp">
+      @if (pendingNotice) {
+        <div class="auth-forgot-notice" style="margin-bottom:14px">
           <span class="mat-ic">info</span>
           <span>
-            Self-service email reset is disabled on private deployments. Please contact your platform administrator to reset your credentials or use My Profile once signed in.
+            Account created successfully. Your account is pending administrator activation before you can sign in.
           </span>
         </div>
+      }
+
+      <form (ngSubmit)="login()" novalidate>
+        <div class="form-group">
+          <label class="form-label">Email address</label>
+          <input
+            type="email"
+            name="email"
+            autocomplete="email"
+            class="form-control auth-input"
+            [attr.aria-invalid]="submitted && !email ? 'true' : null"
+            [(ngModel)]="email"
+            placeholder="your&#64;email.com" />
+          </div>
+
+          <div class="form-group">
+            <label class="form-label auth-label-row">
+              <span>Password</span>
+              <button type="button" class="auth-forgot-btn" (click)="toggleForgotHelp()">
+                Forgot password?
+              </button>
+            </label>
+            <div class="auth-pw-wrap">
+              <input
+                [type]="showPwd ? 'text' : 'password'"
+                name="password"
+                autocomplete="current-password"
+                class="form-control auth-input auth-input-pw"
+                [attr.aria-invalid]="submitted && !password ? 'true' : null"
+                [(ngModel)]="password"
+                placeholder="••••••••" />
+                <button
+                  type="button"
+                  class="auth-pw-eye"
+                  (click)="showPwd = !showPwd"
+                  aria-label="Toggle password visibility">
+                  {{ showPwd ? 'visibility_off' : 'visibility' }}
+                </button>
+              </div>
+
+              @if (showForgotHelp) {
+                <div class="auth-forgot-notice">
+                  <span class="mat-ic">info</span>
+                  <span>
+                    Self-service email reset is disabled on private deployments. Please contact your platform administrator to reset your credentials or use My Profile once signed in.
+                  </span>
+                </div>
+              }
+            </div>
+
+            @if (error) {
+              <div class="auth-error">
+                <span>error</span>
+                {{ error }}
+              </div>
+            }
+
+            <button type="submit" class="btn btn-primary w-full auth-submit" [appMotionMagnetic]="0.16" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
+              @if (loading) {
+                <div class="spinner auth-spinner"></div>
+              }
+              {{ loading ? 'Signing in…' : 'Sign In' }}
+            </button>
+          </form>
+
+          @if (registrationEnabled$ | async) {
+            <p class="auth-footer">
+              Don't have an account?
+              <a routerLink="/auth/register">Create account</a>
+            </p>
+          }
+        </div>
       </div>
-
-      <div class="auth-error" *ngIf="error">
-        <span>error</span>
-        {{ error }}
-      </div>
-
-      <button type="submit" class="btn btn-primary w-full auth-submit" [appMotionMagnetic]="0.16" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
-        <div class="spinner auth-spinner" *ngIf="loading"></div>
-        {{ loading ? 'Signing in…' : 'Sign In' }}
-      </button>
-    </form>
-
-    <p class="auth-footer" *ngIf="registrationEnabled$ | async">
-      Don't have an account?
-      <a routerLink="/auth/register">Create account</a>
-    </p>
     </div>
-  </div>
-</div>
-  `
+`
 })
 export class LoginComponent {
   email = '';
@@ -192,12 +202,12 @@ export class LoginComponent {
 // RegisterComponent
 // =============================================================================
 @Component({
-  selector: 'app-register',
-  standalone: true,
-  imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective, PasswordStrengthComponent],
-  animations: [shakeError],
-  styleUrls: ['./auth.component.scss'],
-  template: `
+    selector: 'app-register',
+    imports: [CommonModule, FormsModule, RouterModule, HairlineFigureComponent, MotionEnterDirective, MotionStaggerDirective, MotionMagneticDirective, PasswordStrengthComponent],
+    animations: [shakeError],
+    styleUrls: ['./auth.component.scss'],
+    changeDetection: ChangeDetectionStrategy.Eager,
+    template: `
 <div class="auth-page">
   <div class="auth-shell auth-shell-wide" [@shakeError]="shakeCount">
     <aside class="auth-showcase" aria-hidden="true">
@@ -233,80 +243,84 @@ export class LoginComponent {
         <p>Request access to SMaRT Platform</p>
       </div>
 
-    <form (ngSubmit)="register()" novalidate>
-      <div class="form-row">
-        <div class="form-group">
-          <label class="form-label">First Name *</label>
-          <input class="form-control" name="first_name" autocomplete="given-name" [attr.aria-invalid]="submitted && !form.first_name ? 'true' : null" [(ngModel)]="form.first_name" placeholder="First name" />
+      <form (ngSubmit)="register()" novalidate>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">First Name *</label>
+            <input class="form-control" name="first_name" autocomplete="given-name" [attr.aria-invalid]="submitted && !form.first_name ? 'true' : null" [(ngModel)]="form.first_name" placeholder="First name" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Last Name *</label>
+            <input class="form-control" name="last_name" autocomplete="family-name" [attr.aria-invalid]="submitted && !form.last_name ? 'true' : null" [(ngModel)]="form.last_name" placeholder="Last name" />
+          </div>
         </div>
+
         <div class="form-group">
-          <label class="form-label">Last Name *</label>
-          <input class="form-control" name="last_name" autocomplete="family-name" [attr.aria-invalid]="submitted && !form.last_name ? 'true' : null" [(ngModel)]="form.last_name" placeholder="Last name" />
+          <label class="form-label">Username *</label>
+          <input class="form-control" name="username" autocomplete="username" [attr.aria-invalid]="submitted && !form.username ? 'true' : null" [(ngModel)]="form.username" placeholder="Username" />
         </div>
-      </div>
 
-      <div class="form-group">
-        <label class="form-label">Username *</label>
-        <input class="form-control" name="username" autocomplete="username" [attr.aria-invalid]="submitted && !form.username ? 'true' : null" [(ngModel)]="form.username" placeholder="Username" />
-      </div>
-
-      <div class="form-group">
-        <label class="form-label">Email address *</label>
-        <input type="email" class="form-control" name="email" autocomplete="email" [attr.aria-invalid]="submitted && !form.email ? 'true' : null" [(ngModel)]="form.email" placeholder="name&#64;facility.org" />
-      </div>
-
-      <div class="form-row">
         <div class="form-group">
-          <label class="form-label">Department</label>
-          <input class="form-control" name="department" autocomplete="organization" [(ngModel)]="form.department" placeholder="IT / DevOps" />
+          <label class="form-label">Email address *</label>
+          <input type="email" class="form-control" name="email" autocomplete="email" [attr.aria-invalid]="submitted && !form.email ? 'true' : null" [(ngModel)]="form.email" placeholder="name&#64;facility.org" />
         </div>
-        <div class="form-group">
-          <label class="form-label">Job Title</label>
-          <input class="form-control" name="job_title" autocomplete="organization-title" [(ngModel)]="form.job_title" placeholder="Sr. Engineer" />
-        </div>
-      </div>
 
-      <div class="form-group">
-        <label class="form-label">Password *</label>
-        <div class="auth-pw-wrap">
-          <input
-            [type]="showPwd ? 'text' : 'password'"
-            name="password"
-            autocomplete="new-password"
-            class="form-control auth-input auth-input-pw"
-            [(ngModel)]="form.password"
-            placeholder="Min. 8 characters" />
-          <button
-            type="button"
-            class="auth-pw-eye"
-            (click)="showPwd = !showPwd"
-            aria-label="Toggle password visibility">
-            {{ showPwd ? 'visibility_off' : 'visibility' }}
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Department</label>
+            <input class="form-control" name="department" autocomplete="organization" [(ngModel)]="form.department" placeholder="IT / DevOps" />
+          </div>
+          <div class="form-group">
+            <label class="form-label">Job Title</label>
+            <input class="form-control" name="job_title" autocomplete="organization-title" [(ngModel)]="form.job_title" placeholder="Sr. Engineer" />
+          </div>
+        </div>
+
+        <div class="form-group">
+          <label class="form-label">Password *</label>
+          <div class="auth-pw-wrap">
+            <input
+              [type]="showPwd ? 'text' : 'password'"
+              name="password"
+              autocomplete="new-password"
+              class="form-control auth-input auth-input-pw"
+              [(ngModel)]="form.password"
+              placeholder="Min. 8 characters" />
+              <button
+                type="button"
+                class="auth-pw-eye"
+                (click)="showPwd = !showPwd"
+                aria-label="Toggle password visibility">
+                {{ showPwd ? 'visibility_off' : 'visibility' }}
+              </button>
+            </div>
+
+            <app-password-strength [password]="form.password"></app-password-strength>
+          </div>
+
+          @if (error) {
+            <div class="auth-error">
+              <span>error</span>
+              {{ error }}
+            </div>
+          }
+
+          <button type="submit" class="btn btn-primary w-full auth-submit" [appMotionMagnetic]="0.16" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
+            @if (loading) {
+              <div class="spinner auth-spinner"></div>
+            }
+            {{ loading ? 'Creating account…' : 'Create Account' }}
           </button>
-        </div>
+        </form>
 
-        <app-password-strength [password]="form.password"></app-password-strength>
+        <p class="auth-footer">
+          Already have an account?
+          <a routerLink="/auth/login">Sign in</a>
+        </p>
       </div>
-
-      <div class="auth-error" *ngIf="error">
-        <span>error</span>
-        {{ error }}
-      </div>
-
-      <button type="submit" class="btn btn-primary w-full auth-submit" [appMotionMagnetic]="0.16" [class.is-loading]="loading" [attr.aria-busy]="loading" [disabled]="loading">
-        <div class="spinner auth-spinner" *ngIf="loading"></div>
-        {{ loading ? 'Creating account…' : 'Create Account' }}
-      </button>
-    </form>
-
-    <p class="auth-footer">
-      Already have an account?
-      <a routerLink="/auth/login">Sign in</a>
-    </p>
     </div>
   </div>
-</div>
-  `
+`
 })
 export class RegisterComponent {
   form = { first_name: '', last_name: '', username: '', email: '', password: '', department: '', job_title: '' };

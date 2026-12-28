@@ -55,13 +55,12 @@ import {
 } from '../maintenance-helpers';
 
 @Component({
-  selector: 'app-maintenance-modals',
-  standalone: true,
-  imports: [CommonModule, FormsModule, DatePipe, RouterLink, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
-  templateUrl: './maintenance-modals.component.html',
-  styleUrls: ['./maintenance-modals.component.scss'],
-  animations: [overlayBackdrop, modalPanel],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-maintenance-modals',
+    imports: [CommonModule, FormsModule, DatePipe, RouterLink, DateTimePickerComponent, DropdownComponent, DropdownOptionComponent, TimePickerComponent],
+    templateUrl: './maintenance-modals.component.html',
+    styleUrls: ['./maintenance-modals.component.scss'],
+    animations: [overlayBackdrop, modalPanel],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class MaintenanceModalsComponent implements OnDestroy {
   private readonly destroy$ = new Subject<void>();

@@ -13,7 +13,7 @@ import {
   SimpleChanges,
   ViewChild
 } from '@angular/core';
-import { CommonModule } from '@angular/common';
+
 import { RouterLink } from '@angular/router';
 import { Chart } from 'chart.js';
 import { DashboardBreakdowns, DashboardTrendSeries } from '../../../core/models/interfaces';
@@ -48,12 +48,11 @@ export interface BreakdownLegendItem {
 }
 
 @Component({
-  selector: 'app-dashboard-charts',
-  standalone: true,
-  imports: [CommonModule, RouterLink, SlidingTabsDirective, MotionSpotlightDirective, MotionCountUpDirective],
-  templateUrl: './dashboard-charts.component.html',
-  styleUrls: ['./dashboard-charts.component.scss'],
-  changeDetection: ChangeDetectionStrategy.OnPush
+    selector: 'app-dashboard-charts',
+    imports: [RouterLink, SlidingTabsDirective, MotionSpotlightDirective, MotionCountUpDirective],
+    templateUrl: './dashboard-charts.component.html',
+    styleUrls: ['./dashboard-charts.component.scss'],
+    changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('velocityCanvas') velocityCanvas?: ElementRef<HTMLCanvasElement>;
@@ -307,7 +306,7 @@ export class DashboardChartsComponent implements AfterViewInit, OnChanges, OnDes
     }
     if (!this.breakdownChart) return;
 
-    let rawItems: Array<{ label: string; count: number; color: string }> = [];
+    let rawItems: Array<{ label: string; count: number; color: string }>;
 
     if (this.breakdownMode === 'tasks') {
       const countsMap = new Map<string, number>();
