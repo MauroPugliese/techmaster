@@ -8,9 +8,6 @@ const {
   SimulatorDailyLog,
   SimulatorDailyShift,
   SimulatorShiftEntry,
-  Operation,
-  OperationType,
-  OperationMember,
   MaintenanceRecord,
   Asset,
   AssetCategory,
@@ -153,39 +150,29 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const taskVisibilityWhere = buildTaskVisibilityWhere(req.user);
     const overviewTaskVisSql = buildTaskVisibilitySql(req.user, { includeArchived: false });
 
-    const opsDateWhere = {};
     const maintDateWhere = {};
     const taskDateWhere = { [Op.and]: [taskVisibilityWhere, { is_archived: false }] };
     if (kindSimFilter !== null) {
       maintDateWhere.simulator_id = kindSimFilter;
     }
     if (from || to) {
-      opsDateWhere.start_date = {};
       maintDateWhere.scheduled_date = {};
       taskDateWhere.created_at = {};
       if (from) {
-        opsDateWhere.start_date[Op.gte] = from;
         maintDateWhere.scheduled_date[Op.gte] = from;
         taskDateWhere.created_at[Op.gte] = from;
       }
       if (to) {
-        opsDateWhere.start_date[Op.lte] = to;
         maintDateWhere.scheduled_date[Op.lte] = to;
         taskDateWhere.created_at[Op.lte] = to;
       }
     }
 
     const todayStr = now.toISOString().slice(0, 10);
-    const todayStart = new Date(`${todayStr}T00:00:00.000Z`);
-    const todayEnd = new Date(`${todayStr}T23:59:59.999Z`);
     const sevenDaysAgo = new Date(now.getTime() - 7 * DAY_MS);
     const ninetyDaysAgo = new Date(now.getTime() - 90 * DAY_MS);
 
     const [
-      totalOps,
-      activeOps,
-      overdueOpsCount,
-      opsByStatus,
       pendingMaint,
       criticalMaintCount,
       overdueMaintCount,
@@ -202,39 +189,24 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       activeInventoryItems,
       movements7dCount,
       activeUsers,
-      [opsTrendRows],
       [maintTrendRows],
       [taskTrendRows],
-      overdueOperations,
       criticalMaintenance,
       overdueTasks,
       outOfStockAlerts,
-      activeAndTodayOps,
       upcomingWorkOrders,
       plannedDue,
       todayShiftsRaw,
-      recentOps,
       recentMaint,
       recentTasks,
       recentMovements,
       allSimulators,
-      simSorties,
       simMaint,
       simQtg,
       simSubsystems,
       todayStationLogs,
       recentTestShiftEntries
     ] = await Promise.all([
-      canSee('operations') ? Operation.count({ where: opsDateWhere }) : Promise.resolve(0),
-      canSee('operations') ? Operation.count({ where: { status: 'IN_PROGRESS' } }) : Promise.resolve(0),
-      canSee('operations') ? Operation.count({
-        where: {
-          status: { [Op.in]: ['PLANNED', 'IN_PROGRESS', 'ON_HOLD'] },
-          end_date: { [Op.lt]: now }
-        }
-      }) : Promise.resolve(0),
-      canSee('operations') ? countGrouped(Operation, 'status', opsDateWhere) : Promise.resolve([]),
-
       canSee('maintenance') ? MaintenanceRecord.count({
         where: { ...maintDateWhere, status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } }
       }) : Promise.resolve(0),
@@ -293,14 +265,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       canSee('warehouse') ? StockMovement.count({ where: { movement_date: { [Op.gte]: sevenDaysAgo } } }) : Promise.resolve(0),
       User.count({ where: { is_active: true } }),
 
-      canSee('operations') ? sequelize.query(
-        `SELECT DATE(start_date) AS date, COUNT(*) AS count
-         FROM operations
-         WHERE start_date BETWEEN :start AND :end
-         GROUP BY DATE(start_date)
-         ORDER BY date ASC`,
-        { replacements: { start: window.startDate, end: window.endDate } }
-      ) : Promise.resolve([[]]),
       canSee('maintenance') ? sequelize.query(
         `SELECT DATE(scheduled_date) AS date, COUNT(*) AS count
          FROM maintenance_records
@@ -325,7 +289,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         { replacements: { start: window.startDate, end: window.endDate, ...overviewTaskVisSql.replacements } }
       ) : Promise.resolve([[]]),
 
-      Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS', 'FAILED'] },
@@ -372,29 +335,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         include: [{ model: WarehouseLocation, as: 'location', attributes: ['id', 'code', 'name'] }]
       }) : Promise.resolve([]),
 
-      canSee('operations') ? Operation.findAll({
-        where: {
-          [Op.or]: [
-            { status: 'IN_PROGRESS' },
-            {
-              status: { [Op.in]: ['PLANNED', 'ON_HOLD', 'COMPLETED'] },
-              start_date: { [Op.between]: [todayStart, todayEnd] }
-            }
-          ]
-        },
-        limit: 8,
-        order: [['start_date', 'ASC']],
-        include: [
-          { model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] },
-          { model: Simulator, as: 'simulator', attributes: ['id', 'bay_code', 'code', 'name'], required: false },
-          {
-            model: OperationMember,
-            as: 'members',
-            attributes: ['user_id', 'role_in_op'],
-            include: [{ model: User, as: 'user', attributes: ['id', 'first_name', 'last_name'] }]
-          }
-        ]
-      }) : Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
         where: {
           status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] },
@@ -418,11 +358,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         ]
       }) : Promise.resolve([]),
 
-      canSee('operations') ? Operation.findAll({
-        limit: 8,
-        order: [['created_at', 'DESC']],
-        include: [{ model: OperationType, as: 'type', attributes: ['id', 'name', 'color', 'icon'] }]
-      }) : Promise.resolve([]),
       canSee('maintenance') ? MaintenanceRecord.findAll({
         ...(kindSimFilter !== null ? { where: { simulator_id: kindSimFilter } } : {}),
         limit: 8,
@@ -450,17 +385,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       canSee('simulators') ? Simulator.findAll({
         where: stationKind ? { station_kind: stationKind } : { station_kind: { [Op.ne]: 'FFS_BAY' } },
         order: [['sort_order', 'ASC'], ['bay_code', 'ASC'], ['code', 'ASC']]
-      }) : Promise.resolve([]),
-      canSee('simulators') ? Operation.findAll({
-        where: {
-          simulator_id: kindSimFilter !== null ? kindSimFilter : { [Op.ne]: null },
-          status: { [Op.ne]: 'CANCELLED' },
-          [Op.or]: [
-            { status: 'IN_PROGRESS' },
-            { start_date: { [Op.gte]: ninetyDaysAgo } }
-          ]
-        },
-        attributes: ['id', 'simulator_id', 'sortie_code', 'title', 'mission_name', 'instructor_name', 'pilot_name', 'copilot_name', 'customer_operator', 'status', 'start_date', 'end_date', 'scheduled_hours', 'lost_training_minutes']
       }) : Promise.resolve([]),
       canSee('simulators') ? MaintenanceRecord.findAll({
         where: {
@@ -526,7 +450,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       ...buildContinuousDailySeries(
         window.startDateStr,
         window.endDateStr,
-        opsTrendRows,
         maintTrendRows,
         taskTrendRows
       ),
@@ -536,7 +459,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     };
 
     const urgentAlerts = {
-      overdueOperations,
       criticalMaintenance,
       overdueTasks,
       outOfStock: outOfStockAlerts
@@ -573,12 +495,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       }
     }
 
-    const sortedTodayOps = [...activeAndTodayOps].sort((a, b) => {
-      if (a.status === 'IN_PROGRESS' && b.status !== 'IN_PROGRESS') return -1;
-      if (b.status === 'IN_PROGRESS' && a.status !== 'IN_PROGRESS') return 1;
-      return new Date(a.start_date).getTime() - new Date(b.start_date).getTime();
-    });
-
     const groupBySimId = (rows) => {
       const map = new Map();
       for (const r of rows) {
@@ -590,7 +506,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       return map;
     };
 
-    const sortiesBySim = groupBySimId(simSorties);
     const maintBySim = groupBySimId(simMaint);
     const qtgBySim = groupBySimId(simQtg);
     const subsBySim = groupBySimId(simSubsystems);
@@ -684,7 +599,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       const simId = Number(plain.id);
       const kind = plain.station_kind || 'TEST_PLACE';
       const baseTel = computeSimulatorTelemetry(plain, {
-        sorties: sortiesBySim.get(simId) || [],
         maintenance: maintBySim.get(simId) || [],
         qtgRecords: qtgBySim.get(simId) || [],
         subsystems: subsBySim.get(simId) || [],
@@ -717,10 +631,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const inSortieBays = ffsMetricBase.filter(s => s.status === 'IN_SORTIE').length;
     const degradedBays = ffsMetricBase.filter(s => s.status === 'DEGRADED' || s.status === 'MAINTENANCE').length;
     const aogBays = ffsMetricBase.filter(s => s.status === 'AOG').length;
-    const simTodayHours = Math.round(simulators.reduce((acc, s) => acc + (s.telemetry?.todayFlightHours || 0), 0) * 10) / 10;
-    const simDispatchRel = ffsBaseCount > 0
-      ? Math.round((ffsMetricBase.reduce((acc, s) => acc + (s.telemetry?.dispatchReliabilityPct ?? 100), 0) / ffsBaseCount) * 10) / 10
-      : 100;
     const openSnagsCount = simulators.reduce((acc, s) => acc + (s.telemetry?.openSnagsCount || 0), 0);
     const qtgCompliancePct = ffsBaseCount > 0
       ? Math.round(ffsMetricBase.reduce((acc, s) => acc + (s.telemetry?.qtgSummary?.completionPct ?? 100), 0) / ffsBaseCount)
@@ -834,12 +744,10 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       inSortieBays,
       degradedBays,
       aogBays,
-      todayFlightHours: simTodayHours,
       todayStationHours: todayActualTestingHours,
       todayScheduledTestingHours,
       todayActualTestingHours,
       todayTestingUtilizationPct,
-      dispatchReliabilityPct: simDispatchRel,
       openSnagsCount,
       qtgCompliancePct,
       melActiveCount,
@@ -859,9 +767,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         simulators,
         simulatorSummary,
         kpis: {
-          totalOps,
-          activeOps,
-          overdueOps: overdueOpsCount,
           todayScheduledTestingHours,
           todayActualTestingHours,
           todayTestingUtilizationPct,
@@ -890,14 +795,12 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         trends,
         breakdowns: {
           taskByInterval,
-          opsByStatus,
           maintByStatus,
           taskByStatus
         },
         urgentAlerts,
         alertCounts,
         todaySchedule: {
-          operations: sortedTodayOps,
           testShifts: todayTestShifts,
           upcomingWorkOrders,
           plannedDue
@@ -911,7 +814,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           byType: Array.from(shiftTypeBuckets.values())
         },
         recentActivity: {
-          operations: recentOps,
           testShifts: recentTestShifts,
           maintenance: recentMaint,
           tasks: recentTasks,
@@ -922,111 +824,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
   } catch (err) {
     next(err);
   }
-});
-
-// ── Backwards-Compatible Legacy Endpoints (Preserved & Fixed) ────────────────
-router.get('/kpis', parseDateFilter, async (req, res, next) => {
-  try {
-    const now = new Date();
-    const { from, to } = req.dateRange || {};
-    const hiddenSections = await getHiddenSectionKeysForUser(req.user);
-    const canSee = (key) => !hiddenSections.has(key);
-    const kpisTaskVisibility = buildTaskVisibilityWhere(req.user);
-    const kpisVisSql = buildTaskVisibilitySql(req.user, { includeArchived: false });
-    const where = {};
-    if (from || to) {
-      where.created_at = {};
-      if (from) where.created_at[Op.gte] = from;
-      if (to)   where.created_at[Op.lte] = to;
-    }
-    const taskWhere = {
-      [Op.and]: [kpisTaskVisibility, { is_archived: false }],
-      ...(where.created_at ? { created_at: where.created_at } : {})
-    };
-
-    const [
-      totalOps, activeOps, pendingMaint, lowStockCount, totalSkus, openTasks, activeUsers,
-      totalAssets, activeAssets, maintenanceAssets, overdueTasks, criticalMaint,
-      [opsTrend], [taskTrend], [maintenanceTrend], taskByInterval
-    ] = await Promise.all([
-      canSee('operations') ? Operation.count({ where }) : Promise.resolve(0),
-      canSee('operations') ? Operation.count({ where: { ...where, status: 'IN_PROGRESS' } }) : Promise.resolve(0),
-      canSee('maintenance') ? MaintenanceRecord.count({ where: { ...where, status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] } } }) : Promise.resolve(0),
-      canSee('warehouse') ? InventoryItem.count({
-        where: {
-          is_active: true,
-          [Op.and]: literal('quantity <= GREATEST(COALESCE(reorder_point, 0), COALESCE(min_stock, 0))')
-        }
-      }) : Promise.resolve(0),
-      canSee('warehouse') ? InventoryItem.count({ where: { is_active: true } }) : Promise.resolve(0),
-      canSee('tasks') ? Task.count({ where: { ...taskWhere, status: { [Op.in]: ['TODO', 'IN_PROGRESS'] } } }) : Promise.resolve(0),
-      User.count({ where: { is_active: true } }),
-      canSee('maintenance') ? Asset.count({ where: { status: { [Op.ne]: 'RETIRED' } } }) : Promise.resolve(0),
-      canSee('maintenance') ? Asset.count({ where: { status: 'ACTIVE' } }) : Promise.resolve(0),
-      canSee('maintenance') ? Asset.count({ where: { status: 'UNDER_MAINTENANCE' } }) : Promise.resolve(0),
-      canSee('tasks') ? Task.count({
-        where: {
-          [Op.and]: [
-            kpisTaskVisibility,
-            {
-              is_archived: false,
-              status: { [Op.in]: ['TODO', 'IN_PROGRESS'] },
-              due_date: { [Op.lt]: now }
-            }
-          ]
-        }
-      }) : Promise.resolve(0),
-      canSee('maintenance') ? MaintenanceRecord.count({
-        where: {
-          status: { [Op.in]: ['SCHEDULED', 'IN_PROGRESS'] },
-          priority: { [Op.in]: ['HIGH', 'CRITICAL'] }
-        }
-      }) : Promise.resolve(0),
-      canSee('operations') ? sequelize.query(`
-        SELECT DATE(start_date) as date, COUNT(*) as count, status
-        FROM operations
-        WHERE start_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-        GROUP BY DATE(start_date), status
-        ORDER BY date`) : Promise.resolve([[]]),
-      canSee('tasks') ? sequelize.query(`
-        SELECT DATE(due_date) as date, interval_type, COUNT(*) as count, status
-        FROM tasks
-        WHERE due_date >= DATE_SUB(NOW(), INTERVAL 30 DAY) ${kpisVisSql.sql}
-        GROUP BY DATE(due_date), interval_type, status
-        ORDER BY date`, { replacements: kpisVisSql.replacements }) : Promise.resolve([[]]),
-      canSee('maintenance') ? sequelize.query(`
-        SELECT DATE(scheduled_date) as date, COUNT(*) as count, status
-        FROM maintenance_records
-        WHERE deleted_at IS NULL AND scheduled_date >= DATE_SUB(NOW(), INTERVAL 30 DAY)
-        GROUP BY DATE(scheduled_date), status
-        ORDER BY date`) : Promise.resolve([[]]),
-      canSee('tasks') ? countGrouped(Task, 'interval_type', taskWhere) : Promise.resolve([])
-    ]);
-
-    res.json({
-      success: true,
-      data: {
-        kpis: {
-          totalOps,
-          activeOps,
-          pendingMaint,
-          lowStockCount,
-          totalSkus,
-          openTasks,
-          activeUsers,
-          totalAssets,
-          activeAssets,
-          maintenanceAssets,
-          overdueTasks,
-          criticalMaint
-        },
-        opsTrend,
-        taskTrend,
-        maintenanceTrend,
-        taskByInterval
-      }
-    });
-  } catch (err) { next(err); }
 });
 
 module.exports = router;

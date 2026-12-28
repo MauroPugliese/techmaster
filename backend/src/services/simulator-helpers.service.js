@@ -456,58 +456,7 @@ function computeCertificateStatus(expiryDate, now = new Date()) {
   return { status: 'VALID', daysRemaining };
 }
 
-function computeSimulatorTelemetry(sim, { sorties = [], maintenance = [], qtgRecords = [], subsystems = [], now = new Date() } = {}) {
-  const nowMs = now.getTime();
-  const todayStart = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, 0, 0, 0);
-  const todayEnd = todayStart + 86400000;
-
-  let scheduledMinutes = 0;
-  let lostMinutes = 0;
-  let todayMinutes = 0;
-  let totalSorties = 0;
-  let activeSortie = null;
-  let nextSortie = null;
-
-  for (const s of sorties) {
-    if (!s || s.status === 'CANCELLED') continue;
-    totalSorties += 1;
-
-    const startMs = Date.parse(s.start_date);
-    const endMs = s.end_date ? Date.parse(s.end_date) : (Number.isFinite(startMs) ? startMs + (Number(s.scheduled_hours || 2) * 3600000) : NaN);
-    const schedMin = Number(s.scheduled_hours) > 0
-      ? Math.round(Number(s.scheduled_hours) * 60)
-      : (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs ? Math.round((endMs - startMs) / 60000) : 0);
-
-    scheduledMinutes += schedMin;
-    lostMinutes += Math.max(0, Number(s.lost_training_minutes) || 0);
-
-    if (Number.isFinite(startMs) && Number.isFinite(endMs) && endMs > startMs) {
-      const overlapStart = Math.max(startMs, todayStart);
-      const overlapEnd = Math.min(endMs, todayEnd);
-      if (overlapEnd > overlapStart) {
-        todayMinutes += Math.round((overlapEnd - overlapStart) / 60000);
-      }
-    }
-
-    if (s.status === 'IN_PROGRESS') {
-      if (!activeSortie || startMs > Date.parse(activeSortie.start_date)) {
-        activeSortie = s;
-      }
-    } else if (s.status === 'PLANNED' && Number.isFinite(startMs) && startMs >= nowMs) {
-      if (!nextSortie || startMs < Date.parse(nextSortie.start_date)) {
-        nextSortie = s;
-      }
-    }
-  }
-
-  const dispatchReliabilityPct = scheduledMinutes > 0
-    ? Math.max(0, Math.min(100, Math.round(((scheduledMinutes - lostMinutes) / scheduledMinutes) * 1000) / 10))
-    : 100;
-
-  const todayFlightHours = Math.round((todayMinutes / 60) * 10) / 10;
-  const dailyAvailableHours = Math.max(1, Number(sim?.daily_available_hours) || 20);
-  const bayUtilizationPct = Math.min(100, Math.round((todayFlightHours / dailyAvailableHours) * 100));
-
+function computeSimulatorTelemetry(sim, { maintenance = [], qtgRecords = [], subsystems = [], now = new Date() } = {}) {
   const openMaintenance = maintenance.filter(m => ['SCHEDULED', 'IN_PROGRESS', 'DEFERRED'].includes(m.status));
   const openSnagsCount = openMaintenance.length;
   const aogSnagsCount = openMaintenance.filter(m => m.severity === 'AOG').length;
@@ -521,37 +470,6 @@ function computeSimulatorTelemetry(sim, { sorties = [], maintenance = [], qtgRec
   const qtgPending = qtgRecords.filter(q => q.status === 'PENDING').length;
 
   return {
-    totalSorties,
-    todayFlightHours,
-    dailyAvailableHours,
-    bayUtilizationPct,
-    scheduledHoursTotal: Math.round((scheduledMinutes / 60) * 10) / 10,
-    lostTrainingMinutes: lostMinutes,
-    dispatchReliabilityPct,
-    activeSortie: activeSortie ? {
-      id: activeSortie.id,
-      sortie_code: activeSortie.sortie_code,
-      title: activeSortie.title,
-      mission_name: activeSortie.mission_name || null,
-      instructor_name: activeSortie.instructor_name || null,
-      pilot_name: activeSortie.pilot_name || null,
-      copilot_name: activeSortie.copilot_name || null,
-      customer_operator: activeSortie.customer_operator,
-      start_date: activeSortie.start_date,
-      end_date: activeSortie.end_date
-    } : null,
-    nextSortie: nextSortie ? {
-      id: nextSortie.id,
-      sortie_code: nextSortie.sortie_code,
-      title: nextSortie.title,
-      mission_name: nextSortie.mission_name || null,
-      instructor_name: nextSortie.instructor_name || null,
-      pilot_name: nextSortie.pilot_name || null,
-      copilot_name: nextSortie.copilot_name || null,
-      customer_operator: nextSortie.customer_operator,
-      start_date: nextSortie.start_date,
-      end_date: nextSortie.end_date
-    } : null,
     openSnagsCount,
     aogSnagsCount,
     subsystemCount: subsystems.length,
@@ -565,102 +483,6 @@ function computeSimulatorTelemetry(sim, { sorties = [], maintenance = [], qtgRec
       completionPct: qtgTotal > 0 ? Math.round(((qtgPassed + qtgWarn) / qtgTotal) * 100) : 100
     },
     certificate: computeCertificateStatus(sim?.certificate_expiry, now)
-  };
-}
-
-function detectSortieBayConflict(
-  proposed = {},
-  existingSorties = [],
-  simulator = null,
-  subsystems = [],
-  maintenanceWindows = [],
-  dailyShiftStatus = null
-) {
-  const startMs = Date.parse(proposed.start_date);
-  const endMs = proposed.end_date ? Date.parse(proposed.end_date) : (Number.isFinite(startMs) ? startMs + 7200000 : NaN);
-  const excludeId = proposed.exclude_id ? Number(proposed.exclude_id) : null;
-  const warnings = [];
-  const overlappingSorties = [];
-  const overlappingMaintenance = [];
-
-  if (simulator) {
-    if (simulator.status === 'AOG') {
-      warnings.push(`${simulator.bay_code} (${simulator.code}) is currently AOG / Grounded.`);
-    } else if (simulator.status === 'MAINTENANCE') {
-      warnings.push(`${simulator.bay_code} (${simulator.code}) is scheduled under Maintenance.`);
-    } else if (simulator.status === 'DEGRADED' && simulator.limitations_mel) {
-      warnings.push(`MEL Limitation active: ${simulator.limitations_mel}`);
-    }
-
-    if (String(dailyShiftStatus || '').toUpperCase() === 'NA') {
-      warnings.push(`${simulator.bay_code} is marked NA (Not Available) on the Daily Station Operations sheet for this date.`);
-    }
-
-    if (String(simulator.scheduling_mode || '').toUpperCase() === 'SHIFTS') {
-      warnings.push(`${simulator.bay_code} (${simulator.code}) is configured in Daily Shifts mode rather than Sorties mode.`);
-    }
-
-    if (proposed.motion_required !== false) {
-      if (simulator.platform_category === 'FTD_FNPT') {
-        warnings.push(`${simulator.code} is Fixed-Base (${simulator.qualification_level}); motion cueing is unavailable.`);
-      } else {
-        const motionSub = (subsystems || []).find(s => s.subsystem_code === 'MOTION');
-        if (motionSub && (motionSub.status === 'FAULT' || motionSub.status === 'MAINTENANCE')) {
-          warnings.push(`Motion 6-DOF subsystem on ${simulator.bay_code} is currently ${motionSub.status}.`);
-        }
-      }
-    }
-  }
-
-  if (Number.isFinite(startMs) && Number.isFinite(endMs)) {
-    for (const s of existingSorties || []) {
-      if (!s || s.status === 'CANCELLED') continue;
-      if (excludeId && Number(s.id) === excludeId) continue;
-
-      const sStart = Date.parse(s.start_date);
-      const sEnd = s.end_date ? Date.parse(s.end_date) : (Number.isFinite(sStart) ? sStart + 7200000 : NaN);
-      if (!Number.isFinite(sStart) || !Number.isFinite(sEnd)) continue;
-
-      if (startMs < sEnd && endMs > sStart) {
-        overlappingSorties.push({
-          id: s.id,
-          sortie_code: s.sortie_code || `SRT-${s.id}`,
-          title: s.title,
-          status: s.status,
-          start_date: s.start_date,
-          end_date: s.end_date
-        });
-      }
-    }
-
-    for (const mw of maintenanceWindows || []) {
-      const mStart = Date.parse(mw.start_date);
-      const mEnd = mw.end_date ? Date.parse(mw.end_date) : (Number.isFinite(mStart) ? mStart + 7200000 : NaN);
-      if (!Number.isFinite(mStart) || !Number.isFinite(mEnd)) continue;
-      if (startMs < mEnd && endMs > mStart) {
-        overlappingMaintenance.push({
-          id: mw.id,
-          title: mw.title,
-          source: mw.source || 'MAINTENANCE_WO',
-          start_date: mw.start_date,
-          end_date: mw.end_date
-        });
-      }
-    }
-  }
-
-  if (overlappingMaintenance.length > 0) {
-    warnings.unshift(`Maintenance window conflict (${overlappingMaintenance.length}): ${overlappingMaintenance[0].title}`);
-  }
-  if (overlappingSorties.length > 0) {
-    warnings.unshift(`Time-slot conflict with ${overlappingSorties.length} existing sortie(s) in this bay.`);
-  }
-
-  return {
-    hasOverlap: overlappingSorties.length > 0 || overlappingMaintenance.length > 0,
-    overlappingSorties,
-    overlappingMaintenance,
-    warnings
   };
 }
 
@@ -730,7 +552,7 @@ function deriveEntryUsageStatus({ currentStatus = 'READY', requestedStatus, star
 
 /**
  * Projects daily operating sheets (for all SHIFTS-mode simulators across FFS, TP, IOS)
- * into 24-hour timeline bars for Sorties & Dispatch — including cross-midnight splits
+ * into 24-hour timeline bars for the Test Shift Schedule — including cross-midnight splits
  * and optional mission / external crew fields.
  */
 function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
@@ -950,7 +772,7 @@ function buildTimelineShiftBlocks(sheets = [], { prevDaySheets = [] } = {}) {
 
 /**
  * Projects scheduled Maintenance Work Orders and Planned Maintenance occurrences
- * onto 24-hour simulator timeline bars for Sorties & Dispatch.
+ * onto the 24-hour timeline bars of the Test Shift Schedule.
  */
 function buildTimelineMaintenanceBlocks(dateStr, maintRecords = [], plannedOccurrences = [], simulators = []) {
   const blocks = [];
@@ -1582,7 +1404,6 @@ module.exports = {
   computeStationHoursSummary,
   extractReplacedComponentsFromMaintenance,
   aggregateFleetReplacedComponents,
-  detectSortieBayConflict,
   normalizeHhMm,
   computeTestingDurationMinutes,
   computeShiftPresetHours,

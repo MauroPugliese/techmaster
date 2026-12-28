@@ -11,6 +11,7 @@ const {
   aggregateTaskCadence,
   fillContinuousBuckets,
   formatPeakHour,
+  findPeakTestingWindow,
   buildExecutiveInsights,
   toDateKey
 } = require('../services/analytics-helpers.service');
@@ -189,7 +190,6 @@ function buildSqlDateRange(col, from, to, prefix, replacements) {
 async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
   const replacements = {};
   if (stationKind) replacements.kpiStationKind = stationKind;
-  const opsRange = buildSqlDateRange('start_date', from, to, 'ops', replacements);
   const maintRange = buildSqlDateRange('mr.scheduled_date', from, to, 'maint', replacements);
   const stockRange = buildSqlDateRange('movement_date', from, to, 'stock', replacements);
   const taskRange = buildSqlDateRange('created_at', from, to, 'task', replacements);
@@ -201,15 +201,7 @@ async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
   const simKindWhere = stationKind ? "station_kind = :kpiStationKind" : "station_kind != 'FFS_BAY'";
   const entryKindWhere = stationKind ? "s.station_kind = :kpiStationKind" : "s.station_kind != 'FFS_BAY'";
 
-  const [[opsRows], [maintRows], [stockRows], [taskRows], [shiftRows], [assetRows], [testDevRows], [testEntryRows]] = await Promise.all([
-    sequelize.query(
-      `SELECT
-         COUNT(*) AS totalOps,
-         SUM(CASE WHEN status = 'COMPLETED' THEN 1 ELSE 0 END) AS completedOps,
-         SUM(CASE WHEN status IN ('PLANNED', 'IN_PROGRESS', 'ON_HOLD') AND end_date IS NOT NULL AND end_date < NOW() THEN 1 ELSE 0 END) AS overdueOps
-       FROM operations WHERE 1=1 ${opsRange}`,
-      { replacements }
-    ),
+  const [[maintRows], [stockRows], [taskRows], [shiftRows], [assetRows], [testDevRows], [testEntryRows]] = await Promise.all([
     sequelize.query(
       `SELECT
          COUNT(*) AS totalRecords,
@@ -273,7 +265,6 @@ async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
     ).catch(() => [[]])
   ]);
 
-  const ops = opsRows[0] || {};
   const maint = maintRows[0] || {};
   const stock = stockRows[0] || {};
   const task = taskRows[0] || {};
@@ -281,10 +272,6 @@ async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
   const asset = assetRows[0] || {};
   const testDev = testDevRows[0] || {};
   const testShiftSummary = summarizeTestShiftEntries(testEntryRows);
-
-  const totalOperations = Number(ops.totalOps) || 0;
-  const completedOperations = Number(ops.completedOps) || 0;
-  const overdueOperations = Number(ops.overdueOps) || 0;
 
   const totalTasks = Number(task.totalTasks) || 0;
   const completedTasks = Number(task.completedTasks) || 0;
@@ -303,10 +290,6 @@ async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
   const stockOut = Number(stock.stockOut) || 0;
 
   return {
-    totalOperations,
-    completedOperations,
-    overdueOperations,
-    operationCompletionRate: totalOperations > 0 ? Math.round((completedOperations / totalOperations) * 100) : 0,
     scheduledTestingHours: testShiftSummary.totalScheduledHours,
     actualTestingHours: testShiftSummary.totalActualHours,
     testingUtilizationPct: testShiftSummary.utilizationPct,
@@ -352,17 +335,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     };
     if (stationKind) replacements.ovStationKind = stationKind;
 
-    const opsJoinCond = [];
-    if (window.from) {
-      replacements.winFrom = window.from;
-      opsJoinCond.push('o.start_date >= :winFrom');
-    }
-    if (window.to) {
-      replacements.winTo = window.to;
-      opsJoinCond.push('o.start_date <= :winTo');
-    }
-    const opsJoinSql = opsJoinCond.length ? `AND ${opsJoinCond.join(' AND ')}` : '';
-    const opsWhereSql = buildSqlDateRange('o.start_date', window.from, window.to, 'oWin', replacements);
     const maintWhereSql = buildSqlDateRange('mr.scheduled_date', window.from, window.to, 'mWin', replacements);
     const topAssetWhereSql = buildSqlDateRange('mr.scheduled_date', window.from, window.to, 'taWin', replacements);
     const stockWhereSql = buildSqlDateRange('movement_date', window.from, window.to, 'stWin', replacements);
@@ -381,48 +353,19 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const [
       kpis,
       prevKpis,
-      [opsByType],
-      [opsByStatus],
       [maintRawRows],
       [topAssetsRaw],
-      [opsSeriesRows],
       [maintSeriesRows],
       [taskSeriesRows],
       [stockDailyRows],
       [stockByTypeRows],
       [taskCadenceRows],
       [shiftCoverageRows],
-      [peakRows],
       [testShiftEntryRows]
     ] = await Promise.all([
       fetchWindowSnapshotKpis(window.from, window.to, stationKind),
       window.hasComparison ? fetchWindowSnapshotKpis(window.prevFrom, window.prevTo, stationKind) : Promise.resolve(null),
 
-      sequelize.query(
-        `SELECT
-           ot.id AS type_id,
-           ot.name AS type,
-           COALESCE(ot.color, '#1565C0') AS color,
-           COUNT(o.id) AS count,
-           SUM(CASE WHEN o.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed,
-           SUM(CASE WHEN o.status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS in_progress,
-           SUM(CASE WHEN o.status = 'PLANNED' THEN 1 ELSE 0 END) AS planned,
-           COALESCE(SUM(CASE WHEN COALESCE(o.actual_end_date, o.end_date) IS NOT NULL
-             THEN GREATEST(0, TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)))
-             ELSE 0 END), 0) AS total_minutes
-         FROM operation_types ot
-         LEFT JOIN operations o ON o.type_id = ot.id ${opsJoinSql}
-         GROUP BY ot.id, ot.name, ot.color
-         ORDER BY count DESC`,
-        { replacements }
-      ),
-      sequelize.query(
-        `SELECT o.status, COUNT(*) AS count
-         FROM operations o
-         WHERE 1=1 ${opsWhereSql}
-         GROUP BY o.status`,
-        { replacements }
-      ),
       sequelize.query(
         `SELECT
            mr.type,
@@ -460,14 +403,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         { replacements }
       ),
 
-      sequelize.query(
-        `SELECT DATE(start_date) AS date, COUNT(*) AS count
-         FROM operations
-         WHERE ${isAllTime ? '1=1' : 'start_date BETWEEN :seriesStart AND :seriesEnd'}
-         GROUP BY DATE(start_date)
-         ORDER BY date ASC`,
-        { replacements }
-      ),
       sequelize.query(
         `SELECT DATE(mr.scheduled_date) AS date, COUNT(*) AS count
          FROM maintenance_records mr ${ovMaintKindJoin}
@@ -533,16 +468,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       ),
 
       sequelize.query(
-        `SELECT DAYNAME(o.start_date) AS dayName, HOUR(o.start_date) AS hour, COUNT(*) AS count
-         FROM operations o
-         WHERE 1=1 ${opsWhereSql}
-         GROUP BY DAYNAME(o.start_date), HOUR(o.start_date)
-         ORDER BY count DESC
-         LIMIT 1`,
-        { replacements }
-      ),
-
-      sequelize.query(
         `SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status,
                 ds.shift_number, dl.log_date, s.station_kind, s.status AS device_status, s.daily_available_hours, s.schedule_config
          FROM simulator_shift_entries e
@@ -556,8 +481,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     ]);
 
     const deltas = prevKpis ? {
-      totalOperations: computePeriodDelta(kpis.totalOperations, prevKpis.totalOperations),
-      operationCompletionRate: kpis.operationCompletionRate - prevKpis.operationCompletionRate,
       actualTestingHours: computePeriodDelta(kpis.actualTestingHours, prevKpis.actualTestingHours),
       scheduledTestingHours: computePeriodDelta(kpis.scheduledTestingHours, prevKpis.scheduledTestingHours),
       testingUtilizationPct: kpis.testingUtilizationPct - prevKpis.testingUtilizationPct,
@@ -568,7 +491,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       shiftAttendanceRate: kpis.shiftAttendanceRate - prevKpis.shiftAttendanceRate
     } : null;
 
-    const activityRange = resolveEffectiveSeriesRange(window, [opsSeriesRows, maintSeriesRows, taskSeriesRows, testShiftEntryRows]);
+    const activityRange = resolveEffectiveSeriesRange(window, [maintSeriesRows, taskSeriesRows, testShiftEntryRows]);
     const stockRange = resolveEffectiveSeriesRange(window, [stockDailyRows]);
     const shiftRange = resolveEffectiveSeriesRange(window, [shiftCoverageRows]);
 
@@ -580,7 +503,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       fillContinuous: true
     });
 
-    const opsBuckets = fillContinuousBuckets(activityRange.seriesStartStr, activityRange.seriesEndStr, opsSeriesRows);
     const maintBuckets = fillContinuousBuckets(activityRange.seriesStartStr, activityRange.seriesEndStr, maintSeriesRows);
     const taskBuckets = fillContinuousBuckets(activityRange.seriesStartStr, activityRange.seriesEndStr, taskSeriesRows);
 
@@ -631,13 +553,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       total_downtime: Math.round((Number(a.total_downtime) || 0) * 100) / 100
     }));
 
-    const peakData = peakRows[0] || {};
-    const peak = {
-      dayName: peakData.dayName || 'N/A',
-      hour: peakData.hour !== undefined && peakData.hour !== null ? Number(peakData.hour) : null,
-      peakHourFormatted: formatPeakHour(peakData.hour),
-      count: Number(peakData.count) || 0
-    };
+    const peakWindow = findPeakTestingWindow(testShiftEntryRows);
+    const peak = { ...peakWindow, peakHourFormatted: formatPeakHour(peakWindow.hour) };
 
     const insights = buildExecutiveInsights({
       testingHoursByKind: overviewTesting.testingHoursByKind,
@@ -659,23 +576,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         kpis,
         deltas,
         insights,
-        opsByType: opsByType.map((r) => ({
-          type_id: r.type_id,
-          type: r.type,
-          color: r.color,
-          count: Number(r.count) || 0,
-          completed: Number(r.completed) || 0,
-          in_progress: Number(r.in_progress) || 0,
-          planned: Number(r.planned) || 0,
-          total_minutes: Number(r.total_minutes) || 0
-        })),
-        opsByStatus: opsByStatus.map((r) => ({
-          status: r.status,
-          count: Number(r.count) || 0
-        })),
         activityTrend: {
-          dates: opsBuckets.dates,
-          operations: opsBuckets.values,
+          dates: maintBuckets.dates,
           testSessions: overviewTesting.trend.map((t) => t.sessions),
           testingHours: overviewTesting.trend.map((t) => t.actualHours),
           maintenance: maintBuckets.values,
@@ -723,126 +625,6 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
 
     const replacements = {};
     if (stationKind) replacements.omStationKind = stationKind;
-    const dateFilter = buildSqlDateRange('o.start_date', window.from, window.to, 'op', replacements);
-
-    const durationExpr = `GREATEST(0, TIMESTAMPDIFF(MINUTE, o.start_date, COALESCE(o.actual_end_date, o.end_date)))`;
-    const hasEndExpr = `COALESCE(o.actual_end_date, o.end_date) IS NOT NULL`;
-
-    const metricsQuery = `
-      SELECT
-        COUNT(*) AS totalOperations,
-        COALESCE(SUM(CASE WHEN ${hasEndExpr} THEN ${durationExpr} ELSE 0 END), 0) AS totalMinutes,
-        COALESCE(AVG(CASE WHEN ${hasEndExpr} THEN ${durationExpr} ELSE NULL END), 0) AS avgDuration,
-        COALESCE(MAX(CASE WHEN ${hasEndExpr} THEN ${durationExpr} ELSE NULL END), 0) AS maxDuration,
-        COALESCE(MIN(CASE WHEN ${hasEndExpr} THEN ${durationExpr} ELSE NULL END), 0) AS minDuration,
-        SUM(CASE WHEN o.status IN ('PLANNED', 'IN_PROGRESS', 'ON_HOLD') AND o.end_date IS NOT NULL AND o.end_date < NOW() THEN 1 ELSE 0 END) AS overdueCount,
-        CASE WHEN COUNT(*) > 0
-          THEN ROUND((SUM(CASE WHEN o.status = 'COMPLETED' THEN 1 ELSE 0 END) / COUNT(*)) * 100, 1)
-          ELSE 0
-        END AS completionRate
-      FROM operations o
-      WHERE 1=1 ${dateFilter}
-    `;
-
-    let selectExpr = 'DATE(o.start_date)';
-    let groupExpr = 'DATE(o.start_date)';
-
-    if (granularity === 'hour') {
-      selectExpr = "DATE_FORMAT(o.start_date, '%Y-%m-%d %H:00:00')";
-      groupExpr = "DATE_FORMAT(o.start_date, '%Y-%m-%d %H:00:00')";
-    } else if (granularity === 'week') {
-      selectExpr = "DATE_FORMAT(DATE_SUB(o.start_date, INTERVAL WEEKDAY(o.start_date) DAY), '%Y-%m-%d')";
-      groupExpr = selectExpr;
-    } else if (granularity === 'month') {
-      selectExpr = "DATE_FORMAT(o.start_date, '%Y-%m-01')";
-      groupExpr = selectExpr;
-    }
-
-    const trendQuery = `
-      SELECT
-        ${selectExpr} AS date,
-        COUNT(*) AS count,
-        COALESCE(AVG(CASE WHEN ${hasEndExpr} THEN ${durationExpr} ELSE NULL END), 0) AS avgDuration
-      FROM operations o
-      WHERE 1=1 ${dateFilter}
-      GROUP BY ${groupExpr}
-      ORDER BY date ASC
-    `;
-
-    const timeDistQuery = `
-      SELECT
-        ot.name AS type,
-        COALESCE(ot.color, '#1565C0') AS color,
-        COUNT(*) AS count,
-        COALESCE(SUM(CASE WHEN ${hasEndExpr} THEN ${durationExpr} ELSE 0 END), 0) AS totalMinutes
-      FROM operations o
-      JOIN operation_types ot ON o.type_id = ot.id
-      WHERE 1=1 ${dateFilter}
-      GROUP BY ot.id, ot.name, ot.color
-      ORDER BY totalMinutes DESC, count DESC
-    `;
-
-    const statusQuery = `
-      SELECT o.status, COUNT(*) AS count
-      FROM operations o
-      WHERE 1=1 ${dateFilter}
-      GROUP BY o.status
-    `;
-
-    const peakQuery = `
-      SELECT DAYNAME(o.start_date) AS dayName, HOUR(o.start_date) AS hour, COUNT(*) AS count
-      FROM operations o
-      WHERE 1=1 ${dateFilter}
-      GROUP BY DAYNAME(o.start_date), HOUR(o.start_date)
-      ORDER BY count DESC
-      LIMIT 1
-    `;
-
-    const [[metricsRows], [rawTrendRows], [timeDistRows], [statusRows], [peakRows]] = await Promise.all([
-      sequelize.query(metricsQuery, { replacements }),
-      sequelize.query(trendQuery, { replacements }),
-      sequelize.query(timeDistQuery, { replacements }),
-      sequelize.query(statusQuery, { replacements }),
-      sequelize.query(peakQuery, { replacements })
-    ]);
-
-    const m = metricsRows[0] || {};
-    const totalOps = Number(m.totalOperations) || 0;
-    const overdueCount = Number(m.overdueCount) || 0;
-    const totalMinutes = Number(m.totalMinutes) || 0;
-
-    const metrics = {
-      totalOperations: totalOps,
-      totalMinutes,
-      totalHours: Math.floor(totalMinutes / 60),
-      remainingMinutes: totalMinutes % 60,
-      avgDuration: Math.round(Number(m.avgDuration) || 0),
-      maxDuration: Math.round(Number(m.maxDuration) || 0),
-      minDuration: Math.round(Number(m.minDuration) || 0),
-      overdueCount,
-      overdueRate: totalOps > 0 ? Math.round((overdueCount / totalOps) * 100) : 0,
-      completionRate: Number(m.completionRate) || 0
-    };
-
-    // For day granularity over a bounded period, fill gaps continuously
-    let trend = rawTrendRows.map((r) => ({
-      date: r.date instanceof Date ? toDateKey(r.date) : String(r.date),
-      count: Number(r.count) || 0,
-      avgDuration: Math.round(Number(r.avgDuration) || 0)
-    }));
-
-    if (granularity === 'day' && window.period !== 'all') {
-      const countFill = fillContinuousBuckets(window.seriesStartStr, window.seriesEndStr, rawTrendRows, (r) => Number(r.count) || 0);
-      const avgFill = fillContinuousBuckets(window.seriesStartStr, window.seriesEndStr, rawTrendRows, (r) => Number(r.avgDuration) || 0);
-      trend = countFill.dates.map((d, idx) => ({
-        date: d,
-        count: countFill.values[idx],
-        avgDuration: Math.round(avgFill.values[idx])
-      }));
-    }
-
-    const peakData = peakRows[0] || {};
-    const peakHourVal = peakData.hour !== undefined && peakData.hour !== null ? Number(peakData.hour) : null;
 
     const simScorecardQuery = `
       SELECT
@@ -855,15 +637,9 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
         s.aircraft_type,
         s.status AS bay_status,
         s.daily_available_hours,
-        s.schedule_config,
-        COUNT(o.id) AS sortie_count,
-        COALESCE(SUM(COALESCE(o.scheduled_hours, CASE WHEN ${hasEndExpr} THEN ${durationExpr} / 60 ELSE 0 END)), 0) AS scheduled_hours,
-        COALESCE(SUM(COALESCE(o.actual_flight_hours, CASE WHEN o.status = 'COMPLETED' AND ${hasEndExpr} THEN ${durationExpr} / 60 ELSE 0 END)), 0) AS actual_hours,
-        COALESCE(SUM(COALESCE(o.lost_training_minutes, 0)), 0) AS lost_minutes
+        s.schedule_config
       FROM simulators s
-      LEFT JOIN operations o ON o.simulator_id = s.id AND o.status != 'CANCELLED' ${dateFilter}
       WHERE ${stationKind ? 's.station_kind = :omStationKind' : "s.station_kind != 'FFS_BAY'"}
-      GROUP BY s.id, s.code, s.name, s.bay_code, s.station_kind, s.scheduling_mode, s.aircraft_type, s.status, s.daily_available_hours, s.schedule_config
       ORDER BY FIELD(s.station_kind, 'TEST_PLACE', 'IOS_CONSOLE', 'PROC_DEVICE') ASC, s.sort_order ASC, s.bay_code ASC
     `;
 
@@ -900,23 +676,9 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
       LIMIT 8
     `;
 
-    const hoursByCustomerQuery = `
-      SELECT
-        COALESCE(NULLIF(TRIM(o.customer_operator), ''), 'Internal / Unassigned') AS customer,
-        COUNT(*) AS sorties,
-        COALESCE(SUM(COALESCE(o.scheduled_hours, CASE WHEN ${hasEndExpr} THEN ${durationExpr} / 60 ELSE 0 END)), 0) AS scheduled_hours,
-        COALESCE(SUM(COALESCE(o.lost_training_minutes, 0)), 0) AS lost_minutes
-      FROM operations o
-      WHERE o.status != 'CANCELLED' ${dateFilter}
-      GROUP BY COALESCE(NULLIF(TRIM(o.customer_operator), ''), 'Internal / Unassigned')
-      ORDER BY scheduled_hours DESC, sorties DESC
-      LIMIT 8
-    `;
-
-    const [[simScorecardRows], [snagSubRows], [custRows], [shiftEntriesRows], [maintRelRows]] = await Promise.all([
+    const [[simScorecardRows], [snagSubRows], [shiftEntriesRows], [maintRelRows]] = await Promise.all([
       sequelize.query(simScorecardQuery, { replacements }).catch(() => [[]]),
       sequelize.query(snagsBySubsystemQuery, { replacements }).catch(() => [[]]),
-      sequelize.query(hoursByCustomerQuery, { replacements }).catch(() => [[]]),
       sequelize.query(shiftEntriesQuery, { replacements }).catch(() => [[]]),
       sequelize.query(maintReliabilityQuery, { replacements }).catch(() => [[]])
     ]);
@@ -946,8 +708,6 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
 
     const bySimulator = simScorecardRows.map((r) => {
       const simId = Number(r.simulator_id);
-      const schedH = Math.round((Number(r.scheduled_hours) || 0) * 10) / 10;
-      const actualH = Math.round((Number(r.actual_hours) || 0) * 10) / 10;
       const simShiftStats = testingSummary.bySim.get(simId) || { actualMin: 0, scheduledHours: 0, sessions: 0, naCount: 0 };
       const shiftH = Math.round((simShiftStats.actualMin / 60) * 10) / 10;
       const schedTestingH = Math.round(simShiftStats.scheduledHours * 10) / 10;
@@ -955,11 +715,6 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
       const simDowntimeH = Math.round((downtimeBySim.get(simId) || 0) * 10) / 10;
       const availabilityPct = schedTestingH > 0
         ? Math.max(0, Math.min(100, Math.round(((schedTestingH - Math.min(schedTestingH, simDowntimeH)) / schedTestingH) * 1000) / 10))
-        : 100;
-      const lostMin = Math.max(0, Number(r.lost_minutes) || 0);
-      const schedMin = schedH * 60;
-      const reliabilityPct = schedMin > 0
-        ? Math.max(0, Math.min(100, Math.round(((schedMin - lostMin) / schedMin) * 1000) / 10))
         : 100;
       return {
         simulator_id: simId,
@@ -970,22 +725,17 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
         scheduling_mode: 'SHIFTS',
         aircraft_type: r.aircraft_type,
         bay_status: r.bay_status,
-        sortie_count: Number(r.sortie_count) || 0,
-        scheduled_hours: schedH,
-        actual_hours: actualH,
         shift_hours: shiftH,
         scheduled_testing_hours: schedTestingH,
         actual_testing_hours: shiftH,
         utilization_pct: testingUtilPct,
         sessions_count: simShiftStats.sessions,
         downtime_hours: simDowntimeH,
-        availability_pct: availabilityPct,
-        lost_minutes: lostMin,
-        reliability_pct: reliabilityPct
+        availability_pct: availabilityPct
       };
     });
 
-    const totalOperatingHours = Number(((totalMinutes + totalShiftMin) / 60).toFixed(1));
+    const totalOperatingHours = Number((totalShiftMin / 60).toFixed(1));
     const reliability = computeReliabilityMetrics(maintRelRows, totalOperatingHours, now);
 
     let peakTestingDay = null;
@@ -1029,28 +779,8 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
         period: window.period,
         granularity,
         dateRange: { from: window.from, to: window.to },
-        metrics,
         testingMetrics,
         testingCharts,
-        charts: {
-          trend,
-          timeDistribution: timeDistRows.map((r) => ({
-            type: r.type,
-            color: r.color,
-            count: Number(r.count) || 0,
-            totalMinutes: Number(r.totalMinutes) || 0
-          })),
-          statusBreakdown: statusRows.map((r) => ({
-            status: r.status,
-            count: Number(r.count) || 0
-          }))
-        },
-        insights: {
-          peakDay: peakData.dayName || 'N/A',
-          peakHour: peakHourVal,
-          peakHourFormatted: formatPeakHour(peakHourVal),
-          mostActiveType: timeDistRows[0]?.type || 'N/A'
-        },
         simulatorMetrics: {
           bySimulator,
           totalShiftHours: Number((totalShiftMin / 60).toFixed(1)),
@@ -1061,12 +791,6 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
             count: Number(r.count) || 0,
             aog_count: Number(r.aog_count) || 0,
             lost_hours: Math.round((Number(r.lost_hours) || 0) * 10) / 10
-          })),
-          hoursByCustomer: custRows.map((r) => ({
-            customer: r.customer,
-            sorties: Number(r.sorties) || 0,
-            scheduled_hours: Math.round((Number(r.scheduled_hours) || 0) * 10) / 10,
-            lost_minutes: Number(r.lost_minutes) || 0
           }))
         }
       }
@@ -1082,8 +806,6 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
     res.json({
       success: true,
       data: {
-        totalOperations: kpis.totalOperations,
-        operationCompletionRate: kpis.operationCompletionRate,
         totalMaintenanceCost: kpis.totalMaintenanceCost,
         totalDowntimeHours: kpis.totalDowntimeHours,
         avgDowntimeHours: kpis.avgDowntimeHours,
@@ -1092,54 +814,6 @@ router.get('/kpis', parseDateFilter, async (req, res, next) => {
         shiftAttendanceRate: kpis.shiftAttendanceRate
       }
     });
-  } catch (err) { next(err); }
-});
-
-// ── Operations by Type (Volume, Completion, Categories) ─────────────────────
-router.get('/operations-by-type', parseDateFilter, async (req, res, next) => {
-  try {
-    const { from, to } = req.dateRange || {};
-    let query = `
-      SELECT
-        ot.id AS type_id,
-        ot.name AS type,
-        COALESCE(ot.color, '#1565C0') AS color,
-        COUNT(o.id) AS count,
-        SUM(CASE WHEN o.status = 'COMPLETED' THEN 1 ELSE 0 END) AS completed,
-        SUM(CASE WHEN o.status = 'IN_PROGRESS' THEN 1 ELSE 0 END) AS in_progress,
-        SUM(CASE WHEN o.status = 'PLANNED' THEN 1 ELSE 0 END) AS planned
-      FROM operation_types ot
-      LEFT JOIN operations o ON o.type_id = ot.id`;
-    const replacements = {};
-    const conds = [];
-
-    if (from) {
-      conds.push('o.start_date >= :startDate');
-      replacements.startDate = from;
-    }
-    if (to) {
-      conds.push('o.start_date <= :endDate');
-      replacements.endDate = to;
-    }
-    if (conds.length) query += ` AND ${conds.join(' AND ')}`;
-    query += ' GROUP BY ot.id, ot.name, ot.color ORDER BY count DESC';
-
-    const [rows] = await sequelize.query(query, { replacements });
-    res.json({ success: true, data: rows });
-  } catch (err) { next(err); }
-});
-
-// ── Operations Status Breakdown ─────────────────────────────────────────────
-router.get('/operations-by-status', parseDateFilter, async (req, res, next) => {
-  try {
-    const { from, to } = req.dateRange || {};
-    const replacements = {};
-    const cond = buildSqlDateRange('start_date', from, to, 'op', replacements);
-    const [rows] = await sequelize.query(
-      `SELECT status, COUNT(*) AS count FROM operations WHERE 1=1 ${cond} GROUP BY status`,
-      { replacements }
-    );
-    res.json({ success: true, data: rows });
   } catch (err) { next(err); }
 });
 

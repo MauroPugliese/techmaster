@@ -2,6 +2,8 @@
 // services/analytics-helpers.service.js — Pure Operational Intelligence Logic
 // =============================================================================
 
+const { computeActualTestingMinutes } = require('./simulator-helpers.service');
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_SERIES_DAYS = 180;
 
@@ -312,6 +314,28 @@ function formatPeakHour(hour) {
   return `${String(Math.floor(num)).padStart(2, '0')}:00`;
 }
 
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+
+/**
+ * Weekday and hour at which most test sessions start. An entry without actual testing time is not a session.
+ */
+function findPeakTestingWindow(entries = []) {
+  const counts = new Map();
+  for (const entry of entries || []) {
+    if (computeActualTestingMinutes(entry) <= 0) continue;
+    const day = new Date(`${toDateKey(entry.log_date)}T00:00:00Z`).getUTCDay();
+    const hour = Number(String(entry.sim_testing_start).split(':')[0]);
+    if (Number.isNaN(day) || !(hour >= 0 && hour <= 23)) continue;
+    const key = day * 24 + hour;
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  // On a tie the earliest slot of the week wins, so the answer does not depend on the row order
+  const [top] = [...counts].sort((a, b) => b[1] - a[1] || a[0] - b[0]);
+  return top
+    ? { dayName: WEEKDAYS[Math.floor(top[0] / 24)], hour: top[0] % 24, count: top[1] }
+    : { dayName: 'N/A', hour: null, count: 0 };
+}
+
 /**
  * Build concise automated executive insights from aggregated operational metrics.
  */
@@ -440,5 +464,6 @@ module.exports = {
   aggregateTaskCadence,
   fillContinuousBuckets,
   formatPeakHour,
+  findPeakTestingWindow,
   buildExecutiveInsights
 };

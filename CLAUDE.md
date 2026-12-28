@@ -18,7 +18,7 @@ Run the checks of the part you changed before finishing. CI runs all of them.
 - Test shifts are `simulator_daily_logs` → `simulator_daily_shifts` → `simulator_shift_entries`. `shifts` is the technicians' roster, a different thing.
 - Only `IN_USE` entries count as actual testing hours, never `READY`. A shift that passes midnight belongs to the day it started.
 - Hours are calculated only in `backend/src/services/simulator-helpers.service.js`. Pages, analytics and exports must reuse it.
-- `operations` and `/api/operations` are the retired sorties. Do not build on them; the page at `/operations` shows the daily sheets.
+- The tables `operations` and `operation_*` hold the retired sorties and no code reads them. Do not build on them; the page at `/operations` shows the daily sheets.
 
 ## Conventions
 

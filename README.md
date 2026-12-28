@@ -124,7 +124,7 @@ An entry is `READY`, `IN_USE` or `NA`. These rules apply on every page and in ev
 
 The calculation lives in `backend/src/services/simulator-helpers.service.js`. Use it instead of adding hours up again elsewhere.
 
-The `operations` table holds the sorties of an earlier version. The pages no longer use it: the Test Schedule page (`/operations`) shows the daily sheets.
+The tables `operations`, `operation_types`, `operation_members` and `operation_logs` hold the sorties of an earlier version. They are kept only for their data: no code reads them, and the Test Schedule page (`/operations`) shows the daily sheets.
 
 ### Reports
 

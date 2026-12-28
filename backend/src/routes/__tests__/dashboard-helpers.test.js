@@ -35,16 +35,14 @@ test('buildContinuousDailySeries fills missing days with zero and sums duplicate
   const series = buildContinuousDailySeries(
     '2026-11-20',
     '2026-11-23',
-    [{ date: '2026-11-20', count: 2 }, { date: '2026-11-20', count: 1 }, { date: '2026-11-22', count: 4 }],
-    [{ date: new Date('2026-11-21T00:00:00Z'), count: 3 }],
+    [{ date: '2026-11-20', count: 2 }, { date: '2026-11-20', count: 1 }, { date: new Date('2026-11-22T00:00:00Z'), count: 4 }],
     [{ date: '2026-11-23', count: 5 }]
   );
 
   assert.deepEqual(series.dates, ['2026-11-20', '2026-11-21', '2026-11-22', '2026-11-23']);
-  assert.deepEqual(series.operations, [3, 0, 4, 0]);
-  assert.deepEqual(series.maintenance, [0, 3, 0, 0]);
+  assert.deepEqual(series.maintenance, [3, 0, 4, 0]);
   assert.deepEqual(series.tasks, [0, 0, 0, 5]);
-  assert.deepEqual(series.totals, { operations: 7, maintenance: 3, tasks: 5 });
+  assert.deepEqual(series.totals, { maintenance: 7, tasks: 5 });
 });
 
 test('computeFleetReadiness classifies OPTIMAL, ATTENTION, CRITICAL and handles zero assets', () => {
@@ -113,18 +111,16 @@ test('summarizeWarehouseHealth calculates real totals, value, and prioritizes de
   assert.equal(summary.criticalItems[1].sku, 'LOW-1');
 });
 
-test('buildUrgentAlertCounts totals all four alert buckets', () => {
+test('buildUrgentAlertCounts totals every alert bucket', () => {
   const counts = buildUrgentAlertCounts({
-    overdueOperations: [{ id: 1 }],
     criticalMaintenance: [{ id: 2 }, { id: 3 }],
     overdueTasks: [{ id: 4 }],
     outOfStock: []
   });
   assert.deepEqual(counts, {
-    overdueOperations: 1,
     criticalMaintenance: 2,
     overdueTasks: 1,
     outOfStock: 0,
-    total: 4
+    total: 3
   });
 });

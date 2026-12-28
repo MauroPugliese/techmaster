@@ -96,30 +96,26 @@ function indexDailyCounts(rows = []) {
  * Build continuous daily trend arrays (zero-filling days with no records)
  * between `startDateStr` and `endDateStr` inclusive.
  */
-function buildContinuousDailySeries(startDateStr, endDateStr, opsRows = [], maintRows = [], taskRows = []) {
+function buildContinuousDailySeries(startDateStr, endDateStr, maintRows = [], taskRows = []) {
   const start = new Date(`${startDateStr}T00:00:00.000Z`);
   const end = new Date(`${endDateStr}T00:00:00.000Z`);
 
   if (Number.isNaN(start.getTime()) || Number.isNaN(end.getTime()) || start > end) {
     return {
       dates: [],
-      operations: [],
       maintenance: [],
       tasks: [],
-      totals: { operations: 0, maintenance: 0, tasks: 0 }
+      totals: { maintenance: 0, tasks: 0 }
     };
   }
 
-  const opsMap = indexDailyCounts(opsRows);
   const maintMap = indexDailyCounts(maintRows);
   const taskMap = indexDailyCounts(taskRows);
 
   const dates = [];
-  const operations = [];
   const maintenance = [];
   const tasks = [];
 
-  let opsTotal = 0;
   let maintTotal = 0;
   let taskTotal = 0;
 
@@ -128,27 +124,22 @@ function buildContinuousDailySeries(startDateStr, endDateStr, opsRows = [], main
     const d = new Date(start.getTime() + i * DAY_MS);
     const key = d.toISOString().slice(0, 10);
 
-    const o = opsMap.get(key) || 0;
     const m = maintMap.get(key) || 0;
     const t = taskMap.get(key) || 0;
 
     dates.push(key);
-    operations.push(o);
     maintenance.push(m);
     tasks.push(t);
 
-    opsTotal += o;
     maintTotal += m;
     taskTotal += t;
   }
 
   return {
     dates,
-    operations,
     maintenance,
     tasks,
     totals: {
-      operations: opsTotal,
       maintenance: maintTotal,
       tasks: taskTotal
     }
@@ -308,17 +299,15 @@ function summarizeWarehouseHealth(items = [], movements7d = 0) {
  * Count urgent alert buckets consistently.
  */
 function buildUrgentAlertCounts(alerts = {}) {
-  const overdueOperations = Array.isArray(alerts?.overdueOperations) ? alerts.overdueOperations.length : 0;
   const criticalMaintenance = Array.isArray(alerts?.criticalMaintenance) ? alerts.criticalMaintenance.length : 0;
   const overdueTasks = Array.isArray(alerts?.overdueTasks) ? alerts.overdueTasks.length : 0;
   const outOfStock = Array.isArray(alerts?.outOfStock) ? alerts.outOfStock.length : 0;
 
   return {
-    overdueOperations,
     criticalMaintenance,
     overdueTasks,
     outOfStock,
-    total: overdueOperations + criticalMaintenance + overdueTasks + outOfStock
+    total: criticalMaintenance + overdueTasks + outOfStock
   };
 }
 

@@ -267,16 +267,6 @@ function sanitizeMaintenancePayload(body = {}, { isCreate = false } = {}) {
     payload.new_serial_number = firstPart.new_serial_number;
   }
 
-  if (body.sortie_id !== undefined) {
-    if (body.sortie_id === null || body.sortie_id === '') {
-      payload.sortie_id = null;
-    } else {
-      const sId = Number(body.sortie_id);
-      if (!Number.isInteger(sId) || sId < 1) return { error: 'Invalid sortie_id.' };
-      payload.sortie_id = sId;
-    }
-  }
-
   if (body.subsystem_code !== undefined) {
     const sc = String(body.subsystem_code ?? '').trim().toUpperCase().slice(0, 60);
     payload.subsystem_code = sc || null;
