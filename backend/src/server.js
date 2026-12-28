@@ -82,9 +82,9 @@ async function bootstrap() {
 
     const libreOffice = detectLibreOfficeBinary();
     if (libreOffice.available) {
-      logger.info(`Template PDF conversion enabled (binary: ${libreOffice.binary})`);
+      logger.info(`Daily checklist and report PDFs use the company Word templates (${libreOffice.binary})`);
     } else {
-      logger.warn('Template PDF conversion disabled: LibreOffice/soffice not found. DOCX exports still work.');
+      logger.info('Daily checklist and report PDFs use the built-in layout. For the company Word templates, set INSTALL_LIBREOFFICE=true and rebuild the backend image.');
     }
 
     await sequelize.authenticate();

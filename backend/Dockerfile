@@ -36,8 +36,8 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 # =============================================================================
 FROM node:20-alpine AS production
 
-# Optional PDF tooling: keep backend build stable even when LibreOffice
-# is unavailable for the base image/repository.
+# LibreOffice turns the company Word templates into PDF (daily maintenance checklist
+# and report). Without it those PDFs use a built-in layout. Adds about 1.4 GB.
 ARG INSTALL_LIBREOFFICE=false
 
 # Re-install dumb-init in the final stage (base was an intermediate)

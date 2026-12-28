@@ -355,7 +355,7 @@ function renderDailyNativePdf(templateType, data, dateStr) {
     y += 24;
 
     const tasks = data.MAINT_TASKS && data.MAINT_TASKS.length ? data.MAINT_TASKS : data.TASKS;
-    const colW = [28, 105, w - 28 - 105 - 70 - 58, 70, 58];
+    const colW = [34, 105, w - 34 - 105 - 70 - 58, 70, 58];
     const headers = ['Done', 'Subsystem', 'Task Description', 'Est. Duration', 'Status'];
 
     const drawTblHead = (yy) => {
@@ -396,7 +396,7 @@ function renderDailyNativePdf(templateType, data, dateStr) {
         doc.save().lineWidth(0.4).strokeColor(COLORS.border).rect(margin, y, w, rowH).stroke().restore();
 
         const isDone = t.Status === 'Done';
-        drawCheckbox(doc, margin + 9, y + (rowH - 10) / 2, isReport && isDone, '', F);
+        drawCheckbox(doc, margin + (colW[0] - 9) / 2, y + (rowH - 10) / 2, isReport && isDone, '', F);
 
         let cx = margin + colW[0];
         doc.font(F.bodyBold).fontSize(8).fillColor(COLORS.ink)
@@ -429,7 +429,10 @@ function renderDailyNativePdf(templateType, data, dateStr) {
     }
 
     // Comments & Section 3 Re-entry into Service (measure exact notes height first)
-    const notesText = (data.MAINT_TASKS || []).map((t) => t.ReportTemplate).filter(Boolean).join(' · ');
+    // The checklist is filled in by hand, so its remarks stay blank as in the company template
+    const notesText = isReport
+      ? (data.MAINT_TASKS || []).map((t) => t.ReportTemplate).filter(Boolean).join(' · ')
+      : '';
     const measuredNotesH = notesText
       ? doc.font(F.body).fontSize(8.5).heightOfString(notesText, { width: w - 16 })
       : 0;
