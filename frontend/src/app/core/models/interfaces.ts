@@ -54,9 +54,6 @@ export interface RegisterPayload {
 
 // ── Dashboard ─────────────────────────────────────────────────────────────────
 export interface DashboardKPIs {
-  totalOps: number;
-  activeOps: number;
-  overdueOps?: number;
   pendingMaint: number;
   lowStockCount: number;
   outOfStockCount?: number;
@@ -82,14 +79,12 @@ export interface DashboardKPIs {
 }
 
 export interface DashboardUrgentAlerts {
-  overdueOperations?: Operation[];
   overdueTasks: Task[];
   criticalMaintenance: MaintenanceRecord[];
   outOfStock: InventoryItem[];
 }
 
 export interface DashboardAlertCounts {
-  overdueOperations: number;
   criticalMaintenance: number;
   overdueTasks: number;
   outOfStock: number;
@@ -134,11 +129,9 @@ export interface DashboardWarehouseHealth {
 
 export interface DashboardTrendSeries {
   dates: string[];
-  operations: number[];
   maintenance: number[];
   tasks: number[];
   totals: {
-    operations: number;
     maintenance: number;
     tasks: number;
   };
@@ -154,7 +147,6 @@ export interface DashboardCountBucket {
 
 export interface DashboardBreakdowns {
   taskByInterval: DashboardCountBucket[];
-  opsByStatus: DashboardCountBucket[];
   maintByStatus: DashboardCountBucket[];
   taskByStatus: DashboardCountBucket[];
 }
@@ -184,7 +176,6 @@ export interface DashboardTestShiftItem {
 }
 
 export interface DashboardTodaySchedule {
-  operations: Operation[];
   testShifts?: DashboardTestShiftItem[];
   upcomingWorkOrders: MaintenanceRecord[];
   plannedDue: {
@@ -208,7 +199,6 @@ export interface DashboardShiftSummary {
 }
 
 export interface DashboardRecentActivity {
-  operations: Operation[];
   testShifts?: DashboardTestShiftItem[];
   maintenance: MaintenanceRecord[];
   tasks: Task[];
@@ -233,12 +223,10 @@ export interface SimulatorDashboardSummary {
   inSortieBays: number;
   degradedBays: number;
   aogBays: number;
-  todayFlightHours: number;
   todayStationHours?: number;
   todayScheduledTestingHours?: number;
   todayActualTestingHours?: number;
   todayTestingUtilizationPct?: number;
-  dispatchReliabilityPct: number;
   openSnagsCount: number;
   qtgCompliancePct: number;
   melActiveCount?: number;
@@ -375,7 +363,6 @@ export interface ExternalCrewSuggestions {
   pilots: string[];
   missions: string[];
   scenarios: string[];
-  customers: string[];
   test_programs?: string[];
   test_leaders?: string[];
 }
@@ -459,19 +446,10 @@ export interface SimulatorQtgRecord {
 }
 
 export interface SimulatorTelemetry {
-  totalSorties: number;
-  todayFlightHours: number;
   todayActualHours?: number;
   todayScheduledHours?: number;
   todayShiftStatus?: ShiftUsageStatus;
   activeShiftLabel?: string | null;
-  dailyAvailableHours: number;
-  bayUtilizationPct: number;
-  scheduledHoursTotal: number;
-  lostTrainingMinutes: number;
-  dispatchReliabilityPct: number;
-  activeSortie?: { id: number; sortie_code?: string; title: string; customer_operator?: string; start_date: string; end_date?: string } | null;
-  nextSortie?: { id: number; sortie_code?: string; title: string; customer_operator?: string; start_date: string; end_date?: string } | null;
   openSnagsCount: number;
   aogSnagsCount: number;
   subsystemCount: number;
@@ -546,7 +524,6 @@ export interface Simulator {
   telemetry?: SimulatorTelemetry;
   subsystems?: SimulatorSubsystem[];
   qtgRecords?: SimulatorQtgRecord[];
-  sorties?: Operation[];
   maintenanceRecords?: MaintenanceRecord[];
   compatibleSpares?: InventoryItem[];
 }
@@ -734,86 +711,8 @@ export interface SimulatorMntRecordsResponse {
   records: SimulatorMntRecord[];
 }
 
-// ── Operations / Flight Sorties ───────────────────────────────────────────────
-export type OperationStatus = 'PLANNED' | 'IN_PROGRESS' | 'COMPLETED' | 'CANCELLED' | 'ON_HOLD';
-export type SortieOutcome = 'PENDING' | 'CLEAN' | 'COMPLETED_WITH_SNAGS' | 'INTERRUPTED_TECH' | 'NO_SHOW' | 'CANCELLED';
+// ── Work priority (tasks and maintenance) ─────────────────────────────────────
 export type Priority = 'LOW' | 'MEDIUM' | 'HIGH' | 'CRITICAL';
-
-export interface OperationType {
-  id: number; name: string; color: string; icon: string; description: string;
-}
-
-export interface OperationMember {
-  operation_id: number;
-  user_id: number;
-  role_in_op?: string | null;
-  joined_at?: string;
-  user?: Partial<User>;
-}
-
-export interface OperationLog {
-  id: number;
-  operation_id: number;
-  user_id: number;
-  action: string;
-  details?: string | null;
-  logged_at: string;
-  user?: Partial<User>;
-}
-
-export interface Operation {
-  id: number;
-  sortie_code?: string | null;
-  type_id: number;
-  simulator_id?: number | null;
-  created_by: number;
-  title: string;
-  mission_name?: string | null;
-  instructor_name?: string | null;
-  pilot_name?: string | null;
-  copilot_name?: string | null;
-  customer_operator?: string | null;
-  scenario_code?: string | null;
-  weather_profile?: string | null;
-  motion_required?: boolean;
-  scheduled_hours?: number | null;
-  actual_flight_hours?: number | null;
-  lost_training_minutes?: number;
-  outcome?: SortieOutcome;
-  snag_summary?: string | null;
-  description?: string;
-  status: OperationStatus;
-  priority: Priority;
-  location?: string;
-  start_date: string;
-  end_date?: string;
-  actual_end_date?: string | null;
-  notes?: string;
-  metadata?: any;
-  type?: OperationType;
-  simulator?: Partial<Simulator>;
-  creator?: Partial<User>;
-  members?: OperationMember[];
-  logs?: OperationLog[];
-  created_at: string;
-}
-
-export interface OperationSummary {
-  total: number;
-  planned_count: number;
-  in_progress_count: number;
-  on_hold_count: number;
-  completed_count: number;
-  cancelled_count: number;
-  overdue_count: number;
-  completion_rate: number;
-  avg_duration_minutes: number;
-  total_scheduled_hours?: number;
-  total_actual_hours?: number;
-  total_lost_minutes?: number;
-  dispatch_reliability_pct?: number;
-  snag_sorties_count?: number;
-}
 
 // ── Maintenance ───────────────────────────────────────────────────────────────
 export type MaintenanceType = 'PREVENTIVE' | 'CORRECTIVE' | 'PREDICTIVE' | 'UPGRADE' | 'INSPECTION';
@@ -860,7 +759,6 @@ export interface MaintenanceRecord {
   id: number;
   asset_id?: number | null;
   simulator_id?: number | null;
-  sortie_id?: number | null;
   subsystem_code?: string | null;
   severity?: 'MINOR' | 'DEGRADED' | 'AOG';
   lost_training_hours?: number | null;

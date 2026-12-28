@@ -18,7 +18,6 @@ import {
 import { CommonModule, DatePipe } from '@angular/common';
 import { FormsModule } from '@angular/forms';
 import {
-  Operation,
   ShiftUsageStatus,
   Simulator,
   SimulatorSchedulingMode,
@@ -43,23 +42,6 @@ import { preferredScrollBehavior } from '../../../shared/animations/smart-animat
 import { hasBlockingTopOverlay } from '../../../shared/utils/overlay-stack.util';
 import { HairlineFigureComponent } from '../../../shared/components/hairline-figure/hairline-figure.component';
 import { SlidingTabsDirective } from '../../../shared/directives/sliding-tabs.directive';
-
-interface PositionedSortie {
-  op: Operation;
-  leftPct: number;
-  widthPct: number;
-  topPx: number;
-  toneClass: string;
-  timeRangeLabel: string;
-  primaryLabel: string;
-  secondaryLabel: string;
-  hasSnag: boolean;
-  continuedFromPrev: boolean;
-  continuesNextDay: boolean;
-  durationLabel: string;
-  hasNotes: boolean;
-  leaderOrMission: string;
-}
 
 export type BarDisplayTier = 'icon' | 'compact' | 'medium' | 'full';
 
@@ -112,14 +94,14 @@ interface SimLaneMeta {
 }
 
 export interface TimelineHoverCard {
-  kind: 'SORTIE' | 'SHIFT' | 'MAINTENANCE';
+  kind: 'SHIFT' | 'MAINTENANCE';
   badge: string;
   title: string;
   timeRange: string;
   duration: string;
   status: string;
   statusLabel?: string;
-  statusTone?: 'in-use' | 'ready' | 'na' | 'maint' | 'sortie';
+  statusTone?: 'in-use' | 'ready' | 'na' | 'maint';
   deviceCode?: string;
   deviceName?: string;
   shiftName?: string;
@@ -131,7 +113,6 @@ export interface TimelineHoverCard {
   mission?: string;
   instructor?: string;
   pilots?: string;
-  customer?: string;
   scenario?: string;
   weather?: string;
   notes?: string;
@@ -165,26 +146,24 @@ const LANE_GROUP_META: Record<SimulatorStationKind, { label: string; icon: strin
 };
 
 @Component({
-    selector: 'app-sortie-bay-timeline',
+    selector: 'app-shift-timeline',
     imports: [CommonModule, FormsModule, DatePipe, DateTimePickerComponent, HairlineFigureComponent, SlidingTabsDirective],
-    templateUrl: './sortie-bay-timeline.component.html',
-    styleUrls: ['./sortie-bay-timeline.component.scss'],
+    templateUrl: './shift-timeline.component.html',
+    styleUrls: ['./shift-timeline.component.scss'],
     changeDetection: ChangeDetectionStrategy.OnPush
 })
-export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
+export class ShiftTimelineComponent implements OnInit, AfterViewInit, OnChanges, OnDestroy {
   @ViewChild('tlScroll') tlScroll?: ElementRef<HTMLDivElement>;
 
   @Input() simulators: Simulator[] = [];
-  @Input() operations: Operation[] = [];
   @Input() shiftBlocks: TimelineShiftBlock[] = [];
   @Input() maintenanceBlocks: TimelineMaintenanceBlock[] = [];
   @Input() shiftStatusBySimulator: Record<number, ShiftUsageStatus> = {};
   @Input() hoursSummary: TimelineHoursSummary | null = null;
-  @Input() selectedDate = SortieBayTimelineComponent.todayIso();
+  @Input() selectedDate = ShiftTimelineComponent.todayIso();
   @Input() canWrite = true;
 
   @Output() dateChange = new EventEmitter<string>();
-  @Output() selectSortie = new EventEmitter<Operation>();
   @Output() selectShiftBlock = new EventEmitter<TimelineShiftBlock>();
   @Output() selectMaintenance = new EventEmitter<TimelineMaintenanceBlock>();
   @Output() scheduleSlot = new EventEmitter<{ simulatorId: number; simulator: Simulator; hour: number }>();
@@ -196,12 +175,9 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
   sortedSimulators: Simulator[] = [];
   laneGroups: TimelineLaneGroup[] = [];
   showGroupHeaders = false;
-  barsBySimulator = new Map<number, PositionedSortie[]>();
   shiftBarsBySimulator = new Map<number, PositionedShiftBlock[]>();
   maintBarsBySimulator = new Map<number, PositionedMaintenanceBlock[]>();
   laneMetaBySimulator = new Map<number, SimLaneMeta>();
-  unassignedBars: PositionedSortie[] = [];
-  unassignedHeightPx = 70;
   programLegend: TestProgramStyle[] = buildTestProgramLegend();
 
   nowLinePct: number | null = null;
@@ -354,7 +330,7 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
   }
 
   get isTodaySelected(): boolean {
-    return this.selectedDate === SortieBayTimelineComponent.todayIso();
+    return this.selectedDate === ShiftTimelineComponent.todayIso();
   }
 
   setViewWindow(mode: '24h' | 'prime'): void {
@@ -385,7 +361,7 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
   }
 
   goToday(): void {
-    this.dateChange.emit(SortieBayTimelineComponent.todayIso());
+    this.dateChange.emit(ShiftTimelineComponent.todayIso());
   }
 
   onDatePick(d: Date | null): void {
@@ -472,10 +448,6 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
     return `Log shift on ${sim.bay_code} at ${this.hourLabel(h)}`;
   }
 
-  barsForSim(simId: number): PositionedSortie[] {
-    return this.barsBySimulator.get(simId) || [];
-  }
-
   shiftBarsForSim(simId: number): PositionedShiftBlock[] {
     return this.shiftBarsBySimulator.get(simId) || [];
   }
@@ -508,32 +480,12 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
       bookedHours: 0,
       availHours: 16,
       utilPct: 0,
-      mode: 'SORTIES',
+      mode: 'SHIFTS',
       offBands: []
     };
   }
 
   // ── Rich Floating Hover Preview ────────────────────────────────────────────
-  showSortieHover(bar: PositionedSortie, ev: MouseEvent | FocusEvent): void {
-    const op = bar.op;
-    const pilots = [op.pilot_name, op.copilot_name].filter(Boolean).join(' / ');
-    this.openHoverCard(ev, {
-      kind: 'SORTIE',
-      badge: op.sortie_code || op.type?.name || 'SORTIE',
-      title: op.mission_name || op.title,
-      timeRange: `${bar.continuedFromPrev ? '← ' : ''}${bar.timeRangeLabel}${bar.continuesNextDay ? ' → +1d' : ''}`,
-      duration: bar.durationLabel,
-      status: op.status || 'PLANNED',
-      mission: op.mission_name && op.mission_name !== op.title ? op.title : undefined,
-      instructor: op.instructor_name || undefined,
-      pilots: pilots || undefined,
-      customer: op.customer_operator || undefined,
-      scenario: op.scenario_code || undefined,
-      weather: op.weather_profile || undefined,
-      notes: op.snag_summary || op.notes || undefined
-    });
-  }
-
   showShiftHover(sb: PositionedShiftBlock, ev: MouseEvent | FocusEvent): void {
     const b = sb.block;
     const pilots = [b.pilot_name, b.copilot_name].filter(Boolean).join(' / ');
@@ -816,7 +768,7 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
     this.updateNowMarker();
 
     type PackedWrapper = {
-      kind: 'sortie' | 'shift' | 'maint';
+      kind: 'shift' | 'maint';
       startMin: number;
       endMin: number;
       laneIndex: number;
@@ -940,7 +892,7 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
       }
     }
 
-    // 3. Maintenance Windows (exact local time when ISO timestamps are present)
+    // 2. Maintenance Windows (exact local time when ISO timestamps are present)
     for (const mb of this.maintenanceBlocks || []) {
       const simId = Number(mb.simulator_id);
       if (!simId || !visibleSimIds.has(simId)) continue;
@@ -983,8 +935,7 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
       addWrapper(simId, { kind: 'maint', startMin, endMin, laneIndex: 0, ref: posMaint });
     }
 
-    // 4. Pack Sub-Lanes per Simulator (Zero Overlaps!) & Compute Utilization
-    const nextSortieMap = new Map<number, PositionedSortie[]>();
+    // 3. Pack Sub-Lanes per Simulator (Zero Overlaps!) & Compute Utilization
     const nextShiftMap = new Map<number, PositionedShiftBlock[]>();
     const nextMaintMap = new Map<number, PositionedMaintenanceBlock[]>();
     const nextMetaMap = new Map<number, SimLaneMeta>();
@@ -995,14 +946,12 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
       const rowCount = this.packIntervals(wraps);
       const heightPx = Math.max(70, rowCount * ROW_STEP_PX + TOP_PAD_PX * 2);
 
-      const sBars: PositionedSortie[] = [];
       const shBars: PositionedShiftBlock[] = [...(bgShiftsBySim.get(simId) || [])];
       const mBars: PositionedMaintenanceBlock[] = [];
 
       for (const w of wraps) {
         w.ref.topPx = TOP_PAD_PX + w.laneIndex * ROW_STEP_PX;
-        if (w.kind === 'sortie') sBars.push(w.ref);
-        else if (w.kind === 'shift') shBars.push(w.ref);
+        if (w.kind === 'shift') shBars.push(w.ref);
         else mBars.push(w.ref);
       }
 
@@ -1019,7 +968,6 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
         : Math.round(((bookedMinBySim.get(simId) || 0) / 60) * 10) / 10;
       const utilPct = availHours > 0 ? Math.min(100, Math.round((bookedHours / availHours) * 100)) : 0;
 
-      nextSortieMap.set(simId, sBars);
       nextShiftMap.set(simId, shBars);
       nextMaintMap.set(simId, mBars);
       nextMetaMap.set(simId, {
@@ -1032,10 +980,6 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
       });
     }
 
-    this.unassignedHeightPx = 70;
-    this.unassignedBars = [];
-
-    this.barsBySimulator = nextSortieMap;
     this.shiftBarsBySimulator = nextShiftMap;
     this.maintBarsBySimulator = nextMaintMap;
     this.laneMetaBySimulator = nextMetaMap;
@@ -1056,19 +1000,8 @@ export class SortieBayTimelineComponent implements OnInit, AfterViewInit, OnChan
       : 0;
   }
 
-  private resolveTone(op: Operation): string {
-    if (op.status === 'CANCELLED') return 'tone-cancelled';
-    if (op.outcome === 'INTERRUPTED_TECH') return 'tone-tech-abort';
-    if (op.outcome === 'COMPLETED_WITH_SNAGS') return 'tone-snag';
-    if (op.status === 'IN_PROGRESS') return 'tone-live';
-    if (op.status === 'COMPLETED' || op.outcome === 'CLEAN') return 'tone-clean';
-    if (op.status === 'ON_HOLD') return 'tone-hold';
-    return 'tone-planned';
-  }
-
   trackByGroupKind(_: number, g: TimelineLaneGroup): string { return g.kind; }
   trackBySimId(_: number, s: Simulator): number { return s.id; }
-  trackByBarId(_: number, b: PositionedSortie): number { return b.op.id; }
   trackByShiftBlockId(_: number, b: PositionedShiftBlock): string { return b.block.id; }
   trackByMaintBlockId(_: number, b: PositionedMaintenanceBlock): string { return b.block.id; }
 }

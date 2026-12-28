@@ -76,7 +76,7 @@ describe('Test Schedule page', () => {
     const timeline = new Subject<any>();
     const { page } = open({ action: 'new', simulatorId: '3' }, timeline);
     const opened: any[] = [];
-    page.modals = { openQuickShiftModal: (options: any) => opened.push(options) } as any;
+    page.entryModal = { openQuickShiftModal: (options: any) => opened.push(options) } as any;
     await new Promise(resolve => setTimeout(resolve));
     expect(opened).toEqual([]);
 

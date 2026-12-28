@@ -48,8 +48,6 @@ export interface FleetApiSummary {
   in_sortie_count: number;
   degraded_count: number;
   aog_or_maint_count: number;
-  today_flight_hours: number;
-  avg_dispatch_reliability_pct: number;
   qtg_compliance_pct: number;
   cert_expiring_count: number;
   open_snags_count: number;
@@ -116,8 +114,6 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
     in_sortie_count: 0,
     degraded_count: 0,
     aog_or_maint_count: 0,
-    today_flight_hours: 0,
-    avg_dispatch_reliability_pct: 100,
     qtg_compliance_pct: 100,
     cert_expiring_count: 0,
     open_snags_count: 0
@@ -607,13 +603,6 @@ export class SimulatorsComponent implements OnInit, OnDestroy {
       replaceUrl: true
     });
     this.loadData();
-  }
-
-  scheduleSortie(sim: Simulator, event?: Event): void {
-    event?.stopPropagation();
-    this.router.navigate(['/operations'], {
-      queryParams: { simulatorId: sim.id, action: 'new' }
-    });
   }
 
   quickChangeStatus(sim: Simulator, status: SimulatorStatus): void {

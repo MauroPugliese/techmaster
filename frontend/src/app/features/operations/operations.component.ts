@@ -39,8 +39,8 @@ import {
 } from '../../shared/animations';
 import { DropdownComponent, DropdownOptionComponent } from '../../shared/components/dropdown/dropdown.component';
 import { ReportButtonComponent } from '../../shared/components/report-button/report-button.component';
-import { OperationModalsComponent } from './modals/operation-modals.component';
-import { SortieBayTimelineComponent } from './bay-timeline/sortie-bay-timeline.component';
+import { ShiftEntryModalComponent } from './shift-entry-modal/shift-entry-modal.component';
+import { ShiftTimelineComponent } from './shift-timeline/shift-timeline.component';
 import { StationMntRecordsModalComponent } from '../simulators/modals/station-mnt-records-modal.component';
 import {
   DEVICE_CLASS_ORDER,
@@ -69,8 +69,8 @@ const USAGE_RANK: Record<string, number> = { IN_USE: 0, READY: 1, NA: 2 };
     RouterLink,
     DropdownComponent,
     DropdownOptionComponent,
-    OperationModalsComponent,
-    SortieBayTimelineComponent,
+    ShiftEntryModalComponent,
+    ShiftTimelineComponent,
     ReportButtonComponent,
     StationMntRecordsModalComponent
 ],
@@ -80,7 +80,7 @@ const USAGE_RANK: Record<string, number> = { IN_USE: 0, READY: 1, NA: 2 };
     changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class OperationsComponent implements OnInit, OnDestroy {
-  @ViewChild(OperationModalsComponent) modals?: OperationModalsComponent;
+  @ViewChild(ShiftEntryModalComponent) entryModal?: ShiftEntryModalComponent;
   @ViewChild('mntRecordsModal') mntRecordsModal?: StationMntRecordsModalComponent;
   @ViewChild('searchInput') searchInput?: ElementRef<HTMLInputElement>;
 
@@ -96,10 +96,10 @@ export class OperationsComponent implements OnInit, OnDestroy {
   timelineShiftsByKind: Record<string, Array<{ id: number; shift_number: number; shift_name: string }>> = {};
   hoursSummary: TimelineHoursSummary | null = null;
   simulators: Simulator[] = [];
-  crewSuggestions: ExternalCrewSuggestions = { instructors: [], pilots: [], missions: [], scenarios: [], customers: [] };
+  crewSuggestions: ExternalCrewSuggestions = { instructors: [], pilots: [], missions: [], scenarios: [] };
 
   viewMode: 'timeline' | 'log' = 'timeline';
-  timelineDate = SortieBayTimelineComponent.todayIso();
+  timelineDate = ShiftTimelineComponent.todayIso();
   showFleetDeck = false;
   deckKindFilter: DeckKind | 'ALL' = 'ALL';
   deckSimulators: Simulator[] = [];
@@ -139,7 +139,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
       .pipe(debounceTime(450), takeUntil(this.destroy$))
       .subscribe(evt => {
         const d = evt?.domain;
-        if (!d || d === 'operations' || d === 'daily-ops' || d === 'simulators' || d === 'maintenance') {
+        if (!d || d === 'daily-ops' || d === 'simulators' || d === 'maintenance') {
           this.loadTimelineShiftBlocks();
           this.loadSimulators();
         }
@@ -205,9 +205,9 @@ export class OperationsComponent implements OnInit, OnDestroy {
 
   openShiftBlockInSimulators(block: TimelineShiftBlock): void {
     const sim = this.simulators.find(s => Number(s.id) === Number(block.simulator_id));
-    if (this.auth.canWrite && sim && this.modals) {
+    if (this.auth.canWrite && sim && this.entryModal) {
       const kind = sim.station_kind || block.station_kind || 'TEST_PLACE';
-      this.modals.openQuickShiftModal({
+      this.entryModal.openQuickShiftModal({
         simulator: sim,
         dateIso: this.timelineDate,
         block,
@@ -384,7 +384,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
   }
 
   get isTimelineToday(): boolean {
-    return this.timelineDate === SortieBayTimelineComponent.todayIso();
+    return this.timelineDate === ShiftTimelineComponent.todayIso();
   }
 
   shiftTimelineDay(delta: number): void {
@@ -395,7 +395,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
   }
 
   goTimelineToday(): void {
-    this.onTimelineDateChange(SortieBayTimelineComponent.todayIso());
+    this.onTimelineDateChange(ShiftTimelineComponent.todayIso());
   }
 
   onTimelineDateChange(dateIso: string): void {
@@ -408,7 +408,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
     const sim = evt.simulator || this.simulators.find(s => Number(s.id) === Number(evt.simulatorId));
     if (!sim) return;
     const kind = sim.station_kind || 'TEST_PLACE';
-    this.modals?.openQuickShiftModal({
+    this.entryModal?.openQuickShiftModal({
       simulator: sim,
       dateIso: this.timelineDate,
       startHour: evt.hour,
@@ -446,7 +446,7 @@ export class OperationsComponent implements OnInit, OnDestroy {
       return;
     }
     const kind = sim.station_kind || 'TEST_PLACE';
-    this.modals?.openQuickShiftModal({
+    this.entryModal?.openQuickShiftModal({
       simulator: sim,
       dateIso: this.timelineDate,
       availableShifts: this.timelineShiftsByKind[kind] || []

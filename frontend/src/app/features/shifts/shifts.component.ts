@@ -175,7 +175,7 @@ export class ShiftsComponent implements OnInit, OnDestroy {
   copyOverwrite = false;
   showShiftTypesModal = false;
   showHandoverModal = false;
-  coverageAlerts: Array<{ date: string; sortieCount: number; shiftCount: number; message: string }> = [];
+  coverageAlerts: Array<{ date: string; scheduledCount: number; shiftCount: number; message: string }> = [];
 
   constructor(
     private readonly api: ApiService,

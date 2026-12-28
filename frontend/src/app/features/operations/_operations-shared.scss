@@ -1,5 +1,5 @@
 /* ============================================================================
-   _operations-shared.scss — Unified Clean Operations & Sorties Design System
+   _operations-shared.scss — Shared styles of the Test Shift Schedule page and its entry window
    Uses global SMaRT tokens exclusively (--font-sans everywhere + tabular-nums)
    ============================================================================ */
 
@@ -43,15 +43,6 @@
 .ops-num {
   font-family: var(--font-sans);
   font-variant-numeric: tabular-nums;
-}
-
-.ops-primary-val {
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.25;
 }
 
 .ops-subtext {
@@ -102,14 +93,6 @@
     .ops-kpi-value { color: #FFFFFF; font-size: 1.75rem; }
     .ops-kpi-title { color: rgba(241, 245, 249, 0.9); }
     .ops-kpi-sub   { color: rgba(203, 213, 225, 0.78); }
-  }
-
-  &.ops-kpi-clickable {
-    cursor: pointer;
-
-    &:hover {
-      border-color: var(--primary-border);
-    }
   }
 
   &.active {
@@ -246,35 +229,6 @@
   }
 }
 
-/* ── Bulk Bar ─────────────────────────────────────────────────────────────── */
-.ops-bulk-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 10px;
-  padding: 10px 14px;
-  background: var(--sidebar-bg);
-  color: #fff;
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-md);
-  font-size: 0.84rem;
-}
-
-.ops-bulk-controls {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 8px;
-}
-
-.ops-bulk-select {
-  min-width: 148px;
-  background: #fff;
-  border-radius: var(--radius-sm);
-  color: var(--text-primary);
-}
-
 /* ── Compact Table (7 Clean Columns, Zero Horizontal Scroll) ──────────────── */
 .ops-table-wrap {
   overflow: visible;
@@ -290,314 +244,9 @@
     padding: 10px 12px;
     font-size: 0.85rem;
   }
-
-  th.ops-col-actions,
-  td.ops-col-actions {
-    width: 104px;
-    text-align: right;
-    white-space: nowrap;
-  }
 }
 
-.ops-sort-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  border: none;
-  background: transparent;
-  padding: 0;
-  font-family: var(--font-sans);
-  font-size: 0.73rem;
-  font-weight: 600;
-  color: var(--text-muted);
-  cursor: pointer;
-
-  &:hover,
-  &.active {
-    color: var(--primary);
-  }
-
-  .mat-i { font-size: 14px; }
-}
-
-.ops-title-main {
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.3;
-}
-
-.ops-sub-inline {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ops-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
-.ops-status-stack {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ops-overdue-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 2px 7px;
-  border-radius: 999px;
-  background: #FEF2F2;
-  border: 1px solid #FECACA;
-  color: #DC2626;
-  font-size: 0.7rem;
-  font-weight: 700;
-}
-
-.ops-owner-cell {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.ops-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: var(--primary-soft);
-  color: var(--primary);
-  font-size: 0.7rem;
-  font-weight: 700;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  flex-shrink: 0;
-}
-
-.ops-checkbox {
-  width: 16px;
-  height: 16px;
-  cursor: pointer;
-  accent-color: var(--primary);
-}
-
-.ops-row-actions {
-  display: inline-flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 2px;
-}
-
-/* ── Row Overflow Menu ────────────────────────────────────────────────────── */
-.ops-menu-wrap {
-  position: relative;
-  display: inline-flex;
-}
-
-.ops-row-menu {
-  position: absolute;
-  top: calc(100% + 4px);
-  right: 0;
-  min-width: 186px;
-  z-index: 95;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  box-shadow: var(--shadow-lg);
-  padding: 5px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-
-  &.open-up {
-    top: auto;
-    bottom: calc(100% + 4px);
-  }
-}
-
-.ops-menu-item {
-  width: 100%;
-  border: none;
-  background: transparent;
-  border-radius: var(--radius-sm);
-  padding: 7px 10px;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  font-family: var(--font-sans);
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-  text-align: left;
-  cursor: pointer;
-  transition: var(--transition);
-
-  .mat-i { font-size: 16px; }
-
-  &:hover:not(:disabled) {
-    background: var(--primary-soft);
-    color: var(--primary);
-  }
-
-  &:disabled {
-    opacity: 0.45;
-    cursor: not-allowed;
-  }
-
-  &.danger {
-    color: #DC2626;
-
-    &:hover:not(:disabled) {
-      background: #FEF2F2;
-      color: #B91C1C;
-    }
-  }
-}
-
-.ops-menu-divider {
-  height: 1px;
-  background: var(--border);
-  margin: 3px 6px;
-}
-
-/* ── Cards View & Status Board (Kanban) ───────────────────────────────────── */
-.ops-cards-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(290px, 1fr));
-  gap: 14px;
-  padding: 16px;
-}
-
-.ops-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 14px 16px;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  cursor: pointer;
-  transition: var(--transition);
-
-  &:hover {
-    border-color: var(--primary-border);
-  }
-}
-
-.ops-card-top {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 6px;
-}
-
-.ops-card-title {
-  margin: 0;
-  font-size: 0.96rem;
-  font-weight: 700;
-  color: var(--text-primary);
-  line-height: 1.3;
-}
-
-.ops-card-desc {
-  margin: 0;
-  font-size: 0.82rem;
-  color: var(--text-muted);
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.ops-card-meta {
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.ops-card-meta-row {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-
-  .mat-i { font-size: 15px; color: var(--text-subtle); }
-}
-
-.ops-card-foot {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  padding-top: 10px;
-  margin-top: auto;
-  border-top: 1px solid var(--border);
-}
-
-.ops-board-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 12px;
-  padding: 16px;
-}
-
-.ops-board-col {
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-  min-height: 260px;
-}
-
-.ops-board-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 4px 4px 8px;
-  border-bottom: 1px solid var(--border);
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-}
-
-.ops-board-count {
-  padding: 1px 8px;
-  border-radius: 999px;
-  background: var(--surface);
-  border: 1px solid var(--border);
-  font-size: 0.72rem;
-  font-variant-numeric: tabular-nums;
-}
-
-.ops-board-card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px;
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  cursor: pointer;
-  transition: var(--transition);
-
-  &:hover {
-    border-color: var(--primary-border);
-    box-shadow: var(--shadow-sm);
-  }
-}
-
-/* ── Modals, Alerts, Presets, Crew & Timeline ─────────────────────────────── */
+/* ── Entry Window: Alerts & Presets ───────────────────────────────────────── */
 .ops-inline-error {
   display: flex;
   align-items: center;
@@ -610,14 +259,6 @@
   color: #DC2626;
   font-size: 0.84rem;
   font-weight: 600;
-}
-
-.ops-quick-presets {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 6px;
-  margin-top: 6px;
 }
 
 .ops-preset-btn {
@@ -640,67 +281,6 @@
   }
 }
 
-.ops-crew-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-}
-
-.ops-crew-chip {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  padding: 7px 10px;
-  border-radius: var(--radius-sm);
-  background: var(--surface-subtle);
-  border: 1px solid var(--border);
-  font-size: 0.82rem;
-}
-
-.ops-log-list {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-  margin-top: 8px;
-  max-height: 220px;
-  overflow-y: auto;
-}
-
-.ops-log-row {
-  padding: 8px 10px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  font-size: 0.8rem;
-}
-
-.ops-pagination-bar {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 12px;
-  padding: 12px 16px;
-  border-top: 1px solid var(--border);
-}
-
-.ops-page-indicator {
-  padding: 4px 10px;
-  font-family: var(--font-sans);
-  font-variant-numeric: tabular-nums;
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--text-secondary);
-}
-
-@media (max-width: 1100px) {
-  .ops-board-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
 @media (max-width: 1024px) {
   .ops-table-wrap {
     overflow-x: auto;
@@ -715,13 +295,9 @@
   .ops-view-toggle {
     margin-left: 0;
   }
-  .ops-board-grid {
-    grid-template-columns: 1fr;
-  }
 }
 
-
-/* ── Simulator Fleet Live Deck & Sortie Aviation Extensions ────────────── */
+/* ── Test Device Deck ─────────────────────────────────────────────────────── */
 .ops-fleet-deck {
   background: var(--surface);
   border: 1px solid var(--border);
@@ -751,59 +327,6 @@
   scrollbar-width: thin;
 }
 
-.ops-bay-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  height: 28px;
-  padding: 0 9px;
-  border-radius: 999px;
-  border: 1px solid var(--border);
-  background: var(--surface-subtle);
-  color: var(--text-primary);
-  font-family: var(--font-sans);
-  font-size: 0.73rem;
-  font-weight: 700;
-  cursor: pointer;
-  white-space: nowrap;
-  flex-shrink: 0;
-  transition: var(--transition);
-
-  &:hover {
-    border-color: var(--primary);
-    background: var(--primary-soft);
-  }
-
-  &.active {
-    background: var(--primary);
-    border-color: var(--primary);
-    color: #FFFFFF;
-
-    .ops-chip-dot {
-      box-shadow: 0 0 0 1.5px rgba(255, 255, 255, 0.85);
-    }
-  }
-
-  &.is-aog:not(.active) {
-    border-color: #FECACA;
-    background: #FEF2F2;
-    color: #B91C1C;
-  }
-
-  &.is-warn:not(.active) {
-    border-color: #FDE68A;
-    background: #FFFBEB;
-    color: #B45309;
-  }
-}
-
-.ops-chip-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  flex-shrink: 0;
-}
-
 .ops-bay-clear-btn {
   width: 24px;
   height: 24px;
@@ -826,28 +349,6 @@
     padding: 0 11px;
     gap: 4px;
     border-radius: var(--radius-pill);
-  }
-}
-
-.ops-fleet-deck-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  flex-wrap: wrap;
-
-  .deck-title {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-    font-size: 0.86rem;
-    font-weight: 700;
-    color: var(--text-primary);
-
-    .mat-i {
-      font-size: 18px;
-      color: var(--primary);
-    }
   }
 }
 
@@ -1006,8 +507,7 @@
   white-space: nowrap;
 }
 
-.ops-sim-st-pill,
-.ops-outcome-pill {
+.ops-sim-st-pill {
   display: inline-flex;
   align-items: center;
   padding: 2px 7px;
@@ -1056,60 +556,6 @@
     cursor: pointer;
 
     &:hover { text-decoration: underline; }
-  }
-}
-
-.ops-conflict-banner {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 10px 12px;
-  border-radius: 14px;
-  background: #fffbeb;
-  border: 1px solid #fcd34d;
-  color: #92400e;
-  font-size: 0.8rem;
-
-  &.is-severe {
-    background: #fef2f2;
-    border-color: #fca5a5;
-    color: #991b1b;
-  }
-
-  .mat-i {
-    font-size: 19px;
-    flex-shrink: 0;
-  }
-
-  ul {
-    margin: 4px 0 0;
-    padding-left: 16px;
-  }
-}
-
-.ops-snag-panel {
-  margin-top: 12px;
-  padding: 12px 14px;
-  border-radius: 14px;
-  background: #fff7ed;
-  border: 1px solid #fdba74;
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.ops-snag-panel-head {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-
-  strong {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    font-size: 0.86rem;
-    color: #9a3412;
   }
 }
 

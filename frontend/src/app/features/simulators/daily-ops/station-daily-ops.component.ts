@@ -35,9 +35,9 @@ import {
   DEVICE_SUBSYSTEM_OPTIONS,
   STATION_KIND_LABELS,
   formatMinutesHhMm,
-  SHIFT_USAGE_STATUS_META
+  SHIFT_USAGE_STATUS_META,
+  WEATHER_PRESETS
 } from '../simulator-helpers';
-import { WEATHER_PRESETS } from '../../operations/operation-helpers';
 import {
   BulkSimTimeModalComponent,
   BulkTimeMode
@@ -147,7 +147,6 @@ export class StationDailyOpsComponent implements OnInit, OnChanges, OnDestroy {
     pilots: [],
     missions: [],
     scenarios: [],
-    customers: [],
     test_programs: [...DEFAULT_TEST_PROGRAMS],
     test_leaders: []
   };

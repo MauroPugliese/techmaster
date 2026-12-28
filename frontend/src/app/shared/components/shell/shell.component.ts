@@ -240,13 +240,8 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
       this.notifications = [{ ...notif, is_read: false }, ...this.notifications].slice(0, 50);
       this.unreadNotifications = Math.max(this.unreadNotifications + 1, this.notifications.filter(n => !n.is_read).length);
       const alertType = String((notif as any)?.type || '').toUpperCase();
-      if (alertType === 'SIMULATOR_AOG' || alertType === 'STATION_NA' || alertType === 'SORTIE_INTERRUPTED') {
-        const msg = notif?.title || notif?.body || 'Critical simulator alert';
-        if (alertType === 'SIMULATOR_AOG' || alertType === 'STATION_NA') {
-          this.toast.error(msg);
-        } else {
-          this.toast.warning(msg);
-        }
+      if (alertType === 'SIMULATOR_AOG' || alertType === 'STATION_NA') {
+        this.toast.error(notif?.title || notif?.body || 'Critical simulator alert');
       }
       this.loadNavBadges();
       this.cdr.markForCheck();

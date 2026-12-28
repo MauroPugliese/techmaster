@@ -219,7 +219,7 @@
 
     <!-- ── VIEW 0: 24-Hour Test Devices Shift Schedule ───────────────────────── -->
     @if (viewMode === 'timeline') {
-      <app-sortie-bay-timeline
+      <app-shift-timeline
         class="tab-panel-enter"
         [simulators]="timelineSimulators"
         [shiftBlocks]="timelineShiftBlocks"
@@ -233,7 +233,7 @@
         (selectMaintenance)="openMaintenanceBlock($event)"
         (scheduleSlot)="onTimelineScheduleSlot($event)"
         (openSimulator)="openSimulatorWorkspace($event)">
-      </app-sortie-bay-timeline>
+      </app-shift-timeline>
     }
 
     <!-- ── VIEW 1: Daily Shift Log Table ─────────────────────────────────────── -->
@@ -439,13 +439,13 @@
   </div>
 
   <!-- ── Shared Modals ─────────────────────────────────────────────────────── -->
-  <app-operation-modals
+  <app-shift-entry-modal
     [simulators]="simulators"
     [shiftsByKind]="timelineShiftsByKind"
     [crewSuggestions]="crewSuggestions"
     (openFullDailySheet)="navigateToDailySheet($event)"
     (mutated)="onMutated()">
-  </app-operation-modals>
+  </app-shift-entry-modal>
 
   <app-station-mnt-records-modal
     #mntRecordsModal

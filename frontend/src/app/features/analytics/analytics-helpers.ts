@@ -13,10 +13,6 @@ export function reportPeriod(period: AnalyticsPeriod): Record<string, string> {
 export type AnalyticsGranularity = 'hour' | 'day' | 'week' | 'month';
 
 export interface AnalyticsOverviewKpis {
-  totalOperations: number;
-  completedOperations: number;
-  overdueOperations: number;
-  operationCompletionRate: number;
   totalMaintenanceRecords: number;
   completedMaintenanceRecords: number;
   totalMaintenanceCost: number;
@@ -46,8 +42,6 @@ export interface AnalyticsOverviewKpis {
 }
 
 export interface AnalyticsPeriodDeltas {
-  totalOperations: number | null;
-  operationCompletionRate: number | null;
   actualTestingHours?: number | null;
   scheduledTestingHours?: number | null;
   testingUtilizationPct?: number | null;
@@ -81,17 +75,6 @@ export interface AnalyticsInsight {
   value: string;
   detail: string;
   tone: 'info' | 'ok' | 'warn' | 'danger' | 'neutral';
-}
-
-export interface AnalyticsOpsTypeRow {
-  type_id: number;
-  type: string;
-  color: string;
-  count: number;
-  completed: number;
-  in_progress: number;
-  planned: number;
-  total_minutes: number;
 }
 
 export interface AnalyticsStatusBucket {
@@ -147,11 +130,8 @@ export interface AnalyticsOverview {
   kpis: AnalyticsOverviewKpis;
   deltas: AnalyticsPeriodDeltas | null;
   insights: AnalyticsInsight[];
-  opsByType: AnalyticsOpsTypeRow[];
-  opsByStatus: AnalyticsStatusBucket[];
   activityTrend: {
     dates: string[];
-    operations: number[];
     testSessions?: number[];
     testingHours?: number[];
     maintenance: number[];
@@ -191,18 +171,6 @@ export interface OperationsMetricsPayload {
   period: string;
   granularity: AnalyticsGranularity;
   dateRange: { from: string | null; to: string | null };
-  metrics: {
-    totalOperations: number;
-    totalMinutes: number;
-    totalHours: number;
-    remainingMinutes: number;
-    avgDuration: number;
-    maxDuration: number;
-    minDuration: number;
-    overdueCount: number;
-    overdueRate: number;
-    completionRate: number;
-  };
   testingMetrics?: {
     totalScheduledHours: number;
     totalActualHours: number;
@@ -219,17 +187,6 @@ export interface OperationsMetricsPayload {
     trend: TestingHoursTrendRow[];
     byKind: TestingHoursKindRow[];
     usageBreakdown: AnalyticsStatusBucket[];
-  };
-  charts: {
-    trend: Array<{ date: string; count: number; avgDuration: number }>;
-    timeDistribution: Array<{ type: string; color: string; count: number; totalMinutes: number }>;
-    statusBreakdown: AnalyticsStatusBucket[];
-  };
-  insights: {
-    peakDay: string;
-    peakHour: number | null;
-    peakHourFormatted: string;
-    mostActiveType: string;
   };
 }
 
