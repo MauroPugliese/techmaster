@@ -316,7 +316,7 @@ function renderKpiRow(slide, kpis, startY, theme) {
 }
 
 /** Render a bounded grid of alert/insight cards strictly inside [startY .. MAX_Y]. */
-function renderAlertGrid(slide, items, startY, theme) {
+function renderAlertGrid(slide, items, startY) {
   const cols = items.length > 2 ? 2 : 1;
   const gapX = 0.24;
   const gapY = 0.16;
@@ -407,7 +407,7 @@ function buildExecutiveOverviewSlides(pptx, spec, data, theme, contentSlides) {
         fontFace: F_DISP, fontSize: 10, bold: true, color: noHash(theme.primary)
       });
       y = Number((y + 0.32).toFixed(3));
-      renderAlertGrid(slide, insights.slice(0, inlineCount), y, theme);
+      renderAlertGrid(slide, insights.slice(0, inlineCount), y);
     }
 
     // Paginate any remaining insights onto clean dedicated slides (4 per slide)
@@ -424,7 +424,7 @@ function buildExecutiveOverviewSlides(pptx, spec, data, theme, contentSlides) {
         x: CONTENT_X, y: TOP_Y, w: CONTENT_W, h: 0.28,
         fontFace: F_DISP, fontSize: 10.5, bold: true, color: noHash(theme.primary)
       });
-      renderAlertGrid(alertSlide, chunk, TOP_Y + 0.34, theme);
+      renderAlertGrid(alertSlide, chunk, TOP_Y + 0.34);
       cursor += 4;
       pageIdx += 1;
     }

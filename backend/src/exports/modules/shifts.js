@@ -8,7 +8,7 @@
 const { Op } = require('sequelize');
 const { Shift, ShiftType, User } = require('../../models');
 const {
-  fmtDate, fmtTime, fmtNumber, fmtHours, fmtPercent, fullName, dash,
+  fmtDate, fmtTime, fmtNumber, fmtHours, fmtPercent, fullName,
   parseRange, rangeLabel, cleanText, toNumber, pct, topEntries
 } = require('../core/helpers');
 const { COLORS } = require('../core/branding');

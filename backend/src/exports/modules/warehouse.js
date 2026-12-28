@@ -320,7 +320,6 @@ module.exports = {
     const catTop = topEntries(stats.valueByCategory, 7);
     const supTop = topEntries(stats.valueBySupplier, 4);
     const atRisk = stats.outCount + stats.lowCount;
-    const healthyPct = pct(stats.healthyCount, items.length);
 
     const restockTable = {
       name: 'Priority Restock & AOG Action List',

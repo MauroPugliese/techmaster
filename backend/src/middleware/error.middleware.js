@@ -1,6 +1,7 @@
 const logger = require('../config/logger');
 
-const errorHandler = (err, req, res, next) => {
+// Express recognises an error handler by its four arguments
+const errorHandler = (err, req, res, _next) => {
   logger.error(`${req.method} ${req.path} — ${err.message}`, err);
 
   if (err.name === 'SequelizeValidationError' || err.name === 'SequelizeUniqueConstraintError') {

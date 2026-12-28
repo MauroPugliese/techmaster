@@ -4,8 +4,8 @@
 #            reuse; run as a non-root user in production.
 # =============================================================================
 
-# ── Base: Node 20 LTS on Alpine (tiny footprint ~50 MB vs ~900 MB on Debian) ──
-FROM node:20-alpine AS base
+# ── Base: Node 24 LTS on Alpine (tiny footprint ~50 MB vs ~900 MB on Debian) ──
+FROM node:24-alpine AS base
 
 # Install OS-level packages needed by some native npm modules.
 # Also install `dumb-init` — a tiny init system that properly forwards signals
@@ -34,7 +34,7 @@ RUN if [ -f package-lock.json ]; then npm ci --omit=dev; else npm install --omit
 # =============================================================================
 # Stage: production — the final, minimal runtime image
 # =============================================================================
-FROM node:20-alpine AS production
+FROM node:24-alpine AS production
 
 # LibreOffice turns the company Word templates into PDF (daily maintenance checklist
 # and report). Without it those PDFs use a built-in layout. Adds about 1.4 GB.

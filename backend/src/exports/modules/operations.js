@@ -17,7 +17,7 @@ const {
 } = require('../../models');
 const { computeActualTestingMinutes } = require('../../services/simulator-helpers.service');
 const {
-  fmtDateTime, fmtNumber, fmtPercent, fmtDurationMin, fullName, dash,
+  fmtDateTime, fmtNumber, fmtPercent, fmtDurationMin, fullName,
   parseRange, rangeLabel, cleanText, pct, topEntries
 } = require('../core/helpers');
 const { COLORS } = require('../core/branding');
@@ -142,7 +142,6 @@ module.exports = {
     let totalLostMinutes = 0;
     let techDisruptedCount = 0;
     let criticalOpen = 0;
-    let onHoldCount = 0;
     let longestOp = null;
     let longestMin = 0;
 
@@ -195,7 +194,6 @@ module.exports = {
       byPriority[prioKey].minutes += durationMin || 0;
 
       if (o.priority === 'CRITICAL' && o.status !== 'COMPLETED' && o.status !== 'CANCELLED') criticalOpen += 1;
-      if (o.status === 'ON_HOLD') onHoldCount += 1;
 
       return { o, durationMin, typeName, bayLabel, customer, schedH, actualH, lostM, outKey };
     });
@@ -225,7 +223,6 @@ module.exports = {
     const total = ops.length;
     const completed = byStatus.COMPLETED || 0;
     const active = byStatus.IN_PROGRESS || 0;
-    const completionRate = pct(completed, total);
     const dispatchRelPct = total > 0 ? Math.round(((total - techDisruptedCount) / total) * 1000) / 10 : 100;
     const totalHours = totalMinutes / 60;
     const avgMin = total > 0 ? Math.round(totalMinutes / total) : 0;

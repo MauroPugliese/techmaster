@@ -776,7 +776,7 @@ router.post('/daily-sheet/quick-entry', authorize('admin', 'manager', 'tech'), a
       });
     }
 
-    let [entry] = await SimulatorShiftEntry.findOrCreate({
+    const [entry] = await SimulatorShiftEntry.findOrCreate({
       where: { shift_id: targetShift.id, simulator_id: sim.id },
       defaults: {
         shift_id: targetShift.id,
@@ -2409,7 +2409,7 @@ router.get('/:id', validateIdParam, async (req, res, next) => {
 
     const allItemsPlain = allItems.map(i => i.get({ plain: true }));
     const simCodeUpper = String(plainSim.code || '').toUpperCase();
-    const acTokens = String(plainSim.aircraft_type || '').toUpperCase().split(/[\s\/,]+/).filter(t => t.length >= 3);
+    const acTokens = String(plainSim.aircraft_type || '').toUpperCase().split(/[\s/,]+/).filter(t => t.length >= 3);
     const compatibleSpares = allItemsPlain
       .filter(item => {
         const models = Array.isArray(item.compatible_models) ? item.compatible_models : [];

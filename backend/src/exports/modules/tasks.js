@@ -9,8 +9,8 @@ const { Op } = require('sequelize');
 const { Task, Simulator, User } = require('../../models');
 const { buildTaskVisibilityWhere } = require('../../services/task-payload.service');
 const {
-  fmtDate, fmtNumber, fmtHours, fmtPercent, fullName, dash,
-  parseRange, rangeLabel, cleanText, toNumber, pct, topEntries
+  fmtDate, fmtNumber, fmtHours, fmtPercent, fullName,
+  parseRange, rangeLabel, cleanText, toNumber, pct
 } = require('../core/helpers');
 const { COLORS } = require('../core/branding');
 

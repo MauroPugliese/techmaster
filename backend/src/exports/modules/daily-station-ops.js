@@ -92,7 +92,6 @@ async function loadKindSnapshot(dateStr, stationKind) {
   ]);
 
   const stationPlain = stations.map(s => s.get({ plain: true }));
-  const stationMap = new Map(stationPlain.map(s => [Number(s.id), s]));
 
   const logPlain = dailyLog ? dailyLog.get({ plain: true }) : {
     log_date: dateStr,

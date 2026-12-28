@@ -10,7 +10,7 @@ const { Op } = require('sequelize');
 const { WikiArticle, WikiCategory, User } = require('../../models');
 const { parseMarkdownBlocks } = require('../core/markdown.parser');
 const {
-  fmtDate, fmtDateTime, fmtNumber, fmtPercent, fullName, dash,
+  fmtDate, fmtDateTime, fmtNumber, fmtPercent, fullName,
   cleanText, pct, toNumber, topEntries, parseRange, rangeLabel
 } = require('../core/helpers');
 const { COLORS } = require('../core/branding');

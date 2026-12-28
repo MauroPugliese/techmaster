@@ -27,7 +27,7 @@ const {
 } = require('../../services/simulator-helpers.service');
 const { computeReliabilityMetrics } = require('../../services/maintenance-helpers.service');
 const {
-  fmtDate, fmtDateTime, fmtNumber, fmtMoney, fmtPercent, fmtHours, fullName, cleanText, toNumber, parseRange, rangeLabel
+  fmtDate, fmtNumber, fmtMoney, fmtPercent, fmtHours, fullName, cleanText, toNumber, parseRange, rangeLabel
 } = require('../core/helpers');
 const { COLORS } = require('../core/branding');
 
@@ -496,7 +496,7 @@ module.exports = {
     let scopeEnd = null;
     let scopeStartYmd = null;
     let scopeEndYmd = null;
-    let scopeTag = String(targetYear);
+    let scopeTag;
 
     if (hasExplicitRange) {
       scopeStart = range.from;

@@ -681,7 +681,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
 
     const insights = buildExecutiveInsights({
       testingHoursByKind: overviewTesting.testingHoursByKind,
-      opsByType,
       maintSummary,
       topAssets,
       kpis,

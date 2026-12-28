@@ -983,7 +983,7 @@ const MIGRATIONS = [
   {
     name: '015_test_place_schedule_plans',
     description: 'Create test_place_daily_plans table for imported Test Place Excel/CSV schedules',
-    up: async (queryInterface, Sequelize) => {
+    up: async () => {
       await sequelize.query(`
         CREATE TABLE IF NOT EXISTS test_place_daily_plans (
           id                 INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,

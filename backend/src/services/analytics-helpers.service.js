@@ -317,7 +317,6 @@ function formatPeakHour(hour) {
  */
 function buildExecutiveInsights({
   testingHoursByKind = [],
-  opsByType = [],
   maintSummary = [],
   kpis = {},
   topAssets = [],

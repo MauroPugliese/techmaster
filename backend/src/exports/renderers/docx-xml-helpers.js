@@ -11,7 +11,7 @@
 // =============================================================================
 'use strict';
 
-const { COLORS, toneStyle, noHash } = require('../core/branding');
+const { toneStyle, noHash } = require('../core/branding');
 const { str, formatCell, computeColumnTotals, resolveBadgeTone } = require('../core/helpers');
 
 const NAVY = '06103D';
@@ -31,20 +31,6 @@ function escXml(val) {
     .replace(/>/g, '&gt;')
     .replace(/"/g, '&quot;')
     .replace(/'/g, '&apos;');
-}
-
-function riskColorHex(level) {
-  const norm = String(level || '').toLowerCase();
-  if (norm === 'high' || norm === 'critical') return 'B91C1C';
-  if (norm === 'medium' || norm === 'moderate') return 'B45309';
-  return '15803D';
-}
-
-function riskFillHex(level) {
-  const norm = String(level || '').toLowerCase();
-  if (norm === 'high' || norm === 'critical') return 'FEE2E2';
-  if (norm === 'medium' || norm === 'moderate') return 'FEF3C7';
-  return 'DCFCE7';
 }
 
 /** Build a clean page break paragraph matching template conventions. */

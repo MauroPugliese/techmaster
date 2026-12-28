@@ -58,10 +58,7 @@ function estimateWrappedLines(text, boxWidthIn, fontSizePt, { bold = false, mono
 
     for (const word of words) {
       if (word.length > charsPerLine) {
-        if (lineLen > 0) {
-          linesInPara += 1;
-          lineLen = 0;
-        }
+        if (lineLen > 0) linesInPara += 1;
         const chunks = Math.ceil(word.length / charsPerLine);
         linesInPara += chunks - 1;
         lineLen = word.length % charsPerLine || charsPerLine;

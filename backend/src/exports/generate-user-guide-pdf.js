@@ -130,7 +130,6 @@ function heading1(title) {
   ensureSpace(40);
   doc.y += 10;
   const y = doc.y;
-  const w = contentW();
   
   doc.save();
   doc.rect(MARGIN, y, 4, 18).fill(COLORS.accent);

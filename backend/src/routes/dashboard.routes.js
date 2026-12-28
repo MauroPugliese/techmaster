@@ -776,7 +776,6 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const testPlacesLive = buildStationLiveSummary('TEST_PLACE');
     const iosConsolesLive = buildStationLiveSummary('IOS_CONSOLE');
     const procDevicesLive = buildStationLiveSummary('PROC_DEVICE');
-    const ffsShiftsLive = buildStationLiveSummary('FFS_BAY');
 
     const todayActualTestingHours = sumStationDays(simulators, 'actualHours');
     const todayScheduledTestingHours = sumStationDays(simulators, 'scheduledHours');
