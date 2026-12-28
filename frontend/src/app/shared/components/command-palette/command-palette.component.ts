@@ -77,7 +77,7 @@ const STATIC_ROUTES: PaletteItem[] = [
 
 const KIND_ICONS: Record<string, string> = {
   simulator: 'flight_takeoff',
-  operation: 'rocket_launch',
+  'test-shift': 'calendar_month',
   maintenance: 'build_circle',
   asset: 'precision_manufacturing',
   inventory: 'inventory_2',

@@ -205,8 +205,7 @@
   <app-sortie-bay-timeline
     class="tab-panel-enter"
     *ngIf="viewMode === 'timeline'"
-    [simulators]="deckSimulators"
-    [operations]="[]"
+    [simulators]="timelineSimulators"
     [shiftBlocks]="timelineShiftBlocks"
     [maintenanceBlocks]="timelineMaintenanceBlocks"
     [shiftStatusBySimulator]="timelineShiftStatuses"
@@ -384,12 +383,9 @@
 
 <!-- ── Shared Modals ─────────────────────────────────────────────────────── -->
 <app-operation-modals
-  [opTypes]="opTypes"
   [simulators]="simulators"
   [shiftsByKind]="timelineShiftsByKind"
-  [staffUsers]="staffUsers"
   [crewSuggestions]="crewSuggestions"
-  [uiPrefs]="uiPrefs"
   (openFullDailySheet)="navigateToDailySheet($event)"
   (mutated)="onMutated()">
 </app-operation-modals>
