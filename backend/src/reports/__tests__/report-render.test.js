@@ -59,10 +59,37 @@ test('the Word file is built on the official template, with the same page number
   assert.ok(xml.includes('Devices &lt;all&gt; &amp; more'), 'text is escaped');
   assert.ok(xml.includes('w:val="SousTitre-01"'), 'uses the styles of the template');
   assert.ok(!/lorem ipsum/i.test(xml), 'none of the sample text is left');
+  const cells = xml.match(/<w:tc>.*?<\/w:tc>/gs).flatMap((cell) => cell.match(/<w:pPr>.*?<\/w:pPr>/gs));
+  assert.ok(cells.every((props) => props.includes('<w:sz ')), 'a cell without its own size makes the row higher in Word');
   assert.match(xml, new RegExp(`PAGEREF _Toc_findings \\\\h.*?<w:t[^>]*>${layout.anchors.findings}</w:t>`));
   const zip = new PizZip(buffer);
   assert.ok(Object.keys(zip.files).some((name) => /word\/charts\/chart\d+\.xml/.test(name)), 'charts can be edited in Word');
   assert.ok(!Object.keys(zip.files).some((name) => name.endsWith('/')), 'no folder entries, which Word refuses in some cases');
+});
+
+test('a title that begins a page in the PDF begins one in Word', async () => {
+  const build = (lines) => sample({ sections: [
+    s.section('first', 'First', Array.from({ length: lines }, (_, i) => doc.text(`Line ${i}`))),
+    s.section('second', 'Second', [doc.text('Short'), heading('Inside', 'inside'), doc.text('Short')])
+  ] });
+  const breaks = async (report, layout, id) => {
+    const xml = xmlOf(await renderDocx(report, layout), 'word/document.xml');
+    return xml.match(/<w:p>.*?<\/w:p>/gs).find((p) => p.includes(`w:name="_Toc_${id}"`)).includes('<w:pageBreakBefore/>');
+  };
+  // One line more each time: the first title to change page is the one that begins it.
+  const moved = {};
+  for (let lines = 5; lines < 60 && !(moved.second && moved.inside); lines += 1) {
+    const report = build(lines);
+    const layout = await renderPdf(report);
+    for (const [id, previous] of [['second', 'first'], ['inside', 'second']]) {
+      if (!moved[id] && layout.anchors[id] > layout.anchors[previous]) {
+        moved[id] = true;
+        assert.equal(await breaks(report, layout, id), true, `${id} begins a page after ${lines} lines`);
+      }
+    }
+    if (lines === 5) assert.equal(await breaks(report, layout, 'second'), false, 'no break when the title fits');
+  }
+  assert.deepEqual(moved, { inside: true, second: true });
 });
 
 test('Excel has plain data: real numbers and dates, and text that is never a formula', async () => {

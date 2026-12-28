@@ -9,6 +9,8 @@ const { LINE } = require('../theme');
 const SAMPLE_ROWS = 400;
 /** Side margins of a cell, 108 twips each as in the template. */
 const CELL_MARGIN = 5.4;
+/** Room for the frame and for rounding, so that Word does not break a code such as BAY-02. */
+const SPARE = 2.5;
 /** Texts up to this width (a date, a code, a name) are kept on one line. */
 const SHORT_TEXT = 72;
 
@@ -17,7 +19,7 @@ const SHORT_TEXT = 72;
  * text each column has, and free space goes to the text columns, not to the numbers.
  */
 const fitColumns = (table, total, size, textLayout) => {
-  const padding = CELL_MARGIN * 2 + 1;
+  const padding = CELL_MARGIN * 2 + SPARE;
   const isText = table.columns.map((c) => !NUMERIC_TYPES.has(c.type) && !['date', 'datetime', 'boolean'].includes(c.type));
   const extents = table.columns.map((column, i) => {
     let { min, max } = textLayout.extent([{ text: column.label }], size);

@@ -41,6 +41,7 @@ class PdfRenderer {
     this.after = 0;
     this.atTop = true;
     this.anchors = {};
+    this.pageStarts = new Set(); // titles that begin a page, for Word to do the same
     this.references = [];
     this.columnWidths = new Map();
     this.grids = new Map();
@@ -207,15 +208,18 @@ class PdfRenderer {
     this.after = after;
   }
 
-  mark(id) {
+  /** Remembers where a title is. `from` is the page before it was drawn. */
+  mark(id, from) {
     this.anchors[id] = this.page;
+    if (this.page > from) this.pageStarts.add(id);
     this.doc.addNamedDestination(id, 'XYZ', 0, Math.max(0, this.y - 40), null);
   }
 
   drawSection(section) {
+    const from = this.page;
     if (section.newPage && !this.atTop) this.addPage();
     this.drawHeadingText(section.title, TYPE.section, 24, 8, {}, this.startHeight(section.blocks, 0));
-    this.mark(section.id);
+    this.mark(section.id, from);
     this.doc.outline.addItem(this.textLayout.safe(section.title));
     section.blocks.forEach((_, i) => this.drawBlock(section.blocks, i));
   }
@@ -223,10 +227,11 @@ class PdfRenderer {
   drawBlock(blocks, index) {
     const block = blocks[index];
     const following = this.startHeight(blocks, index + 1);
+    const from = this.page;
     switch (block.type) {
       case 'heading':
         this.drawHeadingText(block.text, TYPE.heading, 14, 8, { bold: true }, following);
-        this.mark(block.id);
+        this.mark(block.id, from);
         return;
       case 'subheading':
         this.drawHeadingText(block.text, TYPE.subheading, 12, 6, { bold: true }, following);
@@ -448,7 +453,7 @@ class PdfRenderer {
     const margin = 7.2;
     const tagWidth = item.tag ? 126 : 0;
     const title = this.textLayout.lines([{ text: this.cardTitle(block, item, index), bold: true }], PAGE.bodyWidth - tagWidth - margin * 2, TYPE.body);
-    const head = { title, tagWidth, height: Math.max(21.6, title.length * TYPE.body * LINE + 9) };
+    const head = { title, tagWidth, height: Math.max(21.6, title.length * TYPE.body * LINE + 9) + BORDER };
     const rows = item.rows.map((row) => {
       const fractions = cardFractions(row);
       const cells = row.map((cell, i) => {
@@ -457,7 +462,7 @@ class PdfRenderer {
         const height = paragraphs.reduce((sum, p) => sum + p.lines.length * lineHeight + (p.dotted ? 9 : 3), 0) - 3;
         return { width, paragraphs, height, align: cell.align || 'left' };
       });
-      return { cells, height: Math.max(20, Math.max(...cells.map((c) => c.height)) + 9.5) };
+      return { cells, height: Math.max(20, Math.max(...cells.map((c) => c.height)) + 9) + BORDER };
     });
     return { head, rows, size, lineHeight, margin, height: head.height + rows.reduce((s, r) => s + r.height, 0) };
   }
@@ -620,7 +625,7 @@ class PdfRenderer {
     this.drawReferences();
     this.drawFooters(report.cover);
     doc.end();
-    return done.then((buffer) => ({ buffer, pages: this.page, anchors: this.anchors, columnWidths: this.columnWidths }));
+    return done.then((buffer) => ({ buffer, pages: this.page, anchors: this.anchors, pageStarts: this.pageStarts, columnWidths: this.columnWidths }));
   }
 }
 

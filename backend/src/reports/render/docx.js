@@ -59,7 +59,8 @@ const runsXml = (runs, props = {}) => runs.map((run) => {
   return textRun(run.text, { ...props, bold: props.bold || run.bold, italic: props.italic || run.italic });
 }).join('');
 
-const paragraph = (content, { style, align, before, after, line, keepNext, pageBreak, indent, tabs, num, outline } = {}) => {
+/** `size` is for text smaller than its style: Word also counts the paragraph mark in the height of the line. */
+const paragraph = (content, { style, size, align, before, after, line, keepNext, pageBreak, indent, tabs, num, outline } = {}) => {
   const spacing = [
     before !== undefined ? ` w:before="${twips(before)}"` : '', after !== undefined ? ` w:after="${twips(after)}"` : '', line || ''
   ].join('');
@@ -67,7 +68,7 @@ const paragraph = (content, { style, align, before, after, line, keepNext, pageB
     '<w:p><w:pPr>', style ? `<w:pStyle w:val="${style}"/>` : '', keepNext ? '<w:keepNext/>' : '', pageBreak ? '<w:pageBreakBefore/>' : '',
     num ? `<w:numPr><w:ilvl w:val="0"/><w:numId w:val="${num}"/></w:numPr>` : '', tabs || '',
     spacing ? `<w:spacing${spacing}/>` : '', indent ? `<w:ind ${indent}/>` : '', align ? `<w:jc w:val="${align}"/>` : '',
-    outline !== undefined ? `<w:outlineLvl w:val="${outline}"/>` : '',
+    outline !== undefined ? `<w:outlineLvl w:val="${outline}"/>` : '', size ? runProps({ size }) : '',
     '</w:pPr>', content, '</w:p>'
   ].join('');
 };
@@ -171,8 +172,11 @@ class DocxRenderer {
       const link = `<w:hyperlink w:anchor="${this.bookmarkName(entry.id)}" w:history="1">${textRun(entry.text, props)}<w:r><w:tab/></w:r>${field(`PAGEREF ${this.bookmarkName(entry.id)} \\h`, this.pageOf(entry.id))}</w:hyperlink>`;
       return paragraph(`${i ? '' : start}${link}`, { style: `TOC${entry.level}` });
     });
-    const title = paragraph(textRun('Table of Contents', { size: TYPE.section, color: NAVY }), { style: 'ToC-Titre', pageBreak: true, before: 59 });
+    const title = paragraph(textRun('Table of Contents', { size: TYPE.section, color: NAVY }), { style: 'ToC-Titre', before: 0 });
+    // The template has an empty line here. Its height is fixed, because programs add up spaces differently.
+    const space = paragraph('', { pageBreak: true, before: 0, after: 0, line: ` w:line="${twips(53.8)}" w:lineRule="exact"` });
     return [
+      space,
       '<w:sdt><w:sdtPr><w:id w:val="1422060959"/><w:docPartObj><w:docPartGallery w:val="Table of Contents"/><w:docPartUnique/></w:docPartObj></w:sdtPr><w:sdtContent>',
       title, ...lines, '<w:p><w:pPr><w:spacing w:before="0" w:after="0"/></w:pPr><w:r><w:fldChar w:fldCharType="end"/></w:r></w:p>', '</w:sdtContent></w:sdt>'
     ].join('');
@@ -184,14 +188,14 @@ class DocxRenderer {
     const position = `<wp:positionH relativeFrom="page"><wp:posOffset>${x}</wp:posOffset></wp:positionH><wp:positionV relativeFrom="page"><wp:posOffset>${50 * EMU}</wp:posOffset></wp:positionV>`;
     const details = [report.subtitle, report.preparedBy ? `Prepared by ${report.preparedBy}` : ''].filter(Boolean).join('  |  ');
     return paragraph(this.logo(86, position) + textRun(report.title, { size: 22, color: NAVY }), { before: 0, after: 4 })
-      + (details ? paragraph(textRun(details, { size: TYPE.body, color: NAVY }), { before: 0, after: 14 }) : '');
+      + (details ? paragraph(textRun(details, { size: TYPE.body, color: NAVY }), { size: TYPE.body, before: 0, after: 14 }) : '');
   }
 
   // ── Blocks ───────────────────────────────────────────────────────────────────
 
   section(section, index) {
     const first = index === 0;
-    const pageBreak = first ? Boolean(this.report.cover) : Boolean(section.newPage);
+    const pageBreak = first ? Boolean(this.report.cover) : this.layout.pageStarts.has(section.id);
     const style = first || section.appendix ? 'Appendix-SousTitre' : 'SousTitre-01';
     const title = paragraph(this.bookmarked(section.id, textRun(section.title, { size: TYPE.section, color: NAVY })), {
       style, keepNext: true, pageBreak, before: pageBreak ? 0 : 24, after: 8
@@ -206,8 +210,12 @@ class DocxRenderer {
 
   block(block) {
     switch (block.type) {
-      case 'heading':
-        return paragraph(this.bookmarked(block.id, textRun(block.text, { bold: true, color: NAVY })), { style: 'Sous-Titre-02', keepNext: true, before: 14, after: 8 });
+      case 'heading': {
+        const pageBreak = this.layout.pageStarts.has(block.id);
+        return paragraph(this.bookmarked(block.id, textRun(block.text, { bold: true, color: NAVY })), {
+          style: 'Sous-Titre-02', keepNext: true, pageBreak, before: pageBreak ? 0 : 14, after: 8
+        });
+      }
       case 'subheading':
         return paragraph(textRun(block.text, { bold: true, color: NAVY }), { style: 'Sous-Titre-03', keepNext: true, before: 12, after: 6 });
       case 'text': return paragraph(runsXml(block.runs), { style: 'TexteCourant', keepNext: this.keepNext });
@@ -245,7 +253,7 @@ class DocxRenderer {
 
   code(block) {
     const rows = block.text.split('\n');
-    const lines = rows.map((line, i) => paragraph(textRun(line, { size: TYPE.small }), { before: i ? 0 : 5, after: i === rows.length - 1 ? 5 : 0 })).join('');
+    const lines = rows.map((line, i) => paragraph(textRun(line, { size: TYPE.small }), { size: TYPE.small, before: i ? 0 : 5, after: i === rows.length - 1 ? 5 : 0 })).join('');
     return tableXml([BODY_TWIPS], [`<w:tr>${cellXml(lines, BODY_TWIPS)}</w:tr>`]) + this.afterTable(8);
   }
 
@@ -256,8 +264,8 @@ class DocxRenderer {
     const rows = [];
     for (let i = 0; i < block.items.length; i += 2) {
       const cells = [block.items[i], block.items[i + 1]].flatMap((item) => [
-        cellXml(paragraph(item ? textRun(item.label, { size: TYPE.small, bold: true }) : '', { before: 3.5, after: 3.5 }), labelWidth),
-        cellXml(paragraph(item ? runsXml(item.runs, { size: TYPE.small }) : '', { before: 3.5, after: 3.5 }), valueWidth)
+        cellXml(paragraph(item ? textRun(item.label, { size: TYPE.small, bold: true }) : '', { size: TYPE.small, before: 3.5, after: 3.5 }), labelWidth),
+        cellXml(paragraph(item ? runsXml(item.runs, { size: TYPE.small }) : '', { size: TYPE.small, before: 3.5, after: 3.5 }), valueWidth)
       ]);
       rows.push(rowXml(cells));
     }
@@ -267,7 +275,7 @@ class DocxRenderer {
   grid(widths, header, rows, { size, headerPad = 4, pad = rowPadding(size) }) {
     const grid = toTwips(widths);
     const cell = (content, i, fill, keepNext) => cellXml(paragraph(content.xml, {
-      align: content.align, before: fill ? headerPad : pad, after: fill ? headerPad : pad, keepNext
+      size, align: content.align, before: fill ? headerPad : pad, after: fill ? headerPad : pad, keepNext
     }), grid[i], { fill });
     return tableXml(grid, [
       rowXml(header.map((h, i) => cell({ xml: textRun(h.label, { size, color: WHITE }), align: h.align }, i, true, true)), { header: true }),
@@ -280,7 +288,7 @@ class DocxRenderer {
     const size = block.compact ? TYPE.tiny : TYPE.small;
     const rows = block.rows.map((row) => block.columns.map((column) => ({ xml: runsXml(cellRuns(row, column), { size }), align: column.align })));
     if (block.totals) rows.push(totalCells(block).map((runs, i) => ({ xml: runsXml(runs, { size }), align: block.columns[i].align })));
-    const note = block.note ? paragraph(textRun(block.note, { size: TYPE.tiny }), { style: 'TexteCourant', align: 'left', before: 4 }) : '';
+    const note = block.note ? paragraph(textRun(block.note, { size: TYPE.tiny }), { style: 'TexteCourant', size: TYPE.tiny, align: 'left', before: 4 }) : '';
     return this.grid(this.layout.columnWidths.get(block), block.columns, rows, { size }) + (note || this.afterTable());
   }
 
@@ -297,6 +305,7 @@ class DocxRenderer {
   }
 
   /** All cards are one table, as in the template. Each row can divide the width differently. */
+  /** Space above and below the text is in the paragraphs: cell margins would be added to the row height. */
   cards(block) {
     if (!block.items.length) return paragraph(textRun(block.empty), { style: 'TexteCourant' });
     const tagWidth = twips(126);
@@ -315,7 +324,7 @@ class DocxRenderer {
 
     const rows = block.items.flatMap((item, index) => {
       const title = block.numbered ? `${index + 1}.   ${item.title}` : item.title;
-      const head = (value, from, to) => cellXml(paragraph(textRun(value, { size: TYPE.body, bold: true, color: WHITE }), { before: 1.6, after: 1.6, keepNext: true }), to - from, { fill: true, center: true, span: spanOf(from, to) });
+      const head = (value, from, to) => cellXml(paragraph(textRun(value, { size: TYPE.body, bold: true, color: WHITE }), { size: TYPE.body, before: 4.5, after: 4.5, keepNext: true }), to - from, { fill: true, center: true, span: spanOf(from, to) });
       const titleEnd = item.tag ? BODY_TWIPS - tagWidth : BODY_TWIPS;
       const headRow = rowXml([head(title, 0, titleEnd), item.tag ? head(item.tag, titleEnd, BODY_TWIPS) : ''], { height: 21.6 });
       const body = item.rows.map((row, r) => {
@@ -323,10 +332,10 @@ class DocxRenderer {
         const cells = row.map((cell, i) => {
           const from = i ? ends[i - 1] : 0;
           const width = ends[i] - from;
-          const content = cardParagraphs(cell).map((p) => paragraph(
+          const content = cardParagraphs(cell).map((p, n, all) => paragraph(
             runsXml(p.runs, { size: TYPE.small }) + (p.dotted ? `<w:r>${runProps({ size: TYPE.small })}<w:tab/></w:r>` : ''),
             {
-              before: p.dotted ? 6 : 1.5, after: 1.5, line: ' w:line="208" w:lineRule="atLeast"', keepNext: r < item.rows.length - 1, align: cell.align,
+              size: TYPE.small, before: (n ? 3 : 5) + (p.dotted ? 6 : 0), after: n === all.length - 1 ? 4 : 0, line: ' w:line="208" w:lineRule="atLeast"', keepNext: r < item.rows.length - 1, align: cell.align,
               tabs: p.dotted ? `<w:tabs><w:tab w:val="right" w:leader="dot" w:pos="${width - 288}"/></w:tabs>` : ''
             }
           )).join('');
@@ -336,7 +345,7 @@ class DocxRenderer {
       });
       return [headRow, ...body];
     });
-    const margins = '<w:tblCellMar><w:top w:w="60" w:type="dxa"/><w:left w:w="144" w:type="dxa"/><w:bottom w:w="60" w:type="dxa"/><w:right w:w="144" w:type="dxa"/></w:tblCellMar>';
+    const margins = '<w:tblCellMar><w:top w:w="0" w:type="dxa"/><w:left w:w="144" w:type="dxa"/><w:bottom w:w="0" w:type="dxa"/><w:right w:w="144" w:type="dxa"/></w:tblCellMar>';
     return tableXml(grid, rows, margins) + this.afterTable();
   }
 
@@ -460,7 +469,7 @@ class DocxRenderer {
   }
 }
 
-/** `layout` is the result of renderPdf for the same report: page numbers and column widths. */
+/** `layout` is the result of renderPdf for the same report: page numbers, page starts and column widths. */
 const renderDocx = (report, layout) => new DocxRenderer(report, layout).render();
 
 module.exports = { renderDocx };
