@@ -6,7 +6,7 @@ const { startApi, ADMIN } = require('./harness');
 
 const NEW_ADMIN_PASSWORD = 'Changed@5678';
 const APPLICANT = {
-  username: 'new-person', email: 'New.Person@smart.local', password: 'Welcome@2026',
+  username: 'new.person', email: 'New.Person@smart.local', password: 'Welcome@2026',
   first_name: 'New', last_name: 'Person'
 };
 

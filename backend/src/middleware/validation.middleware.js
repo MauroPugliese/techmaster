@@ -32,8 +32,8 @@ const validateRegister = [
     .trim()
     .isLength({ min: 3, max: 60 })
     .withMessage('Username must be 3-60 characters')
-    .matches(/^[a-zA-Z0-9_-]+$/)
-    .withMessage('Username can only contain letters, numbers, underscore, hyphen'),
+    .matches(/^[a-zA-Z0-9._-]+$/)
+    .withMessage('Username can only contain letters, numbers, dots, underscores and hyphens'),
   body('email')
     .trim()
     .isEmail()
