@@ -7,7 +7,7 @@
 // =============================================================================
 const { sequelize } = require('../../models');
 const logger = require('../../config/logger');
-const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
+const { computeActualTestingMinutes } = require('../../services/simulator-helpers.service');
 const {
   fmtNumber, fmtPercent, fmtDurationMin, parseRange, rangeLabel, toNumber
 } = require('../core/helpers');
@@ -211,7 +211,7 @@ module.exports = {
     }
     let totalShiftMin = 0;
     for (const se of shiftEntriesRows) {
-      const dur = computeTestingDurationMinutes(se.sim_testing_start, se.sim_testing_end);
+      const dur = computeActualTestingMinutes(se);
       totalShiftMin += dur;
       if (dur > 0) {
         const simId = Number(se.simulator_id);

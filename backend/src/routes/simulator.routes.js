@@ -44,8 +44,8 @@ const {
   computeStationHoursSummary,
   aggregateFleetReplacedComponents,
   normalizeHhMm,
-  computeTestingDurationMinutes,
-  computeScheduledHoursForStationDay,
+  computeActualTestingMinutes,
+  summarizeStationDay,
   deriveEntryUsageStatus,
   buildTimelineShiftBlocks,
   buildTimelineMaintenanceBlocks
@@ -410,7 +410,7 @@ async function ensureDailySheetData(dateStr, stationKind, userId = null, { readO
       .filter(e => stationIds.includes(Number(e.simulator_id)))
       .map(plain => {
         const station = stationMap.get(Number(plain.simulator_id)) || null;
-        const durMin = computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status });
+        const durMin = computeActualTestingMinutes(plain);
         totalSessionMinutes += durMin;
         return {
           ...plain,
@@ -623,20 +623,22 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
       }));
     }
 
-    const actualMinBySim = new Map();
-    let activeSessionsCount = 0;
-    let readySlotsCount = 0;
-    for (const b of blocks) {
-      const sid = Number(b.simulator_id);
-      if (b.block_kind === 'SHIFT_IN_USE') {
-        activeSessionsCount += 1;
-        actualMinBySim.set(sid, (actualMinBySim.get(sid) || 0) + (Number(b.duration_minutes) || 0));
-      } else if (b.block_kind === 'SHIFT_READY') {
-        readySlotsCount += 1;
+    const entriesBySim = new Map();
+    for (const sheet of sheets) {
+      for (const shift of sheet.shifts || []) {
+        for (const e of shift.entries || []) {
+          const sid = Number(e.simulator_id);
+          if (!entriesBySim.has(sid)) entriesBySim.set(sid, []);
+          entriesBySim.get(sid).push(e);
+        }
       }
     }
+    // A day without a saved sheet is planned on the default two shifts
+    const shiftCountForKind = (kind) => (operatingHours[kind]?.id ? (shiftsByKind[kind] || []).length : 0) || 2;
+    const readySlotsCount = blocks.filter(b => b.block_kind === 'SHIFT_READY').length;
 
     const bySimulatorHours = {};
+    let activeSessionsCount = 0;
     let totalScheduledHours = 0;
     let totalActualHours = 0;
     let naCount = 0;
@@ -644,27 +646,25 @@ router.get('/daily-sheet/timeline', async (req, res, next) => {
 
     for (const sim of plainSims) {
       const sid = Number(sim.id);
-      const kind = sim.station_kind || 'TEST_PLACE';
-      const shiftCountForKind = (shiftsByKind[kind] || []).length || 2;
-      const actualH = Math.round(((actualMinBySim.get(sid) || 0) / 60) * 10) / 10;
-      const liveSt = statusBySimulator[sid] || (sim.status === 'AOG' ? 'NA' : 'READY');
-      const isDown = liveSt === 'NA' || sim.status === 'AOG';
-      if (isDown && actualH === 0) {
+      const day = summarizeStationDay(sim, entriesBySim.get(sid), {
+        shiftCount: shiftCountForKind(sim.station_kind || 'TEST_PLACE'),
+        outOfService: sim.status === 'AOG'
+      });
+      if (day.scheduledHours === 0) {
         naCount += 1;
       } else {
         operationalDevicesCount += 1;
       }
-      const schedH = (isDown && actualH === 0)
-        ? 0
-        : Math.max(actualH, computeScheduledHoursForStationDay(sim, shiftCountForKind));
-      const utilPct = schedH > 0 ? Math.min(100, Math.round((actualH / schedH) * 100)) : 0;
 
-      totalScheduledHours += schedH;
-      totalActualHours += actualH;
+      activeSessionsCount += day.sessions;
+      totalScheduledHours += day.scheduledHours;
+      totalActualHours += day.actualHours;
       bySimulatorHours[sid] = {
-        scheduledHours: Math.round(schedH * 10) / 10,
-        actualHours: actualH,
-        utilizationPct: utilPct
+        scheduledHours: Math.round(day.scheduledHours * 10) / 10,
+        actualHours: Math.round(day.actualHours * 10) / 10,
+        utilizationPct: day.scheduledHours > 0
+          ? Math.min(100, Math.round((day.actualHours / day.scheduledHours) * 100))
+          : 0
       };
     }
 
@@ -867,7 +867,7 @@ router.post('/daily-sheet/quick-entry', authorize('admin', 'manager', 'tech'), a
       data: {
         ...plain,
         shift_name: targetShift.shift_name,
-        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status })
+        duration_minutes: computeActualTestingMinutes(plain)
       }
     });
   } catch (err) { next(err); }
@@ -1456,7 +1456,7 @@ router.patch('/daily-sheet/entries/:entryId', authorize('admin', 'manager', 'tec
       success: true,
       data: {
         ...plain,
-        duration_minutes: computeTestingDurationMinutes(plain.sim_testing_start, plain.sim_testing_end, { usageStatus: plain.usage_status })
+        duration_minutes: computeActualTestingMinutes(plain)
       }
     });
   } catch (err) { next(err); }
@@ -1905,7 +1905,7 @@ router.get('/summary', async (req, res, next) => {
         const sortedShifts = [...log.shifts].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
         sortedShifts.forEach((sh) => {
           for (const e of (sh.entries || [])) {
-            totalMin += computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: e.usage_status });
+            totalMin += computeActualTestingMinutes(e);
           }
         });
         const eff = summarizeEffectiveStationStatuses(sortedShifts, kindSimIds);

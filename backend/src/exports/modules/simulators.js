@@ -23,7 +23,7 @@ const {
 const {
   VALID_STATION_KINDS,
   computeSimulatorTelemetry,
-  computeTestingDurationMinutes
+  computeActualTestingMinutes
 } = require('../../services/simulator-helpers.service');
 const { computeReliabilityMetrics } = require('../../services/maintenance-helpers.service');
 const {
@@ -256,7 +256,7 @@ module.exports = {
       sortedShifts.forEach((sh) => {
         for (const e of (sh.entries || [])) {
           const simId = Number(e.simulator_id);
-          const durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end);
+          const durMin = computeActualTestingMinutes(e);
           const cur = liveEntryMap.get(simId) || { status: 'READY', minutes: 0, notes: '' };
           if (e.usage_status === 'NA' || e.usage_status === 'IN_USE') {
             cur.status = e.usage_status;
@@ -583,7 +583,7 @@ module.exports = {
     const plainQtg = qtgRecords.map(q => q.get({ plain: true }));
 
     const shiftHoursYear = Number((yearShiftEntries.reduce(
-      (acc, e) => acc + computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end),
+      (acc, e) => acc + computeActualTestingMinutes(e),
       0
     ) / 60).toFixed(1));
     const sortieHoursYear = Number(plainSorties.reduce(

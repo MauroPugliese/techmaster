@@ -10,7 +10,7 @@ const {
   Operation, MaintenanceRecord, Task, InventoryItem, Asset, Shift, User, WikiArticle,
   Simulator, SimulatorQtgRecord, SimulatorDailyLog, SimulatorDailyShift, SimulatorShiftEntry
 } = require('../../models');
-const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
+const { computeActualTestingMinutes } = require('../../services/simulator-helpers.service');
 const { getHiddenSectionKeysForUser } = require('../../middleware/section-access.middleware');
 const {
   fmtDate, fmtDateTime, fmtNumber, fmtPercent, parseRange, rangeLabel, toNumber, pct, fullName
@@ -217,7 +217,7 @@ module.exports = {
       const sorted = [...(log.shifts || [])].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
       sorted.forEach((sh) => {
         for (const e of (sh.entries || [])) {
-          const m = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end);
+          const m = computeActualTestingMinutes(e);
           const sid = Number(e.simulator_id);
           if (log.station_kind === 'TEST_PLACE') {
             tpShiftMin += m;

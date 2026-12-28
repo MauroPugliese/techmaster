@@ -29,9 +29,9 @@ const { expandOccurrencesInRange, formatDateOnly } = require('../services/planne
 const { buildTaskVisibilityWhere, buildTaskVisibilitySql } = require('../services/task-payload.service');
 const {
   computeSimulatorTelemetry,
-  computeTestingDurationMinutes,
+  computeActualTestingMinutes,
   computeShiftPresetHours,
-  computeScheduledHoursForStationDay,
+  summarizeStationDay,
   normalizeHhMm
 } = require('../services/simulator-helpers.service');
 const {
@@ -610,8 +610,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const simById = new Map(rawSimulators.map((s) => [Number(s.id), s]));
 
     // Aggregate today's shift usage & actual/scheduled testing hours per Test Device
-    const todayActualMinBySim = new Map();
-    const todayLiveStatusBySim = new Map();
+    const todayEntriesBySim = new Map();
     const activeShiftLabelBySim = new Map();
     const todayTestShifts = [];
     const shiftCountByKind = new Map();
@@ -629,25 +628,18 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           const simObj = simById.get(sid);
           if (!simObj) continue;
 
-          const durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: e.usage_status });
-          if (durMin > 0) {
-            todayActualMinBySim.set(sid, (todayActualMinBySim.get(sid) || 0) + durMin);
-          }
+          const durMin = computeActualTestingMinutes(e);
+          if (!todayEntriesBySim.has(sid)) todayEntriesBySim.set(sid, []);
+          todayEntriesBySim.get(sid).push(e);
 
           const usageSt = String(e.usage_status || 'READY').toUpperCase();
-          const prevSt = todayLiveStatusBySim.get(sid);
           if (usageSt === 'IN_USE') {
-            todayLiveStatusBySim.set(sid, 'IN_USE');
             const stTime = normalizeHhMm(e.sim_testing_start, '00:00');
             const enTime = normalizeHhMm(e.sim_testing_end, '00:00');
             activeShiftLabelBySim.set(
               sid,
               `${shiftName} · ${stTime}–${enTime}${e.mission_name ? ` (${e.mission_name})` : ''}`
             );
-          } else if (usageSt === 'NA' && prevSt !== 'IN_USE') {
-            todayLiveStatusBySim.set(sid, 'NA');
-          } else if (!prevSt) {
-            todayLiveStatusBySim.set(sid, 'READY');
           }
 
           const actualHoursEntry = Math.round((durMin / 60) * 10) / 10;
@@ -687,6 +679,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       return (a.shift_number - b.shift_number) || String(a.bay_code || a.simulator_code).localeCompare(String(b.bay_code || b.simulator_code), undefined, { numeric: true });
     });
 
+    const stationDayBySim = new Map();
     const simulators = rawSimulators.map((plain) => {
       const simId = Number(plain.id);
       const kind = plain.station_kind || 'TEST_PLACE';
@@ -697,20 +690,19 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
         subsystems: subsBySim.get(simId) || [],
         now
       });
-      const actualH = Math.round(((todayActualMinBySim.get(simId) || 0) / 60) * 10) / 10;
-      const liveSt = todayLiveStatusBySim.get(simId) || (plain.status === 'AOG' ? 'NA' : 'READY');
-      const isDown = liveSt === 'NA' || plain.status === 'AOG';
-      const schedH = (isDown && actualH === 0)
-        ? 0
-        : Math.max(actualH, computeScheduledHoursForStationDay(plain, shiftCountByKind.get(kind) || 2));
+      const day = summarizeStationDay(plain, todayEntriesBySim.get(simId), {
+        shiftCount: shiftCountByKind.get(kind) || 2,
+        outOfService: plain.status === 'AOG'
+      });
+      stationDayBySim.set(simId, day);
 
       return {
         ...plain,
         telemetry: {
           ...baseTel,
-          todayActualHours: actualH,
-          todayScheduledHours: Math.round(schedH * 10) / 10,
-          todayShiftStatus: liveSt,
+          todayActualHours: Math.round(day.actualHours * 10) / 10,
+          todayScheduledHours: Math.round(day.scheduledHours * 10) / 10,
+          todayShiftStatus: day.status,
           activeShiftLabel: activeShiftLabelBySim.get(simId) || null
         }
       };
@@ -734,20 +726,22 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       ? Math.round(ffsMetricBase.reduce((acc, s) => acc + (s.telemetry?.qtgSummary?.completionPct ?? 100), 0) / ffsBaseCount)
       : 100;
 
+    // Exact values are summed first and rounded once, so partial totals always add up
+    const sumStationDays = (sims, key) => Math.round(
+      sims.reduce((acc, s) => acc + (stationDayBySim.get(Number(s.id))?.[key] || 0), 0) * 10
+    ) / 10;
+
     const buildStationLiveSummary = (kind) => {
       const subset = simulators.filter(s => s.station_kind === kind && (kind !== 'FFS_BAY' || s.scheduling_mode === 'SHIFTS'));
       const log = todayStationLogs.find(l => l.station_kind === kind);
       let inUse = 0;
       let ready = 0;
       let na = 0;
-      let totalMin = 0;
-      let schedTotal = 0;
       if (log && Array.isArray(log.shifts) && log.shifts.length > 0) {
         const sortedShifts = [...log.shifts].sort((a, b) => (a.shift_number || 0) - (b.shift_number || 0));
         const effectiveBySim = new Map(subset.map(st => [Number(st.id), 'READY']));
         sortedShifts.forEach((sh) => {
           for (const e of (sh.entries || [])) {
-            totalMin += computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: e.usage_status });
             const sid = Number(e.simulator_id);
             if (!effectiveBySim.has(sid)) continue;
             if (e.usage_status === 'NA' || e.usage_status === 'IN_USE') {
@@ -769,16 +763,13 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
           else ready += 1;
         }
       }
-      for (const st of subset) {
-        schedTotal += Number(st.telemetry?.todayScheduledHours) || 0;
-      }
       return {
         total: subset.length,
         inUse,
         ready,
         na,
-        todayShiftHours: Number((totalMin / 60).toFixed(1)),
-        todayScheduledHours: Number(schedTotal.toFixed(1))
+        todayShiftHours: sumStationDays(subset, 'actualHours'),
+        todayScheduledHours: sumStationDays(subset, 'scheduledHours')
       };
     };
 
@@ -787,12 +778,8 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
     const procDevicesLive = buildStationLiveSummary('PROC_DEVICE');
     const ffsShiftsLive = buildStationLiveSummary('FFS_BAY');
 
-    const todayActualTestingHours = Math.round(
-      simulators.reduce((acc, s) => acc + (Number(s.telemetry?.todayActualHours) || 0), 0) * 10
-    ) / 10;
-    const todayScheduledTestingHours = Math.round(
-      simulators.reduce((acc, s) => acc + (Number(s.telemetry?.todayScheduledHours) || 0), 0) * 10
-    ) / 10;
+    const todayActualTestingHours = sumStationDays(simulators, 'actualHours');
+    const todayScheduledTestingHours = sumStationDays(simulators, 'scheduledHours');
     const todayTestingUtilizationPct = todayScheduledTestingHours > 0
       ? Math.min(100, Math.round((todayActualTestingHours / todayScheduledTestingHours) * 100))
       : 0;
@@ -803,7 +790,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
 
     const recentTestShifts = (recentTestShiftEntries || []).map((row) => {
       const p = typeof row.toJSON === 'function' ? row.toJSON() : row;
-      const mins = computeTestingDurationMinutes(p.sim_testing_start, p.sim_testing_end, { usageStatus: p.usage_status });
+      const mins = computeActualTestingMinutes(p);
       return {
         id: p.id,
         simulator_id: p.simulator_id,
@@ -849,7 +836,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
       degradedBays,
       aogBays,
       todayFlightHours: simTodayHours,
-      todayStationHours: Number((testPlacesLive.todayShiftHours + iosConsolesLive.todayShiftHours + procDevicesLive.todayShiftHours + ffsShiftsLive.todayShiftHours).toFixed(1)),
+      todayStationHours: todayActualTestingHours,
       todayScheduledTestingHours,
       todayActualTestingHours,
       todayTestingUtilizationPct,

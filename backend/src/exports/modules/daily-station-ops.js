@@ -16,7 +16,7 @@ const {
 } = require('../../models');
 const {
   VALID_STATION_KINDS,
-  computeTestingDurationMinutes
+  computeActualTestingMinutes
 } = require('../../services/simulator-helpers.service');
 const {
   fmtDateTime, fmtNumber, fmtPercent, fullName, cleanText, parseRange, rangeLabel
@@ -147,7 +147,7 @@ async function loadKindSnapshot(dateStr, stationKind) {
         notes: null
       };
       const statusKey = entry.usage_status || 'READY';
-      const durMin = computeTestingDurationMinutes(entry.sim_testing_start, entry.sim_testing_end, { usageStatus: statusKey });
+      const durMin = computeActualTestingMinutes(entry);
       shiftMinutes += durMin;
       totalMinutes += durMin;
 
@@ -304,7 +304,7 @@ async function loadRangeRollup(fromYmd, toYmd, kinds) {
         const simId = Number(e.simulator_id);
         const st = stationMap.get(simId);
         const statusKey = e.usage_status || 'READY';
-        const durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: statusKey });
+        const durMin = computeActualTestingMinutes(e);
         shMin += durMin;
         totalMinutes += durMin;
         totalEntries += 1;

@@ -14,10 +14,7 @@ const {
   buildExecutiveInsights,
   toDateKey
 } = require('../services/analytics-helpers.service');
-const {
-  computeTestingDurationMinutes,
-  computeShiftPresetHours
-} = require('../services/simulator-helpers.service');
+const { computeActualTestingMinutes, summarizeStationDay } = require('../services/simulator-helpers.service');
 const { computeReliabilityMetrics } = require('../services/maintenance-helpers.service');
 
 const STATION_KIND_META = {
@@ -62,7 +59,44 @@ function bucketKeyForDateStr(dateStr, granularity = 'day', startTime = null) {
   return iso;
 }
 
-function summarizeTestShiftEntries(entries = [], { granularity = 'day', seriesStartStr = null, seriesEndStr = null, period = 'all', fillContinuous = undefined } = {}) {
+const stationDayKey = (row) => `${Number(row.simulator_id)}|${toDateKey(row.log_date)}`;
+
+function groupByStationDay(rows = [], todayKey = null) {
+  const days = new Map();
+  const shiftsByKindDay = new Map();
+  for (const row of rows || []) {
+    const kind = row.station_kind || 'TEST_PLACE';
+    if (kind === 'FFS_BAY') continue;
+    const key = stationDayKey(row);
+    if (!days.has(key)) {
+      days.set(key, { row, kindDay: `${kind}|${toDateKey(row.log_date)}`, entries: [] });
+    }
+    const day = days.get(key);
+    day.entries.push(row);
+    if (!shiftsByKindDay.has(day.kindDay)) shiftsByKindDay.set(day.kindDay, new Set());
+    shiftsByKindDay.get(day.kindDay).add(Number(row.shift_number) || 1);
+  }
+
+  const summaries = new Map();
+  for (const [key, { row, kindDay, entries }] of days) {
+    const sim = {
+      daily_available_hours: row.daily_available_hours,
+      schedule_config: parseScheduleConfig(row.schedule_config)
+    };
+    const summary = summarizeStationDay(sim, entries, {
+      shiftCount: shiftsByKindDay.get(kindDay).size,
+      // The live device status says nothing about past days
+      outOfService: row.device_status === 'AOG' && toDateKey(row.log_date) === todayKey
+    });
+    summaries.set(key, { ...summary, entryCount: entries.length });
+  }
+  return summaries;
+}
+
+function summarizeTestShiftEntries(entries = [], {
+  granularity = 'day', seriesStartStr = null, seriesEndStr = null, period = 'all',
+  fillContinuous = undefined, todayKey = new Date().toISOString().slice(0, 10)
+} = {}) {
   let totalActualMin = 0;
   let totalScheduledHours = 0;
   let activeSessions = 0;
@@ -77,20 +111,18 @@ function summarizeTestShiftEntries(entries = [], { granularity = 'day', seriesSt
     ['PROC_DEVICE', { kind: 'PROC_DEVICE', label: STATION_KIND_META.PROC_DEVICE.label, color: STATION_KIND_META.PROC_DEVICE.color, scheduledHours: 0, actualHours: 0, sessions: 0 }]
   ]);
 
+  // Scheduled hours belong to a device and a day, so they are shared out over that day's shifts
+  const stationDays = groupByStationDay(entries, todayKey);
+
   for (const row of entries || []) {
     const kind = row.station_kind || 'TEST_PLACE';
     if (kind === 'FFS_BAY') continue;
 
     const usageSt = String(row.usage_status || 'READY').toUpperCase();
-    const durMin = computeTestingDurationMinutes(row.sim_testing_start, row.sim_testing_end, { usageStatus: usageSt });
+    const durMin = computeActualTestingMinutes(row);
     const actualH = durMin / 60;
-    const simObj = {
-      daily_available_hours: row.daily_available_hours,
-      schedule_config: parseScheduleConfig(row.schedule_config)
-    };
-    const schedH = (usageSt === 'NA' && durMin === 0)
-      ? 0
-      : Math.max(actualH, computeShiftPresetHours(simObj, Math.max(0, (Number(row.shift_number) || 1) - 1), 6));
+    const day = stationDays.get(stationDayKey(row));
+    const schedH = day.scheduledHours / day.entryCount;
 
     totalActualMin += durMin;
     totalScheduledHours += schedH;
@@ -271,7 +303,7 @@ async function fetchWindowSnapshotKpis(from, to, stationKind = null) {
     ).catch(() => [[{ totalDevices: 0, operationalDevices: 0 }]]),
     sequelize.query(
       `SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status,
-              ds.shift_number, dl.log_date, s.station_kind, s.daily_available_hours, s.schedule_config
+              ds.shift_number, dl.log_date, s.station_kind, s.status AS device_status, s.daily_available_hours, s.schedule_config
        FROM simulator_shift_entries e
        JOIN simulator_daily_shifts ds ON e.shift_id = ds.id
        JOIN simulator_daily_logs dl ON ds.daily_log_id = dl.id
@@ -552,7 +584,7 @@ router.get('/overview', parseDateFilter, async (req, res, next) => {
 
       sequelize.query(
         `SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status,
-                ds.shift_number, dl.log_date, s.station_kind, s.daily_available_hours, s.schedule_config
+                ds.shift_number, dl.log_date, s.station_kind, s.status AS device_status, s.daily_available_hours, s.schedule_config
          FROM simulator_shift_entries e
          JOIN simulator_daily_shifts ds ON e.shift_id = ds.id
          JOIN simulator_daily_logs dl ON ds.daily_log_id = dl.id
@@ -879,7 +911,7 @@ router.get('/operations-metrics', requireSectionAccess('analytics'), parseDateFi
     const shiftRangeCond = buildSqlDateRange('dl.log_date', window.from ? toDateKey(window.from) : null, window.to ? toDateKey(window.to) : null, 'sh', replacements);
     const shiftEntriesQuery = `
       SELECT e.simulator_id, e.sim_testing_start, e.sim_testing_end, e.usage_status,
-             ds.shift_number, dl.log_date, s.station_kind, s.daily_available_hours, s.schedule_config
+             ds.shift_number, dl.log_date, s.station_kind, s.status AS device_status, s.daily_available_hours, s.schedule_config
       FROM simulator_shift_entries e
       JOIN simulator_daily_shifts ds ON e.shift_id = ds.id
       JOIN simulator_daily_logs dl ON ds.daily_log_id = dl.id

@@ -701,6 +701,16 @@ function computeTestingDurationMinutes(startHhMm, endHhMm, { usageStatus = null,
 }
 
 /**
+ * Actual testing minutes logged by one shift entry. This is the only definition of
+ * "actual hours" on the platform: a READY device is on standby and an NA device is
+ * unavailable, so neither counts, whatever times are written on the entry.
+ */
+function computeActualTestingMinutes(entry) {
+  if (String(entry?.usage_status || '').toUpperCase() !== 'IN_USE') return 0;
+  return computeTestingDurationMinutes(entry.sim_testing_start, entry.sim_testing_end, { usageStatus: 'IN_USE' });
+}
+
+/**
  * Resolves usage_status ('READY' | 'IN_USE' | 'NA') when time fields or status change.
  */
 function deriveEntryUsageStatus({ currentStatus = 'READY', requestedStatus, startHhMm, endHhMm }) {
@@ -1093,7 +1103,7 @@ function computeStationHoursSummary(sim = {}, shiftEntries = [], { fromDate = nu
     const statusUp = String(e.usage_status || 'READY').toUpperCase();
     let durMin = 0;
     if (dIso === startDateIso && installMinOfDay !== null) {
-      if (statusUp !== 'NA') {
+      if (statusUp === 'IN_USE') {
         const sNorm = normalizeHhMm(e.sim_testing_start, '00:00');
         const eNorm = normalizeHhMm(e.sim_testing_end, '00:00');
         if (sNorm !== '00:00' || eNorm !== '00:00') {
@@ -1109,7 +1119,7 @@ function computeStationHoursSummary(sim = {}, shiftEntries = [], { fromDate = nu
         }
       }
     } else {
-      durMin = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end, { usageStatus: statusUp });
+      durMin = computeActualTestingMinutes(e);
     }
     testingMinutes += durMin;
     if (durMin > 0 || (statusUp === 'IN_USE' && (dIso !== startDateIso || installMinOfDay === null))) {
@@ -1469,6 +1479,41 @@ function computeScheduledHoursForStationDay(sim, shiftCount = 2) {
   return Math.round(count * 6 * 10) / 10;
 }
 
+/**
+ * Status and testing hours of one Test Device on one log date, shared by the dashboard,
+ * the Test Shift Schedule and Analytics so that they always show the same figures.
+ *
+ * - Hours belong to the date of the shift, also when it ends after midnight.
+ * - A device that is unavailable all day has no scheduled hours.
+ *
+ * Values are not rounded: round after summing.
+ */
+function summarizeStationDay(sim, entries = [], { shiftCount = 2, outOfService = false } = {}) {
+  let actualMinutes = 0;
+  let sessions = 0;
+  let status = null;
+  for (const entry of entries || []) {
+    const usage = String(entry?.usage_status || 'READY').toUpperCase();
+    actualMinutes += computeActualTestingMinutes(entry);
+    if (usage === 'IN_USE') {
+      sessions += 1;
+      status = 'IN_USE';
+    } else if (usage === 'NA' && status !== 'IN_USE') {
+      status = 'NA';
+    } else if (!status) {
+      status = 'READY';
+    }
+  }
+  if (!status) status = outOfService ? 'NA' : 'READY';
+
+  const actualHours = actualMinutes / 60;
+  const isDown = status === 'NA' || outOfService;
+  const scheduledHours = isDown && actualMinutes === 0
+    ? 0
+    : Math.max(actualHours, computeScheduledHoursForStationDay(sim, shiftCount));
+  return { status, sessions, actualMinutes, actualHours, scheduledHours };
+}
+
 module.exports = {
   VALID_SIM_CATEGORIES,
   VALID_SIM_STATUSES,
@@ -1498,6 +1543,8 @@ module.exports = {
   computeTestingDurationMinutes,
   computeShiftPresetHours,
   computeScheduledHoursForStationDay,
+  computeActualTestingMinutes,
+  summarizeStationDay,
   deriveEntryUsageStatus,
   buildTimelineShiftBlocks,
   buildTimelineMaintenanceBlocks

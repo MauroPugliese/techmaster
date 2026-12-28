@@ -593,3 +593,30 @@ test('computeShiftPresetHours and computeScheduledHoursForStationDay compute nom
   assert.equal(computeScheduledHoursForStationDay(simFallback, 2), 9);
   assert.equal(computeScheduledHoursForStationDay({}, 2), 12);
 });
+
+test('only IN_USE entries count as actual testing hours', () => {
+  const { computeActualTestingMinutes } = require('../../services/simulator-helpers.service');
+  const entry = (usage_status) => ({ usage_status, sim_testing_start: '07:00', sim_testing_end: '12:30' });
+  assert.equal(computeActualTestingMinutes(entry('IN_USE')), 330);
+  assert.equal(computeActualTestingMinutes(entry('READY')), 0);
+  assert.equal(computeActualTestingMinutes(entry('NA')), 0);
+  assert.equal(computeActualTestingMinutes(null), 0);
+});
+
+test('summarizeStationDay derives status, actual and scheduled hours for a device and a day', () => {
+  const { summarizeStationDay } = require('../../services/simulator-helpers.service');
+  const sim = { daily_available_hours: 9 };
+  const used = (start, end) => ({ usage_status: 'IN_USE', sim_testing_start: start, sim_testing_end: end });
+
+  const mixed = summarizeStationDay(sim, [{ usage_status: 'NA' }, used('07:00', '09:00'), { usage_status: 'READY' }]);
+  assert.deepEqual([mixed.status, mixed.sessions, mixed.actualHours, mixed.scheduledHours], ['IN_USE', 1, 2, 9]);
+
+  const unavailable = summarizeStationDay(sim, [{ usage_status: 'READY' }, { usage_status: 'NA' }]);
+  assert.deepEqual([unavailable.status, unavailable.scheduledHours], ['NA', 0]);
+
+  const overtime = summarizeStationDay(sim, [used('07:00', '19:00')]);
+  assert.equal(overtime.scheduledHours, 12, 'a device cannot be used for longer than it was scheduled');
+
+  assert.equal(summarizeStationDay(sim, []).status, 'READY');
+  assert.deepEqual(summarizeStationDay(sim, [], { outOfService: true }).scheduledHours, 0);
+});

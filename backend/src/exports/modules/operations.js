@@ -15,7 +15,7 @@ const {
   SimulatorShiftEntry,
   User
 } = require('../../models');
-const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
+const { computeActualTestingMinutes } = require('../../services/simulator-helpers.service');
 const {
   fmtDateTime, fmtNumber, fmtPercent, fmtDurationMin, fullName, dash,
   parseRange, rangeLabel, cleanText, pct, topEntries
@@ -208,7 +208,7 @@ module.exports = {
     for (const log of dailyLogs) {
       for (const sh of (log.shifts || [])) {
         for (const e of (sh.entries || [])) {
-          const m = computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end);
+          const m = computeActualTestingMinutes(e);
           if (log.station_kind === 'TEST_PLACE') {
             tpShiftMin += m;
             if (e.usage_status === 'NA') tpNaEntries += 1;

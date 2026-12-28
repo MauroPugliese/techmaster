@@ -8,7 +8,7 @@
 const { Op } = require('sequelize');
 const { MaintenanceRecord, Asset, Simulator, WikiArticle, User, Operation, SimulatorShiftEntry, SimulatorDailyShift, SimulatorDailyLog } = require('../../models');
 const { computeReliabilityMetrics } = require('../../services/maintenance-helpers.service');
-const { computeTestingDurationMinutes } = require('../../services/simulator-helpers.service');
+const { computeActualTestingMinutes } = require('../../services/simulator-helpers.service');
 const {
   fmtDateTime, fmtNumber, fmtMoney, fmtPercent, fmtHours,
   fullName, parseRange, rangeLabel, cleanText, toNumber, pct, topEntries
@@ -163,8 +163,8 @@ module.exports = {
         limit: 2000
       }),
       SimulatorShiftEntry.findAll({
-        where: shiftEntryWhere,
-        attributes: ['sim_testing_start', 'sim_testing_end'],
+        where: { ...shiftEntryWhere, usage_status: 'IN_USE' },
+        attributes: ['usage_status', 'sim_testing_start', 'sim_testing_end'],
         include: [{
           model: SimulatorDailyShift,
           as: 'shift',
@@ -177,8 +177,7 @@ module.exports = {
             attributes: [],
             ...(Object.keys(shiftLogDateWhere).length ? { where: shiftLogDateWhere } : {})
           }]
-        }],
-        limit: 2000
+        }]
       }),
       Simulator.findAll({
         where: simHoursWhere,
@@ -236,7 +235,7 @@ module.exports = {
       return acc;
     }, 0);
     const shiftHours = shiftHoursRows.reduce(
-      (acc, e) => acc + (computeTestingDurationMinutes(e.sim_testing_start, e.sim_testing_end) / 60),
+      (acc, e) => acc + (computeActualTestingMinutes(e) / 60),
       0
     );
     const simHubHours = simHoursRows.reduce((acc, s) => acc + toNumber(s.power_on_hours, 0), 0);
