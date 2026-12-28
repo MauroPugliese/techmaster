@@ -198,7 +198,7 @@ export class SimulatorWorkspaceComponent implements OnChanges, OnDestroy {
           const psRaw = String(cfg?.power_schedule || '24x5').toLowerCase();
           this.configPowerSchedule = psRaw === '24x7' ? '24x7' : (psRaw === 'custom' ? 'custom' : '24x5');
           this.configCustomHours = Number(cfg?.custom_power_hours_per_day) || 24;
-          this.configCustomDays = Array.isArray(cfg?.custom_power_days) && cfg.custom_power_days.length > 0
+          this.configCustomDays = cfg?.custom_power_days?.length
             ? [...cfg.custom_power_days]
             : [1, 2, 3, 4, 5];
           this.configCustomLabel = cfg?.custom_power_label || '';

@@ -416,7 +416,7 @@
       <div class="launcher-scroll">
         <a routerLink="/profile" routerLinkActive="active" class="launcher-profile-card" (click)="closeMobileLauncher()">
           <div class="launcher-avatar">
-            <img *ngIf="currentUser?.avatar_url" [src]="currentUser.avatar_url" [alt]="fullName">
+            <img *ngIf="currentUser?.avatar_url as avatar" [src]="avatar" [alt]="fullName">
             <span *ngIf="!currentUser?.avatar_url">{{ initials }}</span>
           </div>
           <div class="launcher-user-info">

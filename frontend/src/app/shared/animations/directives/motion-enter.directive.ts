@@ -33,7 +33,7 @@ export class MotionEnterDirective {
   @Input() motionDistance = 14; // px
   @Input() motionScale = 0.97;
   @Input() motionBlur = false;
-  @Input() motionDuration = MOTION_DURATIONS_S.base;
+  @Input() motionDuration: number = MOTION_DURATIONS_S.base;
   @Input() motionSpring: MotionSpringPreset | 'ease' = 'snappy';
 
   private readonly el: ElementRef<HTMLElement> = inject(ElementRef);

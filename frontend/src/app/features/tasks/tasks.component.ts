@@ -243,8 +243,7 @@ export class TasksComponent implements OnInit, OnDestroy {
     }
     for (const task of this.filteredTasks) {
       const colStatus = resolveDisplayColumn(task);
-      if (!colMap[colStatus]) colMap[colStatus] = [];
-      colMap[colStatus].push(task);
+      if (colStatus) (colMap[colStatus] ??= []).push(task);
     }
     for (const col of this.columns) {
       hoursMap[col.status] = sumEstimatedHours(colMap[col.status] || []);
@@ -259,8 +258,7 @@ export class TasksComponent implements OnInit, OnDestroy {
       for (const col of this.columns) bucket[col.status] = [];
       for (const t of lane.tasks) {
         const colStatus = resolveDisplayColumn(t);
-        if (!bucket[colStatus]) bucket[colStatus] = [];
-        bucket[colStatus].push(t);
+        if (colStatus) (bucket[colStatus] ??= []).push(t);
       }
       laneColMap[lane.key] = bucket;
       laneHours[lane.key] = sumEstimatedHours(lane.tasks);

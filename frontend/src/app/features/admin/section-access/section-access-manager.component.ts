@@ -233,7 +233,7 @@ export class SectionAccessManagerComponent implements OnInit, OnChanges, OnDestr
     this.loadPreferences();
   }
 
-  async selectUser(userId: number): Promise<void> {
+  async selectUser(userId: number | null): Promise<void> {
     if (this.selectedUserId === userId) return;
     if (!(await this.confirmDiscardIfDirty())) {
       const prev = this.selectedUserId;

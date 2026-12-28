@@ -236,7 +236,7 @@ import { modalPanel, overlayBackdrop } from '../../../shared/animations';
                 <div class="form-group">
                   <label class="form-label">Subsystem Category</label>
                   <app-dropdown class="form-control" [(ngModel)]="quickForm.subsystem_code" ariaLabel="Subsystem Category">
-                    <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.value">
+                    <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.code">
                       {{ opt.label }}
                     </app-dropdown-option>
                   </app-dropdown>

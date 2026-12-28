@@ -706,7 +706,7 @@
             </div>
             <span class="badge badge-in-progress dash-num">{{simSummary?.iosConsoles?.todayShiftHours}}h / {{simSummary?.iosConsoles?.todayScheduledHours ?? 0}}h</span>
           </a>
-          <a *ngIf="simSummary?.procDevices && simSummary.procDevices.total > 0" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'proc-devices' }">
+          <a *ngIf="(simSummary?.procDevices?.total ?? 0) > 0" class="dash-row-item dash-fleet-item" routerLink="/simulators" [queryParams]="{ view: 'proc-devices' }">
             <div class="dash-row-main">
               <div class="dash-row-title">Proc. Devices</div>
               <div class="dash-row-sub">{{simSummary?.procDevices?.inUse}} In Use · {{simSummary?.procDevices?.ready}} Ready · {{simSummary?.procDevices?.na}} NA</div>

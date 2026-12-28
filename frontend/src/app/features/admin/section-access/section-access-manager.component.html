@@ -90,7 +90,7 @@
       <div class="user-dropdown-wrapper">
         <app-dropdown class="form-control"
                       [ngModel]="selectedUserId"
-                      (change)="selectUser($event)"
+                      (change)="selectUser($any($event))"
                       placeholder="-- Select a user --">
           <app-dropdown-option [ngValue]="null">-- Select a user --</app-dropdown-option>
           <app-dropdown-option *ngFor="let u of filteredUsers" [ngValue]="u.id">

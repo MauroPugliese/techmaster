@@ -135,7 +135,7 @@ export class ShellComponent implements OnInit, AfterViewInit, OnDestroy {
   private unwatchReducedMotion: (() => void) | null = null;
   private boundOnPageScroll = () => this.handlePageScroll();
 
-  currentUser!: User;
+  currentUser: User | null = null;
   pageGroup = 'Overview';
   pageTitle = 'Dashboard';
   pageSubtitle = '';

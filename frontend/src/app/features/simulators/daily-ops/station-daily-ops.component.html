@@ -321,7 +321,7 @@
             [title]="activeShift.signer ? ('Locked by ' + activeShift.signer.first_name + ' ' + activeShift.signer.last_name) : 'Shift is locked against edits'">
             <span class="mat-i">lock</span>
             <span>
-              Locked · {{ activeShift.signer ? (activeShift.signer.first_name + ' ' + activeShift.signer.last_name.slice(0, 1) + '.') : 'Read-only' }}
+              Locked · {{ activeShift.signer ? (activeShift.signer.first_name + ' ' + (activeShift.signer.last_name || '').slice(0, 1) + '.') : 'Read-only' }}
             </span>
           </span>
 
@@ -935,7 +935,7 @@
         <div class="form-group">
           <label class="form-label">Affected Category</label>
           <app-dropdown class="form-control" [(ngModel)]="faultWoForm.subsystem_code" ariaLabel="Affected Category">
-            <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.value">
+            <app-dropdown-option *ngFor="let opt of deviceSubsystemOptions" [ngValue]="opt.code">
               {{ opt.label }}
             </app-dropdown-option>
           </app-dropdown>
