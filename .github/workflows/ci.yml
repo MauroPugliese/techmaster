@@ -24,8 +24,9 @@ jobs:
         env:
           MYSQL_ROOT_PASSWORD: testroot
         ports: ['3306:3306']
+        # The check signs in: MySQL then remembers the password, and accepts it without TLS as well
         options: >-
-          --health-cmd "mysqladmin ping -h 127.0.0.1 --silent"
+          --health-cmd "mysqladmin ping -h 127.0.0.1 -uroot -ptestroot --silent"
           --health-interval 5s --health-timeout 5s --health-retries 20
     steps:
       - uses: actions/checkout@v7
