@@ -507,6 +507,8 @@ const RefreshToken = sequelize.define('RefreshToken', {
   user_id:     { type: DataTypes.INTEGER.UNSIGNED, allowNull: false },
   token:       { type: DataTypes.TEXT, allowNull: false },
   expires_at:  { type: DataTypes.DATE, allowNull: false },
+  session_id:  { type: DataTypes.STRING(64) },
+  rotated_at:  { type: DataTypes.DATE },
   is_revoked:  { type: DataTypes.BOOLEAN, defaultValue: false }
 }, { tableName: 'refresh_tokens' });
 

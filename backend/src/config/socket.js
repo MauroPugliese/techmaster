@@ -53,8 +53,9 @@ function initSocket(server) {
         return next(new Error('Authentication error: User inactive or not found'));
       }
 
-      // Attach user details to socket
+      // Attach user and session details to socket
       socket.user = user;
+      socket.sessionId = decoded.sid || null;
       next();
     } catch (err) {
       if (err?.name === 'TokenExpiredError' || err?.name === 'JsonWebTokenError') {
@@ -70,6 +71,7 @@ function initSocket(server) {
     const userRoom = `user_${socket.user.id}`;
     socket.join(userRoom);
     socket.join('authenticated');
+    if (socket.sessionId) socket.join(`session_${socket.sessionId}`);
     logger.info(`🔌 User connected to Socket.io: ${socket.user.username} (Room: ${userRoom})`);
 
     socket.on('disconnect', () => {
@@ -87,12 +89,22 @@ function getIO() {
   return io;
 }
 
-function disconnectUserSockets(userId) {
+function disconnectUserSockets(userId, { exceptSessionId = null } = {}) {
   if (!io || !userId) return;
   try {
-    io.in(`user_${userId}`).disconnectSockets(true);
+    const target = io.in(`user_${userId}`);
+    (exceptSessionId ? target.except(`session_${exceptSessionId}`) : target).disconnectSockets(true);
   } catch (err) {
     logger.warn(`Failed to disconnect sockets for user ${userId}: ${err.message}`);
+  }
+}
+
+function disconnectSessionSockets(sessionId) {
+  if (!io || !sessionId) return;
+  try {
+    io.in(`session_${sessionId}`).disconnectSockets(true);
+  } catch (err) {
+    logger.warn(`Failed to disconnect sockets for session: ${err.message}`);
   }
 }
 
@@ -112,5 +124,6 @@ module.exports = {
   initSocket,
   getIO,
   disconnectUserSockets,
+  disconnectSessionSockets,
   emitDomainUpdate
 };

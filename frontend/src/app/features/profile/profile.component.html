@@ -193,7 +193,7 @@
         <div class="card-header pr-sessions-header">
           <div>
             <h3>Active Sessions</h3>
-            <p class="card-subtitle">Active refresh tokens issued for your account</p>
+            <p class="card-subtitle">Devices currently signed in to your account</p>
           </div>
           <span class="pr-session-count">{{ sessions.length }} active</span>
         </div>
@@ -219,10 +219,10 @@
               <div class="pr-session-meta">
                 <div class="pr-session-id">Session #{{ s.id }}</div>
                 <div class="pr-session-dates">
-                  Issued {{ s.created_at | date:'medium' }} · Expires {{ s.expires_at | date:'shortDate' }}
+                  Last active {{ s.created_at | date:'medium' }} · Expires {{ s.expires_at | date:'shortDate' }}
                 </div>
               </div>
-              <span class="pr-active-badge">Active</span>
+              <span class="pr-active-badge">{{ s.is_current ? 'This device' : 'Active' }}</span>
             </div>
           </div>
 

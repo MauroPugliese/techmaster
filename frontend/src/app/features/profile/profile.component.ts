@@ -22,6 +22,7 @@ interface SessionRow {
   id: number;
   created_at: string;
   expires_at: string;
+  is_current: boolean;
 }
 
 @Component({

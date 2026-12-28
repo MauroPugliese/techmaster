@@ -1083,6 +1083,32 @@ const MIGRATIONS = [
         }
       }
     }
+  },
+  {
+    name: '018_refresh_token_sessions',
+    description: 'Track login sessions on refresh tokens so one device can be signed out on its own',
+    up: async (queryInterface) => {
+      const cols = await queryInterface.describeTable('refresh_tokens');
+      if (!cols.session_id) {
+        await queryInterface.addColumn('refresh_tokens', 'session_id', {
+          type: Sequelize.STRING(64),
+          allowNull: true,
+          after: 'user_id'
+        });
+      }
+      if (!cols.rotated_at) {
+        await queryInterface.addColumn('refresh_tokens', 'rotated_at', {
+          type: Sequelize.DATE,
+          allowNull: true,
+          after: 'is_revoked'
+        });
+      }
+      try {
+        await sequelize.query('CREATE INDEX idx_rt_session ON refresh_tokens (session_id, is_revoked);');
+      } catch (e) {
+        if (!String(e?.message || '').includes('Duplicate key name')) throw e;
+      }
+    }
   }
 ];
 

@@ -26,6 +26,7 @@ export class SocketService {
   domainUpdates$ = this.domainUpdatesSubject.asObservable();
 
   private refreshingForSocket = false;
+  private presentedToken: string | null = null;
   private authRetryCount = 0;
   private readonly MAX_AUTH_RETRIES = 2;
 
@@ -53,7 +54,10 @@ export class SocketService {
     }
 
     this.socket = io(socketBaseUrl || undefined, {
-      auth: (cb) => cb({ token: resolveToken() }),
+      auth: (cb) => {
+        this.presentedToken = resolveToken();
+        cb({ token: this.presentedToken });
+      },
       transports: ['websocket', 'polling'],
       reconnectionDelay: 2000,
       reconnectionDelayMax: 15000
@@ -85,7 +89,7 @@ export class SocketService {
       this.refreshingForSocket = true;
       this.authRetryCount += 1;
       const auth = this.injector.get(AuthService);
-      auth.refreshToken().subscribe({
+      auth.refreshToken(this.presentedToken).subscribe({
         next: () => {
           this.refreshingForSocket = false;
         },

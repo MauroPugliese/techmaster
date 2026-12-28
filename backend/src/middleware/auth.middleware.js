@@ -2,8 +2,7 @@
 // middleware/auth.middleware.js — Authentication & Authorization
 // =============================================================================
 const jwt    = require('jsonwebtoken');
-const { User, Role, RefreshToken } = require('../models');
-const { Op } = require('sequelize');
+const { User, Role } = require('../models');
 
 // In-memory brute force tracker keyed on (ip, email) with bounded eviction
 const loginAttempts = new Map();
@@ -101,6 +100,7 @@ const authenticate = async (req, res, next) => {
     }
 
     req.user = user;
+    req.sessionId = decoded.sid || null;
     next();
   } catch (err) {
     if (err.name === 'TokenExpiredError') {
