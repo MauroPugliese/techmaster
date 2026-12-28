@@ -17,6 +17,7 @@ import { resolveLandingUrl } from './landing-url';
   styleUrls: ['./auth.component.scss'],
   template: `
 <div class="auth-page">
+  <div class="auth-shell auth-shell-single">
   <div class="auth-card">
     <div class="auth-header">
       <div class="auth-brand-icon"><span>lock_reset</span></div>
@@ -50,6 +51,7 @@ import { resolveLandingUrl } from './landing-url';
     </form>
 
     <p class="auth-footer"><button type="button" class="auth-forgot-btn" (click)="signOut()">Sign out</button></p>
+  </div>
   </div>
 </div>
   `

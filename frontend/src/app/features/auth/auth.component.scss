@@ -28,6 +28,11 @@
   &.auth-shell-wide {
     max-width: 980px;
   }
+
+  &.auth-shell-single {
+    max-width: 460px;
+    grid-template-columns: 1fr;
+  }
 }
 
 .auth-showcase {

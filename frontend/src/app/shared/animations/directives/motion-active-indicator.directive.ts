@@ -208,22 +208,19 @@ export class MotionActiveIndicatorDirective implements OnChanges {
     host.classList.add('has-motion-indicator');
     this.controls?.stop();
 
+    // Motion adds units to x/y only: a plain number for width or height is ignored,
+    // which left the pill empty and the active label white on white
+    pill.style.width = `${w}px`;
+    pill.style.height = `${h}px`;
+
     if (instant || !this.placedOnce || reducedMotionEnabled()) {
-      this.controls = animate(
-        pill,
-        { x, y, width: w, height: h },
-        { duration: 0 }
-      );
+      this.controls = animate(pill, { x, y }, { duration: 0 });
       pill.style.opacity = '1';
       this.placedOnce = true;
       return;
     }
 
     pill.style.opacity = '1';
-    this.controls = animate(
-      pill,
-      { x, y, width: w, height: h },
-      { easing: createSpring(this.indicatorSpring) }
-    );
+    this.controls = animate(pill, { x, y }, { easing: createSpring(this.indicatorSpring) });
   }
 }
