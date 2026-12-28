@@ -17,6 +17,11 @@ const stateOf = (device, todayEntries) => {
   if (device.status === 'DEGRADED' && status !== 'NA') return label('deviceStatus', device.status);
   return label('usage', status);
 };
+/** The groups of the Test Devices page. */
+const STATUS_GROUPS = [
+  { value: 'READY_GROUP', label: 'Ready to use', statuses: ['READY', 'IN_SORTIE', 'PRE_FLIGHT'] },
+  { value: 'ATTENTION_GROUP', label: 'To check', statuses: ['DEGRADED', 'MAINTENANCE', 'AOG'] }
+];
 const isAvailable = (state) => ['Ready', 'In use', 'Degraded'].includes(state);
 
 module.exports = {
@@ -26,15 +31,22 @@ module.exports = {
   group: 'Testing',
   sections: ['simulators'],
   period: 'month',
-  filters: () => [filters.deviceKind()],
+  filters: () => [
+    filters.deviceKind(),
+    filters.extra(filters.select('status', 'State', [...STATUS_GROUPS, ...filters.codes('', '', 'deviceStatus').options])),
+    filters.extra(filters.search())
+  ],
 
   async build(ctx) {
-    const kind = kindOf(ctx.filters.station_kind);
-    const devices = await loadDevices(kind);
+    const { status, search } = ctx.filters;
+    const statuses = STATUS_GROUPS.find((g) => g.value === status)?.statuses || (status ? [status] : null);
+    const text = (search || '').toLowerCase();
+    const devices = (await loadDevices(kindOf(ctx.filters.station_kind))).filter((d) => (!statuses || statuses.includes(d.status))
+      && [d.code, d.name, d.bay_code, d.aircraft_type].join(' ').toLowerCase().includes(text));
     const ids = devices.map((d) => Number(d.id));
     const [testing, allEntries, components, openWork] = await Promise.all([
-      loadTesting(ctx.period, { kind }),
-      loadEntries({ kind }),
+      loadTesting(ctx.period, { deviceIds: ids }),
+      loadEntries({ deviceIds: ids }),
       SimulatorSubsystem.findAll({ where: { simulator_id: { [Op.in]: ids } } }),
       ctx.can('maintenance') ? work.loadRecords({ simulator_id: { [Op.in]: ids }, status: { [Op.in]: work.OPEN } }) : []
     ]);

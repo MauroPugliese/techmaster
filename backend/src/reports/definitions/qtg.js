@@ -1,5 +1,6 @@
 // Qualification tests (QTG): what passed, what did not, and what is due.
 
+const { Op } = require('sequelize');
 const doc = require('../document');
 const { fmtDate, fmtPercent, label, personName, plural, share, ymd } = require('../format');
 const { Simulator, SimulatorQtgRecord, User } = require('../../models');
@@ -33,7 +34,9 @@ module.exports = {
     return [
       filters.select('year', 'Year', years.map((y) => ({ value: String(y.year), label: String(y.year) }))),
       await filters.devices({ withOther: true }),
-      filters.codes('status', 'Result', 'qtgStatus')
+      filters.codes('status', 'Result', 'qtgStatus'),
+      filters.select('quarter', 'Quarter', ['Q1', 'Q2', 'Q3', 'Q4'].map((q) => ({ value: q, label: q }))),
+      filters.extra(filters.search())
     ];
   },
 
@@ -42,6 +45,8 @@ module.exports = {
     if (ctx.filters.year) where.year = Number(ctx.filters.year);
     if (ctx.filters.simulator_id) where.simulator_id = Number(ctx.filters.simulator_id);
     if (ctx.filters.status) where.status = ctx.filters.status;
+    if (ctx.filters.quarter) where.quarter = ctx.filters.quarter;
+    if (ctx.filters.search) where[Op.or] = ['test_code', 'title', 'category', 'measured_delta'].map((key) => ({ [key]: filters.like(ctx.filters.search) }));
     const records = await SimulatorQtgRecord.findAll({
       where,
       include: [

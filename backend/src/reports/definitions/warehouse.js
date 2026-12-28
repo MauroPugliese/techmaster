@@ -33,6 +33,8 @@ module.exports = {
     filters.select('location_id', 'Location', await options(WarehouseLocation)),
     filters.select('stock_status', 'Stock level', Object.entries(LEVELS).map(([value, label]) => ({ value, label }))),
     filters.codes('part_classification', 'Kind of part', 'partKind'),
+    filters.extra(filters.codes('subsystem_code', 'Component', 'component')),
+    filters.extra(filters.codes('lru_status', 'Condition', 'unitStatus')),
     filters.select('aog_critical', 'Critical parts', [{ value: 'true', label: 'Only critical parts' }]),
     filters.search()
   ],
@@ -43,6 +45,8 @@ module.exports = {
     if (f.category_id) where.category_id = Number(f.category_id);
     if (f.location_id) where.location_id = Number(f.location_id);
     if (f.part_classification) where.part_classification = f.part_classification;
+    if (f.subsystem_code) where.subsystem_code = f.subsystem_code;
+    if (f.lru_status) where.lru_status = f.lru_status;
     if (f.aog_critical) where.aog_critical = true;
     if (f.search) where[Op.or] = ['name', 'sku', 'part_number', 'serial_number', 'supplier', 'rma_reference'].map((key) => ({ [key]: filters.like(f.search) }));
     const stock = (await loadStock(where)).filter((i) => !f.stock_status || i.level === f.stock_status);

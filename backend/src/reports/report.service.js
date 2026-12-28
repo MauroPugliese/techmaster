@@ -72,13 +72,22 @@ const numberHeadings = (section) => ({
   blocks: section.blocks.map((block, i) => (block.type === 'heading' && !block.id ? { ...block, id: `${section.id}-${i}` } : block))
 });
 
+/** The record of a report about one device or article. A preview without one opens the first. */
+const chooseRecord = async (definition, user, recordId, openFirst) => {
+  if (!definition.needsRecord) return null;
+  const options = await definition.needsRecord.options(user);
+  const value = Number(recordId) || (openFirst && Number(options[0]?.value)) || null;
+  if (!value) throw new ReportError(openFirst ? 404 : 400, openFirst ? 'There is nothing to report on yet.' : 'Choose the record for this report.');
+  return { label: definition.needsRecord.label, options, value: String(value) };
+};
+
 /**
  * Collects the data of a report and returns the neutral document. `query` can hold the
  * period, the filters, `cover=0`, and `hide` with the ids of sections to leave out.
  */
-const buildReport = async (id, { user, query = {}, recordId = null, now = new Date() }) => {
+const buildReport = async (id, { user, query = {}, recordId = null, openFirst = false, now = new Date() }) => {
   const { definition, hidden } = await findDefinition(id, user);
-  if (definition.needsRecord && !(Number(recordId) > 0)) throw new ReportError(400, 'Choose the record for this report.');
+  const record = await chooseRecord(definition, user, recordId, openFirst);
 
   let period = null;
   if (definition.period === 'day') period = resolveDay(query, now);
@@ -92,7 +101,7 @@ const buildReport = async (id, { user, query = {}, recordId = null, now = new Da
     todayYmd: ymd(now),
     printedOn: fmtDate(now),
     period,
-    recordId: recordId ? Number(recordId) : null,
+    recordId: record && Number(record.value),
     filters: chosen.values,
     filterText: chosen.text,
     can: (section) => !hidden.has(section)
@@ -123,7 +132,7 @@ const buildReport = async (id, { user, query = {}, recordId = null, now = new Da
     sections,
     sheets: built.sheets || [],
     formats: formatsOf(definition),
-    options: { period: period ? { key: period.key, from: period.fromYmd, to: period.toYmd, label: period.label } : null, filters, values: chosen.values, sections: optional },
+    options: { record, period: period ? { key: period.key, from: period.fromYmd, to: period.toYmd, label: period.label } : null, filters, values: chosen.values, sections: optional },
     periodMode: definition.period === 'day' ? 'day' : definition.period ? 'range' : 'none',
     fileName: `SMaRT_${fileName(built.fileName || definition.title, period ? period.fileTag : ymd(now))}`
   };
@@ -148,8 +157,8 @@ const previewReport = async (report) => {
   return {
     id: report.id,
     title: report.title,
-    file_name: report.fileName,
-    formats: report.formats.map((value) => ({ value, label: FORMATS[value].label, extension: FORMATS[value].extension })),
+    formats: report.formats.map((value) => ({ value, label: FORMATS[value].label })),
+    record: report.options.record,
     period_mode: report.periodMode,
     periods: PERIODS,
     period: report.options.period,

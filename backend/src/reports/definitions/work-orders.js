@@ -3,7 +3,7 @@
 const { Op } = require('sequelize');
 const doc = require('../document');
 const { fmtHours, plural, round1, share, ymd } = require('../format');
-const { Simulator } = require('../../models');
+const { Asset, Simulator } = require('../../models');
 const { computeReliabilityMetrics } = require('../../services/maintenance-helpers.service');
 const { loadTesting } = require('../shared/testing-data');
 const { timeBuckets } = require('../shared/time-buckets');
@@ -45,6 +45,10 @@ module.exports = {
     filters.codes('severity', 'Effect on the device', 'severity'),
     filters.deviceKind(),
     await filters.devices({ withOther: true }),
+    filters.extra(filters.codes('subsystem_code', 'Component', 'component')),
+    filters.extra(filters.select('asset_id', 'Equipment', (await Asset.findAll({ attributes: ['id', 'name'], order: [['name', 'ASC']] })).map((a) => ({ value: String(a.id), label: a.name })))),
+    filters.extra(filters.select('is_snag', 'Faults found in use', [{ value: 'true', label: 'Only these' }])),
+    filters.extra(filters.select('mel_category', 'Deferred faults (MEL)', [{ value: 'ACTIVE', label: 'Only these' }])),
     filters.search()
   ],
 
@@ -54,7 +58,10 @@ module.exports = {
     if (f.status === 'OPEN') and.push({ status: { [Op.in]: work.OPEN } });
     else if (f.status === 'OVERDUE') and.push({ status: { [Op.in]: work.OPEN }, scheduled_date: { [Op.lt]: now } });
     else if (f.status) and.push({ status: f.status });
-    for (const key of ['priority', 'type', 'severity']) if (f[key]) and.push({ [key]: f[key] });
+    for (const key of ['priority', 'type', 'severity', 'subsystem_code']) if (f[key]) and.push({ [key]: f[key] });
+    if (f.asset_id) and.push({ asset_id: Number(f.asset_id) });
+    if (f.is_snag) and.push({ is_snag: true });
+    if (f.mel_category) and.push({ mel_category: { [Op.ne]: 'NONE' } });
     if (f.simulator_id) and.push({ simulator_id: Number(f.simulator_id) });
     if (f.station_kind) {
       const ids = (await Simulator.findAll({ where: { station_kind: f.station_kind }, attributes: ['id'], raw: true })).map((d) => d.id);

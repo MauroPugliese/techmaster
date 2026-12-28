@@ -11,6 +11,7 @@ const PERIODS = [
   { value: 'last-week', label: 'Last week' },
   { value: 'month', label: 'This month' },
   { value: 'last-month', label: 'Last month' },
+  { value: '7d', label: 'Last 7 days' },
   { value: '30d', label: 'Last 30 days' },
   { value: '90d', label: 'Last 90 days' },
   { value: 'year', label: 'This year' },
@@ -50,6 +51,7 @@ const boundsOf = (key, today) => {
     case 'last-week': return [addDays(monday, -7), addDays(monday, -1)];
     case 'month': return [utc(y, m, 1), utc(y, m + 1, 0)];
     case 'last-month': return [utc(y, m - 1, 1), utc(y, m, 0)];
+    case '7d': return [addDays(today, -6), today];
     case '30d': return [addDays(today, -29), today];
     case '90d': return [addDays(today, -89), today];
     case 'year': return [utc(y, 0, 1), utc(y, 11, 31)];

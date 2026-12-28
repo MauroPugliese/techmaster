@@ -26,12 +26,13 @@ const loadDevices = async (kind = null) => {
 };
 
 /** Entries of the daily test sheets, one row per device and shift. */
-const loadEntries = async ({ fromYmd, toYmd, kind = null, simulatorId = null }) => {
+const loadEntries = async ({ fromYmd, toYmd, kind = null, simulatorId = null, deviceIds = null }) => {
   const where = ["l.station_kind <> 'FFS_BAY'"];
   const replacements = {};
   if (fromYmd) { where.push('l.log_date >= :fromYmd'); replacements.fromYmd = fromYmd; }
   if (toYmd) { where.push('l.log_date <= :toYmd'); replacements.toYmd = toYmd; }
   if (kind) { where.push('l.station_kind = :kind'); replacements.kind = kind; }
+  if (deviceIds) { where.push('e.simulator_id IN (:deviceIds)'); replacements.deviceIds = deviceIds.length ? deviceIds : [0]; }
   if (simulatorId) { where.push('e.simulator_id = :simulatorId'); replacements.simulatorId = simulatorId; }
   const rows = await sequelize.query(`
     SELECT e.id, e.simulator_id, e.shift_id, e.usage_status, e.sim_testing_start, e.sim_testing_end,

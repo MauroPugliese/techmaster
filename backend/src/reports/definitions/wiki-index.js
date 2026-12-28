@@ -25,6 +25,7 @@ module.exports = {
     return [
       filters.select('category_id', 'Category', categories.map((c) => ({ value: String(c.id), label: c.name }))),
       ...(user.role?.name === 'viewer' ? [] : [filters.codes('status', 'Status', 'wikiStatus')]),
+      filters.extra(filters.search('tag', 'Tag')),
       filters.search()
     ];
   },
@@ -39,6 +40,8 @@ module.exports = {
       const children = await WikiCategory.findAll({ where: { parent_id: Number(f.category_id) }, attributes: ['id'], raw: true });
       and.push({ category_id: { [Op.in]: [Number(f.category_id), ...children.map((c) => c.id)] } });
     }
+    // Tags are a JSON list: the quotes match a whole tag.
+    if (f.tag) and.push(sequelize.where(sequelize.cast(sequelize.col('WikiArticle.tags'), 'CHAR'), filters.like(`"${f.tag}"`)));
     if (f.search) {
       and.push({ [Op.or]: [
         ...['title', 'excerpt', 'content'].map((key) => ({ [key]: filters.like(f.search) })),

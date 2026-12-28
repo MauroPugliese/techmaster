@@ -12,12 +12,16 @@ const { loadDevices } = require('./testing-data');
 
 const optionsOf = (labels) => Object.entries(labels).map(([value, label]) => ({ value, label }));
 
+/** The dialog calls an empty choice "All", or `none` when the filter has one. */
 const select = (key, label, options) => ({ key, label, type: 'select', options });
 
 /** A filter on a stored code, with the names of LABELS. */
 const codes = (key, label, group) => select(key, label, optionsOf(LABELS[group]));
 
-const search = () => ({ key: 'search', label: 'Text', type: 'search' });
+const search = (key = 'search', label = 'Text') => ({ key, label, type: 'search' });
+
+/** A filter the dialog shows only when the page that opened the report uses it. */
+const extra = (filter) => ({ ...filter, extra: true });
 
 const deviceKind = () => select('station_kind', 'Device type', optionsOf(LABELS.stations));
 
@@ -66,4 +70,4 @@ const readFilters = (filters, query) => {
 /** `LIKE` pattern with the wildcards of the user's text taken literally. */
 const like = (text) => ({ [Op.like]: `%${String(text).replace(/[\\%_]/g, '\\$&')}%` });
 
-module.exports = { select, codes, search, deviceKind, devices, people, departments, readFilters, like };
+module.exports = { select, codes, search, extra, deviceKind, devices, people, departments, readFilters, like };

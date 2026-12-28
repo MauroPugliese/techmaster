@@ -4,7 +4,7 @@ const doc = require('../document');
 const { fmtDate, fmtHours, fmtPercent, label, plural, round1 } = require('../format');
 const { Simulator, SimulatorQtgRecord, SimulatorSubsystem } = require('../../models');
 const { computeStationHoursSummary } = require('../../services/simulator-helpers.service');
-const { RULES, loadEntries, loadTesting } = require('../shared/testing-data');
+const { RULES, loadDevices, loadEntries, loadTesting } = require('../shared/testing-data');
 const { timeBuckets } = require('../shared/time-buckets');
 const work = require('../shared/maintenance-data');
 const s = require('../shared/sections');
@@ -19,7 +19,10 @@ module.exports = {
   group: 'Testing',
   sections: ['simulators'],
   period: '90d',
-  needsRecord: true,
+  needsRecord: {
+    label: 'Device',
+    options: async () => (await loadDevices()).map((d) => ({ value: String(d.id), label: d.name === d.bay_code ? d.bay_code : `${d.bay_code} – ${d.name}` }))
+  },
 
   async build(ctx) {
     const device = await Simulator.findByPk(ctx.recordId);

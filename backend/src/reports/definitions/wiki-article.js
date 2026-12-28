@@ -8,20 +8,27 @@ const s = require('../shared/sections');
 
 const person = ['first_name', 'last_name'];
 
+/** Readers see published articles only. */
+const visibleTo = (user) => (user.role?.name === 'viewer' ? { status: 'PUBLISHED' } : {});
+
 module.exports = {
   id: 'wiki-article',
   title: 'Wiki Article',
   description: 'The text of an article as a company document.',
   group: 'Knowledge',
   sections: ['wiki'],
-  needsRecord: true,
+  needsRecord: {
+    label: 'Article',
+    options: async (user) => (await WikiArticle.findAll({ where: visibleTo(user), attributes: ['id', 'title'], order: [['title', 'ASC']] })).map((a) => ({ value: String(a.id), label: a.title }))
+  },
   formats: ['pdf', 'docx'],
 
   async build(ctx) {
-    const article = await WikiArticle.findByPk(ctx.recordId, {
+    const article = await WikiArticle.findOne({
+      where: { id: ctx.recordId, ...visibleTo(ctx.user) },
       include: [{ model: WikiCategory, as: 'category', required: false }, { model: User, as: 'author', attributes: person, required: false }, { model: User, as: 'lastEditor', attributes: person, required: false }]
     });
-    if (!article || (ctx.user.role?.name === 'viewer' && article.status !== 'PUBLISHED')) return null;
+    if (!article) return null;
     const sections = markdownSections(article.content, { title: article.title });
 
     return {

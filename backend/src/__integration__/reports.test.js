@@ -48,8 +48,8 @@ test.before(async () => {
 test.after(async () => { await api?.stop(); });
 
 const file = async (id, query, token = admin) => {
-  const res = await fetch(`${api.origin}/api/reports/${id}/file?${query}`, { headers: { Authorization: `Bearer ${token}` } });
-  return { status: res.status, headers: res.headers, buffer: Buffer.from(await res.arrayBuffer()) };
+  const { status, body } = await api.request('GET', `/reports/${id}/file?${query}`, { token });
+  return { status, name: body?.data?.name, buffer: Buffer.from(body?.data?.content || '', 'base64') };
 };
 const preview = (id, query = '', token = admin) => api.request('GET', `/reports/${id}/preview?${query}`, { token });
 const RECORDS = () => ({ device: device.id, 'wiki-article': draft.id });
@@ -69,10 +69,10 @@ test('every report has a preview and every format it offers', async () => {
       assert.equal(res.body.data.sheets.length > 0, report.formats.includes('xlsx'), report.id);
     }
     for (const format of report.formats) {
-      const { status, headers, buffer } = await file(report.id, `format=${format}${record}`);
+      const { status, name, buffer } = await file(report.id, `format=${format}${record}`);
       assert.equal(status, 200, `${report.id} ${format}`);
       assert.ok(buffer.subarray(0, 4).toString().startsWith(signature[format]));
-      assert.match(headers.get('content-disposition'), new RegExp(`filename="SMaRT_[\\w-]+\\.${format}"`));
+      assert.match(name, new RegExp(`^SMaRT_[\\w-]+\\.${format}$`));
     }
   }
 });
@@ -99,6 +99,33 @@ test('the options of a report change its pages', async () => {
   const none = (await preview('work-orders', 'priority=LOW')).body.data;
   assert.equal(none.sheets[0].total, 0);
   assert.equal(none.filters.find((x) => x.key === 'priority').value, 'LOW');
+});
+
+test('the filters of a page narrow its report', async () => {
+  const names = async (id, query) => (await preview(id, query)).body.data.sheets[0].rows.map((r) => r[0]);
+  assert.ok((await names('test-devices', '')).includes('TP-90'));
+  assert.deepEqual(await names('test-devices', 'search=test place 90&status=READY_GROUP'), ['TP-90']);
+  assert.deepEqual(await names('test-devices', 'search=TP-90&status=ATTENTION_GROUP'), []);
+  assert.equal((await names('work-orders', 'period=all')).length, 1);
+  for (const filter of ['subsystem_code=MOTION', 'is_snag=true', 'mel_category=ACTIVE']) assert.deepEqual(await names('work-orders', `period=all&${filter}`), [], filter);
+  await models.WikiArticle.update({ tags: ['loto', 'safety'] }, { where: { id: draft.id } });
+  assert.equal((await names('wiki-index', 'tag=safety')).length, 1);
+  assert.deepEqual(await names('wiki-index', 'tag=safe'), []);
+  // An unknown value is ignored, and the answer says so.
+  const { data } = (await preview('work-orders', 'priority=NOPE')).body;
+  assert.equal(data.filters.find((x) => x.key === 'priority').value, '');
+});
+
+test('a report about one record offers the records, and opens the first', async () => {
+  const { record } = (await preview('device')).body.data;
+  assert.equal(record.label, 'Device');
+  assert.equal(record.value, record.options[0].value);
+  assert.ok(record.options.some((x) => x.value === String(device.id)));
+  assert.equal((await preview('device', `record=${device.id}`)).body.data.record.value, String(device.id));
+  assert.equal((await preview('assets')).body.data.record, null);
+  // The only article is a draft: a reader has nothing to open.
+  const drafts = (await preview('wiki-article', '', viewer)).body;
+  assert.ok(!JSON.stringify(drafts.data?.record || {}).includes('Unfinished procedure'));
 });
 
 test('a reader sees only the reports and the records of their role', async () => {
@@ -131,7 +158,7 @@ test('a hidden section hides its reports, and its data in the shared reports', a
 
 test('wrong requests get a clear answer', async () => {
   assert.equal((await preview('nothing')).status, 404);
-  assert.equal((await preview('device')).status, 400);
+  assert.equal((await file('device', 'format=pdf')).status, 400);
   assert.equal((await preview('device', 'record=999999')).status, 404);
   assert.equal((await file('planned-checklist', 'format=xlsx')).status, 400);
   assert.equal((await api.request('GET', '/reports')).status, 401);

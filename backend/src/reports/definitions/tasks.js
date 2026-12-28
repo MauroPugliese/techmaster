@@ -38,7 +38,7 @@ module.exports = {
     await filters.people('assigned_to', 'Assigned to', [{ value: 'unassigned', label: 'Nobody' }]),
     await filters.devices({ withOther: true }),
     filters.select('scope', 'Visibility', [{ value: 'team', label: 'Team tasks' }, { value: 'private', label: 'Private tasks' }]),
-    filters.select('archived', 'Archive', [{ value: 'true', label: 'Only archived tasks' }, { value: 'all', label: 'Include archived tasks' }]),
+    { ...filters.select('archived', 'Archived tasks', [{ value: 'all', label: 'Included' }, { value: 'true', label: 'Only these' }]), none: 'Left out' },
     filters.search()
   ],
 
